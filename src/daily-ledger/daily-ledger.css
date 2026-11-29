@@ -137,10 +137,6 @@
   --kh-brand: #284bbb;
 }
 
-.daily-ledger .daily-overview {
-  border-color: #cbd7f4;
-}
-
 .daily-bill-progress {
   display: block;
   width: 100%;
@@ -150,6 +146,7 @@
 }
 
 .daily-ledger .daily-overview {
+  border-color: #cbd7f4;
   background: linear-gradient(145deg, #142764, #284bbb);
   color: #fff;
 }

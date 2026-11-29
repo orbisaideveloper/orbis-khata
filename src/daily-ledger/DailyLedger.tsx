@@ -41,7 +41,7 @@ function makeBill(flow: Extract<Flow, { kind: 'bill' | 'billSeries' }>, form: Fo
   if (billType === 'mobileRecharge') {
     const name = field(form, 'rechargeName').trim()
     const digits = field(form, 'rechargeLastFour')
-    if (!name || !/^[0-9]{4}$/u.test(digits)) throw new Error('DAILY_COMMAND_INVALID')
+    if (!name || !/^\d{4}$/u.test(digits)) throw new Error('DAILY_COMMAND_INVALID')
     note = name + ' · •••• ' + digits
   }
   const terms = { ...common, note, amountMinor, billType, category }
@@ -119,6 +119,40 @@ function BillPaymentPicker({ rows, language, billType, billId, onType, onBill }:
   </>
 }
 
+function CustomCategoryFields({ language, categoryLabels, addCategory, onToggle }: Readonly<{
+  language: Language; categoryLabels: readonly string[]; addCategory: boolean; onToggle: () => void
+}>) {
+  const t = text(language)
+  return <div className="daily-category-fields">
+    {categoryLabels.length > 0 && !addCategory && <label>{t('customCategory')}
+      <select name="savedCategoryLabel" defaultValue="">
+        <option value="">{t('noCategory')}</option>
+        {categoryLabels.map(name => <option key={name}>{name}</option>)}
+      </select>
+    </label>}
+    {addCategory && <label>{t('customCategory')}<input name="categoryLabel" required maxLength={80}/></label>}
+    <button type="button" aria-expanded={addCategory} onClick={onToggle}>
+      {t(addCategory ? 'cancel' : 'addCategory')}
+    </button>
+  </div>
+}
+
+function useBillPaymentSelection(flow: Flow, billRows: readonly BillRow[]) {
+  const [payBill, setPayBill] = useState(flow.kind === 'billPay')
+  const [billId, setBillId] = useState(flow.kind === 'billPay' ? flow.obligationId : '')
+  const [billType, setBillType] = useState<BillType | ''>(
+    () => billRows.find(row => row.command.id === billId)?.billType ?? '',
+  )
+  const activeBill = billRows.find(row => row.command.id === billId)
+  const singleRecharge = payBill && activeBill?.billType === 'mobileRecharge' && activeBill.paid === 0n
+  const remainder = activeBill ? BigInt(activeBill.amountMinor) - activeBill.paid : 0n
+  const choosePayment = flow.kind === 'expense'
+  const pickBill = choosePayment && payBill
+  const saveLabel = singleRecharge ? 'confirmRecharge' : 'save'
+  return { payBill, setPayBill, billId, setBillId, billType, setBillType, activeBill,
+    singleRecharge, remainder, choosePayment, pickBill, saveLabel } as const
+}
+
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows }: Props & Readonly<{
   categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
@@ -131,20 +165,11 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
   const [addCategory, setAddCategory] = useState(false)
-  const [payBill, setPayBill] = useState(flow.kind === 'billPay')
-  const [billType, setBillType] = useState<BillType | ''>(() => {
-    if (flow.kind === 'billPay') return billRows.find(row => row.command.id === flow.obligationId)?.billType ?? ''
-    return ''
-  })
-  const [billId, setBillId] = useState(flow.kind === 'billPay' ? flow.obligationId : '')
+  const payment = useBillPaymentSelection(flow, billRows)
+  const { payBill, setPayBill, billId, setBillId, billType, setBillType, activeBill,
+    singleRecharge, remainder, choosePayment, pickBill, saveLabel } = payment
   const [newBillType, setNewBillType] = useState<BillType>(billTypes[0])
   const categorized = flow.kind === 'income' || (flow.kind === 'expense' && !payBill)
-  const activeBill = billRows.find(row => row.command.id === billId)
-  const singleRecharge = payBill && activeBill?.billType === 'mobileRecharge' && activeBill.paid === 0n
-  const remainder = activeBill ? BigInt(activeBill.amountMinor) - activeBill.paid : 0n
-  const choosePayment = flow.kind === 'expense'
-  const pickBill = choosePayment && payBill
-  const saveLabel = singleRecharge ? 'confirmRecharge' : 'save'
 
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
   let noteLabel: LedgerKey = 'note'
@@ -215,18 +240,8 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
           {categories.map(category => <option key={category} value={category}>{t(category)}</option>)}
         </select></label>}
       </>}
-      {categorized && <div className="daily-category-fields">
-        {categoryLabels.length > 0 && !addCategory && <label>{t('customCategory')}
-          <select name="savedCategoryLabel" defaultValue="">
-            <option value="">{t('noCategory')}</option>
-            {categoryLabels.map(name => <option key={name}>{name}</option>)}
-          </select>
-        </label>}
-        {addCategory && <label>{t('customCategory')}<input name="categoryLabel" required maxLength={80}/></label>}
-        <button type="button" aria-expanded={addCategory} onClick={() => setAddCategory(value => !value)}>
-          {t(addCategory ? 'cancel' : 'addCategory')}
-        </button>
-      </div>}
+      {categorized && <CustomCategoryFields language={language} categoryLabels={categoryLabels}
+        addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' &&
