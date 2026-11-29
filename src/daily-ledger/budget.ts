@@ -13,7 +13,7 @@ function keepLatestLimit(limits: Map<Category, bigint>, command: Extract<Command
   if (!limits.has(command.category)) limits.set(command.category, BigInt(command.amountMinor))
 }
 
-/** Journal entries arrive newest-first within each day. Latest plan for the month wins. */
+/** Journal entries arrive newest-first within each day. Latest plan through the selected month wins. */
 export function budgets(entries: readonly Entry[], today: string) {
   const month = today.slice(0, 7)
   const previous = new Date(today + 'T00:00:00Z')
@@ -23,13 +23,12 @@ export function budgets(entries: readonly Entry[], today: string) {
   const limits = new Map<Category, bigint>()
   const spent = new Map<Category, bigint>()
   const priorSpent = new Map<Category, bigint>()
+  for (const { command } of entries) {
+    if (command.kind === 'budget' && command.date <= today) keepLatestLimit(limits, command)
+  }
   for (const { command, postings } of entries) {
     const period = command.date.slice(0, 7)
     if (command.date > today || (period !== month && period !== lastMonth)) continue
-    if (command.kind === 'budget') {
-      if (period === month) keepLatestLimit(limits, command)
-      continue
-    }
     const category = expenseCategory(command, originals)
     if (!category) continue
     const effect = postings.find(row => row.account === 'expense')
@@ -55,14 +54,20 @@ function breakdownGroup(command: Command, originals: ReadonlyMap<string, Command
 
 /** Break down the same expense postings used in the budget totals. */
 export function budgetBreakdown(entries: readonly Entry[], day: string, category: Category) {
-  const originals = new Map(entries.map(({ command }) => [command.id, command]))
-  const totals = new Map<string, { name: string; billType?: BillType; amount: bigint }>()
-  for (const { command, postings } of entries) {
-    if (command.date > day || command.date.slice(0, 7) !== day.slice(0, 7)) continue
-    if (expenseCategory(command, originals) !== category) continue
-    const { name, billType, key } = breakdownGroup(command, originals)
-    const effect = postings.find(row => row.account === 'expense')
-    if (effect) totals.set(key, { name, billType, amount: (totals.get(key)?.amount ?? 0n) + BigInt(effect.delta) })
-  }
+  const totals = budgetTransactions(entries, day, category).reduce((totals, row) => {
+    const { key, name, billType, amount } = row
+    totals.set(key, { name, billType, amount: (totals.get(key)?.amount ?? 0n) + amount })
+    return totals
+  }, new Map<string, { name: string; billType?: BillType; amount: bigint }>())
   return [...totals].filter(([, row]) => row.amount !== 0n)
+}
+
+export function budgetTransactions(entries: readonly Entry[], day: string, category: Category) {
+  const originals = new Map(entries.map(({ command }) => [command.id, command]))
+  return entries.flatMap(({ command, postings }) => {
+    if (command.date > day || command.date.slice(0, 7) !== day.slice(0, 7)) return []
+    if (expenseCategory(command, originals) !== category) return []
+    const effect = postings.find(row => row.account === 'expense')
+    return effect ? [{ ...breakdownGroup(command, originals), command, amount: BigInt(effect.delta) }] : []
+  })
 }

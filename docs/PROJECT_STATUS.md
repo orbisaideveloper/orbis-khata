@@ -1,3 +1,16 @@
+## 2026-11-29 — Daily Ledger monthly budget archive candidate
+
+Monthly budgets inherit the latest plan per category, while expenses and
+reversals are grouped by their journal date. Selecting a past month displays
+its historical plan, spending, unused amount or overage, and dated entries
+by category. Historical months are read-only in the budget UI. Navigation
+and viewing history do not post commands or copy money.
+
+The Daily Ledger shell uses a white web background and browser theme color,
+with a centered text wordmark and borderless controls. The native Android
+system bar remains controlled by Android. Home has distinct budget and
+full-screen chart actions. No schema, Edge or sync contract changes.
+
 ## 2026-11-29 — Daily Ledger glass cards and deferred bundles (Setup 01 candidate)
 
 Base `0e7f20b94d7c38f22dc0e57b92ead1619f101885`. Budget cards open a

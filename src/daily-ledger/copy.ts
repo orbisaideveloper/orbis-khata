@@ -1,6 +1,9 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  budgetMonth: ['মাস', 'महीना', 'Month'],
+  budgetGraph: ['বাজেটের গ্রাফ', 'बजट का ग्राफ', 'Budget chart'],
+  unusedBudget: ['অব্যবহৃত বাজেট', 'अप्रयुक्त बजट', 'Unused budget'],
   homeTab: ['হোম', 'होम', 'Home'],
   budgetTab: ['বাজেট', 'बजट', 'Budget'],
   billsTab: ['বিল', 'बिल', 'Bills'],

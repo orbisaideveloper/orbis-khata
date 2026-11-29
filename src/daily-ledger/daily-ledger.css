@@ -420,3 +420,46 @@
 .daily-overview[open] > summary::after { content: '−'; }
 
 .daily-bill-row > span:first-child { overflow-wrap: anywhere; }
+
+.daily-home-budget,
+.daily-ledger .daily-budget-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(2rem, .65fr) auto;
+  align-items: center;
+  gap: .5rem;
+}
+
+.daily-ledger .daily-budget-row,
+.daily-home-budget > button:first-child {
+  text-align: start;
+}
+
+.daily-home-budget > button {
+  border: 0;
+  padding-inline: .2rem;
+  background: transparent;
+  font-weight: 750;
+}
+
+.daily-budget-row > span,
+.daily-home-budget > span {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-budget-meter {
+  display: block;
+  inline-size: 100%;
+  block-size: .5rem;
+  accent-color: var(--kh-brand, #284bbb);
+}
+
+.daily-ledger .daily-budget-chart {
+  inset: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  border-radius: 0;
+}

@@ -131,10 +131,17 @@ function DailyLedgerContent({ owner, web, language }: Readonly<{ owner: string; 
 function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
     owner: string; web: boolean; language: Language; onBack: () => void; settings: ReactNode;
 }>) {
+    useEffect(() => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (!meta) return;
+      const previous = meta.content;
+      meta.content = '#ffffff';
+      return () => { meta.content = previous; };
+    }, []);
     return <section className="scene light-scene active daily-scene">
       <header className="bar daily-header">
         <details className="workspace-menu workspace-module-menu">
-          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="workspace-menu-lines" aria-hidden="true"/></summary>
+          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span aria-hidden="true">⋯</span></summary>
           <div className="workspace-menu-panel">
             {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
               ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
@@ -145,7 +152,7 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
             {settings}
           </div>
         </details>
-        <div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{dailyLabel(language, 'title')}</small></span></div>
+        <div className="daily-wordmark"><span>ORBIS</span> {dailyLabel(language, 'title')}</div>
         <button type="button" className="back" onClick={() => {
           const menu = document.querySelector('.daily-header .workspace-menu[open]');
           if (menu) menu.removeAttribute('open');

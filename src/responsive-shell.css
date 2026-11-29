@@ -343,9 +343,11 @@ body:has(.phone[data-android-local]) {
 
 body:has(.phone[data-view="daily"]) {
   padding: 0;
+  background: #fff;
 }
 
 .phone[data-view="daily"] {
+  background: #fff;
   width: 100%;
   max-width: none;
   min-height: 100dvh;
@@ -356,12 +358,16 @@ body:has(.phone[data-view="daily"]) {
 }
 
 .phone .daily-scene {
+  background: #fff;
   container: daily / inline-size;
   padding: max(.75rem, env(safe-area-inset-top)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-right))
     max(1rem, env(safe-area-inset-bottom)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-left));
 }
 
 .daily-header {
+  border: 0;
+  background: #fff;
+  box-shadow: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   margin-block-end: 1rem;
@@ -450,9 +456,28 @@ body:has(.phone[data-view="daily"]) {
   color: white;
 }
 
-.phone .daily-scene,
 .phone.kh-app > .light-scene,
 .phone.lottery-shell .lottery-module,
 .phone.results-shell .results-page {
   background: #f8fafc;
+}
+
+.daily-wordmark {
+  color: #152347;
+  font-size: clamp(1rem, 4.5vw, 1.75rem);
+  font-weight: 800;
+  text-align: center;
+}
+
+.daily-wordmark span { font-size: .8em; }
+
+.phone .daily-header .workspace-menu > summary,
+.phone .daily-header > .back {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #152347;
+  font-size: 1.55rem;
+  font-weight: 800;
 }

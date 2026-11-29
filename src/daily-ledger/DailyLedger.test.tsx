@@ -227,7 +227,18 @@ it('opens a budget card with its saved custom categories and the exact amounts s
   fireEvent.click(screen.getByRole('button', { name: 'Food' }))
   const details = screen.getByRole('dialog', { name: 'Food' })
   expect(within(details).getByText('Groceries')).toBeVisible()
-  expect(within(details).getByText('₹72.50', { exact: true })).toBeVisible()
+  expect(within(details).getAllByText('₹72.50', { exact: true })).toHaveLength(2)
   fireEvent.click(within(details).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+
+it('keeps each month’s spending and historical budget while inheriting the latest limit', () => {
+  const base = { version: 1 as const, note: '' }
+  const janPlan = post({ ...base, id: crypto.randomUUID(), kind: 'budget', date: '2026-01-01', category: 'food', amountMinor: '1000000' })
+  const janSpend = post({ ...base, id: crypto.randomUUID(), kind: 'expense', date: '2026-01-20', wallet: 'cash', category: 'food', amountMinor: '300000' })
+  const febPlan = post({ ...base, id: crypto.randomUUID(), kind: 'budget', date: '2026-02-01', category: 'food', amountMinor: '100000000' })
+  expect(budgets([janSpend, janPlan], '2026-02-01')[0]).toMatchObject({ limit: 1000000n, actual: 0n, remaining: 1000000n })
+  expect(budgets([febPlan, janSpend, janPlan], '2026-02-28')[0]).toMatchObject({ limit: 100000000n, actual: 0n })
+  expect(budgets([febPlan, janSpend, janPlan], '2026-01-31')[0]).toMatchObject({ limit: 1000000n, actual: 300000n, remaining: 700000n })
 })
