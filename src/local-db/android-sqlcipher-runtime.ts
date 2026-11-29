@@ -8,7 +8,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
 import { openVerifiedAndroidSqlcipher, type NativeCipherBridge } from './native-cipher-gate'
-import type { SqlitePort, SqlParams } from './sqlite-repository'
+import { createLocalSqliteRepository, ensureLocalSchema, type SqlitePort, type SqlParams } from './sqlite-repository'
 
 export interface KhataKeyPlugin {
   status(): Promise<{ nativePlatform: string; hardwareBacked: boolean; secretPresent: boolean }>
@@ -174,7 +174,6 @@ export async function runAndroidSyntheticCipherDiagnostic(): Promise<string[]> {
     if (!hardwareBacked) throw new Error('HARDWARE_KEYSTORE_REQUIRED')
     await sql.setEncryptionSecret(passphrase)
   }
-  const { ensureLocalSchema, createLocalSqliteRepository } = await import('./sqlite-repository')
   const stamp = new Date().toISOString()
   const actor = 'synthetic-android-tester'
   const company = 'synthetic-company'

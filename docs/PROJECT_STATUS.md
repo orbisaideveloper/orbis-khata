@@ -1,3 +1,23 @@
+## 2026-11-29 — Daily Ledger glass cards and deferred bundles (Setup 01 candidate)
+
+Base `0e7f20b94d7c38f22dc0e57b92ead1619f101885`. Budget cards open a
+subcategory breakdown using existing expense postings and reversal linkage.
+Bills show names, paid progress and outstanding amounts in aligned rows.
+The Daily Ledger header uses module-specific navigation, and the Home date
+slot shows the day, month and year. The frontend changes do not require a
+new database migration or Edge Function deployment.
+
+Khata Books and PDF dependencies load on demand. The largest emitted
+JavaScript chunk is 477.68 kB. App is 415.14 kB, down from 534.52 kB in the
+previous Render log. The production build emits neither the 500 kB size
+warning nor the redundant SQLite dynamic-import warning.
+
+Targeted checks: 99 tests passed, four PostgreSQL fixture tests skipped.
+TypeScript, scoped lint, both builds, worker checks, and built-preview
+Chromium smoke at 360, 800 and 1440 CSS pixels passed. The preview uses
+sample data. GitHub Actions, deployed acceptance and real Android remain
+pending.
+
 ## 2026-11-29 — Daily Ledger V3 experience candidate
 
 The interactive V3 HTML is the reference for Daily Ledger Home, Budget,

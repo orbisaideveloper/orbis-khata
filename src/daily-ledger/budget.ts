@@ -1,5 +1,5 @@
 import { billDetails } from './household'
-import { categories, type Category, type Command, type Entry } from './journal'
+import { categories, type BillType, type Category, type Command, type Entry } from './journal'
 
 function expenseCategory(command: Command, originals: ReadonlyMap<string, Command>): Category | undefined {
   const source = command.kind === 'reversal' ? originals.get(command.originalId) : command
@@ -42,4 +42,22 @@ export function budgets(entries: readonly Entry[], today: string) {
     return { category, limit, actual, previous: priorSpent.get(category) ?? 0n,
       remaining: limit === undefined ? undefined : limit - actual }
   })
+}
+
+/** Break down the same expense postings used in the budget totals. */
+export function budgetBreakdown(entries: readonly Entry[], day: string, category: Category) {
+  const originals = new Map(entries.map(({ command }) => [command.id, command]))
+  const totals = new Map<string, { name: string; billType?: BillType; amount: bigint }>()
+  for (const { command, postings } of entries) {
+    if (command.date > day || command.date.slice(0, 7) !== day.slice(0, 7)) continue
+    if (expenseCategory(command, originals) !== category) continue
+    const source = command.kind === 'reversal' ? originals.get(command.originalId) : command
+    const bill = source?.kind === 'billPay' ? originals.get(source.obligationId) : undefined
+    const name = source?.kind === 'expense' ? source.categoryLabel ?? '' : ''
+    const billType = bill && billDetails(bill, originals)?.billType
+    const key = billType ? 'bill:' + billType : 'category:' + name
+    const effect = postings.find(row => row.account === 'expense')
+    if (effect) totals.set(key, { name, billType, amount: (totals.get(key)?.amount ?? 0n) + BigInt(effect.delta) })
+  }
+  return [...totals].filter(([, row]) => row.amount !== 0n)
 }

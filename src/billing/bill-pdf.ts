@@ -1,9 +1,7 @@
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
-
 /** Render locally so Bengali/Hindi shaping and the selected paper design survive sharing. */
 export async function createBillPdf(sheets: HTMLElement[], name: string): Promise<File> {
   if (!sheets.length) throw new Error('BILL_PREVIEW_REQUIRED')
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
   await document.fonts?.ready
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
   async function append(index: number): Promise<void> {

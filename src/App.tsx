@@ -21,7 +21,7 @@ import {useTheme} from './use-theme';
 import {readLocation,saveLocation,clearLocation} from './workspace-location';
 import { BooksBottomNav } from './BooksBottomNav';
 import { BookServicesContext, liveBookServices } from './books-services';
-import { DemoWorkspace } from './demo/DemoWorkspace';
+const DemoWorkspace = lazy(() => import('./demo/DemoWorkspace').then(module => ({ default: module.DemoWorkspace })));
 import './demo/design.css';
 import { BooksNavigation, requestBooksBack, useBooksTrail, type BooksPage } from './books-navigation';
 import { languageOptions, readLanguage, saveLanguage, translations } from './i18n';
@@ -128,15 +128,28 @@ function DailyLedgerContent({ owner, web, language }: Readonly<{ owner: string; 
     </Suspense>;
 }
 
-function DailyLedgerScene({ owner, web, language, onBack, controls }: Readonly<{
-    owner: string; web: boolean; language: Language; onBack: () => void; controls: ReactNode;
+function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
+    owner: string; web: boolean; language: Language; onBack: () => void; settings: ReactNode;
 }>) {
     return <section className="scene light-scene active daily-scene">
       <header className="bar daily-header">
-        {controls}
+        <details className="workspace-menu workspace-module-menu">
+          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="workspace-menu-lines" aria-hidden="true"/></summary>
+          <div className="workspace-menu-panel">
+            {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
+              ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
+              <button key={page} type="button" onClick={event => {
+                event.currentTarget.closest('details')?.removeAttribute('open');
+                window.dispatchEvent(new CustomEvent('orbis-daily-navigate', { detail: page }));
+              }}>{dailyLabel(language, key)}</button>)}
+            {settings}
+          </div>
+        </details>
         <div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{dailyLabel(language, 'title')}</small></span></div>
         <button type="button" className="back" onClick={() => {
-          if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
+          const menu = document.querySelector('.daily-header .workspace-menu[open]');
+          if (menu) menu.removeAttribute('open');
+          else if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
         }} aria-label={dailyLabel(language, 'back')}>←</button>
       </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
@@ -298,7 +311,7 @@ function App() {
       <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={<>{menuLanguage()}<Themes language={language}/></>} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>navigate('profile')} onLogout={()=>void logout()}/>}/>
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
-        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} controls={menu()}/>}
+        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={menuLanguage()}/>}
 
       {view === 'drive-backup' && sessionId && androidLocalFirst() && <section className="scene light-scene active profile-page" aria-label={backupLabel}>
         {renderBar('khata', 'choose', 'settings')}
@@ -322,7 +335,7 @@ function App() {
           
           {signedIn && <BooksBottomNav language={language} page={booksPage} onOpen={openBooks}/>}
           {!signedIn && <div className="khata-title"><div className="bar"><span className="eyebrow l">{t('dashboard')}</span><span className="period">{t('month')}</span></div><h1>{t('khata')}</h1><p>{t('khataHead')}</p></div>}
-          <CompanyGate key={account.session?.user.id ?? 'guest'} userId={account.session?.user.id} language={language} workspace={<div className="kh-workspace"><BookServicesContext.Provider value={liveBookServices}><DemoWorkspace onProductionChange={setProduction} userId={account.session?.user.id} language={language} moduleControl={<ModulePicker language={language} active="khata" onSelect={navigate}/>}/></BookServicesContext.Provider></div>}>
+          <CompanyGate key={account.session?.user.id ?? 'guest'} userId={account.session?.user.id} language={language} workspace={<div className="kh-workspace"><BookServicesContext.Provider value={liveBookServices}><Suspense fallback={<output>{accountCopy[language].network}</output>}><DemoWorkspace onProductionChange={setProduction} userId={account.session?.user.id} language={language} moduleControl={<ModulePicker language={language} active="khata" onSelect={navigate}/>}/></Suspense></BookServicesContext.Provider></div>}>
           <div className="metrics">
             {(['moneyIn', 'moneyOut', 'receive', 'pay'] as const).map((key) => <div className="metric" key={key}><span className="metric-label">{t(key)}</span><strong>—</strong><small>{t('emptyValue')}</small></div>)}
           </div>

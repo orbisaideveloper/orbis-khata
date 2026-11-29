@@ -180,7 +180,12 @@ it('posts a partial electricity payment once and shows half of the bill paid', a
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByText('Saved on this phone')
   fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
-  fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
+  const billRow = screen.getByRole('button', { name: 'Electricity' })
+  expect(within(billRow).getByText('₹5,000.00')).toBeVisible()
+  expect(within(billRow).getByLabelText('Electricity · Paid')).toHaveAttribute('value', '500000')
+  expect(within(screen.getByRole('button', { name: 'Internet' })).queryByRole('progressbar')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Home meter' })).toBeVisible()
+  fireEvent.click(billRow)
   const progress = screen.getByLabelText(/Electricity · Paid/i)
   expect(progress).toHaveAttribute('value', '500000')
   expect(progress).toHaveAttribute('max', '1000000')
@@ -208,4 +213,21 @@ it('selects a specific mobile recharge and requires confirmation before recordin
   expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner, expect.objectContaining({
     kind: 'billPay', obligationId: bills[1].command.id, amountMinor: '29900',
   }))
+})
+
+it('opens a budget card with its saved custom categories and the exact amounts spent', async () => {
+  const entry = post({
+    version: 1, id: crypto.randomUUID(), date: today(), note: '',
+    kind: 'expense', wallet: 'cash', amountMinor: '7250', category: 'food', categoryLabel: 'Groceries',
+  })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([entry])
+  render(<DailyLedger owner={owner} language="en"/>)
+  const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(nav).getByRole('button', { name: 'Budget' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Food' }))
+  const details = screen.getByRole('dialog', { name: 'Food' })
+  expect(within(details).getByText('Groceries')).toBeVisible()
+  expect(within(details).getByText('₹72.50', { exact: true })).toBeVisible()
+  fireEvent.click(within(details).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

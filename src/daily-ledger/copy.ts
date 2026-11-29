@@ -53,7 +53,7 @@ const labels = {
   electricity: ['বিদ্যুৎ', 'बिजली', 'Electricity'],
   gas: ['গ্যাস', 'गैस', 'Gas'],
   rent: ['ভাড়া', 'किराया', 'Rent'],
-  internet: ['মোবাইল বা ইন্টারনেট', 'मोबाइल या इंटरनेट', 'Mobile or Internet'],
+  internet: ['ইন্টারনেট', 'इंटरनेट', 'Internet'],
   school: ['স্কুলের ফি', 'स्कूल की फ़ीस', 'School fees'],
   paid: ['পরিশোধ হয়েছে', 'भुगतान हो गया', 'Paid'],
   unpaid: ['অপরিশোধিত', 'भुगतान बाकी', 'Unpaid'],

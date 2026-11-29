@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label, locale } from './copy'
 import { householdView, occurrenceId, recurringAnchorDay } from './household'
@@ -50,10 +50,27 @@ const billGroups = {
 
 export type BillGroup = keyof typeof billGroups
 
+function BillListRow({ title, total, paid, language, onOpen, nested = false }: Readonly<{
+  title: string; total: bigint; paid: bigint; language: Language; onOpen: () => void; nested?: boolean
+}>) {
+  return <button type="button" className={nested ? 'daily-bill-row daily-bill-row-nested' : 'daily-bill-row'}
+    onClick={onOpen} aria-label={title}>
+    <span>{title}</span>
+    <span>{total > 0n && <progress className="daily-bill-progress" max={Number(total)} value={Number(paid)}
+      aria-label={title + ' · ' + label(language, 'paid')}/>}</span>
+    <strong>{displayAmount(total - paid, language)}</strong>
+  </button>
+}
+
 export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
+  const [selectedBill, setSelectedBill] = useState<string>()
+  const openGroup = (key?: BillGroup, id?: string) => {
+    setSelectedBill(id)
+    onGroup(key)
+  }
   const { history, billRows, loans } = householdView(entries, day)
   const dates = new Intl.DateTimeFormat(locale[language], { dateStyle: 'medium', timeZone: 'UTC' })
   const persons = history.filter(row => row.kind === 'person')
@@ -64,14 +81,20 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const currentBills = monthBills.filter(row => !row.reversed)
   const totalBilled = currentBills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
   const totalPaid = currentBills.reduce((sum, row) => sum + row.paid, 0n)
-  const activeBills = monthBills.filter(row => groupTypes.includes(row.billType))
+  const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
   if (screen === 'people') return <section className="daily-panel">
       <h1>{t('people')}</h1>
-      <dl className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <div key={kind}>
-        <dt>{t(kind === 'lend' ? 'receivable' : 'payable')}</dt>
-        <dd>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind
-          ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</dd>
-      </div>)}</dl>
+      <div className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <details className="daily-glass daily-people-summary" key={kind}>
+        <summary><span>{t(kind === 'lend' ? 'receivable' : 'payable')}</span>
+          <strong>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind
+            ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
+        </summary>
+        <ul className="daily-breakdown">{persons.map(person => <li key={person.id}>
+          <span>{person.name}</span>
+          <strong>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind && row.command.personId === person.id
+            ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
+        </li>)}</ul>
+      </details>)}</div>
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
       {persons.map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
@@ -115,26 +138,27 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
           <button type="button" onClick={() => onAction({ kind: 'billOccurrence', seriesId: row.id })}>{t('billOccurrence')}</button>}
       </div>)}
       <label>{t('billingMonth')}<input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
-      {!group && <div className="daily-panel daily-overview">
-        <p className="daily-balance-label">{t('monthlyBills')}</p>
-        <strong className="daily-balance">{amount(totalBilled)}</strong>
+      {!group && <details className="daily-glass daily-bills-summary">
+        <summary><span>{t('monthlyBills')}</span><strong>{amount(totalBilled)}</strong></summary>
         <p>{t('paid')} · {amount(totalPaid)} · {t('outstanding')} · {amount(totalBilled - totalPaid)}</p>
-        <progress className="daily-bill-progress" max={Number(totalBilled || 1n)} value={Number(totalPaid)} aria-label={t('paid')}/>
-      </div>}
+        {totalBilled > 0n && <progress className="daily-bill-progress" max={Number(totalBilled)} value={Number(totalPaid)} aria-label={t('paid')}/>}
+      </details>}
       {group ? <div className="daily-section-heading">
         <h2>{t(group)}</h2>
-        <button type="button" onClick={() => onGroup(undefined)}>{t('allBillTypes')}</button>
-      </div> : <div className="daily-category-grid">
+        <button type="button" onClick={() => openGroup()}>{t('allBillTypes')}</button>
+      </div> : <div className="daily-bill-table">
         {(Object.keys(billGroups) as BillGroup[]).map(key => {
           const types: readonly BillType[] = billGroups[key]
-          const rows = monthBills.filter(row => types.includes(row.billType) && !row.reversed)
-          const total = rows.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
-          const paid = rows.reduce((sum, row) => sum + row.paid, 0n)
-          return <button type="button" key={key} onClick={() => onGroup(key)}>
-            <strong>{t(key)}</strong><span>{amount(total - paid)} · {t('outstanding')}</span>
-            <progress className="daily-bill-progress" max={Number(total || 1n)} value={Number(paid)}
-              aria-label={t(key) + ' · ' + t('paid')}/>
-          </button>
+          const rows = monthBills.filter(row => types.includes(row.billType))
+          const current = rows.filter(row => !row.reversed)
+          const total = current.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+          const paid = current.reduce((sum, row) => sum + row.paid, 0n)
+          return <Fragment key={key}>
+            <BillListRow title={t(key)} total={total} paid={paid} language={language} onOpen={() => openGroup(key)}/>
+            {current.map(row => <BillListRow key={row.command.id} nested
+              title={row.reference || dates.format(new Date(row.dueDate))} total={BigInt(row.amountMinor)} paid={row.paid}
+              language={language} onOpen={() => openGroup(key, row.command.id)}/>)}
+          </Fragment>
         })}
       </div>}
       {group && !activeBills.length && <p>{t('noBills')}</p>}

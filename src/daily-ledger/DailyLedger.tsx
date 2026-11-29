@@ -3,7 +3,7 @@ import { recurringDueDate } from './calendar'
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
-import { budgets } from './budget'
+import { budgetBreakdown, budgets } from './budget'
 import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
@@ -326,23 +326,52 @@ function BudgetPanel({ entries, language, category, onCategory, onPlan }: Readon
   entries: readonly Entry[]; language: Language; category?: Category; onCategory: (category?: Category) => void; onPlan: (category: Category) => void
 }>) {
   const t = text(language)
-  const rows = budgets(entries, today())
+  const day = today()
+  const rows = budgets(entries, day)
+  const selected = rows.find(row => row.category === category)
   const total = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const spent = rows.reduce((sum, row) => sum + row.actual, 0n)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const dialogTitle = useId()
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const detailOpen = Boolean(selected) || summaryOpen
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    if (detailOpen && !element.open) element.showModal?.()
+    if (!detailOpen && element.open) element.close?.()
+  }, [detailOpen])
+  function closeDetails() {
+    setSummaryOpen(false)
+    onCategory(undefined)
+  }
   return <section className="daily-panel">
     <h1>{t('budget')}</h1>
-    <div className="daily-page-summary">
-      <p>{t('planned')} · {displayAmount(total, language)}</p>
-      <p>{t('spent')} · {displayAmount(spent, language)}</p>
-      {total > 0n && <BudgetProgress limit={total} actual={spent} language={language}/>}
-    </div>
-    {category && <button type="button" onClick={() => onCategory(undefined)}>{t('budgetTab')}</button>}
-    <div className="daily-category-grid">{rows.filter(row => !category || row.category === category).map(row => <article key={row.category}>
-      <button type="button" onClick={() => onCategory(row.category)}>{t(row.category)}</button>
-      <p>{t('spent')} · {displayAmount(row.actual, language)}</p>
-      {row.limit !== undefined && <BudgetProgress limit={row.limit} actual={row.actual} language={language}/>}
-      {category && <button type="button" onClick={() => onPlan(row.category)}>{t('plan')} · {t(row.category)}</button>}
-    </article>)}</div>
+    <button className="daily-glass daily-card" type="button" onClick={() => setSummaryOpen(true)}>
+      <strong>{t('planned')} · {displayAmount(total, language)}</strong>
+      <span>{t('spent')} · {displayAmount(spent, language)}</span>
+    </button>
+    <div className="daily-budget-list">{rows.map(row =>
+      <button className="daily-glass daily-card" type="button" key={row.category} onClick={() => onCategory(row.category)}
+        aria-label={t(row.category)}>
+        <strong>{t(row.category)}</strong>
+        <span>{t('spent')} · {displayAmount(row.actual, language)}</span>
+      </button>)}</div>
+    <dialog className="daily-detail-dialog" ref={dialog} aria-labelledby={dialogTitle} onClose={closeDetails}
+      open={detailOpen && typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}>
+      <div className="daily-section-heading">
+        <h2 id={dialogTitle}>{t(selected?.category ?? 'budget')}</h2>
+        <button type="button" onClick={closeDetails}>{t('cancel')}</button>
+      </div>
+      {selected ? <>
+        <p>{t('spent')} · {displayAmount(selected.actual, language)}</p>
+        {selected.limit !== undefined && <BudgetProgress limit={selected.limit} actual={selected.actual} language={language}/>}
+        <ul className="daily-breakdown">{budgetBreakdown(entries, day, selected.category).map(([key, row]) =>
+          <li key={key}><span>{row.billType ? t(row.billType) : row.name || t(selected.category)}</span><strong>{displayAmount(row.amount, language)}</strong></li>)}</ul>
+        <button type="button" className="daily-primary" onClick={() => onPlan(selected.category)}>{t('plan')} · {t(selected.category)}</button>
+      </> : <ul className="daily-breakdown">{rows.map(row =>
+        <li key={row.category}><span>{t(row.category)}</span><strong>{displayAmount(row.limit ?? 0n, language)}</strong></li>)}</ul>}
+    </dialog>
   </section>
 }
 
@@ -412,9 +441,19 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       else return
       event.preventDefault()
     }
+    function navigate(event: Event) {
+      const target = (event as CustomEvent<LedgerPage>).detail
+      if (document.querySelector('.daily-form fieldset:disabled')) return
+      setFlow(undefined)
+      setBudgetCategory(undefined)
+      setBillGroup(undefined)
+      setPage(target)
+    }
+    window.addEventListener('orbis-daily-navigate', navigate)
     window.addEventListener('orbis-daily-back', back)
     window.addEventListener('orbis-native-back', back)
     return () => {
+      window.removeEventListener('orbis-daily-navigate', navigate)
       window.removeEventListener('orbis-daily-back', back)
       window.removeEventListener('orbis-native-back', back)
     }
@@ -482,14 +521,13 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       {page === 'home' && <>
       <div className="daily-section-heading">
         <h1>{t('title')}</h1>
-        <span>{new Intl.DateTimeFormat(locale[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(asOf))}</span>
+        <time className="daily-date-slot" dateTime={asOf}>{new Intl.DateTimeFormat(locale[language], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(asOf))}</time>
       </div>
-      <section className="daily-panel daily-overview">
-        <p className="daily-balance-label">{t('balance')}</p>
-        <strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong>
+      <details className="daily-panel daily-overview" open>
+        <summary><span>{t('balance')}</span><strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong></summary>
         <dl className="daily-wallets">{([['cash', balance.cash], ['bank', balance.bank]] as const).map(([key, value]) =>
           <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
-      </section>
+      </details>
       <dl className="daily-month-kpis">{([['monthIn', month.income], ['monthOut', month.expense]] as const).map(([key, value]) =>
         <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
       <h2 className="daily-block-title">{t('quickEntry')}</h2>
@@ -506,7 +544,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <section className="daily-panel daily-bill-overview" aria-label={t('monthlyBills')}>
         <div className="daily-section-heading"><h2>{t('monthlyBills')}</h2><button type="button" onClick={() => setPage('bills')}>{t('billsTab')} →</button></div>
         <p>{t('paid')} · {displayAmount(billPaid, language)} / {displayAmount(billTotal, language)}</p>
-        <progress className="daily-bill-progress" max={Number(billTotal || 1n)} value={Number(billPaid)} aria-label={t('paid')}/>
+        {billTotal > 0n && <progress className="daily-bill-progress" max={Number(billTotal)} value={Number(billPaid)} aria-label={t('paid')}/>}
         <p>{t('outstanding')} · {displayAmount(billTotal - billPaid, language)}</p>
       </section>
       <section className="daily-panel">
