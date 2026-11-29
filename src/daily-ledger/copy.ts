@@ -1,6 +1,11 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  budgetYear: ['বছর', 'वर्ष', 'Year'],
+  budgetStatus: ['বাজেটের অবস্থা', 'बजट की स्थिति', 'Budget status'],
+  budgetCategories: ['বাজেটের ক্যাটাগরি', 'बजट श्रेणियाँ', 'Budget categories'],
+  budgetCategoryName: ['ক্যাটাগরির নাম', 'श्रेणी का नाम', 'Category name'],
+  budgetForecast: ['বাকি মাসের পরিকল্পনা সর্বশেষ বাজেট অনুযায়ী দেখানো হয়েছে।', 'शेष महीनों की योजना नवीनतम बजट पर आधारित है।', 'Remaining months use the latest monthly plan.'],
   budgetMonth: ['মাস', 'महीना', 'Month'],
   budgetGraph: ['বাজেটের গ্রাফ', 'बजट का ग्राफ', 'Budget chart'],
   unusedBudget: ['অব্যবহৃত বাজেট', 'अप्रयुक्त बजट', 'Unused budget'],

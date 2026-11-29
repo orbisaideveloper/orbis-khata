@@ -1,9 +1,9 @@
-import { ChartNoAxesColumnIncreasing, House, ReceiptText, Users, WalletCards } from 'lucide-react'
+import { CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
-import { budgetBreakdown, budgetTransactions, budgets } from './budget'
+import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, budgets, customBudgetNote, yearlyBudgets } from './budget'
 import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
@@ -30,7 +30,7 @@ function LedgerNavigation({ page, language, onSelect }: Readonly<{
   </nav>
 }
 
-type Flow = { kind: 'income' | 'expense' | 'transfer' } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean } | { kind: 'budget'; category: Category } | HouseholdFlow
+type Flow = { kind: 'income' | 'expense' | 'transfer' } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | HouseholdFlow
 type Props = Readonly<{
   store: LedgerStore
   language: Language
@@ -83,7 +83,11 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
   if (flow.kind === 'person') return { ...common, kind: flow.kind, name: field(form, 'name') }
   const amountMinor = parseAmount(field(form, 'amount'))
   switch (flow.kind) {
-    case 'budget':
+    case 'budget': {
+      const name = flow.addBudgetCategory ? field(form, 'budgetName') : flow.budgetName
+      const note = name !== undefined ? customBudgetNote(name) : common.note
+      return { ...common, note, kind: 'budget', category: flow.category, amountMinor }
+    }
     case 'opening':
       return { ...common, ...flow, amountMinor }
     case 'borrow':
@@ -234,9 +238,12 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   }
 
   return <form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
-    <h2 id={headingId} tabIndex={-1} ref={heading}>{flow.kind === 'budget' ? t('plan') + ' · ' + t(flow.category) : t(flow.kind)}{flow.kind === 'opening' && ' · ' + t(flow.wallet)}</h2>
+    <h2 id={headingId} tabIndex={-1} ref={heading}>{flow.kind === 'budget' ? (flow.addBudgetCategory ? t('addCategory') : t('plan') + ' · ' + (flow.budgetName || t(flow.category))) : t(flow.kind)}{flow.kind === 'opening' && ' · ' + t(flow.wallet)}</h2>
     <fieldset disabled={Boolean(pending)}>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
+      {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
+        <input name="budgetName" maxLength={80} required />
+      </label>}
       {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
       {flow.kind === 'person' && <label>{t('personName')}<input name="name" maxLength={80} required /></label>}
       {choosePayment && <label>{t('payCategory')}
@@ -272,7 +279,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       {isNewRecharge ? <>
         <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
         <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
-      </> : <label>{t(noteLabel)}<input name="note" maxLength={240} required={noteLabel !== 'note'} /></label>}
+      </> : flow.kind !== 'budget' && <label>{t(noteLabel)}<input name="note" maxLength={240} required={noteLabel !== 'note'} /></label>}
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
     <div className="daily-actions">
@@ -322,80 +329,182 @@ function History({ entries, language, onReverse }: Readonly<{
   </section>
 }
 
-function BudgetPanel({ entries, language, category, onCategory, onPlan }: Readonly<{
-  entries: readonly Entry[]; language: Language; category?: Category; onCategory: (category?: Category) => void; onPlan: (category: Category) => void
+type BudgetRow = ReturnType<typeof budgets>[number]
+
+const budgetIcons = {
+  food: <Utensils size={23}/>, monthlyBillBudget: <ReceiptText size={23}/>, travel: <Plane size={23}/>,
+  health: <HeartPulse size={23}/>, education: <GraduationCap size={23}/>, home: <House size={23}/>,
+  other: <WalletCards size={23}/>,
+}
+
+function budgetIcon(row: BudgetRow) {
+  if (!row.name) return budgetIcons[row.category]
+  if (/shopping|কেনাকাটা|खरीदारी/iu.test(row.name)) return <ShoppingBag size={23}/>
+  if (/entertainment|বিনোদন|मनोरंजन/iu.test(row.name)) return <Clapperboard size={23}/>
+  if (/emi|loan|ঋণ|किस्त/iu.test(row.name)) return <Coins size={23}/>
+  return budgetIcons.other
+}
+
+function BudgetHero({ limit, actual, language, yearly }: Readonly<{
+  limit: bigint; actual: bigint; language: Language; yearly: boolean
+}>) {
+  const t = text(language)
+  const percent = limit > 0n && actual > 0n ? (actual * 100n + limit / 2n) / limit : 0n
+  const fill = Number(percent > 100n ? 100n : percent)
+  const remaining = limit - actual
+  const balanceLabel = remaining < 0n ? 'over' : 'unusedBudget'
+  const amounts = [
+    { key: 'planned', icon: Target, amount: limit },
+    { key: 'spent', icon: WalletCards, amount: actual },
+    { key: balanceLabel, icon: Coins, amount: remaining < 0n ? -remaining : remaining },
+  ] as const
+  return <section className="daily-budget-hero" aria-label={t('budgetStatus')}>
+    <div className="daily-budget-hero-main">
+      <div className="daily-budget-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle className="daily-ring-track" cx="60" cy="60" r="51"/>
+          <circle className="daily-ring-fill" cx="60" cy="60" r="51" pathLength="100" strokeDasharray={fill + ' 100'} transform="rotate(-90 60 60)"/>
+        </svg>
+        <div><strong>{limit > 0n ? new Intl.NumberFormat(locale[language], { style: 'percent' }).format(Number(percent) / 100) : '—'}</strong><span>{t('spent')}</span></div>
+      </div>
+      <dl className="daily-budget-totals">
+        {amounts.map(({ key, icon: Icon, amount }) => <div key={key}>
+          <dt><Icon size={20} aria-hidden="true"/>{t(key)}</dt>
+          <dd>{displayAmount(amount, language)}</dd>
+        </div>)}
+      </dl>
+    </div>
+    <div className="daily-budget-status">
+      <div><strong>{t('budgetStatus')}</strong><span>{displayAmount(actual, language)} / {displayAmount(limit, language)}</span></div>
+      <BudgetMeter limit={limit} actual={actual} language={language}/>
+      {yearly && <small>{t('budgetForecast')}</small>}
+    </div>
+  </section>
+}
+
+function BudgetCategoryButton({ row, language, onSelect }: Readonly<{
+  row: BudgetRow; language: Language; onSelect: (key: string) => void
+}>) {
+  const name = row.name || label(language, row.category)
+  const actual = displayAmount(row.actual, language)
+  return <button className="daily-budget-row" type="button" onClick={() => onSelect(row.key)} aria-label={name}>
+    <span className="daily-budget-row-name"><span aria-hidden="true">{budgetIcon(row)}</span><span>
+      <strong>{name}</strong><small>{actual} / {displayAmount(row.limit ?? 0n, language)}</small>
+    </span></span>
+    <BudgetMeter limit={row.limit ?? 0n} actual={row.actual} language={language}/>
+    <span>{actual}</span>
+  </button>
+}
+
+function BudgetMonthBreakdown({ months, category, language, onSelect }: Readonly<{
+  months: ReturnType<typeof budgetYearMonths>; category: string; language: Language; onSelect: (month: string) => void
+}>) {
+  const format = new Intl.DateTimeFormat(locale[language], { month: 'long', timeZone: 'UTC' })
+  return <ul className="daily-breakdown">{months.map(({ month, forecast, rows }) => {
+    const row = rows.find(item => item.key === category)
+    return <li key={month}>
+      <button type="button" disabled={forecast || !row} onClick={() => onSelect(month)}>
+        {format.format(new Date(month + '-01'))}
+      </button>
+      <strong>{displayAmount(row?.actual ?? 0n, language)} / {displayAmount(row?.limit ?? 0n, language)}</strong>
+    </li>
+  })}</ul>
+}
+
+function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd }: Readonly<{
+  entries: readonly Entry[]; language: Language; category?: string; onCategory: (category?: string) => void;
+  onPlan: (row: BudgetRow) => void; onAdd: () => void
 }>) {
   const t = text(language)
   const currentDay = today()
   const currentMonth = currentDay.slice(0, 7)
   const [month, setMonth] = useState(currentMonth)
+  const [year, setYear] = useState(currentMonth.slice(0, 4))
+  const [yearly, setYearly] = useState(false)
   const day = month === currentMonth ? currentDay : recurringDueDate(month, 31)
-  const rows = budgets(entries, day)
-  const selected = rows.find(row => row.category === category)
+  const months = yearly ? budgetYearMonths(entries, year, currentDay) : []
+  const rows = yearly ? yearlyBudgets(months) : budgets(entries, day)
+  const selected = rows.find(row => row.key === category)
   const total = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const spent = rows.reduce((sum, row) => sum + row.actual, 0n)
+  const editable = !yearly && month === currentMonth
+  const years = [...new Set([currentMonth.slice(0, 4), ...entries.map(row => row.command.date.slice(0, 4))])].sort().reverse()
+  return <section className="daily-budget-dashboard">
+    <h1>{t('budget')}</h1>
+    <div className="daily-budget-controls">
+      <div className="daily-period-toggle">
+        <button type="button" aria-pressed={!yearly} onClick={() => { setYearly(false); onCategory(undefined) }}><CalendarDays size={18} aria-hidden="true"/>{t('budgetMonth')}</button>
+        <button type="button" aria-pressed={yearly} onClick={() => { setYear(month.slice(0, 4)); setYearly(true); onCategory(undefined) }}><CalendarRange size={18} aria-hidden="true"/>{t('budgetYear')}</button>
+      </div>
+      {yearly ? <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.currentTarget.value)}>
+        {years.map(value => <option key={value}>{value}</option>)}
+      </select> : <input type="month" aria-label={t('budgetMonth')} value={month} max={currentMonth} onChange={event => {
+        const value = event.currentTarget.value
+        if (validDate(value + '-01') && value <= currentMonth) setMonth(value)
+      }}/>}
+    </div>
+    <BudgetHero limit={total} actual={spent} language={language} yearly={yearly && year === currentMonth.slice(0, 4)}/>
+    <div className="daily-budget-category-heading">
+      <h2>{t('budgetCategories')}</h2>
+      {editable && <button type="button" onClick={onAdd}><Plus size={21} aria-hidden="true"/>{t('addCategory')}</button>}
+    </div>
+    <div className="daily-budget-list">{rows.map(row =>
+      <BudgetCategoryButton key={row.key} row={row} language={language} onSelect={onCategory}/>)}</div>
+    <BudgetDetails row={selected} day={day} entries={entries} language={language}
+      months={months} editable={editable} onClose={() => onCategory(undefined)} onPlan={onPlan}
+      onMonth={period => { setMonth(period); setYearly(false) }}/>
+  </section>
+}
+
+function BudgetDetails({ row, day, entries, language, months, editable, onClose, onPlan, onMonth }: Readonly<{
+  row?: BudgetRow; day: string; entries: readonly Entry[]; language: Language; months: ReturnType<typeof budgetYearMonths>
+  editable: boolean; onClose: () => void; onPlan: (row: BudgetRow) => void; onMonth: (month: string) => void
+}>) {
+  const t = text(language)
   const dialog = useRef<HTMLDialogElement>(null)
-  const dialogTitle = useId()
-  const [summaryOpen, setSummaryOpen] = useState(false)
-  const detailOpen = Boolean(selected) || summaryOpen
+  const titleId = useId()
+  const open = Boolean(row)
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (detailOpen && !element.open) element.showModal?.()
-    if (!detailOpen && element.open) element.close?.()
-  }, [detailOpen])
-  function closeDetails() {
-    setSummaryOpen(false)
-    onCategory(undefined)
-  }
-  return <section className="daily-panel">
+    if (open && !element.open) element.showModal?.()
+    if (!open && element.open) element.close?.()
+  }, [open])
+  const title = row ? row.name || t(row.category) : t('budget')
+  return <dialog className="daily-detail-dialog" ref={dialog} aria-labelledby={titleId} onClose={onClose}
+    open={open && typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}>
     <div className="daily-section-heading">
-      <h1>{t('budget')}</h1>
-      <label>{t('budgetMonth')}<input type="month" value={month} max={currentMonth} onChange={event => {
-        const value = event.currentTarget.value
-        if (validDate(value + '-01') && value <= currentMonth) setMonth(value)
-      }}/></label>
+      <h2 id={titleId}>{title}</h2>
+      <button type="button" onClick={onClose}>{t('cancel')}</button>
     </div>
-    <BudgetChartAmounts limit={total} actual={spent} language={language}/>
-    <button className="daily-glass daily-card" type="button" onClick={() => setSummaryOpen(true)}>
-      <strong>{t('planned')} · {displayAmount(total, language)}</strong>
-    </button>
-    <div className="daily-budget-list">{rows.map(row =>
-      <button className="daily-glass daily-budget-row" type="button" key={row.category} onClick={() => onCategory(row.category)}
-        aria-label={t(row.category)}>
-        <strong>{t(row.category)}</strong>
-        <BudgetMeter limit={row.limit ?? 0n} actual={row.actual} language={language}/>
-        <span>{displayAmount(row.actual, language)}</span>
-      </button>)}</div>
-    <dialog className="daily-detail-dialog" ref={dialog} aria-labelledby={dialogTitle} onClose={closeDetails}
-      open={detailOpen && typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}>
-      <div className="daily-section-heading">
-        <h2 id={dialogTitle}>{t(selected?.category ?? 'budget')}</h2>
-        <button type="button" onClick={closeDetails}>{t('cancel')}</button>
-      </div>
-      {selected ? <>
-        <p>{t('spent')} · {displayAmount(selected.actual, language)}</p>
-        {selected.limit !== undefined && <BudgetProgress limit={selected.limit} actual={selected.actual} language={language}/>}
-        <ul className="daily-breakdown">{budgetBreakdown(entries, day, selected.category).map(([key, row]) =>
-          <li key={key}><span>{row.billType ? t(row.billType) : row.name || t(selected.category)}</span><strong>{displayAmount(row.amount, language)}</strong></li>)}</ul>
-        <ul className="daily-breakdown">{budgetTransactions(entries, day, selected.category).map(row =>
-          <li key={row.command.id}>
-            <span><time dateTime={row.command.date}>{row.command.date}</time> · {row.command.note || (row.billType ? t(row.billType) : row.name || t(selected.category))}</span>
-            <strong>{displayAmount(row.amount, language)}</strong>
-          </li>)}</ul>
-        {month === currentMonth && <button type="button" className="daily-primary" onClick={() => onPlan(selected.category)}>{t('plan')} · {t(selected.category)}</button>}
-      </> : <ul className="daily-breakdown">{rows.map(row =>
-        <li key={row.category}><button type="button" onClick={() => {
-          setSummaryOpen(false)
-          onCategory(row.category)
-        }}>{t(row.category)}</button><strong>{displayAmount(row.limit ?? 0n, language)}</strong></li>)}</ul>}
-    </dialog>
-  </section>
+    {row && <>
+      <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>
+      {months.length > 0 ? <BudgetMonthBreakdown months={months} category={row.key} language={language} onSelect={onMonth}/>
+        : <BudgetEntries entries={entries} day={day} row={row} language={language}/>}
+      {editable && <button type="button" className="daily-primary" onClick={() => onPlan(row)}>{t('plan')} · {title}</button>}
+    </>}
+  </dialog>
+}
+
+function BudgetEntries({ entries, day, row, language }: Readonly<{
+  entries: readonly Entry[]; day: string; row: BudgetRow; language: Language
+}>) {
+  const t = text(language)
+  const title = row.name || t(row.category)
+  return <>
+    <ul className="daily-breakdown">{budgetBreakdown(entries, day, row.key).map(([key, item]) =>
+      <li key={key}><span>{item.billType ? t(item.billType) : item.name || title}</span><strong>{displayAmount(item.amount, language)}</strong></li>)}</ul>
+    <ul className="daily-breakdown">{budgetTransactions(entries, day, row.key).map(item =>
+      <li key={item.command.id}>
+        <span><time dateTime={item.command.date}>{item.command.date}</time> · {item.command.note || (item.billType ? t(item.billType) : item.name || title)}</span>
+        <strong>{displayAmount(item.amount, language)}</strong>
+      </li>)}</ul>
+  </>
 }
 
 function BudgetMeter({ limit, actual, language }: Readonly<{ limit: bigint; actual: bigint; language: Language }>) {
   return <progress className="daily-budget-meter" max={Number(limit > 0n ? limit : 1n)}
-    value={Number(actual > 0n ? actual : 0n)} aria-label={text(language)('spent')}/>
+    value={Number(limit > 0n && actual > 0n ? actual : 0n)} aria-label={text(language)('spent')}/>
 }
 
 function HomeBudget({ rows, language, onOpen }: Readonly<{
@@ -418,8 +527,8 @@ function HomeBudget({ rows, language, onOpen }: Readonly<{
         <button type="button" onClick={() => chart.current?.close()}>{t('cancel')}</button>
       </div>
       <BudgetChartAmounts limit={limit} actual={actual} language={language}/>
-      {rows.map(row => <section key={row.category} className="daily-household-record">
-        <h3>{t(row.category)}</h3>
+      {rows.map(row => <section key={row.key} className="daily-household-record">
+        <h3>{row.name || t(row.category)}</h3>
         <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>
       </section>)}
     </dialog>
@@ -433,15 +542,6 @@ function BudgetChartAmounts({ limit, actual, language }: Readonly<{ limit: bigin
     <p>{t('spent')} · {displayAmount(actual, language)}</p>
     <BudgetMeter limit={limit} actual={actual} language={language}/>
     <p>{t(actual > limit ? 'over' : 'unusedBudget')} · {displayAmount(actual > limit ? actual - limit : limit - actual, language)}</p>
-  </>
-}
-
-function BudgetProgress({ limit, actual, language }: Readonly<{ limit: bigint; actual: bigint; language: Language }>) {
-  const t = text(language)
-  const remaining = limit - actual
-  return <>
-    <progress className="daily-bill-progress" max={Number(limit)} value={Number(actual > 0n ? actual : 0n)} aria-label={t('spent')}/>
-    <p>{t(remaining < 0n ? 'over' : 'remaining')} · {displayAmount(remaining < 0n ? -remaining : remaining, language)}</p>
   </>
 }
 
@@ -471,7 +571,7 @@ function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly 
       <p>{t('monthOut')} · {displayAmount(month.expense, language)}</p>
     </div>
     {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
-      <li key={row.category}><span>{t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
+      <li key={row.key}><span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
     <ol className="daily-report-weeks">{weeks.map(({ startDay, amount }, index) => {
       const weekLabel = t('week') + ' ' + (index + 1)
       return <li key={startDay}>
@@ -488,7 +588,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
   const [page, setPage] = useState<LedgerPage>('home')
-  const [budgetCategory, setBudgetCategory] = useState<Category>()
+  const [budgetCategory, setBudgetCategory] = useState<string>()
   const [billGroup, setBillGroup] = useState<BillGroup>()
   useEffect(() => {
     function back(event: Event) {
@@ -540,7 +640,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
-    categoryLabels={[...new Set(entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []))].sort((a, b) => a.localeCompare(b, locale[language]))}
+    categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : [])])].sort((a, b) => a.localeCompare(b, locale[language]))}
     onCancel={() => setFlow(undefined)} onSave={entry => {
       if (web) {
         setEntries(undefined)
@@ -623,7 +723,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
           </details>
       <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
       </>}
-      {page === 'budget' && <BudgetPanel entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={category => start({ kind: 'budget', category })}/>}
+      {page === 'budget' && <BudgetPanel entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
+        onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}/>}
       {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
       {page === 'reports' && <>
         <LedgerReports entries={entries} language={language} day={asOf}/>

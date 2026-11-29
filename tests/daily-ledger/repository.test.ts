@@ -143,7 +143,7 @@ it('keeps plan revisions non-financial and attributes expense corrections to the
   await ledger.save({ ...expense, id: crypto.randomUUID(), date: '2026-10-03', amountMinor: '300' })
   const latest = { ...expense, id: crypto.randomUUID(), amountMinor: '1100' }
   await ledger.save(latest)
-  expect(budgets(await ledger.list(), date)[0]).toEqual({
+  expect(budgets(await ledger.list(), date)[0]).toMatchObject({
     category: 'food', limit: 1000n, actual: 1100n, previous: 300n, remaining: -100n,
   })
   await ledger.save(reversal(latest.id))

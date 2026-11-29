@@ -346,6 +346,10 @@ body:has(.phone[data-view="daily"]) {
   background: #fff;
 }
 
+body .phone[data-view="daily"][data-theme] {
+  background: #fff;
+}
+
 .phone[data-view="daily"] {
   background: #fff;
   width: 100%;
@@ -357,7 +361,7 @@ body:has(.phone[data-view="daily"]) {
   box-shadow: none;
 }
 
-.phone .daily-scene {
+.phone[data-view="daily"] > .daily-scene {
   background: #fff;
   container: daily / inline-size;
   padding: max(.75rem, env(safe-area-inset-top)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-right))
@@ -392,11 +396,14 @@ body:has(.phone[data-view="daily"]) {
 }
 
 .phone:is([data-view="daily"], [data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) {
-  background: #f8fafc;
   font-family: 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
 
-.phone:is([data-view="daily"], [data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(.light-scene, .lottery-module, .customer-view) {
+.phone:is([data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) {
+  background: #f8fafc;
+}
+
+.phone:is([data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(.light-scene, .lottery-module, .customer-view) {
   background: #f8fafc;
 }
 

@@ -1,3 +1,17 @@
+## 2026-11-29 — Daily Ledger Month/Year budget dashboard
+
+The dashboard follows the approved white and blue reference with a spending
+ring and category rows. Year view totals each month's effective plan and
+journal expense activity. Future months use the latest available plan and
+contribute zero actual spending. A year/category can drill into an elapsed
+month and its transaction details.
+
+Add category saves a budget-only plan as an existing budget command with a
+namespaced journal note. Expenses recorded under Other with the matching
+custom label count once under that budget category. The journal schema and
+Edge contract are unchanged. Old clients can read the commands but do not
+render the new custom categories separately from Other.
+
 ## 2026-11-29 — Daily Ledger monthly budget archive candidate
 
 Monthly budgets inherit the latest plan per category, while expenses and
