@@ -177,6 +177,19 @@ function useBillPaymentSelection(flow: Flow, billRows: readonly BillRow[]) {
     singleRecharge, remainder, choosePayment, pickBill, saveLabel } as const
 }
 
+function entryHeading(flow: Flow, t: ReturnType<typeof text>) {
+  if (flow.kind === 'opening') return t('opening') + ' · ' + t(flow.wallet)
+  if (flow.kind !== 'budget') return t(flow.kind)
+  if (flow.addBudgetCategory) return t('addCategory')
+  return t('plan') + ' · ' + (flow.budgetName || t(flow.category))
+}
+
+function defaultEntryCategory(kind: Flow['kind']) {
+  if (kind === 'bill' || kind === 'billSeries') return 'monthlyBillBudget'
+  if (kind === 'income') return ''
+  return 'other'
+}
+
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows }: Props & Readonly<{
   categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
@@ -196,11 +209,8 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const categorized = flow.kind === 'income' || (flow.kind === 'expense' && !payBill)
 
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
-  let noteLabel: LedgerKey = 'note'
-  if (flow.kind === 'opening') noteLabel = 'openingSource'
-  let defaultCategory = 'other'
-  if (bill) defaultCategory = 'monthlyBillBudget'
-  if (flow.kind === 'income') defaultCategory = ''
+  const noteLabel = flow.kind === 'opening' ? 'openingSource' : 'note'
+  const defaultCategory = defaultEntryCategory(flow.kind)
   const isNewRecharge = bill && newBillType === 'mobileRecharge'
   const money = flow.kind !== 'reversal' && flow.kind !== 'person' && flow.kind !== 'billOccurrence'
   const selectWallet = money && !bill && flow.kind !== 'budget' && flow.kind !== 'opening'
@@ -238,7 +248,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   }
 
   return <form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
-    <h2 id={headingId} tabIndex={-1} ref={heading}>{flow.kind === 'budget' ? (flow.addBudgetCategory ? t('addCategory') : t('plan') + ' · ' + (flow.budgetName || t(flow.category))) : t(flow.kind)}{flow.kind === 'opening' && ' · ' + t(flow.wallet)}</h2>
+    <h2 id={headingId} tabIndex={-1} ref={heading}>{entryHeading(flow, t)}</h2>
     <fieldset disabled={Boolean(pending)}>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
       {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
@@ -428,7 +438,7 @@ function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd }:
   const total = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const spent = rows.reduce((sum, row) => sum + row.actual, 0n)
   const editable = !yearly && month === currentMonth
-  const years = [...new Set([currentMonth.slice(0, 4), ...entries.map(row => row.command.date.slice(0, 4))])].sort().reverse()
+  const years = [...new Set([currentMonth.slice(0, 4), ...entries.map(row => row.command.date.slice(0, 4))])].sort((a, b) => b.localeCompare(a))
   return <section className="daily-budget-dashboard">
     <h1>{t('budget')}</h1>
     <div className="daily-budget-controls">

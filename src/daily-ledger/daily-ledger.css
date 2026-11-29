@@ -317,10 +317,6 @@
   gap: .65rem;
 }
 
-.daily-bills-summary summary, .daily-people-summary summary {
-  font-size: 1.1rem;
-}
-
 .daily-detail-dialog {
   inline-size: min(calc(100% - 2rem), 32rem);
   max-block-size: 80dvh;
@@ -354,6 +350,7 @@
 }
 
 .daily-bills-summary summary, .daily-people-summary summary {
+  font-size: 1.1rem;
   list-style: none;
   display: flex;
   flex-wrap: wrap;
