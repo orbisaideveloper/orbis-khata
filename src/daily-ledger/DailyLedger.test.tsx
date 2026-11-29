@@ -21,6 +21,19 @@ it('requires a signed-in owner and a locally enabled Android feature', () => {
   expect(resolveKhataView('daily', true, false, false, true)).toBe('daily')
 })
 
+it('sorts saved custom categories by the selected language', async () => {
+  const entries = ['Zebra', 'Åland', 'Zebra'].map(categoryLabel => post({
+    version: 1, id: crypto.randomUUID(), date: today(), note: '',
+    kind: 'income', wallet: 'cash', amountMinor: '100', categoryLabel,
+  }))
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  render(<DailyLedger owner={owner} language="en"/>)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  const options = within(screen.getByRole('combobox', { name: 'Custom category' })).getAllByRole('option')
+  expect(options.map(option => option.textContent)).toEqual(['No category', 'Åland', 'Zebra'])
+})
+
 it('saves a localized amount and retains the draft while changing languages', async () => {
   vi.mocked(readNativeDailyLedger).mockResolvedValue([])
   vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => post(input))

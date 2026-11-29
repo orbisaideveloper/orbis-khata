@@ -253,7 +253,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
 
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language}
-    categoryLabels={[...new Set(entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []))].sort()}
+    categoryLabels={[...new Set(entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []))].sort((a, b) => a.localeCompare(b, locale[language]))}
     onCancel={() => setFlow(undefined)} onSave={entry => {
       if (web) {
         setEntries(undefined)
