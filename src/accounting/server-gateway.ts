@@ -140,6 +140,10 @@ export function createCentralVerifier(options: {
             credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
             headers: { authorization: 'Bearer ' + token, accept: 'application/json', ...(options.verificationKey ? { 'x-orbis-verification-key': options.verificationKey } : {}) },
         });
+        if (options.verificationKey && response.status === 403) {
+            console.warn('KHATA_CENTRAL_SERVICE_DENIED');
+            throw new GatewayRejection(503, 'DAILY_WEB_UNAVAILABLE');
+        }
         if (response.status === 401 || response.status === 403) {
             return null;
         }
@@ -164,6 +168,16 @@ export function createCentralVerifier(options: {
         const dailyLedger = requestGrant ? centralDailyLedgerGrant(value.dailyLedger, orbisIdentityId) : undefined;
         return { orbisIdentityId, displayId: value.customer.displayId, ...(dailyLedger && { dailyLedger }),
             ...(testSession && { dailyLedgerTestSession: true as const }) };
+    };
+}
+export function createKhataSessionVerifier(options: Parameters<typeof createCentralVerifier>[0]) {
+    const legacy = createCentralVerifier({ baseUrl: options.baseUrl, fetchImpl: options.fetchImpl });
+    const key = options.verificationKey;
+    const dailyLedger = key && key.length >= 32 && key.length <= 256 ? createCentralVerifier(options) : undefined;
+    return (token: string, operation: KhataOperation['operation']) => {
+        if (operation !== 'daily-ledger') return legacy(token);
+        if (!dailyLedger) throw new GatewayRejection(503, 'DAILY_WEB_UNAVAILABLE');
+        return dailyLedger(token);
     };
 }
 function databaseErrorCode(error: unknown) {
@@ -205,7 +219,7 @@ function parseGatewayOperation(text: string) {
 }
 export function createKhataGateway(options: {
     origins: readonly string[];
-    verify: (token: string) => Promise<KhataPrincipal | null>;
+    verify: (token: string, operation: KhataOperation['operation']) => Promise<KhataPrincipal | null>;
     execute: (principal: KhataPrincipal, operation: KhataOperation) => Promise<unknown>;
     admit: (principal: KhataPrincipal) => Promise<AdmissionDecision>;
     maximumConcurrent?: number;
@@ -241,7 +255,7 @@ export function createKhataGateway(options: {
             const operation = parseGatewayOperation(await boundedGatewayBody(request,5000,relayPath));
             if(relayPath && operation.operation!=='customer-relay') throw new GatewayRejection(400,'KHATA_INPUT_INVALID');
             stage = 'central-session';
-            const principal = await options.verify(token);
+            const principal = await options.verify(token, operation.operation);
             if (!principal || !identity.test(principal.orbisIdentityId)) {
                 return reply(401, { code: 'KHATA_LOGIN_REQUIRED' });
             }

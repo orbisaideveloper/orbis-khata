@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createKhataGateway, createCentralVerifier, khataOperation } from './server-gateway'
+import { createKhataGateway, createCentralVerifier, createKhataSessionVerifier, khataOperation } from './server-gateway'
 const principal = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
 const uuid = '22222222-2222-4222-8222-222222222222'
 const envelope = (operation: string, input: unknown) => ({ version: 'orbis.khata.data.v1', operation, input })
@@ -10,6 +10,29 @@ function gateway(accepted = true) {
   const verify = vi.fn().mockResolvedValue(accepted ? principal : null), execute = vi.fn().mockResolvedValue([{ name: 'own company' }])
   return { handle: createKhataGateway({admit:async()=>({allowed:true,retryAfter:0}), origins: ['https://khata.example.test'], verify, execute }), verify, execute }
 }
+describe('operation-specific Central verification', () => {
+  const baseUrl = 'https://admin.example.test'
+  const verificationKey = 'synthetic-service-verification-key'
+  it('keeps legacy modules on live bearer verification without a service key or grant', async () => {
+    const fetchImpl = vi.fn().mockImplementation(async () => Response.json({ version: 'orbis.customer.v1', customer: principal }))
+    const verify = createKhataSessionVerifier({ baseUrl, verificationKey, dailyLedgerWebTest: true, fetchImpl })
+    for (const operation of ['companies', 'lottery', 'customer-relay'] as const) {
+      expect(await verify('token', operation)).toEqual(principal)
+    }
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(Array(3).fill(baseUrl + '/api/v1/customer/session'))
+    for (const [, init] of fetchImpl.mock.calls) {
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer token')
+      expect(new Headers(init.headers).has('x-orbis-verification-key')).toBe(false)
+    }
+  })
+  it('fails closed for Daily Ledger after a service-key denial without trying the legacy endpoint', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(null, { status: 403 }))
+    const verify = createKhataSessionVerifier({ baseUrl, verificationKey, fetchImpl })
+    await expect(verify('token', 'daily-ledger')).rejects.toMatchObject({ status: 503, code: 'DAILY_WEB_UNAVAILABLE' })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(fetchImpl.mock.calls[0][0]).toBe(baseUrl + '/api/v1/service/customer/session')
+  })
+})
 describe('product-owned Khata gateway', () => {
   it('derives ownership from the verified central session', async () => {
     const { handle, execute } = gateway()

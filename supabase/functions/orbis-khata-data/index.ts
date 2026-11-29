@@ -12,7 +12,7 @@ import { createDailyLedgerDatabase } from './daily-ledger-db.ts';
 import { executeDailyLedgerWeb } from '../../../src/daily-ledger/server-service.ts';
 import { today } from '../../../src/accounting/model.ts';
 import postgres from 'npm:postgres@3.4.7';
-import { createCentralVerifier, createKhataGateway } from '../../../src/accounting/server-gateway.ts';
+import { createKhataSessionVerifier, createKhataGateway } from '../../../src/accounting/server-gateway.ts';
 const env = (key: string) => Deno.env.get(key) ?? '';
 const endpoint = new URL(env('KHATA_DATABASE_URL') || env('SUPABASE_DB_URL'));
 const ref = 'gqyaxsczlmvppxuoqbox';
@@ -42,18 +42,12 @@ function dailyLedgerDatabase() {
 }
 const dailyDatabase = dailyLedgerDatabase();
 const dailyLedgerWebTest = Boolean(dailyDatabase) && env('KHATA_DAILY_LEDGER_WEB_ACCESS') === 'verified-session';
-const verificationKey = env('ORBIS_CUSTOMER_VERIFY_KEY');
-if (verificationKey && verificationKey.length < 32) {
-    throw new Error('KHATA_VERIFICATION_KEY_INVALID');
-}
-// Both supported Admin endpoints verify the customer's live session and canonical ID.
-// Trial setup uses the existing public session endpoint; a configured service key
-// selects server-to-server session verification. Khata enforces its own verified-identity quota.
-const verify = createCentralVerifier({
+// The Daily Ledger service key affects only Daily Ledger commands.
+const verify = createKhataSessionVerifier({
     baseUrl: env('ORBIS_CUSTOMER_API_URL') || 'https://orbis-admin-staging.onrender.com',
-    ...(verificationKey ? {
-        verificationKey, dailyLedgerCapability: Boolean(dailyDatabase) && !dailyLedgerWebTest, dailyLedgerWebTest,
-    } : {}),
+    verificationKey: env('ORBIS_CUSTOMER_VERIFY_KEY'),
+    dailyLedgerCapability: Boolean(dailyDatabase) && !dailyLedgerWebTest,
+    dailyLedgerWebTest,
 });
 const handler = createKhataGateway({ origins: (env('KHATA_ORIGINS') || 'https://orbis-khata.onrender.com,http://127.0.0.1:5173').split(',').map(value => value.trim()).filter(Boolean), verify,
     admit:async principal=>{
