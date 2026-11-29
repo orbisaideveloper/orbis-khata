@@ -81,12 +81,16 @@ it('discards a prior owner result when the signed-in view is replaced', async ()
   expect(screen.queryByText('Previous owner note')).not.toBeInTheDocument()
 })
 
-it('saves a budget without showing it as a transaction', async () => {
-  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+async function openEditableBudget(entries: Entry[]) {
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
   vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => post(input))
   render(<DailyLedger owner={owner} language="en"/>)
   const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
   fireEvent.click(within(nav).getByRole('button', { name: 'Budget' }))
+}
+
+it('saves a budget without showing it as a transaction', async () => {
+  await openEditableBudget([])
   fireEvent.click(screen.getByRole('button', { name: /^Food$/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Set budget · Food' }))
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } })
@@ -248,11 +252,7 @@ it('adds a budget-only category, then includes its linked expense exactly once i
   const month = date.slice(0, 7)
   const out = post({ version: 1, id: crypto.randomUUID(), date, note: 'Bank instalment',
     kind: 'expense', wallet: 'cash', category: 'other', categoryLabel: 'EMI', amountMinor: '30000' })
-  vi.mocked(readNativeDailyLedger).mockResolvedValue([out])
-  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => post(input))
-  render(<DailyLedger owner={owner} language="en"/>)
-  const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
-  fireEvent.click(within(nav).getByRole('button', { name: 'Budget' }))
+  await openEditableBudget([out])
   fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
   fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'EMI' } })
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } })
