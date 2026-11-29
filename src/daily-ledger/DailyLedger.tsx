@@ -362,13 +362,13 @@ function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly 
   const cutoff = period === day.slice(0, 7) ? day : end
   const categoryRows = budgets(entries, cutoff).filter(row => row.actual !== 0n)
   const { month } = summarize(entries, cutoff)
-  const weeks = [0n, 0n, 0n, 0n, 0n]
+  const weeks = [1, 8, 15, 22, 29].map(startDay => ({ startDay, amount: 0n }))
   for (const { command, postings } of entries) {
     if (!command.date.startsWith(period) || command.date > cutoff) continue
     const index = Math.floor((Number(command.date.slice(8)) - 1) / 7)
-    for (const posting of postings) if (posting.account === 'expense') weeks[index] += BigInt(posting.delta)
+    for (const posting of postings) if (posting.account === 'expense') weeks[index].amount += BigInt(posting.delta)
   }
-  const peak = weeks.reduce((max, amount) => {
+  const peak = weeks.reduce((max, { amount }) => {
     const magnitude = amount < 0n ? -amount : amount
     return magnitude > max ? magnitude : max
   }, 1n)
@@ -382,10 +382,13 @@ function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly 
     </div>
     {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
       <li key={row.category}><span>{t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
-    <ol className="daily-report-weeks">{weeks.map((amount, index) => <li key={index}>
-      <span>{t('week')} {index + 1} · {displayAmount(amount, language)}</span>
-      <progress max={Number(peak)} value={Number(amount < 0n ? -amount : amount)} aria-label={t('week') + ' ' + (index + 1)}/>
-    </li>)}</ol>
+    <ol className="daily-report-weeks">{weeks.map(({ startDay, amount }, index) => {
+      const weekLabel = t('week') + ' ' + (index + 1)
+      return <li key={startDay}>
+        <span>{weekLabel} · {displayAmount(amount, language)}</span>
+        <progress max={Number(peak)} value={Number(amount < 0n ? -amount : amount)} aria-label={weekLabel}/>
+      </li>
+    })}</ol>
   </section>
 }
 
