@@ -251,6 +251,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       setSaved(true)
     }} /></div>
 
+  const localSavedLabel = preview ? 'sampleSaved' : 'saved'
+  const savedLabel = web ? 'webSaved' : localSavedLabel
   const asOf = today()
   const { balance, month, day } = summarize(entries, asOf)
   async function shareReport(entriesToReport: readonly Entry[]) {
@@ -280,7 +282,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
       <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
     </div>
-    {saved && <output>{t(web ? 'webSaved' : preview ? 'sampleSaved' : 'saved')}</output>}
+    {saved && <output>{t(savedLabel)}</output>}
     <div className="daily-details">
       <div className="daily-tools">
         <details className="daily-panel">
