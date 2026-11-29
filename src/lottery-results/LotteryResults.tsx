@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, CalendarDays, Clock3, Languages, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Clock3, ShieldAlert } from 'lucide-react'
 import { ModulePicker, type ModuleTarget } from '../ModulePicker'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
@@ -12,7 +12,7 @@ import { LiveDraw } from './LiveDraw'
 import { TicketSearch } from './TicketSearch'
 import type { TicketInput } from './ticket'
 
-export function LotteryResults({ language, onBack, onSelect, languageControl }: Readonly<{ language: Language; onBack: () => void; onSelect?: (module: ModuleTarget) => void; languageControl?: ReactNode }>) {
+export function LotteryResults({ language, onBack, onSelect, menuControl }: Readonly<{ language: Language; onBack: () => void; onSelect?: (module: ModuleTarget) => void; menuControl?: ReactNode }>) {
   const feed = useResultFeed()
   const [selection, setSelection] = useState(currentDraw)
   const [scannedTicket, setScannedTicket] = useState<TicketInput>()
@@ -21,10 +21,10 @@ export function LotteryResults({ language, onBack, onSelect, languageControl }: 
   const copy = (bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en)
   const document = feed.documents.find(row => row.date === date && row.slot === slot)
   return <section className="scene light-scene active results-page" aria-labelledby="results-title">
-    <header className="results-header">
+    <header className="results-header">{menuControl}
       <button className="results-back" type="button" onClick={onBack} aria-label={copy('মূল হোমে ফিরুন', 'मुख्य होम पर वापस जाएँ', 'Back to main home')}><ArrowLeft size={20} aria-hidden="true"/></button>
       <h1 id="results-title">ORBIS Khata</h1>
-      <div className="results-header-actions">{onSelect && <ModulePicker language={language} active="results" onSelect={onSelect}/>}{languageControl && <div className="results-language"><Languages size={19} aria-hidden="true"/>{languageControl}</div>}</div>
+      <div className="results-header-actions">{onSelect && <ModulePicker language={language} active="results" onSelect={onSelect}/>}</div>
     </header>
     <div className="results-brand"><img src={dearLogo} alt="Dear Lotteries" width="115" height="52"/><div><strong>{copy('ডিয়ার লটারি রেজাল্ট', 'डियर लॉटरी नतीजे', 'Dear Lottery Results')}</strong><span className="results-network" role="note">{feed.status === 'offline' ? copy('অফলাইন · PDF খুলতে ইন্টারনেট লাগতে পারে', 'ऑफ़लाइन · PDF के लिए इंटरनेट लग सकता है', 'Offline · PDFs may require internet') : copy('৩০ দিনের ফল · সিঙ্ক', '30 दिनों के नतीजे · सिंक', '30-day results · Sync')}</span></div></div>
     <div className="results-controls"><label><CalendarDays size={18} aria-hidden="true"/><input aria-label={copy('ড্রয়ের তারিখ', 'ड्रॉ की तारीख', 'Draw date')} type="date" value={date} max={indiaDate()} onChange={event => { setScannedTicket(undefined); setSelection(value => ({ ...value, date: event.target.value })) }}/></label><label><Clock3 size={18} aria-hidden="true"/><select aria-label={copy('ড্রয়ের সময় (ভারতীয় সময়)', 'ड्रॉ का समय (भारतीय समय)', 'Draw time (IST)')} value={slot} onChange={event => { setScannedTicket(undefined); setSelection(value => ({ ...value, slot: event.target.value as DrawSlot })) }}>{drawSlots.map(value => <option value={value} key={value}>{{ '1pm': '1 PM', '6pm': '6 PM', '8pm': '8 PM' }[value]}</option>)}</select></label></div>

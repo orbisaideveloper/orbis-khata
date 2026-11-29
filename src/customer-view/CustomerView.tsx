@@ -1,7 +1,7 @@
 import { RelayPanel } from './relay/RelayPanel';
 import { androidLocalFirst } from '../native-local/route';
 import {ModulePicker,type ModuleTarget} from '../ModulePicker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Language } from '../i18n';
 import { requestKhata, requestOnlineCustomerView } from '../accounting/api';
 import type { Share, ShareCommand } from './contract';
@@ -10,8 +10,9 @@ import type { PartyStatement } from './statement';
 import { StatementView } from './StatementView';
 import { ShareList } from './ShareList';
 import './customer-view.css';
-export default function CustomerView({ actor, language, onBack, onBooks, onSelect }: Readonly<{
+export default function CustomerView({ actor, language, onBack, onBooks, onSelect, menuControl }: Readonly<{
     actor?: string;
+    menuControl?: ReactNode;
     language: Language;
     onSelect?: (module: ModuleTarget) => void;
     onBack: () => void;
@@ -132,7 +133,7 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
         changePeriod(end.slice(0, 7) + '-01', end);
     }
     return <section className="scene light-scene active customer-view" aria-label={t('title')}>
- <header className="customer-heading"><button type="button" onClick={active ? closeStatement : onBack}>{t('back')}</button><h1>{t('title')}</h1><button type="button" disabled={busy} onClick={() => void perform(refresh)}>{t('refresh')}</button></header>
+ <header className="customer-heading">{menuControl}<button type="button" onClick={active ? closeStatement : onBack}>{t('back')}</button><h1>{t('title')}</h1><button type="button" disabled={busy} onClick={() => void perform(refresh)}>{t('refresh')}</button></header>
  {onSelect && <div className="customer-module-control"><ModulePicker language={language} active="customer" onSelect={onSelect}/></div>}
  <div className="customer-intro"><strong>{t('readonlyTitle')}</strong><p>{t('readonly')}</p></div>
  {busy && <output>{t('busy')}</output>}{error && <p role="alert">{t('error')}</p>}

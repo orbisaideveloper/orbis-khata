@@ -121,3 +121,14 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+.daily-category-fields {
+  display: grid;
+  gap: .5rem;
+  align-content: start;
+}
+
+.daily-category-label {
+  display: block;
+  color: var(--kh-muted, inherit);
+}

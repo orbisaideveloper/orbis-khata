@@ -128,14 +128,14 @@ function DailyLedgerContent({ owner, web, language }: Readonly<{ owner: string; 
     </Suspense>;
 }
 
-function DailyLedgerScene({ owner, web, language, onBack, languagePicker }: Readonly<{
-    owner: string; web: boolean; language: Language; onBack: () => void; languagePicker: ReactNode;
+function DailyLedgerScene({ owner, web, language, onBack, controls }: Readonly<{
+    owner: string; web: boolean; language: Language; onBack: () => void; controls: ReactNode;
 }>) {
     return <section className="scene light-scene active daily-scene">
       <header className="bar daily-header">
+        {controls}
+        <div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{dailyLabel(language, 'title')}</small></span></div>
         <button type="button" className="back" onClick={onBack} aria-label={dailyLabel(language, 'back')}>←</button>
-        <span className="brand"><span className="orb"><OrbisLogo /></span>ORBIS</span>
-        {languagePicker}
       </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
     </section>;
@@ -166,11 +166,12 @@ function App() {
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];
     const backupLabel = inLanguage(language, 'Google Drive ব্যাকআপ', 'Google Drive बैकअप', 'Google Drive backup');
-    const menu = () => <WorkspaceMenu appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} enhanced actions={view!=='khata' && signedIn && androidLocalFirst() && <button type="button" onClick={event => {
+    const menuLanguage = () => <label className="module-language"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker(true)}</label>;
+    const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} enhanced actions={view!=='khata' && signedIn && androidLocalFirst() && <button type="button" onClick={event => {
             event.currentTarget.closest('details')?.removeAttribute('open');
             navigate('drive-backup');
         }}>{backupLabel}</button>} production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} tutorial={tutorial} onTutorial={enabled => { setTutorial(enabled); saveTutorial(enabled); }} onProfile={() => navigate('profile')} onLogout={() => { void logout(); }}/>;
-    const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => (<header className="bar"><button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button><span className="pill">{t(pillKey)}</span>{languagePicker(true)}{signedIn && menu()}</header>);
+    const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => (<header className="bar"><button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button><span className="pill">{t(pillKey)}</span>{signedIn ? menu() : languagePicker(true)}</header>);
     const renderBrand = (subKey: TextKey) => (<div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{t(subKey)}</small></span></div>);
     useEffect(() => {
         document.documentElement.lang = language;
@@ -291,11 +292,11 @@ function App() {
 
         </section>)}
 
-      {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} languageControl={languagePicker(true)}/>}
-      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={<><label className="lottery-language-setting"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker()}</label><Themes language={language}/></>} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>navigate('profile')} onLogout={()=>void logout()}/>}/>
-      {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')}/></Suspense>}
+      {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
+      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={<>{menuLanguage()}<Themes language={language}/></>} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>navigate('profile')} onLogout={()=>void logout()}/>}/>
+      {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
-        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} languagePicker={languagePicker(true)}/>}
+        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} controls={menu()}/>}
 
       {view === 'drive-backup' && sessionId && androidLocalFirst() && <section className="scene light-scene active profile-page" aria-label={backupLabel}>
         {renderBar('khata', 'choose', 'settings')}
@@ -315,7 +316,7 @@ function App() {
       </section>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>
-          {signedIn ? <header className="kh-app-header"><div className="kh-header-menu">{menu()}</div><button className="kh-brand" type="button" aria-label={language==='bn'?'হোম':'Home'} onClick={homeBooks}><span className="kh-logo"><OrbisLogo /></span><span><small>ORBIS</small><strong>{t('khata')}</strong></span></button><div className="kh-header-actions">{languagePicker(true)}<button type="button" className="kh-profile-button" onClick={homeBooks} aria-label={{bn:'ফিরুন',hi:'वापस',en:'Back'}[language]}>←</button></div></header> : renderBar('workspace', 'choose', 'khata')}
+          {signedIn ? <header className="kh-app-header"><div className="kh-header-menu">{menu()}</div><button className="kh-brand" type="button" aria-label={language==='bn'?'হোম':'Home'} onClick={homeBooks}><span className="kh-logo"><OrbisLogo /></span><span><small>ORBIS</small><strong>{t('khata')}</strong></span></button><div className="kh-header-actions"><button type="button" className="kh-profile-button" onClick={homeBooks} aria-label={{bn:'ফিরুন',hi:'वापस',en:'Back'}[language]}>←</button></div></header> : renderBar('workspace', 'choose', 'khata')}
           
           {signedIn && <BooksBottomNav language={language} page={booksPage} onOpen={openBooks}/>}
           {!signedIn && <div className="khata-title"><div className="bar"><span className="eyebrow l">{t('dashboard')}</span><span className="period">{t('month')}</span></div><h1>{t('khata')}</h1><p>{t('khataHead')}</p></div>}

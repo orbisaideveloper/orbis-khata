@@ -384,3 +384,75 @@ body:has(.phone[data-view="daily"]) {
   min-width: 0;
   width: min(100%, 7rem);
 }
+
+.phone:is([data-view="daily"], [data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) {
+  background: #f8fafc;
+  font-family: 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+.phone:is([data-view="daily"], [data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(.light-scene, .lottery-module, .customer-view) {
+  background: #f8fafc;
+}
+
+.phone .workspace-menu > summary {
+  display: grid;
+  place-items: center;
+}
+
+.phone .workspace-menu .module-language {
+  display: grid;
+  gap: .35rem;
+}
+
+.module-language .lang {
+  width: 100%;
+  max-width: none;
+}
+
+.daily-header .back {
+  justify-self: end;
+}
+
+.daily-header .brand small {
+  color: var(--kh-muted, #536584);
+  font-size: .75rem;
+  letter-spacing: 0;
+}
+
+.phone:is([data-view="daily"], [data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(button, a, summary):focus-visible {
+  outline-color: var(--kh-brand, #2456a5);
+}
+
+.phone:is([data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(nav, [role="tablist"]) button:is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]) {
+  background: var(--kh-brand, #2456a5);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--kh-brand, #2456a5) 26%, transparent);
+}
+
+.phone:not([data-view="workspace"]) .workspace-menu-panel {
+  inset-inline: 0 auto;
+  max-height: min(66dvh, 520px);
+  overflow-y: auto;
+}
+
+.phone[data-view="lottery"] {
+  --kh-brand: #08785d;
+}
+
+.phone[data-view="lottery"][data-theme="blue"] {
+  --kh-brand: #2863aa;
+}
+
+.phone[data-view="lottery"] button[data-lottery-active],
+.phone[data-view="khata"] .kh-dashboard-periods button[aria-pressed="true"] {
+  background: var(--kh-brand, #2456a5);
+  color: white;
+}
+
+.phone .daily-scene,
+.phone.kh-app > .light-scene,
+.phone.lottery-shell .lottery-module,
+.phone.results-shell .results-page {
+  background: #f8fafc;
+}

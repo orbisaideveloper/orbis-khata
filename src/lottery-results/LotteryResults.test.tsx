@@ -66,7 +66,7 @@ it('opens today despite older cached results and preserves manual selection', ()
 })
 
 it.each(['bn', 'hi', 'en'] as const)('keeps ticket entry above documents and a highlighted warning before future ads in %s', language => {
-  const { container } = render(<LotteryResults language={language} onBack={vi.fn()} onSelect={vi.fn()} languageControl={<select aria-label="Test language"><option>Language</option></select>}/>)
+  const { container } = render(<LotteryResults language={language} onBack={vi.fn()} onSelect={vi.fn()} menuControl={<select aria-label="Test language"><option>Language</option></select>}/>)
   const ticket = container.querySelector('.ticket-search')!
   const documents = container.querySelector('.result-sheet')!
   expect(ticket.compareDocumentPosition(documents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

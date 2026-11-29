@@ -68,12 +68,13 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
     case 'bill':
     case 'billSeries':
       return makeBill(flow, form, common, amountMinor)
-    case 'expense': {
-      const category = form.get('category')
-      return { ...common, kind: flow.kind, wallet, amountMinor, ...(isCategory(category) && { category }) }
-    }
     case 'income':
-      return { ...common, kind: flow.kind, wallet, amountMinor }
+    case 'expense': {
+      const category = field(form, 'category')
+      const categoryLabel = field(form, 'categoryLabel') || field(form, 'savedCategoryLabel')
+      return { ...common, kind: flow.kind, wallet, amountMinor,
+        ...(isCategory(category) && { category }), ...(categoryLabel && { categoryLabel }) }
+    }
   }
 }
 
@@ -88,8 +89,8 @@ const editableErrors: Readonly<Record<string, LedgerKey>> = {
   DAILY_OPENING_EXISTS: 'alreadyRecorded',
 }
 
-function EntryForm({ store, flow, language, onSave, onCancel }: Props & Readonly<{
-  flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
+function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: Props & Readonly<{
+  categoryLabels: readonly string[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
@@ -99,6 +100,8 @@ function EntryForm({ store, flow, language, onSave, onCancel }: Props & Readonly
   const [saving, setSaving] = useState(false)
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
+  const [addCategory, setAddCategory] = useState(false)
+  const categorized = flow.kind === 'income' || flow.kind === 'expense'
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
   const money = flow.kind !== 'reversal' && flow.kind !== 'person' && flow.kind !== 'billOccurrence'
   const selectWallet = money && !bill && flow.kind !== 'budget' && flow.kind !== 'opening'
@@ -143,10 +146,23 @@ function EntryForm({ store, flow, language, onSave, onCancel }: Props & Readonly
         {bill && <label>{t('billType')}<select name="billType">
           {billTypes.map(type => <option key={type} value={type}>{t(type)}</option>)}
         </select></label>}
-        {(bill || flow.kind === 'expense') && <label>{t('category')}<select name="category" defaultValue="other">
+        {(bill || categorized) && <label>{t('category')}<select name="category" defaultValue={flow.kind === 'income' ? '' : 'other'}>
+          {flow.kind === 'income' && <option value="">{t('noCategory')}</option>}
           {categories.map(category => <option key={category} value={category}>{t(category)}</option>)}
         </select></label>}
       </>}
+      {categorized && <div className="daily-category-fields">
+        {categoryLabels.length > 0 && !addCategory && <label>{t('customCategory')}
+          <select name="savedCategoryLabel" defaultValue="">
+            <option value="">{t('noCategory')}</option>
+            {categoryLabels.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>}
+        {addCategory && <label>{t('customCategory')}<input name="categoryLabel" required maxLength={80}/></label>}
+        <button type="button" aria-expanded={addCategory} onClick={() => setAddCategory(value => !value)}>
+          {t(addCategory ? 'cancel' : 'addCategory')}
+        </button>
+      </div>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' &&
@@ -173,13 +189,14 @@ function History({ entries, language, onReverse }: Readonly<{
   const linked = new Set(entries.flatMap(({ command }) => command.kind === 'loanRepay' && !reversed.has(command.id)
     ? [command.obligationId] : []))
   const rows = entries.filter(({ command, postings }) => postings.length > 0 &&
-    (command.note + ' ' + command.date).toLocaleLowerCase(locale[language]).includes(query.trim().toLocaleLowerCase(locale[language])))
+    (command.note + ' ' + command.date + ' ' + ('categoryLabel' in command ? command.categoryLabel ?? '' : '')).toLocaleLowerCase(locale[language]).includes(query.trim().toLocaleLowerCase(locale[language])))
   return <section className="daily-panel" aria-labelledby={historyHeading}>
     <h2 id={historyHeading}>{t('history')}</h2>
     <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }} /></label>
     {!rows.length && <p>{t('empty')}</p>}
     <ul className="daily-history">{rows.slice(0, visible).map(({ command, postings }) => <li key={command.id}>
       <div><strong>{t(command.kind === 'reversal' ? 'reversed' : command.kind)}</strong><br />
+         {('categoryLabel' in command && command.categoryLabel) && <span className="daily-category-label">{command.categoryLabel}</span>}
         <time dateTime={command.date}>{dates.format(new Date(command.date))}</time>
         {command.note && <p>{command.note}</p>}
       </div>
@@ -236,6 +253,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
 
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language}
+    categoryLabels={[...new Set(entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []))].sort()}
     onCancel={() => setFlow(undefined)} onSave={entry => {
       if (web) {
         setEntries(undefined)

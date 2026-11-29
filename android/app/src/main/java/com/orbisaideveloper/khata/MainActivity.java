@@ -28,8 +28,9 @@ public class MainActivity extends BridgeActivity {
             }));
         // This listener owns system-bar and IME insets. Capacitor SystemBars inset handling is disabled.
         View content = findViewById(android.R.id.content);
-        content.setBackgroundColor(Color.WHITE);
+        content.setBackgroundColor(Color.rgb(248, 250, 252));
         WindowCompat.getInsetsController(getWindow(), content).setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), content).setAppearanceLightNavigationBars(true);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
             Insets safe = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());

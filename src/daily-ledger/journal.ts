@@ -11,8 +11,8 @@ type BillTerms = Readonly<{ billType: BillType; category: Category; dueDate: str
 type Header = Readonly<{ version: 1; id: string; date: string; note: string }>
 export type Command = Header & (
   | Readonly<{ kind: 'opening'; wallet: Wallet; amountMinor: string; correctionOf?: string }>
-  | Readonly<{ kind: 'income'; wallet: Wallet; amountMinor: string }>
-  | Readonly<{ kind: 'expense'; wallet: Wallet; amountMinor: string; category?: Category }>
+  | Readonly<{ kind: 'income'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
+  | Readonly<{ kind: 'expense'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
   | Readonly<{ kind: 'transfer'; from: Wallet; to: Wallet; amountMinor: string }>
   | Readonly<{ kind: 'reversal'; originalId: string }>
   | Readonly<{ kind: 'budget'; category: Category; amountMinor: string }>
@@ -64,10 +64,10 @@ function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'tr
       if (!header.note) throw new Error('DAILY_OPENING_SOURCE_REQUIRED')
       return { ...common, kind, wallet: input.wallet, ...correction }
     case 'income':
-      return { ...common, kind, wallet: input.wallet }
     case 'expense':
       if (input.category !== undefined && !isCategory(input.category)) throw new Error('DAILY_COMMAND_INVALID')
-      return { ...common, kind, wallet: input.wallet, ...(input.category && { category: input.category }) }
+      return { ...common, kind, wallet: input.wallet, ...(input.category && { category: input.category }),
+        ...(input.categoryLabel !== undefined && { categoryLabel: normalizeName(input.categoryLabel) }) }
     case 'borrow':
     case 'lend':
       if (!validId(input.personId)) throw new Error('DAILY_COMMAND_INVALID')

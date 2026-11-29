@@ -1,3 +1,17 @@
+## 2026-11-29 — Workspace navigation and Daily Ledger categories candidate
+
+Module headers share the Workspace three-line menu. Module language is under
+Settings, and Daily Ledger has its own branded heading and right-side back
+button. The shell uses a light background with theme-colored selections.
+
+Daily Ledger receipts and payments can save a custom category label with
+the transaction. Subsequent forms reuse labels from the current owner's
+loaded ledger. Existing budget buckets remain independent of the custom label.
+Older records remain readable. For Web rollout, publish the matching Edge
+journal normalizer before enabling the updated frontend. An older Edge build
+does not preserve the optional category label. Device inset visuals require
+verification on a physical Android build.
+
 ## 2026-11-29 — Android Play updates, optional screen lock and responsive Daily Ledger
 
 On launch or return to the foreground, eligible Play installs can offer a

@@ -529,6 +529,7 @@ function Button({
     <button
       type="button"
       {...props}
+      data-lottery-active={active || undefined}
       className={`${active ? ACTIVE_BUTTON : SOFT_BUTTON} ${props.className || ""}`}
     >
       {children}

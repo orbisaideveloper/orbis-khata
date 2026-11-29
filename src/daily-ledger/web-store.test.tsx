@@ -50,8 +50,11 @@ describe('Daily Ledger Web contract', () => {
     const view = render(<DailyLedger store={webLedgerStore(request)} language="en" web />)
     fireEvent.click(await screen.findByRole('button', { name: 'Money received' }))
     fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
+    fireEvent.change(screen.getByLabelText('Custom category'), { target: { value: ' Consultation ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.getByText('Saved to the server')).toBeInTheDocument())
+    expect(rows[0].entry.command).toMatchObject({ categoryLabel: 'Consultation' })
     expect(rows[0].entry.postings[0].delta).toBe('2000')
     view.unmount()
     render(<DailyLedger store={webLedgerStore(request)} language="en" web />)
@@ -59,6 +62,10 @@ describe('Daily Ledger Web contract', () => {
     expect(rows).toHaveLength(1)
     expect(screen.getAllByText(/₹20\.00/).length).toBeGreaterThan(0)
     expect(screen.queryByText('Saved on this phone')).toBeNull()
+    expect(screen.getByText('Consultation')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Money paid' }))
+    expect(screen.getByRole('option', { name: 'Consultation' })).toBeInTheDocument()
+
   })
 
   it('rejects a wrong receipt, a broken cursor and a missing revision', async () => {

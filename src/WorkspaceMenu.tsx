@@ -37,7 +37,7 @@ export function WorkspaceMenu({ language, tutorial, onTutorial, onProfile, onLog
     if (appMenu) menuClass += ' workspace-app-menu';
     else if (moduleMenu) menuClass += ' workspace-module-menu';
     return <details className={menuClass} ref={menu}>
-    <summary aria-label={t.menu}>{appMenu ? <span className="workspace-menu-lines" aria-hidden="true"/> : '⋮'}</summary>
+    <summary aria-label={t.menu}>{<span className="workspace-menu-lines" aria-hidden="true"/>}</summary>
     <div className="workspace-menu-panel">
       {signedIn&&onMainHome&&<button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');onMainHome();}}>{inLanguage(language,'মূল হোম','मुख्य होम','Main home')}</button>}
       {signedIn&&onAppearance&&<button type="button" onClick={event=>{event.currentTarget.closest('details')?.removeAttribute('open');onAppearance();}}>{appMenu ? booksLabels[language].themes : inLanguage(language,'ডিজাইন','डिज़ाइन','Appearance')}</button>}
