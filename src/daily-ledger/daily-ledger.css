@@ -134,15 +134,24 @@
 }
 
 .daily-ledger {
+  font: inherit;
   --kh-brand: #284bbb;
+  --daily-sky: color-mix(in srgb, #a9c9ff 26%, Canvas);
+  --daily-stroke: color-mix(in srgb, #5b8cce 28%, Canvas);
+  --daily-ink: CanvasText;
 }
 
 .daily-bill-progress {
   display: block;
   width: 100%;
-  height: .75rem;
   margin-block: .75rem;
   accent-color: #16845d;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  block-size: .35rem;
+  overflow: hidden;
+  background: #f6d99a;
 }
 
 .daily-v3 {
@@ -288,13 +297,6 @@
   }
 }
 
-.daily-ledger {
-  font: inherit;
-  --daily-sky: color-mix(in srgb, #a9c9ff 26%, Canvas);
-  --daily-stroke: color-mix(in srgb, #5b8cce 28%, Canvas);
-  --daily-ink: CanvasText;
-}
-
 .daily-ledger :is(.daily-glass, .daily-overview, .daily-month-kpis > div, .daily-page-summary) {
   border: 1px solid var(--daily-stroke);
   border-radius: 1rem;
@@ -399,16 +401,6 @@
 
 .daily-bill-row strong { text-align: end; }
 .daily-bill-row .daily-bill-progress { margin: 0; }
-
-.daily-bill-progress {
-  appearance: none;
-  border: 0;
-  border-radius: 999px;
-  block-size: .35rem;
-  overflow: hidden;
-  background: #f6d99a;
-  color: #16845d;
-}
 
 .daily-bill-progress::-webkit-progress-bar { background: #f6d99a; }
 .daily-bill-progress::-webkit-progress-value { background: #16845d; }

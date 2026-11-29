@@ -44,6 +44,15 @@ export function budgets(entries: readonly Entry[], today: string) {
   })
 }
 
+function breakdownGroup(command: Command, originals: ReadonlyMap<string, Command>) {
+  const source = command.kind === 'reversal' ? originals.get(command.originalId) : command
+  const bill = source?.kind === 'billPay' ? originals.get(source.obligationId) : undefined
+  const name = source?.kind === 'expense' ? source.categoryLabel ?? '' : ''
+  const billType = bill && billDetails(bill, originals)?.billType
+  const key = billType ? 'bill:' + billType : 'category:' + name
+  return { name, billType, key }
+}
+
 /** Break down the same expense postings used in the budget totals. */
 export function budgetBreakdown(entries: readonly Entry[], day: string, category: Category) {
   const originals = new Map(entries.map(({ command }) => [command.id, command]))
@@ -51,11 +60,7 @@ export function budgetBreakdown(entries: readonly Entry[], day: string, category
   for (const { command, postings } of entries) {
     if (command.date > day || command.date.slice(0, 7) !== day.slice(0, 7)) continue
     if (expenseCategory(command, originals) !== category) continue
-    const source = command.kind === 'reversal' ? originals.get(command.originalId) : command
-    const bill = source?.kind === 'billPay' ? originals.get(source.obligationId) : undefined
-    const name = source?.kind === 'expense' ? source.categoryLabel ?? '' : ''
-    const billType = bill && billDetails(bill, originals)?.billType
-    const key = billType ? 'bill:' + billType : 'category:' + name
+    const { name, billType, key } = breakdownGroup(command, originals)
     const effect = postings.find(row => row.account === 'expense')
     if (effect) totals.set(key, { name, billType, amount: (totals.get(key)?.amount ?? 0n) + BigInt(effect.delta) })
   }
