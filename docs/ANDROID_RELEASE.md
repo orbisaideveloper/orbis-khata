@@ -40,6 +40,11 @@ or false. Missing endpoints/guest flags fail closed in the runner.
 `python3 scripts/khata.py test android`
 
 Builds web, syncs plugins/assets, runs Android lint and creates a debug APK.
+
+Android app and activity labels are localized alongside the update prompts.
+Keep any new native display strings complete for both supported Android
+locales (Bangla and Hindi). Package names and URL schemes are fixed
+identifiers and must be marked non-translatable.
 Template 2+2 JVM tests were removed. No JVM-test PASS is claimed for NO-SOURCE.
 The real PackageSafetyTest needs an emulator/device: :app:connectedDebugAndroidTest.
 

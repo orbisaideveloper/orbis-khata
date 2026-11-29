@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Khata Boi</string>
     <string name="title_activity_main">Khata Boi</string>
-    <string name="package_name">com.orbisaideveloper.khata</string>
-    <string name="custom_url_scheme">com.orbisaideveloper.khata</string>
+    <string name="package_name" translatable="false">com.orbisaideveloper.khata</string>
+    <string name="custom_url_scheme" translatable="false">com.orbisaideveloper.khata</string>
 </resources>
