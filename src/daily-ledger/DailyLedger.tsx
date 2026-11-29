@@ -4,6 +4,7 @@ import { today } from '../accounting/model'
 import type { Language } from '../i18n'
 import { budgets } from './budget'
 import { displayAmount, label, locale, type LedgerKey } from './copy'
+import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow } from './HouseholdPanel'
 import { billTypes, categories, normalize, isCategory, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore } from './ledger-store'
@@ -36,7 +37,14 @@ function makeBill(flow: Extract<Flow, { kind: 'bill' | 'billSeries' }>, form: Fo
   const billType = field(form, 'billType') as BillType
   const category = form.get('category')
   if (!billTypes.includes(billType) || !isCategory(category)) throw new Error('DAILY_COMMAND_INVALID')
-  const terms = { ...common, amountMinor, billType, category }
+  let note = common.note
+  if (billType === 'mobileRecharge') {
+    const name = field(form, 'rechargeName').trim()
+    const digits = field(form, 'rechargeLastFour')
+    if (!name || !/^[0-9]{4}$/u.test(digits)) throw new Error('DAILY_COMMAND_INVALID')
+    note = name + ' · •••• ' + digits
+  }
+  const terms = { ...common, note, amountMinor, billType, category }
   if (flow.kind === 'billSeries') {
     const anchorDay = Number(field(form, 'dueDay'))
     return { ...terms, kind: flow.kind, dueDate: recurringDueDate(common.date.slice(0, 7), anchorDay), anchorDay }
@@ -89,8 +97,30 @@ const editableErrors: Readonly<Record<string, LedgerKey>> = {
   DAILY_OPENING_EXISTS: 'alreadyRecorded',
 }
 
-function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: Props & Readonly<{
-  categoryLabels: readonly string[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
+type BillRow = ReturnType<typeof householdView>['billRows'][number]
+
+function BillPaymentPicker({ rows, language, billType, billId, onType, onBill }: Readonly<{
+  rows: readonly BillRow[]; language: Language; billType: BillType | ''; billId: string
+  onType: (type: BillType) => void; onBill: (id: string) => void
+}>) {
+  const t = text(language)
+  const choices = rows.filter(row => row.billType === billType)
+  return <>
+    <label>{t('billType')}<select required value={billType} onChange={event => onType(event.target.value as BillType)}>
+      <option value="" disabled>{t('chooseBill')}</option>
+      {billTypes.map(type => <option key={type} value={type}>{t(type)}</option>)}
+    </select></label>
+    <label>{t('chooseBill')}<select required value={billId} onChange={event => onBill(event.target.value)}>
+      <option value="" disabled>{choices.length ? t('chooseBill') : t('noBillsToPay')}</option>
+      {choices.map(row => <option key={row.command.id} value={row.command.id}>
+        {row.reference || t(row.billType)} · {row.dueDate} · {displayAmount(BigInt(row.amountMinor) - row.paid, language)}
+      </option>)}
+    </select></label>
+  </>
+}
+
+function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows }: Props & Readonly<{
+  categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
@@ -101,8 +131,25 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: 
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
   const [addCategory, setAddCategory] = useState(false)
-  const categorized = flow.kind === 'income' || flow.kind === 'expense'
+  const [payBill, setPayBill] = useState(flow.kind === 'billPay')
+  const [billType, setBillType] = useState<BillType | ''>(() => {
+    if (flow.kind === 'billPay') return billRows.find(row => row.command.id === flow.obligationId)?.billType ?? ''
+    return ''
+  })
+  const [billId, setBillId] = useState(flow.kind === 'billPay' ? flow.obligationId : '')
+  const [newBillType, setNewBillType] = useState<BillType>(billTypes[0])
+  const categorized = flow.kind === 'income' || (flow.kind === 'expense' && !payBill)
+  const activeBill = billRows.find(row => row.command.id === billId)
+  const singleRecharge = payBill && activeBill?.billType === 'mobileRecharge' && activeBill.paid === 0n
+  const remainder = activeBill ? BigInt(activeBill.amountMinor) - activeBill.paid : 0n
+  const choosePayment = flow.kind === 'expense'
+  const pickBill = choosePayment && payBill
+  const saveLabel = singleRecharge ? 'confirmRecharge' : 'save'
+
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
+  let noteLabel: LedgerKey = 'note'
+  if (flow.kind === 'opening') noteLabel = 'openingSource'
+  const isNewRecharge = bill && newBillType === 'mobileRecharge'
   const money = flow.kind !== 'reversal' && flow.kind !== 'person' && flow.kind !== 'billOccurrence'
   const selectWallet = money && !bill && flow.kind !== 'budget' && flow.kind !== 'opening'
   useEffect(() => { heading.current?.focus() }, [])
@@ -111,7 +158,16 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: 
     event.preventDefault()
     if (busy.current) return
     let input: Command
-    try { input = pending ?? normalize(makeCommand(flow, wallet, new FormData(event.currentTarget))) }
+    try {
+      const form = new FormData(event.currentTarget)
+      let paymentFlow: Flow = flow
+      if (pickBill) paymentFlow = { kind: 'billPay', obligationId: billId }
+      if (singleRecharge) {
+        // Full recharge records one payment through the same journal command.
+        form.set('amount', (remainder / 100n).toString() + '.' + (remainder % 100n).toString().padStart(2, '0'))
+      }
+      input = pending ?? normalize(makeCommand(paymentFlow, wallet, form))
+    }
     catch (error) {
       setIssue(error instanceof Error && error.message === 'DAILY_OPENING_SOURCE_REQUIRED' ? 'openingSource' : 'invalid')
       return
@@ -135,15 +191,23 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: 
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
       {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
       {flow.kind === 'person' && <label>{t('personName')}<input name="name" maxLength={80} required /></label>}
+      {choosePayment && <label>{t('payCategory')}
+        <select value={payBill ? 'bills' : 'expense'} onChange={event => setPayBill(event.target.value === 'bills')}>
+          <option value="expense">{t('expense')}</option><option value="bills">{t('monthlyBills')}</option>
+        </select>
+      </label>}
+      {pickBill && <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
+        onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>}
+      {payBill && activeBill && <p>{activeBill.reference || t(activeBill.billType)} · {t('outstanding')} · {displayAmount(remainder, language)}</p>}
       {money && <>
-        <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} required /></label>
+        {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} required /></label>}
         {selectWallet && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
           <select value={wallet} onChange={event => setWallet(event.target.value === 'bank' ? 'bank' : 'cash')}>
             <option value="cash">{t('cash')}</option><option value="bank">{t('bank')}</option>
           </select>
         </label>}
         {flow.kind === 'transfer' && <p>{t('to')} · {t(wallet === 'cash' ? 'bank' : 'cash')}</p>}
-        {bill && <label>{t('billType')}<select name="billType">
+        {bill && <label>{t('billType')}<select name="billType" value={newBillType} onChange={event => setNewBillType(event.target.value as BillType)}>
           {billTypes.map(type => <option key={type} value={type}>{t(type)}</option>)}
         </select></label>}
         {(bill || categorized) && <label>{t('category')}<select name="category" defaultValue={flow.kind === 'income' ? '' : 'other'}>
@@ -167,11 +231,14 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels }: 
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' &&
         <label>{t('date')}<input name="date" type="date" defaultValue={today()} max={today()} required /></label>}
-      <label>{t(flow.kind === 'opening' ? 'openingSource' : 'note')}<input name="note" maxLength={240} required={flow.kind === 'opening'} /></label>
+      {isNewRecharge ? <>
+        <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
+        <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
+      </> : <label>{t(noteLabel)}<input name="note" maxLength={240} required={noteLabel !== 'note'} /></label>}
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
     <div className="daily-actions">
-      <button type="submit" className="daily-primary" disabled={saving}>{t(pending ? 'retry' : 'save')}</button>
+      <button type="submit" className="daily-primary" disabled={saving}>{t(pending ? 'retry' : saveLabel)}</button>
       {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
     </div>
   </form>
@@ -251,8 +318,10 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     setAttempt(value => value + 1)
   }}>{t('retry')}</button></div>
 
+  const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language}
+    billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set(entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []))].sort((a, b) => a.localeCompare(b, locale[language]))}
     onCancel={() => setFlow(undefined)} onSave={entry => {
       if (web) {
@@ -273,6 +342,9 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const savedLabel = web ? 'webSaved' : localSavedLabel
   const asOf = today()
   const { balance, month, day } = summarize(entries, asOf)
+  const dueThisMonth = billRows.filter(row => !row.reversed && row.dueDate.startsWith(asOf.slice(0, 7)))
+  const billTotal = dueThisMonth.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+  const billPaid = dueThisMonth.reduce((sum, row) => sum + row.paid, 0n)
   async function shareReport(entriesToReport: readonly Entry[]) {
     if (!shareMonthlyReport) return
     setShareStatus('pending')
@@ -300,6 +372,12 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
       <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
     </div>
+    {billTotal > 0n && <section className="daily-panel daily-bill-overview" aria-label={t('monthlyBills')}>
+      <h2>{t('monthlyBills')}</h2>
+      <p>{t('paid')} · {displayAmount(billPaid, language)} / {displayAmount(billTotal, language)}</p>
+      <progress className="daily-bill-progress" max={Number(billTotal)} value={Number(billPaid)} aria-label={t('paid')}/>
+      <p>{t('outstanding')} · {displayAmount(billTotal - billPaid, language)}</p>
+    </section>}
     {saved && <output>{t(savedLabel)}</output>}
     <div className="daily-details">
       <div className="daily-tools">

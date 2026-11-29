@@ -1,3 +1,17 @@
+## 2026-11-29 — Daily Ledger V3 payment integration candidate
+
+Money Paid can select Monthly bills, then a bill type and a specific open
+bill. The same journal-backed settlement form powers shortcuts on individual
+bills. Partial and total progress are derived from recorded settlements and
+reversals. Recharge titles use a name and the last four digits, and linked
+recurring occurrences inherit the template reference. A full recharge is
+recorded only after confirming the payment form.
+
+The existing budget buckets and financial postings apply. The new recharge
+bill type requires the matching Edge normalizer before the Web UI is
+released. Physical Android, authenticated production acceptance and expanded
+V3 category masters/reporting remain pending.
+
 ## 2026-11-29 — Workspace navigation and Daily Ledger categories candidate
 
 Module headers share the Workspace three-line menu. Module language is under

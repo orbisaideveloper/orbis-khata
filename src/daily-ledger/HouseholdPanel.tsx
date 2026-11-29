@@ -96,7 +96,7 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
       </div>)}
       <label>{t('billingMonth')}<input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
       {!activeBills.length && <p>{t('noBills')}</p>}
-      {activeBills.map(({ command, billType, dueDate, amountMinor, paid, reversed }) => {
+      {activeBills.map(({ command, billType, dueDate, amountMinor, paid, reversed, reference }) => {
         const total = BigInt(amountMinor)
         let status: 'reversed' | 'paid' | 'partiallyPaid' | 'unpaid' = 'unpaid'
         if (reversed) status = 'reversed'
@@ -106,7 +106,10 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
           <h3>{t(billType)} · {amount(total)}</h3>
           <p>{t('dueDate')} · <time dateTime={dueDate}>{dates.format(new Date(dueDate))}</time></p>
           {!reversed && paid < total && dueDate <= day && <p>{t(dueDate === day ? 'dueToday' : 'overdue')}</p>}
-          {command.note && <p>{command.note}</p>}
+          {reference && <p>{reference}</p>}
+          {!reversed && <progress className="daily-bill-progress" max={Number(total)} value={Number(paid)}
+            aria-label={t(billType) + ' · ' + t('paid')}/>}
+          {!reversed && <p>{t('paid')} · {amount(paid)} / {amount(total)}</p>}
           <p>{t(status)}{!reversed && ' · ' + t('outstanding') + ' · ' + amount(total - paid)}</p>
           {!reversed && <div className="daily-actions">
             {paid < total && <button type="button" onClick={() => onAction({ kind: 'billPay', obligationId: command.id })}>{t('billPay')}</button>}

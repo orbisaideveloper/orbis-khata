@@ -132,3 +132,33 @@
   display: block;
   color: var(--kh-muted, inherit);
 }
+
+.daily-ledger {
+  --kh-brand: #284bbb;
+}
+
+.daily-ledger .daily-overview {
+  border-color: #cbd7f4;
+}
+
+.daily-bill-progress {
+  display: block;
+  width: 100%;
+  height: .75rem;
+  margin-block: .75rem;
+  accent-color: #16845d;
+}
+
+.daily-ledger .daily-overview {
+  background: linear-gradient(145deg, #142764, #284bbb);
+  color: #fff;
+}
+
+.daily-ledger .daily-overview > p,
+.daily-ledger .daily-summary dt {
+  color: #e7edff;
+}
+
+.daily-ledger .daily-summary > div {
+  background: #ffffff19;
+}

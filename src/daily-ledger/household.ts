@@ -144,7 +144,9 @@ export function householdView(entries: readonly Entry[], asOf: string) {
   const billRows = history.filter(isBill).map(command => {
     const details = billDetails(command, commands)
     if (!details) throw new Error('DAILY_REFERENCE_INVALID')
-    return { command, ...details, paid: cleared.get(command.id) ?? 0n, reversed: reversed.has(command.id) }
+    const series = command.kind === 'billOccurrence' ? commands.get(command.seriesId) : undefined
+    const reference = command.note || series?.note || ''
+    return { command, ...details, reference, paid: cleared.get(command.id) ?? 0n, reversed: reversed.has(command.id) }
   })
   const loans = history.filter(isLoan).map(command => ({
     command, paid: cleared.get(command.id) ?? 0n, reversed: reversed.has(command.id),

@@ -4,7 +4,9 @@ import { readNativeDailyLedger, saveNativeDailyLedger } from '../native-local/ru
 import { resolveKhataView } from '../navigation-policy'
 import DailyLedger from './AndroidDailyLedger'
 import { displayAmount } from './copy'
-import { post } from './journal'
+import { post, type Entry } from './journal'
+import { postHousehold } from './household'
+import { budgets } from './budget'
 import { shareFile } from '../native/share-file'
 import { today } from '../accounting/model'
 
@@ -152,4 +154,53 @@ it('distinguishes due today and overdue balances from a paid bill without making
     expect(within(panel).getByText('Paid · Outstanding · ₹0.00')).toBeVisible()
     expect(saveNativeDailyLedger).not.toHaveBeenCalled()
   } finally { vi.useRealTimers() }
+})
+
+
+it('posts a partial electricity payment once and shows half of the bill paid', async () => {
+  const day = today()
+  const bill = post({ version: 1, id: crypto.randomUUID(), date: day, dueDate: day,
+    kind: 'bill', billType: 'electricity', category: 'home', note: 'Home meter', amountMinor: '1000000' })
+  const entries: Entry[] = [bill]
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => {
+    const entry = postHousehold(input, entries, day)
+    entries.unshift(entry)
+    return entry
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'bills' } })
+  fireEvent.change(screen.getByLabelText('Bill type'), { target: { value: 'electricity' } })
+  fireEvent.change(screen.getByLabelText('Choose a bill'), { target: { value: bill.command.id } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved on this phone')
+  const progress = screen.getByLabelText(/Electricity · Paid/i)
+  expect(progress).toHaveAttribute('value', '500000')
+  expect(progress).toHaveAttribute('max', '1000000')
+  expect(vi.mocked(saveNativeDailyLedger)).toHaveBeenCalledOnce()
+  expect(budgets(entries, day).find(row => row.category === 'home')?.actual).toBe(500000n)
+})
+
+it('selects a specific mobile recharge and requires confirmation before recording it', async () => {
+  const day = today()
+  const bills = ['Home •••• 1234', 'Maa •••• 6789'].map(note =>
+    post({ version: 1, id: crypto.randomUUID(), date: day, dueDate: day, kind: 'bill',
+      billType: 'mobileRecharge', category: 'home', note, amountMinor: '29900' }))
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(bills)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => postHousehold(input, bills, day))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'bills' } })
+  fireEvent.change(screen.getByLabelText('Bill type'), { target: { value: 'mobileRecharge' } })
+  expect(within(screen.getByLabelText('Choose a bill')).getAllByRole('option')).toHaveLength(3)
+  fireEvent.change(screen.getByLabelText('Choose a bill'), { target: { value: bills[1].command.id } })
+  expect(vi.mocked(saveNativeDailyLedger)).not.toHaveBeenCalled()
+  expect(screen.queryByLabelText('Amount', { exact: true })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Record recharge payment' }))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner, expect.objectContaining({
+    kind: 'billPay', obligationId: bills[1].command.id, amountMinor: '29900',
+  }))
 })
