@@ -497,11 +497,10 @@ export async function enrollVerifiedCentralIdentity(actor:string,displayId:strin
 }
 /** An unlocked offline session is UI identity only; never an API bearer token. */
 export async function restoreNativeOfflineIdentity():Promise<{actorId:string;displayId:string}|null> {
-  if (!(await nativeHasDeviceLock())) throw new Error('ANDROID_DEVICE_LOCK_ONLINE_SIGNIN_REQUIRED')
   const hint=localStorage.getItem(HINT)
   if (!hint) return null
   if (!actorPattern.test(hint)) throw new Error('ANDROID_LOCAL_IDENTITY_HINT_INVALID')
-  if (!(await codec.verifyDeviceCredential())) throw new Error('ANDROID_DEVICE_CREDENTIAL_REQUIRED')
+  if (await nativeHasDeviceLock() && !(await codec.verifyDeviceCredential())) throw new Error('ANDROID_DEVICE_CREDENTIAL_REQUIRED')
   return ordered(async()=>{
     const conn=await atNativeStage('ANDROID_RESTORE_DB_OPEN_FAILED',()=>requireDatabase())
     const raw=await atNativeStage('ANDROID_RESTORE_IDENTITY_READ_FAILED',()=>encryptedRead(conn,hint,IDENTITY))

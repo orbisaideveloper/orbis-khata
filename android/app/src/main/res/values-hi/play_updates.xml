@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">ऐप का नया अपडेट उपलब्ध है</string>
+    <string name="update_now">अभी अपडेट करें</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_downloaded">अपडेट डाउनलोड हो गया</string>
+    <string name="update_install">इंस्टॉल करके फिर खोलें</string>
+    <string name="update_retry">अभी अपडेट उपलब्ध नहीं है। ऐप फिर खोलकर कोशिश करें।</string>
+</resources>

@@ -1,5 +1,5 @@
 .daily-ledger, .daily-form, .daily-form fieldset { display: grid; min-width: 0; gap: 1rem; }
-.daily-panel { padding: 1rem; border-radius: 1rem; border: 1px solid var(--kh-edge, #d7e2eb); background: Canvas; color: CanvasText; }
+.daily-panel { padding: 1rem; border-radius: 1rem; border: 1px solid var(--kh-edge, #d7e2eb); background: Canvas; color: var(--kh-ink, CanvasText); }
 .daily-panel h1, .daily-panel h2, .daily-panel p { margin-block: 0 .5rem; overflow-wrap: anywhere; }
 .daily-balance { display: block; font-size: 1.75rem; overflow-wrap: anywhere; }
 .daily-summary, .daily-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .75rem; }
@@ -20,3 +20,104 @@
 
 .daily-household-record { border-block-start: 1px solid var(--kh-edge, #d7e2eb); margin-block: .75rem; padding-block-start: .75rem; overflow-wrap: anywhere; }
 .daily-household-record h3 { margin: 0 0 .5rem; font-size: 1rem; }
+
+.daily-overview h1 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+
+.daily-panel h2 {
+  font-size: 1.15rem;
+}
+
+.daily-overview > p:first-of-type,
+.daily-summary dt,
+.daily-history time {
+  color: var(--kh-muted, inherit);
+  font-size: .875rem;
+}
+
+.daily-overview .daily-balance-label {
+  margin-block: 1rem .15rem;
+}
+
+.daily-balance,
+.daily-summary dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block-end: 0;
+}
+
+.daily-summary > div {
+  background: color-mix(in srgb, var(--kh-brand, #2456a5) 7%, Canvas);
+  padding: .65rem .75rem;
+  border-radius: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.daily-details,
+.daily-tools {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  align-content: start;
+}
+
+.daily-ledger > .daily-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.daily-ledger > .daily-actions .daily-transfer {
+  grid-column: 1 / -1;
+}
+
+.daily-tools > details {
+  padding-block: .35rem;
+}
+
+.daily-tools > details > summary {
+  font-weight: 700;
+}
+
+.daily-tools > details[open] > summary {
+  margin-block-end: .65rem;
+}
+
+@container daily (min-width: 34rem) {
+  .daily-summary,
+  .daily-ledger > .daily-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .daily-ledger > .daily-actions .daily-transfer {
+    grid-column: auto;
+  }
+
+  .daily-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .daily-form fieldset > :is(p, label:last-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container daily (min-width: 53rem) {
+  .daily-details {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .daily-form {
+    width: min(100%, 54rem);
+    margin-inline: auto;
+  }
+}
+
+@container daily (min-width: 70rem) {
+  .daily-summary {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

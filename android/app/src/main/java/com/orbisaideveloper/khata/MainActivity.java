@@ -1,6 +1,7 @@
 package com.orbisaideveloper.khata;
 
 import com.getcapacitor.BridgeActivity;
+import com.google.android.play.core.install.model.ActivityResult;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.View;
@@ -9,14 +10,22 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 public class MainActivity extends BridgeActivity {
+    private PlayUpdates playUpdates;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(OrbisKhataKeyBridge.class);
         registerPlugin(OrbisKhataOfflineBridge.class);
         registerPlugin(OrbisDriveBridge.class);
         super.onCreate(savedInstanceState);
+        playUpdates = new PlayUpdates(this, registerForActivityResult(
+            new ActivityResultContracts.StartIntentSenderForResult(), result -> {
+                if (result.getResultCode() == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
+                    playUpdates.reportPlayFailure();
+                }
+            }));
         // This listener owns system-bar and IME insets. Capacitor SystemBars inset handling is disabled.
         View content = findViewById(android.R.id.content);
         content.setBackgroundColor(Color.WHITE);
@@ -47,5 +56,17 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        playUpdates.resume();
+    }
+
+    @Override
+    public void onPause() {
+        playUpdates.pause();
+        super.onPause();
     }
 }

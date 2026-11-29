@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available">অ্যাপের নতুন আপডেট পাওয়া যাচ্ছে</string>
+    <string name="update_now">এখন আপডেট করুন</string>
+    <string name="update_later">পরে</string>
+    <string name="update_downloaded">আপডেট ডাউনলোড হয়েছে</string>
+    <string name="update_install">ইনস্টল করে আবার খুলুন</string>
+    <string name="update_retry">এখন আপডেট করা যাচ্ছে না। অ্যাপ আবার খুলে চেষ্টা করুন।</string>
+</resources>

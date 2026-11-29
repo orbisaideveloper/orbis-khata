@@ -1,3 +1,22 @@
+## 2026-11-29 — Android Play updates, optional screen lock and responsive Daily Ledger
+
+On launch or return to the foreground, eligible Play installs can offer a
+flexible update. The tester can defer, download inside the app, then choose
+when to install and restart. Verify with two ascending Play version codes:
+first install the build containing the prompt from the test track, then
+publish a newer eligible build to the same tester. Check Later, Play consent,
+background download, foreground recovery of a completed download and install.
+
+After one verified sign-in, Android can restore its encrypted offline identity
+on devices with or without a screen lock. A configured device credential is
+still checked. Existing offline expiry and explicit sign-out apply, and an
+offline UI session has no online bearer. Drive recovery still checks the
+device credential. Test an app restart on both device types before release.
+
+Daily Ledger uses a borderless viewport-width shell, reflowing the summary,
+actions, tools, history and forms with the Khata Boi palette. See the Drive
+handover for the earlier live reviewer save/reload and pending acceptance.
+
 ## 2026-11-28 — Daily Ledger Web multi-account acceptance candidate
 
 The Web test build opens Daily Ledger for any signed-in Central identity

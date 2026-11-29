@@ -131,9 +131,12 @@ function DailyLedgerContent({ owner, web, language }: Readonly<{ owner: string; 
 function DailyLedgerScene({ owner, web, language, onBack, languagePicker }: Readonly<{
     owner: string; web: boolean; language: Language; onBack: () => void; languagePicker: ReactNode;
 }>) {
-    return <section className="scene light-scene active">
-      <header className="bar"><button type="button" className="back" onClick={onBack}
-        aria-label={dailyLabel(language, 'back')}>←</button>{languagePicker}</header>
+    return <section className="scene light-scene active daily-scene">
+      <header className="bar daily-header">
+        <button type="button" className="back" onClick={onBack} aria-label={dailyLabel(language, 'back')}>←</button>
+        <span className="brand"><span className="orb"><OrbisLogo /></span>ORBIS</span>
+        {languagePicker}
+      </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
     </section>;
 }

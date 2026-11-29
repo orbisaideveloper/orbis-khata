@@ -268,7 +268,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <h1>{t('title')}</h1>
       {!preview && !web && <p>{t(separateBackup ? 'separateBackup' : 'backup')}</p>}
       {web && <p>{t('webStorage')}</p>}
-      <p>{t('balance')}</p>
+      <p className="daily-balance-label">{t('balance')}</p>
       <strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong>
       <dl className="daily-summary">{([
         ['cash', balance.cash], ['bank', balance.bank], ['todayIn', day.income], ['todayOut', day.expense],
@@ -278,32 +278,35 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     <div className="daily-actions">
       <button type="button" className="daily-primary" onClick={() => start({ kind: 'income' })}>{t('income')}</button>
       <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
+      <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
     </div>
-    <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
-    <details className="daily-panel">
-      <summary>{t('opening')}</summary>
-      <p>{t('openingHelp')}</p>
-      {(['cash', 'bank'] as const).map(wallet => {
-        const original = entries.find(({ command }) => command.kind === 'opening' && command.wallet === wallet)
-        const reversed = original && entries.some(({ command }) => command.kind === 'reversal' && command.originalId === original.command.id)
-        return <button type="button" key={wallet} disabled={Boolean(original && !reversed)}
-          onClick={() => start({ kind: 'opening', wallet, ...(original && { correctionOf: original.command.id }) })}>
-          {t(wallet)}
-        </button>
-      })}
-    </details>
-    {saved && !web && <output>{t(preview ? 'sampleSaved' : 'saved')}</output>}
-    {saved && web && <output>{t('webSaved')}</output>}
-    {shareMonthlyReport && <details className="daily-panel">
-      <summary>{t('monthlyReport')}</summary>
-      <p>{t('reportHelp')}</p>
-      <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(entries) }}>
-        {t('shareReport')}
-      </button>
-      {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
-    </details>}
-    <BudgetPanel entries={entries} language={language} onPlan={category => start({ kind: 'budget', category })} />
-    <HouseholdPanel entries={entries} day={today()} language={language} onAction={start} />
-    <History entries={entries} language={language} onReverse={originalId => start({ kind: 'reversal', originalId })} />
+    {saved && <output>{t(web ? 'webSaved' : preview ? 'sampleSaved' : 'saved')}</output>}
+    <div className="daily-details">
+      <div className="daily-tools">
+        <details className="daily-panel">
+          <summary>{t('opening')}</summary>
+          <p>{t('openingHelp')}</p>
+          {(['cash', 'bank'] as const).map(wallet => {
+            const original = entries.find(({ command }) => command.kind === 'opening' && command.wallet === wallet)
+            const reversed = original && entries.some(({ command }) => command.kind === 'reversal' && command.originalId === original.command.id)
+            return <button type="button" key={wallet} disabled={Boolean(original && !reversed)}
+              onClick={() => start({ kind: 'opening', wallet, ...(original && { correctionOf: original.command.id }) })}>
+              {t(wallet)}
+            </button>
+          })}
+        </details>
+        {shareMonthlyReport && <details className="daily-panel">
+          <summary>{t('monthlyReport')}</summary>
+          <p>{t('reportHelp')}</p>
+          <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(entries) }}>
+            {t('shareReport')}
+          </button>
+          {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
+        </details>}
+        <BudgetPanel entries={entries} language={language} onPlan={category => start({ kind: 'budget', category })} />
+        <HouseholdPanel entries={entries} day={today()} language={language} onAction={start} />
+      </div>
+      <History entries={entries} language={language} onReverse={originalId => start({ kind: 'reversal', originalId })} />
+    </div>
   </div>
 }

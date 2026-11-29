@@ -170,14 +170,31 @@ describe('Android local accounting runtime', () => {
   })
 })
 
-it('enrolls without a screen lock after central sign-in and keeps existing encrypted data behind login', async () => {
+it('restores an encrypted identity after restart without a screen lock until explicit sign-out', async () => {
   fixture.deviceLockStatus.mockResolvedValue({ secure: false })
   const runtime = await import('./runtime')
   await runtime.enrollVerifiedCentralIdentity(actor, displayId)
-  await expect(runtime.restoreNativeOfflineIdentity()).rejects.toThrow('ANDROID_DEVICE_LOCK_ONLINE_SIGNIN_REQUIRED')
+  vi.resetModules()
+  const restarted = await import('./runtime')
+  await expect(restarted.restoreNativeOfflineIdentity()).resolves.toEqual({ actorId: actor, displayId })
   expect(fixture.credential).not.toHaveBeenCalled()
+  restarted.lockNativeOfflineIdentity()
+  await expect(restarted.restoreNativeOfflineIdentity()).resolves.toBeNull()
+})
+
+it('does not reopen an expired offline identity on a phone without a screen lock', async () => {
+  fixture.deviceLockStatus.mockResolvedValue({ secure: false })
+  const runtime = await import('./runtime')
   await runtime.enrollVerifiedCentralIdentity(actor, displayId)
-  expect(runtime.nativeLocalActor()).toBe(actor)
+  vi.resetModules()
+  const restarted = await import('./runtime')
+  const future = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 366 * 86_400_000)
+  try {
+    await expect(restarted.restoreNativeOfflineIdentity()).rejects.toThrow('ANDROID_LOCAL_IDENTITY_EXPIRED_OR_INVALID')
+    expect(restarted.nativeLocalActor()).toBeNull()
+  } finally {
+    future.mockRestore()
+  }
 })
 
 it('previews and restores an authenticated backup once without overwriting existing books', async () => {

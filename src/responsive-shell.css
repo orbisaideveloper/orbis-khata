@@ -340,3 +340,47 @@ body:has(.phone[data-android-local]) {
   background: #f5f8fd;
   border-color: #dbe4f3;
 }
+
+body:has(.phone[data-view="daily"]) {
+  padding: 0;
+}
+
+.phone[data-view="daily"] {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.phone .daily-scene {
+  container: daily / inline-size;
+  padding: max(.75rem, env(safe-area-inset-top)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-left));
+}
+
+.daily-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  margin-block-end: 1rem;
+}
+
+.daily-header .brand {
+  gap: .4rem;
+  font-size: 1rem;
+}
+
+.daily-header .orb {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: #e8eeff;
+}
+
+.daily-header .lang {
+  justify-self: end;
+  min-width: 0;
+  width: min(100%, 7rem);
+}
