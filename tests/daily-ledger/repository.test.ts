@@ -591,7 +591,7 @@ it('records opening cash and bank with provenance, linked corrections and exact 
   expect(summarize(entries, date)).toEqual({
     balance: { cash: 314150n, bank: 501n }, month: { income: 0n, expense: 0n }, day: { income: 0n, expense: 0n },
   })
-  expect(budgets(entries, date).map(row => row.actual)).toEqual([0n, 0n, 0n, 0n])
+  expect(budgets(entries, date).every(row => row.actual === 0n)).toBe(true)
   const key = generateFinancialBackupKey()
   const archive = await ledger.exportBackup(key)
   expect((await openDailyLedgerArchive(owner, archive, key)).rows.map(row => row.entry.command.id))

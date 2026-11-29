@@ -1,11 +1,11 @@
 import { isMonthlyAnchor, recurringDueDate } from './calendar.ts'
 
 export type Wallet = 'cash' | 'bank'
-export const categories = ['food', 'home', 'travel', 'other'] as const
+export const categories = ['food', 'monthlyBillBudget', 'travel', 'health', 'education', 'other', 'home'] as const
 export type Category = typeof categories[number]
 export const isCategory = (value: unknown): value is Category => (categories as readonly unknown[]).includes(value)
 type Account = Wallet | 'income' | 'expense' | 'receivable' | 'payable' | 'openingEquity'
-export const billTypes = ['electricity', 'gas', 'rent', 'internet', 'school', 'mobileRecharge', 'other'] as const
+export const billTypes = ['electricity', 'gas', 'rent', 'internet', 'school', 'mobileRecharge', 'water', 'emi', 'other'] as const
 export type BillType = typeof billTypes[number]
 type BillTerms = Readonly<{ billType: BillType; category: Category; dueDate: string; amountMinor: string }>
 type Header = Readonly<{ version: 1; id: string; date: string; note: string }>

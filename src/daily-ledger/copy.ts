@@ -1,6 +1,27 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  homeTab: ['হোম', 'होम', 'Home'],
+  budgetTab: ['বাজেট', 'बजट', 'Budget'],
+  billsTab: ['বিল', 'बिल', 'Bills'],
+  peopleTab: ['মানুষ', 'लोग', 'People'],
+  reportsTab: ['রিপোর্ট', 'रिपोर्ट', 'Reports'],
+  dailyNavigation: ['দৈনিক হিসাবের মেনু', 'दैनिक हिसाब का मेनू', 'Daily Ledger navigation'],
+  quickEntry: ['দ্রুত এন্ট্রি', 'त्वरित प्रविष्टि', 'Quick entry'],
+  recentEntries: ['সাম্প্রতিক লেনদেন', 'हाल की प्रविष्टियाँ', 'Recent activity'],
+  allHistory: ['সব লেনদেন', 'सभी लेन-देन', 'All transactions'],
+  allBillTypes: ['সব বিলের ধরন', 'सभी बिल प्रकार', 'All bill categories'],
+  gasWater: ['গ্যাস ও পানি', 'गैस और पानी', 'Gas & water'],
+  rentEmi: ['ভাড়া ও কিস্তি', 'किराया और किस्त', 'Rent & EMI'],
+  schoolOther: ['শিক্ষা ও অন্যান্য', 'शिक्षा और अन्य', 'Education & other'],
+  health: ['চিকিৎসা', 'स्वास्थ्य', 'Healthcare'],
+  education: ['পড়াশোনা', 'पढ़ाई', 'Education'],
+  monthlyBillBudget: ['মাসিক বিল', 'मासिक बिल', 'Monthly bills'],
+  week: ['সপ্তাহ', 'सप्ताह', 'Week'],
+  reportMonth: ['রিপোর্টের মাস', 'रिपोर्ट का महीना', 'Report month'],
+  water: ['পানি', 'पानी', 'Water'],
+  emi: ['কিস্তি', 'किस्त', 'EMI'],
+
   people: ['মানুষ ও ধারদেনা', 'लोग और उधार', 'People and loans'],
   person: ['নাম যোগ করুন', 'नाम जोड़ें', 'Add person'],
   personName: ['ব্যক্তির নাম', 'व्यक्ति का नाम', 'Person’s name'],

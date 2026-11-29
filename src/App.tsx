@@ -135,7 +135,9 @@ function DailyLedgerScene({ owner, web, language, onBack, controls }: Readonly<{
       <header className="bar daily-header">
         {controls}
         <div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{dailyLabel(language, 'title')}</small></span></div>
-        <button type="button" className="back" onClick={onBack} aria-label={dailyLabel(language, 'back')}>←</button>
+        <button type="button" className="back" onClick={() => {
+          if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
+        }} aria-label={dailyLabel(language, 'back')}>←</button>
       </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
     </section>;

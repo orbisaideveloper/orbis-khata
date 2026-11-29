@@ -1,3 +1,4 @@
+import { ChartNoAxesColumnIncreasing, House, ReceiptText, Users, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
@@ -5,10 +6,29 @@ import type { Language } from '../i18n'
 import { budgets } from './budget'
 import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
-import { HouseholdPanel, type HouseholdFlow } from './HouseholdPanel'
+import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
 import { billTypes, categories, normalize, isCategory, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore } from './ledger-store'
 import './daily-ledger.css'
+
+const ledgerTabs = {
+  home: 'homeTab', budget: 'budgetTab', bills: 'billsTab', people: 'peopleTab', reports: 'reportsTab',
+} as const
+const tabIcons = { home: House, budget: WalletCards, bills: ReceiptText, people: Users, reports: ChartNoAxesColumnIncreasing }
+type LedgerPage = keyof typeof ledgerTabs | 'history'
+
+function LedgerNavigation({ page, language, onSelect }: Readonly<{
+  page: LedgerPage; language: Language; onSelect: (page: LedgerPage) => void
+}>) {
+  const t = text(language)
+  return <nav className="daily-tab-bar" aria-label={t('dailyNavigation')}>
+    {(Object.keys(ledgerTabs) as (keyof typeof ledgerTabs)[]).map(tab => {
+      const Icon = tabIcons[tab]
+      return <button key={tab} type="button" aria-current={page === tab ? 'page' : undefined}
+        onClick={() => onSelect(tab)}><Icon size={19} aria-hidden="true"/>{t(ledgerTabs[tab])}</button>
+    })}
+  </nav>
+}
 
 type Flow = { kind: 'income' | 'expense' | 'transfer' } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean } | { kind: 'budget'; category: Category } | HouseholdFlow
 type Props = Readonly<{
@@ -174,6 +194,9 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
   let noteLabel: LedgerKey = 'note'
   if (flow.kind === 'opening') noteLabel = 'openingSource'
+  let defaultCategory = 'other'
+  if (bill) defaultCategory = 'monthlyBillBudget'
+  if (flow.kind === 'income') defaultCategory = ''
   const isNewRecharge = bill && newBillType === 'mobileRecharge'
   const money = flow.kind !== 'reversal' && flow.kind !== 'person' && flow.kind !== 'billOccurrence'
   const selectWallet = money && !bill && flow.kind !== 'budget' && flow.kind !== 'opening'
@@ -235,7 +258,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
         {bill && <label>{t('billType')}<select name="billType" value={newBillType} onChange={event => setNewBillType(event.target.value as BillType)}>
           {billTypes.map(type => <option key={type} value={type}>{t(type)}</option>)}
         </select></label>}
-        {(bill || categorized) && <label>{t('category')}<select name="category" defaultValue={flow.kind === 'income' ? '' : 'other'}>
+        {(bill || categorized) && <label>{t('category')}<select name="category" defaultValue={defaultCategory}>
           {flow.kind === 'income' && <option value="">{t('noCategory')}</option>}
           {categories.map(category => <option key={category} value={category}>{t(category)}</option>)}
         </select></label>}
@@ -265,16 +288,24 @@ function History({ entries, language, onReverse }: Readonly<{
   const t = text(language)
   const historyHeading = useId()
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
   const [visible, setVisible] = useState(20)
   const dates = new Intl.DateTimeFormat(locale[language], { dateStyle: 'medium', timeZone: 'UTC' })
   const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   const linked = new Set(entries.flatMap(({ command }) => command.kind === 'loanRepay' && !reversed.has(command.id)
     ? [command.obligationId] : []))
   const rows = entries.filter(({ command, postings }) => postings.length > 0 &&
+    (filter === 'all' || filter === command.kind) &&
     (command.note + ' ' + command.date + ' ' + ('categoryLabel' in command ? command.categoryLabel ?? '' : '')).toLocaleLowerCase(locale[language]).includes(query.trim().toLocaleLowerCase(locale[language])))
   return <section className="daily-panel" aria-labelledby={historyHeading}>
     <h2 id={historyHeading}>{t('history')}</h2>
     <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }} /></label>
+    <div className="daily-history-filters">
+      {(['all', 'income', 'expense', 'billPay'] as const).map(kind => <button type="button" key={kind}
+        aria-pressed={filter === kind} onClick={() => { setFilter(kind); setVisible(20) }}>
+        {t(kind === 'all' ? 'allHistory' : kind)}
+      </button>)}
+    </div>
     {!rows.length && <p>{t('empty')}</p>}
     <ul className="daily-history">{rows.slice(0, visible).map(({ command, postings }) => <li key={command.id}>
       <div><strong>{t(command.kind === 'reversal' ? 'reversed' : command.kind)}</strong><br />
@@ -291,25 +322,71 @@ function History({ entries, language, onReverse }: Readonly<{
   </section>
 }
 
-function BudgetPanel({ entries, language, onPlan }: Readonly<{
-  entries: readonly Entry[]; language: Language; onPlan: (category: Category) => void
+function BudgetPanel({ entries, language, category, onCategory, onPlan }: Readonly<{
+  entries: readonly Entry[]; language: Language; category?: Category; onCategory: (category?: Category) => void; onPlan: (category: Category) => void
 }>) {
   const t = text(language)
-  return <details className="daily-panel">
-    <summary>{t('budget')}</summary>
-    <ul className="daily-history">{budgets(entries, today()).map(row => <li key={row.category}>
-      <div>
-        <strong>{t(row.category)}</strong>
-        {row.limit !== undefined && <p>{t('planned')} · {displayAmount(row.limit, language)}</p>}
-        <p>{t('spent')} · {displayAmount(row.actual, language)}</p>
-        <p>{t('previous')} · {displayAmount(row.previous, language)}</p>
-        {row.remaining !== undefined && <p>
-          {t(row.remaining < 0n ? 'over' : 'remaining')} · {displayAmount(row.remaining < 0n ? -row.remaining : row.remaining, language)}
-        </p>}
-      </div>
-      <div><button type="button" onClick={() => onPlan(row.category)}>{t('plan')} · {t(row.category)}</button></div>
-    </li>)}</ul>
-  </details>
+  const rows = budgets(entries, today())
+  const total = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
+  const spent = rows.reduce((sum, row) => sum + row.actual, 0n)
+  return <section className="daily-panel">
+    <h1>{t('budget')}</h1>
+    <div className="daily-page-summary">
+      <p>{t('planned')} · {displayAmount(total, language)}</p>
+      <p>{t('spent')} · {displayAmount(spent, language)}</p>
+      {total > 0n && <BudgetProgress limit={total} actual={spent} language={language}/>}
+    </div>
+    {category && <button type="button" onClick={() => onCategory(undefined)}>{t('budgetTab')}</button>}
+    <div className="daily-category-grid">{rows.filter(row => !category || row.category === category).map(row => <article key={row.category}>
+      <button type="button" onClick={() => onCategory(row.category)}>{t(row.category)}</button>
+      <p>{t('spent')} · {displayAmount(row.actual, language)}</p>
+      {row.limit !== undefined && <BudgetProgress limit={row.limit} actual={row.actual} language={language}/>}
+      {category && <button type="button" onClick={() => onPlan(row.category)}>{t('plan')} · {t(row.category)}</button>}
+    </article>)}</div>
+  </section>
+}
+
+function BudgetProgress({ limit, actual, language }: Readonly<{ limit: bigint; actual: bigint; language: Language }>) {
+  const t = text(language)
+  const remaining = limit - actual
+  return <>
+    <progress className="daily-bill-progress" max={Number(limit)} value={Number(actual > 0n ? actual : 0n)} aria-label={t('spent')}/>
+    <p>{t(remaining < 0n ? 'over' : 'remaining')} · {displayAmount(remaining < 0n ? -remaining : remaining, language)}</p>
+  </>
+}
+
+function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly Entry[]; language: Language; day: string }>) {
+  const t = text(language)
+  const [period, setPeriod] = useState(day.slice(0, 7))
+  const end = recurringDueDate(period, 31)
+  const cutoff = period === day.slice(0, 7) ? day : end
+  const categoryRows = budgets(entries, cutoff).filter(row => row.actual !== 0n)
+  const { month } = summarize(entries, cutoff)
+  const weeks = [0n, 0n, 0n, 0n, 0n]
+  for (const { command, postings } of entries) {
+    if (!command.date.startsWith(period) || command.date > cutoff) continue
+    const index = Math.floor((Number(command.date.slice(8)) - 1) / 7)
+    for (const posting of postings) if (posting.account === 'expense') weeks[index] += BigInt(posting.delta)
+  }
+  const peak = weeks.reduce((max, amount) => {
+    const magnitude = amount < 0n ? -amount : amount
+    return magnitude > max ? magnitude : max
+  }, 1n)
+  return <section className="daily-panel">
+    <h1>{t('reportsTab')}</h1>
+    <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
+      onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>
+    <div className="daily-page-summary">
+      <p>{t('monthIn')} · {displayAmount(month.income, language)}</p>
+      <p>{t('monthOut')} · {displayAmount(month.expense, language)}</p>
+    </div>
+    {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
+      <li key={row.category}><span>{t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
+    <ol className="daily-report-weeks">{weeks.map((amount, index) => <li key={index}>
+      <span>{t('week')} {index + 1} · {displayAmount(amount, language)}</span>
+      <progress max={Number(peak)} value={Number(amount < 0n ? -amount : amount)} aria-label={t('week') + ' ' + (index + 1)}/>
+    </li>)}</ol>
+  </section>
 }
 
 export default function DailyLedger({ store, language, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
@@ -317,6 +394,29 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
+  const [page, setPage] = useState<LedgerPage>('home')
+  const [budgetCategory, setBudgetCategory] = useState<Category>()
+  const [billGroup, setBillGroup] = useState<BillGroup>()
+  useEffect(() => {
+    function back(event: Event) {
+      if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
+      if (flow) {
+        const pending = document.querySelector('.daily-form fieldset:disabled')
+        if (!pending) setFlow(undefined)
+      } else if (page === 'bills' && billGroup) setBillGroup(undefined)
+      else if (page === 'budget' && budgetCategory) setBudgetCategory(undefined)
+      else if (page !== 'home') setPage('home')
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('orbis-daily-back', back)
+    window.addEventListener('orbis-native-back', back)
+    return () => {
+      window.removeEventListener('orbis-daily-back', back)
+      window.removeEventListener('orbis-native-back', back)
+    }
+  }, [flow, page, billGroup, budgetCategory])
+  useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow])
   const [saved, setSaved] = useState(false)
   const [shareStatus, setShareStatus] = useState<'pending' | 'failed'>()
   useEffect(() => {
@@ -356,7 +456,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const localSavedLabel = preview ? 'sampleSaved' : 'saved'
   const savedLabel = web ? 'webSaved' : localSavedLabel
   const asOf = today()
-  const { balance, month, day } = summarize(entries, asOf)
+  const { balance, month } = summarize(entries, asOf)
   const dueThisMonth = billRows.filter(row => !row.reversed && row.dueDate.startsWith(asOf.slice(0, 7)))
   const billTotal = dueThisMonth.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
   const billPaid = dueThisMonth.reduce((sum, row) => sum + row.paid, 0n)
@@ -370,56 +470,79 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       setShareStatus('failed')
     }
   }
-  return <div className="daily-ledger">
-    <section className="daily-panel daily-overview">
-      <h1>{t('title')}</h1>
-      {!preview && !web && <p>{t(separateBackup ? 'separateBackup' : 'backup')}</p>}
-      {web && <p>{t('webStorage')}</p>}
-      <p className="daily-balance-label">{t('balance')}</p>
-      <strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong>
-      <dl className="daily-summary">{([
-        ['cash', balance.cash], ['bank', balance.bank], ['todayIn', day.income], ['todayOut', day.expense],
-        ['monthIn', month.income], ['monthOut', month.expense],
-      ] as const).map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
-    </section>
-    <div className="daily-actions">
-      <button type="button" className="daily-primary" onClick={() => start({ kind: 'income' })}>{t('income')}</button>
-      <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
-      <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
-    </div>
-    {billTotal > 0n && <section className="daily-panel daily-bill-overview" aria-label={t('monthlyBills')}>
-      <h2>{t('monthlyBills')}</h2>
-      <p>{t('paid')} · {displayAmount(billPaid, language)} / {displayAmount(billTotal, language)}</p>
-      <progress className="daily-bill-progress" max={Number(billTotal)} value={Number(billPaid)} aria-label={t('paid')}/>
-      <p>{t('outstanding')} · {displayAmount(billTotal - billPaid, language)}</p>
-    </section>}
-    {saved && <output>{t(savedLabel)}</output>}
-    <div className="daily-details">
-      <div className="daily-tools">
-        <details className="daily-panel">
-          <summary>{t('opening')}</summary>
-          <p>{t('openingHelp')}</p>
-          {(['cash', 'bank'] as const).map(wallet => {
-            const original = entries.find(({ command }) => command.kind === 'opening' && command.wallet === wallet)
-            const reversed = original && entries.some(({ command }) => command.kind === 'reversal' && command.originalId === original.command.id)
-            return <button type="button" key={wallet} disabled={Boolean(original && !reversed)}
-              onClick={() => start({ kind: 'opening', wallet, ...(original && { correctionOf: original.command.id }) })}>
-              {t(wallet)}
-            </button>
-          })}
-        </details>
-        {shareMonthlyReport && <details className="daily-panel">
-          <summary>{t('monthlyReport')}</summary>
+  const budgetRows = page === 'home' ? budgets(entries, asOf) : []
+  const budgetTotal = budgetRows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
+  const budgetSpent = budgetRows.reduce((sum, row) => sum + row.actual, 0n)
+  return <div className="daily-ledger daily-v3">
+    <div className="daily-v3-content">
+      {saved && <output>{t(savedLabel)}</output>}
+      {page === 'home' && <>
+      <div className="daily-section-heading">
+        <h1>{t('title')}</h1>
+        <span>{new Intl.DateTimeFormat(locale[language], { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(asOf))}</span>
+      </div>
+      <section className="daily-panel daily-overview">
+        <p className="daily-balance-label">{t('balance')}</p>
+        <strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong>
+        <dl className="daily-wallets">{([['cash', balance.cash], ['bank', balance.bank]] as const).map(([key, value]) =>
+          <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
+      </section>
+      <dl className="daily-month-kpis">{([['monthIn', month.income], ['monthOut', month.expense]] as const).map(([key, value]) =>
+        <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
+      <h2 className="daily-block-title">{t('quickEntry')}</h2>
+      <div className="daily-actions">
+        <button type="button" className="daily-primary" onClick={() => start({ kind: 'income' })}>{t('income')}</button>
+        <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
+        <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
+      </div>
+      <section className="daily-panel">
+        <div className="daily-section-heading"><h2>{t('budget')}</h2><button type="button" onClick={() => setPage('budget')}>{t('budgetTab')} →</button></div>
+        <p>{t('spent')} · {displayAmount(budgetSpent, language)} / {displayAmount(budgetTotal, language)}</p>
+        {budgetTotal > 0n && <BudgetProgress limit={budgetTotal} actual={budgetSpent} language={language}/>}
+      </section>
+      <section className="daily-panel daily-bill-overview" aria-label={t('monthlyBills')}>
+        <div className="daily-section-heading"><h2>{t('monthlyBills')}</h2><button type="button" onClick={() => setPage('bills')}>{t('billsTab')} →</button></div>
+        <p>{t('paid')} · {displayAmount(billPaid, language)} / {displayAmount(billTotal, language)}</p>
+        <progress className="daily-bill-progress" max={Number(billTotal || 1n)} value={Number(billPaid)} aria-label={t('paid')}/>
+        <p>{t('outstanding')} · {displayAmount(billTotal - billPaid, language)}</p>
+      </section>
+      <section className="daily-panel">
+        <div className="daily-section-heading"><h2>{t('recentEntries')}</h2><button type="button" onClick={() => setPage('history')}>{t('allHistory')} →</button></div>
+        <ul className="daily-history">{entries.filter(row => row.postings.length).slice(0, 3).map(({ command, postings }) =>
+          <li key={command.id}><span>{command.note || ('categoryLabel' in command && command.categoryLabel) || t(command.kind)}</span>
+            <strong>{displayAmount(BigInt(postings[0].delta), language)}</strong></li>)}</ul>
+        {!entries.some(row => row.postings.length) && <p>{t('empty')}</p>}
+      </section>
+          <details className="daily-panel">
+            <summary>{t('opening')}</summary>
+            <p>{t('openingHelp')}</p>
+            {(['cash', 'bank'] as const).map(wallet => {
+              const original = entries.find(({ command }) => command.kind === 'opening' && command.wallet === wallet)
+              const reversed = original && entries.some(({ command }) => command.kind === 'reversal' && command.originalId === original.command.id)
+              return <button type="button" key={wallet} disabled={Boolean(original && !reversed)}
+                onClick={() => start({ kind: 'opening', wallet, ...(original && { correctionOf: original.command.id }) })}>
+                {t(wallet)}
+              </button>
+            })}
+          </details>
+      <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
+      </>}
+      {page === 'budget' && <BudgetPanel entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={category => start({ kind: 'budget', category })}/>}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
+      {page === 'reports' && <>
+        <LedgerReports entries={entries} language={language} day={asOf}/>
+        <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>
+        {shareMonthlyReport && <section className="daily-panel">
+          <h2>{t('monthlyReport')}</h2>
           <p>{t('reportHelp')}</p>
           <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(entries) }}>
             {t('shareReport')}
           </button>
           {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
-        </details>}
-        <BudgetPanel entries={entries} language={language} onPlan={category => start({ kind: 'budget', category })} />
-        <HouseholdPanel entries={entries} day={today()} language={language} onAction={start} />
-      </div>
-      <History entries={entries} language={language} onReverse={originalId => start({ kind: 'reversal', originalId })} />
+        </section>}
+      </>}
+      {page === 'history' && <History entries={entries} language={language} onReverse={originalId => start({ kind: 'reversal', originalId })}/>}
     </div>
+    <LedgerNavigation page={page} language={language} onSelect={setPage}/>
   </div>
 }

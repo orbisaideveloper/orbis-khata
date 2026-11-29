@@ -32,7 +32,9 @@ it('updates the sample wallet without changing the total and keeps writes out of
   fireEvent.change(screen.getByLabelText('Note (optional)'), { target: { value: 'Sample transfer only' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /^Home$/ }))
   expect(screen.getByText('₹2,050.00', { selector: '.daily-balance' })).toHaveClass('daily-balance')
+  fireEvent.click(screen.getByRole('button', { name: /^All transactions/ }))
   const search = screen.getByRole('searchbox')
   fireEvent.change(search, { target: { value: 'Sample transfer only' } })
   expect(screen.getByText('Sample transfer only')).toBeVisible()
@@ -40,6 +42,7 @@ it('updates the sample wallet without changing the total and keeps writes out of
   fireEvent.click(within(history).getByRole('button', { name: 'Reverse entry' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /^Home$/ }))
   expect(screen.getByText('₹2,050.00', { selector: '.daily-balance' })).toHaveClass('daily-balance')
   view.unmount()
   render(<Preview />)
@@ -50,14 +53,13 @@ it('updates the sample wallet without changing the total and keeps writes out of
 it('shows sample household debt and records a partial bill payment only in the mounted preview', async () => {
   const view = render(<Preview />)
   fireEvent.change(screen.getByLabelText('ভাষা'), { target: { value: 'hi' } })
-  expect(await screen.findByText('लोग और उधार')).toBeVisible()
-  expect(screen.getByText('घर के बिल')).toBeVisible()
+  expect(await screen.findByRole('button', { name: /^लोग$/ })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^बिल$/ })).toBeVisible()
   fireEvent.change(screen.getByLabelText('भाषा'), { target: { value: 'en' } })
-  const debts = screen.getByText('People and loans').closest('details')!
-  debts.open = true
+  fireEvent.click(screen.getByRole('button', { name: /^People$/ }))
   expect(screen.getByText('Receivable · ₹150.00 · Payable · ₹150.00')).toBeVisible()
-  const bills = screen.getByText('Household bills').closest('details')!
-  bills.open = true
+  fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('Unpaid · Outstanding · ₹850.00')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Pay bill' }))
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '851' } })
@@ -67,14 +69,15 @@ it('shows sample household debt and records a partial bill payment only in the m
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '50' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
-  screen.getByText('Household bills').closest('details')!.open = true
   expect(screen.getByText('Partially paid · Outstanding · ₹800.00')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /^Home$/ }))
   expect(screen.getByText('₹2,000.00', { selector: '.daily-balance' })).toBeVisible()
   view.unmount()
   render(<Preview />)
-  await screen.findByText('বাড়ির বিল')
+  await screen.findByRole('button', { name: /^বিল$/ })
   fireEvent.change(screen.getByLabelText('ভাষা'), { target: { value: 'en' } })
-  screen.getByText('Household bills').closest('details')!.open = true
+  fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('Unpaid · Outstanding · ₹850.00')).toBeVisible()
 })
 
@@ -82,8 +85,8 @@ it('lets the sample-only preview select 31 during February and issue the bill on
   vi.setSystemTime(new Date('2028-02-10T12:00:00Z'))
   render(<Preview />)
   fireEvent.change(screen.getByLabelText('ভাষা'), { target: { value: 'en' } })
-  const panel = (await screen.findByText('Household bills')).closest('details')!
-  panel.open = true
+  fireEvent.click(await screen.findByRole('button', { name: /^Bills$/ }))
+  const panel = screen.getByRole('heading', { name: 'Household bills' }).closest('section')!
   fireEvent.click(within(panel).getByRole('button', { name: 'Set up monthly bill' }))
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100' } })
   const date = screen.getByLabelText('Selected monthly day')
@@ -91,12 +94,11 @@ it('lets the sample-only preview select 31 during February and issue the bill on
   fireEvent.change(date, { target: { value: '31' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
-  const active = screen.getByText('Household bills').closest('details')!
-  active.open = true
+  const active = screen.getByRole('heading', { name: 'Household bills' }).closest('section')!
   const series = within(active).getByText('Selected monthly day · 31').parentElement!
   fireEvent.click(within(series).getByRole('button', { name: 'Create this month’s bill' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
-  screen.getByText('Household bills').closest('details')!.open = true
+  fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('29 Feb 2028')).toHaveAttribute('datetime', '2028-02-29')
 })

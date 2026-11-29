@@ -85,14 +85,16 @@ it('saves a budget without showing it as a transaction', async () => {
   vi.mocked(readNativeDailyLedger).mockResolvedValue([])
   vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => post(input))
   render(<DailyLedger owner={owner} language="en"/>)
-  const summary = await screen.findByText('Monthly budget')
-  const details = summary.closest('details')
-  if (details) details.open = true
+  const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(nav).getByRole('button', { name: 'Budget' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Food$/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Set budget · Food' }))
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '500' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
   expect(saveNativeDailyLedger).toHaveBeenCalledWith(owner, expect.objectContaining({ kind: 'budget', category: 'food', amountMinor: '50000' }))
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Reports' }))
+  fireEvent.click(screen.getByRole('button', { name: 'All transactions' }))
   expect(screen.getByText('No transactions found.')).toBeVisible()
 })
 
@@ -114,8 +116,8 @@ it('records opening balance without increasing income and shares a redacted exac
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
   expect(screen.getByText('Income this month').nextElementSibling).toHaveTextContent('₹0.00')
   expect(screen.getByText('₹483.09', { selector: '.daily-balance' })).toBeVisible()
-  const reportPanel = screen.getByText('This month’s ledger report').closest('details')!
-  reportPanel.open = true
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Reports' }))
+  const reportPanel = screen.getByText('This month’s ledger report').closest('section')!
   const share = within(reportPanel).getByRole('button', { name: 'Share CSV report' })
   fireEvent.click(share)
   expect(await within(reportPanel).findByRole('alert')).toHaveTextContent('Could not share')
@@ -147,8 +149,9 @@ it('distinguishes due today and overdue balances from a paid bill without making
   vi.mocked(readNativeDailyLedger).mockResolvedValue([paid, overdue, due, settled])
   try {
     render(<DailyLedger owner={owner} language="en"/>)
-    const panel = (await screen.findByText('Household bills')).closest('details')!
-    panel.open = true
+    fireEvent.click(await screen.findByRole('button', { name: /^Bills$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Gas & water/ }))
+    const panel = screen.getByRole('heading', { name: 'Household bills' }).closest('section')!
     expect(within(panel).getByText('Overdue')).toBeVisible()
     expect(within(panel).getByText('Due today')).toBeVisible()
     expect(within(panel).getByText('Paid · Outstanding · ₹0.00')).toBeVisible()
@@ -176,6 +179,8 @@ it('posts a partial electricity payment once and shows half of the bill paid', a
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByText('Saved on this phone')
+  fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   const progress = screen.getByLabelText(/Electricity · Paid/i)
   expect(progress).toHaveAttribute('value', '500000')
   expect(progress).toHaveAttribute('max', '1000000')

@@ -1,3 +1,19 @@
+## 2026-11-29 — Daily Ledger V3 experience candidate
+
+The interactive V3 HTML is the reference for Daily Ledger Home, Budget,
+Bills, People and Reports. Navigation uses bottom tabs on narrow screens and
+a sidebar on desktop. Six bill groups and six prototype budget categories
+are available, with the legacy household category retained for earlier records.
+The dashboard and reports derive values from journal postings. Bill progress
+tracks recorded payments and reversals. Existing recharge references remain
+selectable by saved label and last four digits.
+
+Base `d837eed3d321399668c49ca75b21771fc17d6807`. The web UI and its matching
+Edge Function must roll out together so that both accept the new category keys
+and bill types. No new SQL migration is needed by this candidate. Targeted
+tests and built-preview viewport checks are recorded in the Setup 01 handover.
+Physical Android and authenticated deployed acceptance remain pending.
+
 ## 2026-11-29 — Daily Ledger V3 payment integration candidate
 
 Money Paid can select Monthly bills, then a bill type and a specific open

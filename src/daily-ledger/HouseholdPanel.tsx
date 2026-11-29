@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label, locale } from './copy'
 import { householdView, occurrenceId, recurringAnchorDay } from './household'
-import type { Command, Entry } from './journal'
+import type { BillType, Command, Entry } from './journal'
 
 export type HouseholdFlow =
   | { kind: 'person' }
@@ -13,7 +13,7 @@ export type HouseholdFlow =
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -39,7 +39,18 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
     </li>)}</ul>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction }: Props) {
+const billGroups = {
+  electricity: ['electricity'],
+  mobileRecharge: ['mobileRecharge'],
+  internet: ['internet'],
+  gasWater: ['gas', 'water'],
+  rentEmi: ['rent', 'emi'],
+  schoolOther: ['school', 'other'],
+} as const satisfies Record<string, readonly BillType[]>
+
+export type BillGroup = keyof typeof billGroups
+
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
@@ -48,10 +59,19 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
   const persons = history.filter(row => row.kind === 'person')
   const series = history.filter(row => row.kind === 'billSeries')
   const issued = new Set(history.flatMap(row => row.kind === 'billOccurrence' ? [occurrenceId(row.seriesId, row.date)] : []))
-  const activeBills = billRows.filter(row => row.dueDate.startsWith(month))
-  return <>
-    <details className="daily-panel">
-      <summary>{t('people')}</summary>
+  const monthBills = billRows.filter(row => row.dueDate.startsWith(month))
+  const groupTypes: readonly BillType[] = group ? billGroups[group] : []
+  const currentBills = monthBills.filter(row => !row.reversed)
+  const totalBilled = currentBills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+  const totalPaid = currentBills.reduce((sum, row) => sum + row.paid, 0n)
+  const activeBills = monthBills.filter(row => groupTypes.includes(row.billType))
+  if (screen === 'people') return <section className="daily-panel">
+      <h1>{t('people')}</h1>
+      <dl className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <div key={kind}>
+        <dt>{t(kind === 'lend' ? 'receivable' : 'payable')}</dt>
+        <dd>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind
+          ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</dd>
+      </div>)}</dl>
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
       {persons.map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
@@ -81,9 +101,9 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
           </section>)}
         </section>
       })}
-    </details>
-    <details className="daily-panel">
-      <summary>{t('bills')}</summary>
+    </section>
+  return <section className="daily-panel">
+      <h1>{t('bills')}</h1>
       <div className="daily-actions">
         <button type="button" onClick={() => onAction({ kind: 'bill' })}>{t('bill')}</button>
         <button type="button" onClick={() => onAction({ kind: 'billSeries' })}>{t('billSeries')}</button>
@@ -95,7 +115,29 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
           <button type="button" onClick={() => onAction({ kind: 'billOccurrence', seriesId: row.id })}>{t('billOccurrence')}</button>}
       </div>)}
       <label>{t('billingMonth')}<input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
-      {!activeBills.length && <p>{t('noBills')}</p>}
+      {!group && <div className="daily-panel daily-overview">
+        <p className="daily-balance-label">{t('monthlyBills')}</p>
+        <strong className="daily-balance">{amount(totalBilled)}</strong>
+        <p>{t('paid')} · {amount(totalPaid)} · {t('outstanding')} · {amount(totalBilled - totalPaid)}</p>
+        <progress className="daily-bill-progress" max={Number(totalBilled || 1n)} value={Number(totalPaid)} aria-label={t('paid')}/>
+      </div>}
+      {group ? <div className="daily-section-heading">
+        <h2>{t(group)}</h2>
+        <button type="button" onClick={() => onGroup(undefined)}>{t('allBillTypes')}</button>
+      </div> : <div className="daily-category-grid">
+        {(Object.keys(billGroups) as BillGroup[]).map(key => {
+          const types: readonly BillType[] = billGroups[key]
+          const rows = monthBills.filter(row => types.includes(row.billType) && !row.reversed)
+          const total = rows.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+          const paid = rows.reduce((sum, row) => sum + row.paid, 0n)
+          return <button type="button" key={key} onClick={() => onGroup(key)}>
+            <strong>{t(key)}</strong><span>{amount(total - paid)} · {t('outstanding')}</span>
+            <progress className="daily-bill-progress" max={Number(total || 1n)} value={Number(paid)}
+              aria-label={t(key) + ' · ' + t('paid')}/>
+          </button>
+        })}
+      </div>}
+      {group && !activeBills.length && <p>{t('noBills')}</p>}
       {activeBills.map(({ command, billType, dueDate, amountMinor, paid, reversed, reference }) => {
         const total = BigInt(amountMinor)
         let status: 'reversed' | 'paid' | 'partiallyPaid' | 'unpaid' = 'unpaid'
@@ -120,6 +162,5 @@ export function HouseholdPanel({ entries, day, language, onAction }: Props) {
           <PaymentHistory mayCorrect={!reversed && paid < total} history={history} id={command.id} language={language} onAction={onAction} />
         </section>
       })}
-    </details>
-  </>
+    </section>
 }
