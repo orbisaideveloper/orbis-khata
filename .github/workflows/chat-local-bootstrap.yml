@@ -6,21 +6,36 @@ on:
     paths:
       - .github/workflows/chat-local-bootstrap.yml
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: "Exact Git commit SHA to export (verify main first)"
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
   export:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout exact requested Git commit
+        uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_sha || 'de60b0306766c5448fd179a2702afacf815c51a2' }}
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - name: Verify exact source SHA
+        shell: bash
+        env:
+          REQUESTED_SHA: ${{ inputs.source_sha || 'de60b0306766c5448fd179a2702afacf815c51a2' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REQUESTED_SHA"
+      - name: Setup compatible Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: '22.16.0'
+          node-version: '22.19.0'
           cache: npm
-      - name: Build reproducible Linux dependency directory
+      - name: Install exact pinned dependencies
         run: npm ci --no-audit --no-fund
       - name: Package exact source and Linux dependencies
         shell: bash
@@ -28,13 +43,14 @@ jobs:
           set -euo pipefail
           mkdir -p chat-local-export
           git rev-parse HEAD > chat-local-export/SOURCE_COMMIT.txt
+          node --version > chat-local-export/NODE_VERSION.txt
+          sha256sum package-lock.json > chat-local-export/LOCKFILE_SHA256.txt
           git archive --format=tar HEAD | zstd -T2 -5 -o chat-local-export/source.tar.zst
           tar -I 'zstd -T2 -5' -cf chat-local-export/node_modules.tar.zst node_modules
           (cd chat-local-export && sha256sum source.tar.zst node_modules.tar.zst > SHA256SUMS)
-          ls -lah chat-local-export
       - uses: actions/upload-artifact@v4
         with:
-          name: khata-chat-local-bootstrap
+          name: khata-chat-local-bootstrap-${{ github.run_id }}
           path: chat-local-export/
           retention-days: 3
           if-no-files-found: error
