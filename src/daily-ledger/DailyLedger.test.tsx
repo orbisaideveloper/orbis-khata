@@ -392,3 +392,18 @@ it('records existing dues without an account selector and sets or clears bank sa
   }
   expect(screen.getAllByText('₹8,000.00').length).toBeGreaterThan(0)
 })
+
+it('reopens a reversed opening entry with its original references for correction', async () => {
+  const header = { version: 1, date: today(), note: '' } as const
+  const opening = post({ ...header, id: crypto.randomUUID(), kind: 'opening', wallet: 'bank',
+    amountMinor: '24000', note: 'Opening statement' })
+  const reversal = post({ ...header, id: crypto.randomUUID(), kind: 'reversal', originalId: opening.command.id }, opening)
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([reversal, opening])
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  const original = screen.getByRole('row', { name: /Opening statement/ })
+  expect(within(original).getByRole('button', { name: 'Reverse entry' })).toBeDisabled()
+  fireEvent.click(within(original).getByRole('button', { name: 'Edit' }))
+  expect(screen.getByLabelText('Amount')).toHaveValue('240.00')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})

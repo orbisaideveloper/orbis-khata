@@ -75,6 +75,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
   const [selectedBill, setSelectedBill] = useState<string>()
+  const [selectedPerson, setSelectedPerson] = useState<string>()
   const openGroup = (key?: BillGroup, id?: string) => {
     setSelectedBill(id)
     onGroup(key)
@@ -104,7 +105,12 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
         </li>)}</ul>
       </details>)}</div>
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
-      {persons.map(person => {
+      {persons.length > 1 && <label>{t('choosePerson')}
+        <select value={selectedPerson ?? persons[0].id} onChange={event => setSelectedPerson(event.currentTarget.value)}>
+          {persons.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+      </label>}
+      {persons.filter(person => person.id === (selectedPerson ?? persons[0]?.id)).map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
         const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
           !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)

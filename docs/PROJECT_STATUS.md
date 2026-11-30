@@ -1,3 +1,13 @@
+## 2026-11-30 — Daily Ledger UI and accounting rebuild
+
+Outstanding bill types come from the current ledger. A specific bill is
+confirmed with its outstanding amount. The printable history uses exact
+Cash and Bank postings to calculate the combined wallet balance. Reversals
+and supported linked corrections use existing commands. This candidate
+changes no journal format, production configuration or backend schema.
+Historical category renaming and linked replacements for standalone cash
+transactions still require compatible shared contracts.
+
 ## 2026-11-30 — Daily Ledger opening balances
 
 People & Loans records previous receivables and payables against opening
