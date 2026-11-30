@@ -248,6 +248,30 @@ function RelatedEntry({ kind, language, store, onAdded, onClose }: Readonly<{
   </dialog>
 }
 
+function entryFields(kind: Flow['kind'], loanMode: boolean, payBill: boolean, newBillType: BillType) {
+  const bill = kind === 'bill' || kind === 'billSeries'
+  const money = kind !== 'reversal' && kind !== 'person' && kind !== 'billOccurrence'
+  return {
+    bill,
+    money,
+    noteLabel: kind === 'opening' ? 'openingSource' as const : 'note' as const,
+    selectWallet: money && !bill && kind !== 'budget' && kind !== 'opening',
+    categorized: !loanMode && (kind === 'income' || (kind === 'expense' && !payBill)),
+    isNewRecharge: bill && newBillType === 'mobileRecharge',
+  }
+}
+
+function prepareEntry(flow: Flow | undefined, wallet: Wallet, form: FormData, fullRechargeAmount?: bigint) {
+  if (!flow) throw new Error('DAILY_COMMAND_INVALID')
+  if (fullRechargeAmount !== undefined) {
+    // Full recharge records one payment through the same journal command.
+    const whole = fullRechargeAmount / 100n
+    const fraction = (fullRechargeAmount % 100n).toString().padStart(2, '0')
+    form.set('amount', whole.toString() + '.' + fraction)
+  }
+  return normalize(makeCommand(flow, wallet, form))
+}
+
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows, entries, onRelatedSaved }: Props & Readonly<{
   onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
@@ -272,14 +296,9 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const { payBill, setPayBill, billId, setBillId, billType, setBillType, activeBill,
     singleRecharge, remainder, choosePayment, pickBill, saveLabel } = payment
   const [newBillType, setNewBillType] = useState<BillType>(billTypes[0])
-  const categorized = !loanMode && (flow.kind === 'income' || (flow.kind === 'expense' && !payBill))
-
-  const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
-  const noteLabel = flow.kind === 'opening' ? 'openingSource' : 'note'
+  const { bill, money, noteLabel, selectWallet, categorized, isNewRecharge } =
+    entryFields(flow.kind, loanMode, payBill, newBillType)
   const defaultCategory = defaultEntryCategory(flow.kind)
-  const isNewRecharge = bill && newBillType === 'mobileRecharge'
-  const money = flow.kind !== 'reversal' && flow.kind !== 'person' && flow.kind !== 'billOccurrence'
-  const selectWallet = money && !bill && flow.kind !== 'budget' && flow.kind !== 'opening'
   useEffect(() => { heading.current?.focus() }, [])
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
@@ -288,14 +307,11 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
     let input: Command
     try {
       const form = new FormData(event.currentTarget)
-      let paymentFlow: Flow = loanFlow ?? flow
-      if (loanMode && !loanFlow) throw new Error('DAILY_COMMAND_INVALID')
-      if (!loanMode && pickBill) paymentFlow = { kind: 'billPay', obligationId: billId }
-      if (singleRecharge) {
-        // Full recharge records one payment through the same journal command.
-        form.set('amount', (remainder / 100n).toString() + '.' + (remainder % 100n).toString().padStart(2, '0'))
-      }
-      input = pending ?? normalize(makeCommand(paymentFlow, wallet, form))
+      const paymentFlow = loanMode ? loanFlow : flow
+      const selectedFlow: Flow | undefined = pickBill && !loanMode
+        ? { kind: 'billPay', obligationId: billId }
+        : paymentFlow
+      input = pending ?? prepareEntry(selectedFlow, wallet, form, singleRecharge ? remainder : undefined)
     }
     catch (error) {
       setIssue(error instanceof Error && error.message === 'DAILY_OPENING_SOURCE_REQUIRED' ? 'openingSource' : 'invalid')
