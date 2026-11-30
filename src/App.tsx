@@ -141,7 +141,7 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
     return <section className="scene light-scene active daily-scene">
       <header className="bar daily-header">
         <details className="workspace-menu workspace-module-menu">
-          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span aria-hidden="true">⋯</span></summary>
+          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="daily-menu-dots" aria-hidden="true">⋯</span><span className="workspace-menu-lines daily-home-menu-lines" aria-hidden="true"/></summary>
           <div className="workspace-menu-panel">
             {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
               ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>

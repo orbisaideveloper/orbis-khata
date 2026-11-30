@@ -1,6 +1,13 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  showDate: ['তারিখ দেখুন', 'तारीख़ देखें', 'Show date'],
+  daySummary: ['দিনের হিসাব', 'दिन का हिसाब', 'Daily summary'],
+  dayIncome: ['দিনের আয়', 'दिन की आय', 'Daily income'],
+  dayExpense: ['দিনের খরচ', 'दिन का खर्च', 'Daily expenses'],
+  closing: ['দিন শেষে ব্যালেন্স', 'दिन का अंतिम शेष', 'Closing balance'],
+  savingsTitle: ['সঞ্চয়', 'बचत', 'Savings'],
+  savingsPending: ['সঞ্চয়ের লক্ষ্য ও অগ্রগতি এখনো উপলব্ধ নয়।', 'बचत का लक्ष्य और प्रगति अभी उपलब्ध नहीं हैं।', 'Savings targets and progress are not available yet.'],
   budgetYear: ['বছর', 'वर्ष', 'Year'],
   budgetStatus: ['বাজেটের অবস্থা', 'बजट की स्थिति', 'Budget status'],
   budgetCategories: ['বাজেটের ক্যাটাগরি', 'बजट श्रेणियाँ', 'Budget categories'],

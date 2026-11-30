@@ -488,3 +488,12 @@ body .phone[data-view="daily"][data-theme] {
   font-size: 1.55rem;
   font-weight: 800;
 }
+
+.daily-header .daily-home-menu-lines,
+.daily-scene:has(.daily-home) .daily-menu-dots {
+  display: none;
+}
+
+.daily-scene:has(.daily-home) .daily-header .daily-home-menu-lines {
+  display: inline-block;
+}

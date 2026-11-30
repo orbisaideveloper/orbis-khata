@@ -1,6 +1,6 @@
-import { CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
 import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, budgets, customBudgetNote, yearlyBudgets } from './budget'
@@ -525,12 +525,14 @@ function HomeBudget({ rows, language, onOpen }: Readonly<{
   const titleId = useId()
   const limit = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const actual = rows.reduce((sum, row) => sum + row.actual, 0n)
-  return <section className="daily-panel daily-home-budget">
-    <button type="button" onClick={onOpen}>{t('budget')}</button>
+  return <section className="daily-home-card daily-home-budget">
+    <button type="button" onClick={onOpen}><HomeIcon><PieChart/></HomeIcon>{t('budget')}</button>
     <button type="button" aria-label={t('budgetGraph')} onClick={() => chart.current?.showModal()}>
       <BudgetMeter limit={limit} actual={actual} language={language}/>
     </button>
     <span>{t('spent')} · {displayAmount(actual, language)}</span>
+    <small className="daily-home-budget-note">{t('planned')} · {displayAmount(limit, language)}
+      {' · '}{t(actual > limit ? 'over' : 'unusedBudget')} · {displayAmount(actual > limit ? actual - limit : limit - actual, language)}</small>
     <dialog ref={chart} className="daily-detail-dialog daily-budget-chart" aria-labelledby={titleId}>
       <div className="daily-section-heading">
         <h2 id={titleId}>{t('budgetGraph')}</h2>
@@ -542,6 +544,131 @@ function HomeBudget({ rows, language, onOpen }: Readonly<{
         <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>
       </section>)}
     </dialog>
+  </section>
+}
+
+function HomeIcon({ children }: Readonly<{ children: ReactNode }>) {
+  return <span className="daily-home-icon" aria-hidden="true">{children}</span>
+}
+
+function HomeDate({ day, max, language, onSelect }: Readonly<{
+  day: string; max: string; language: Language; onSelect: (date: string) => void
+}>) {
+  const t = text(language)
+  const title = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [draft, setDraft] = useState(day)
+  const formatted = new Intl.DateTimeFormat(locale[language], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day))
+  return <div className="daily-home-heading">
+    <h1>{t('title')}</h1>
+    <button type="button" className="daily-home-date" onClick={() => {
+      setDraft(day)
+      dialog.current?.showModal()
+    }}><CalendarDays aria-hidden="true" size={19}/><time dateTime={day}>{formatted}</time></button>
+    <dialog ref={dialog} className="daily-detail-dialog" aria-labelledby={title}>
+      <form onSubmit={event => {
+        event.preventDefault()
+        if (!validDate(draft) || draft > max) return
+        onSelect(draft)
+        dialog.current?.close()
+      }}>
+        <h2 id={title}>{t('date')}</h2>
+        <label>{t('date')}<input type="date" value={draft} max={max} required onChange={event => setDraft(event.currentTarget.value)}/></label>
+        <div className="daily-actions">
+          <button type="button" onClick={() => dialog.current?.close()}>{t('cancel')}</button>
+          <button type="submit">{t('showDate')}</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+}
+
+function HomeBalances({ entries, day, historical, language }: Readonly<{
+  entries: readonly Entry[]; day: string; historical: boolean; language: Language
+}>) {
+  const t = text(language)
+  const { balance, month, day: daily } = summarize(entries, day)
+  const previous = new Date(day)
+  previous.setUTCDate(previous.getUTCDate() - 1)
+  const opening = historical ? summarize(entries, previous.toISOString().slice(0, 10)).balance : undefined
+  return <>
+    <section className="daily-home-card daily-home-balance">
+      <div className="daily-home-total"><HomeIcon><Coins/></HomeIcon>
+        <div>{t('balance')}<strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong></div>
+      </div>
+      <dl className="daily-home-pair">
+        <div><dt><HomeIcon><WalletCards/></HomeIcon>{t('cash')}</dt><dd>{displayAmount(balance.cash, language)}</dd></div>
+        <div><dt><HomeIcon><Landmark/></HomeIcon>{t('bank')}</dt><dd>{displayAmount(balance.bank, language)}</dd></div>
+      </dl>
+    </section>
+    <dl className="daily-home-kpis">
+      <div className="daily-home-card"><dt><HomeIcon><TrendingUp/></HomeIcon>{t('monthIn')}</dt><dd>{displayAmount(month.income, language)}</dd></div>
+      <div className="daily-home-card"><dt><HomeIcon><TrendingDown/></HomeIcon>{t('monthOut')}</dt><dd>{displayAmount(month.expense, language)}</dd></div>
+    </dl>
+    {opening && <section className="daily-home-card">
+      <h2>{t('daySummary')}</h2>
+      <dl className="daily-home-date-details">
+        <div><dt>{t('opening')} · {t('cash')}</dt><dd>{displayAmount(opening.cash, language)}</dd></div>
+        <div><dt>{t('opening')} · {t('bank')}</dt><dd>{displayAmount(opening.bank, language)}</dd></div>
+        <div><dt>{t('dayIncome')}</dt><dd>{displayAmount(daily.income, language)}</dd></div>
+        <div><dt>{t('dayExpense')}</dt><dd>{displayAmount(daily.expense, language)}</dd></div>
+        <div><dt>{t('closing')} · {t('cash')}</dt><dd>{displayAmount(balance.cash, language)}</dd></div>
+        <div><dt>{t('closing')} · {t('bank')}</dt><dd>{displayAmount(balance.bank, language)}</dd></div>
+      </dl>
+    </section>}
+  </>
+}
+
+function HomeObligations({ entries, day, language, navigate }: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; navigate: (page: LedgerPage) => void
+}>) {
+  const t = text(language)
+  const amount = (value: bigint) => displayAmount(value, language)
+  const { billRows, loans } = householdView(entries, day)
+  const bills = billRows.filter(row => !row.reversed && row.dueDate.startsWith(day.slice(0, 7)))
+  const total = bills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+  const paid = bills.reduce((sum, row) => sum + row.paid, 0n)
+  const due = (kind: 'lend' | 'borrow') => loans.filter(row => !row.reversed && row.command.kind === kind)
+    .reduce((sum, row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
+  return <>
+    <section className="daily-home-card daily-bill-overview" aria-label={t('monthlyBills')}>
+      <h2><HomeIcon><ReceiptText/></HomeIcon>{t('monthlyBills')}</h2>
+      <dl className="daily-home-pair">
+        <div><dt><HomeIcon><CircleCheck/></HomeIcon>{t('paid')}</dt><dd>{amount(paid)} / {amount(total)}</dd></div>
+        <div><dt><HomeIcon><CircleAlert/></HomeIcon>{t('outstanding')}</dt><dd>{amount(total - paid)}</dd></div>
+      </dl>
+      {total > 0n && <progress className="daily-bill-progress" max={Number(total)} value={Number(paid)} aria-label={t('paid')}/>}
+      <button type="button" className="daily-home-primary" onClick={() => navigate('bills')}>{t('billsTab')} →</button>
+    </section>
+    <section className="daily-home-card">
+      <h2><HomeIcon><Users/></HomeIcon>{t('people')}</h2>
+      <dl className="daily-home-pair">
+        <div><dt>{t('receivable')}</dt><dd>{amount(due('lend'))}</dd></div>
+        <div><dt>{t('payable')}</dt><dd>{amount(due('borrow'))}</dd></div>
+      </dl>
+      <button type="button" className="daily-home-primary" onClick={() => navigate('people')}>{t('peopleTab')} →</button>
+    </section>
+    <section className="daily-home-card">
+      <h2><HomeIcon><Target/></HomeIcon>{t('savingsTitle')}</h2>
+      <p>{t('savingsPending')}</p>
+    </section>
+  </>
+}
+
+function HomeRecent({ entries, day, language, onOpen }: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; onOpen: () => void
+}>) {
+  const t = text(language)
+  const recent = entries.filter(row => row.command.date <= day && row.postings.length).slice(0, 3)
+  return <section className="daily-home-card">
+    <h2><HomeIcon><Clock3/></HomeIcon>{t('recentEntries')}</h2>
+    {recent.length ? <ul className="daily-history">{recent.map(({ command, postings }) =>
+      <li key={command.id}><span><time dateTime={command.date}>{command.date}</time> · {t(command.kind)}
+        {command.note && <span className="daily-home-recent-note">{command.note}</span>}
+        {!command.note && 'categoryLabel' in command && command.categoryLabel && <span className="daily-home-recent-note">{command.categoryLabel}</span>}
+      </span><strong>{displayAmount(BigInt(postings[0].delta), language)}</strong></li>)}</ul>
+      : <div className="daily-home-empty"><HomeIcon><ListChecks/></HomeIcon><p>{t('empty')}</p></div>}
+    <button type="button" className="daily-home-primary" onClick={onOpen}>{t('allHistory')} →</button>
   </section>
 }
 
@@ -598,12 +725,15 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
   const [page, setPage] = useState<LedgerPage>('home')
+  const [homeDate, setHomeDate] = useState<string>()
   const [budgetCategory, setBudgetCategory] = useState<string>()
   const [billGroup, setBillGroup] = useState<BillGroup>()
   useEffect(() => {
     function back(event: Event) {
       if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
-      if (flow) {
+      const homeDialog = document.querySelector<HTMLDialogElement>('.daily-home dialog[open]')
+      if (homeDialog) homeDialog.close()
+      else if (flow) {
         const pending = document.querySelector('.daily-form fieldset:disabled')
         if (!pending) setFlow(undefined)
       } else if (page === 'bills' && billGroup) setBillGroup(undefined)
@@ -669,10 +799,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const localSavedLabel = preview ? 'sampleSaved' : 'saved'
   const savedLabel = web ? 'webSaved' : localSavedLabel
   const asOf = today()
-  const { balance, month } = summarize(entries, asOf)
-  const dueThisMonth = billRows.filter(row => !row.reversed && row.dueDate.startsWith(asOf.slice(0, 7)))
-  const billTotal = dueThisMonth.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
-  const billPaid = dueThisMonth.reduce((sum, row) => sum + row.paid, 0n)
+  const homeDay = homeDate ?? asOf
   async function shareReport(entriesToReport: readonly Entry[]) {
     if (!shareMonthlyReport) return
     setShareStatus('pending')
@@ -683,44 +810,24 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       setShareStatus('failed')
     }
   }
-  const budgetRows = page === 'home' ? budgets(entries, asOf) : []
-  return <div className="daily-ledger daily-v3">
+  const budgetRows = page === 'home' ? budgets(entries, homeDay) : []
+  return <div className={page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'}>
     <div className="daily-v3-content">
       {saved && <output>{t(savedLabel)}</output>}
       {page === 'home' && <>
-      <div className="daily-section-heading">
-        <h1>{t('title')}</h1>
-        <time className="daily-date-slot" dateTime={asOf}>{new Intl.DateTimeFormat(locale[language], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(asOf))}</time>
-      </div>
-      <details className="daily-panel daily-overview" open>
-        <summary><span>{t('balance')}</span><strong className="daily-balance">{displayAmount(balance.cash + balance.bank, language)}</strong></summary>
-        <dl className="daily-wallets">{([['cash', balance.cash], ['bank', balance.bank]] as const).map(([key, value]) =>
-          <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
-      </details>
-      <dl className="daily-month-kpis">{([['monthIn', month.income], ['monthOut', month.expense]] as const).map(([key, value]) =>
-        <div key={key}><dt>{t(key)}</dt><dd>{displayAmount(value, language)}</dd></div>)}</dl>
-      <h2 className="daily-block-title">{t('quickEntry')}</h2>
-      <div className="daily-actions">
-        <button type="button" className="daily-primary" onClick={() => start({ kind: 'income' })}>{t('income')}</button>
-        <button type="button" className="daily-primary" onClick={() => start({ kind: 'expense' })}>{t('expense')}</button>
-        <button type="button" className="daily-transfer" onClick={() => start({ kind: 'transfer' })}>{t('transfer')}</button>
+      <HomeDate day={homeDay} max={asOf} language={language} onSelect={setHomeDate}/>
+      <HomeBalances entries={entries} day={homeDay} historical={homeDate !== undefined} language={language}/>
+      <h2 className="daily-block-title daily-quick-title">{t('quickEntry')}</h2>
+      <div className="daily-home-actions">
+        <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'income' })}><ArrowDownToLine aria-hidden="true"/>{t('income')}</button>
+        <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'expense' })}><ArrowUpFromLine aria-hidden="true"/>{t('expense')}</button>
+        <button type="button" className="daily-home-card" onClick={() => start({ kind: 'transfer' })}><HomeIcon><ArrowLeftRight/></HomeIcon>{t('transfer')}</button>
       </div>
       <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
-      <section className="daily-panel daily-bill-overview" aria-label={t('monthlyBills')}>
-        <div className="daily-section-heading"><h2>{t('monthlyBills')}</h2><button type="button" onClick={() => setPage('bills')}>{t('billsTab')} →</button></div>
-        <p>{t('paid')} · {displayAmount(billPaid, language)} / {displayAmount(billTotal, language)}</p>
-        {billTotal > 0n && <progress className="daily-bill-progress" max={Number(billTotal)} value={Number(billPaid)} aria-label={t('paid')}/>}
-        <p>{t('outstanding')} · {displayAmount(billTotal - billPaid, language)}</p>
-      </section>
-      <section className="daily-panel">
-        <div className="daily-section-heading"><h2>{t('recentEntries')}</h2><button type="button" onClick={() => setPage('history')}>{t('allHistory')} →</button></div>
-        <ul className="daily-history">{entries.filter(row => row.postings.length).slice(0, 3).map(({ command, postings }) =>
-          <li key={command.id}><span>{command.note || ('categoryLabel' in command && command.categoryLabel) || t(command.kind)}</span>
-            <strong>{displayAmount(BigInt(postings[0].delta), language)}</strong></li>)}</ul>
-        {!entries.some(row => row.postings.length) && <p>{t('empty')}</p>}
-      </section>
-          <details className="daily-panel">
-            <summary>{t('opening')}</summary>
+      <HomeObligations entries={entries} day={homeDay} language={language} navigate={setPage}/>
+      <HomeRecent entries={entries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
+          <details className="daily-home-card daily-opening-panel">
+            <summary><HomeIcon><Coins/></HomeIcon>{t('opening')}</summary>
             <p>{t('openingHelp')}</p>
             {(['cash', 'bank'] as const).map(wallet => {
               const original = entries.find(({ command }) => command.kind === 'opening' && command.wallet === wallet)
