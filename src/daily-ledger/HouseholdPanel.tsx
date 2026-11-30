@@ -84,6 +84,29 @@ function OpeningDueButtons({ personId, language, onAction }: Readonly<{
     <button type="button" key={kind} onClick={() => onAction({ kind, personId })}>{label(language, kind)}</button>)
 }
 
+function PeopleRows({ persons, loans, language, onSelect }: Readonly<{
+  persons: readonly Extract<Command, { kind: 'person' }>[]
+  loans: ReturnType<typeof householdView>['loans']
+  language: Language
+  onSelect: (personId: string) => void
+}>) {
+  const balances = new Map<string, { lend: bigint; borrow: bigint }>()
+  for (const { command, paid, reversed } of loans) {
+    if (reversed) continue
+    const amount = balances.get(command.personId) ?? { lend: 0n, borrow: 0n }
+    amount[loanDirection(command.kind)] += BigInt(command.amountMinor) - paid
+    balances.set(command.personId, amount)
+  }
+  return <div className="daily-party-list">
+    {persons.map(person => <button key={person.id} type="button" className="daily-party-row" onClick={() => onSelect(person.id)}>
+      <strong>{person.name}</strong>
+      <span><small>{label(language, 'receivable')}</small>{displayAmount(balances.get(person.id)?.lend ?? 0n, language)}</span>
+      <span><small>{label(language, 'payable')}</small>{displayAmount(balances.get(person.id)?.borrow ?? 0n, language)}</span>
+      <span aria-hidden="true">›</span>
+    </button>)}
+  </div>
+}
+
 export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, openingBalances }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
@@ -107,24 +130,15 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
   if (screen === 'people') return <section className="daily-panel">
       <h1>{t('people')}</h1>
-      <div className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <details className="daily-glass daily-people-summary" key={kind}>
-        <summary><span>{t(kind === 'lend' ? 'receivable' : 'payable')}</span>
-          <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind
-            ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
-        </summary>
-        <ul className="daily-breakdown">{persons.map(person => <li key={person.id}>
-          <span>{person.name}</span>
-          <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind && row.command.personId === person.id
-            ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
-        </li>)}</ul>
-      </details>)}</div>
+      <div className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <div className="daily-glass daily-people-summary" key={kind}>
+        <span>{t(kind === 'lend' ? 'receivable' : 'payable')}</span>
+        <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind
+          ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
+      </div>)}</div>
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
-      {persons.length > 1 && <label>{t('choosePerson')}
-        <select value={selectedPerson ?? persons[0].id} onChange={event => setSelectedPerson(event.currentTarget.value)}>
-          {persons.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-        </select>
-      </label>}
-      {persons.filter(person => person.id === (selectedPerson ?? persons[0]?.id)).map(person => {
+      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language} onSelect={setSelectedPerson}/>}
+      {selectedPerson && <button type="button" onClick={() => setSelectedPerson(undefined)}>{t('peopleTab')}</button>}
+      {persons.filter(person => person.id === selectedPerson).map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
         const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
           !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)

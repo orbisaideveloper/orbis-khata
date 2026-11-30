@@ -57,6 +57,7 @@ it('shows sample household debt and records a partial bill payment only in the m
   expect(screen.getByRole('button', { name: /^बिल$/ })).toBeVisible()
   fireEvent.change(screen.getByLabelText('भाषा'), { target: { value: 'en' } })
   fireEvent.click(screen.getByRole('button', { name: /^People$/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
   expect(screen.getByText('Receivable · ₹150.00 · Payable · ₹150.00')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
   fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))

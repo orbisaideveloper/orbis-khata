@@ -49,7 +49,7 @@ function field(form: FormData, name: string) {
 
 function commandDate(kind: Flow['kind'], form: FormData, currentDay: string) {
   if (kind === 'budget') return currentDay.slice(0, 7) + '-01'
-  if (kind === 'billOccurrence') return currentDay
+  if (kind === 'billOccurrence' || kind === 'person') return currentDay
   return field(form, 'date')
 }
 
@@ -302,6 +302,29 @@ function correctionDefaults(entries: readonly Entry[], flow: Flow) {
     categoryLabel: source && 'categoryLabel' in source ? source.categoryLabel : undefined }
 }
 
+async function reconcileSavedEntry(store: LedgerStore, command: Command): Promise<Entry | undefined> {
+  try {
+    const receipt = (await store.list()).find(row => row.command.id === command.id)
+    if (receipt && JSON.stringify(normalize(receipt.command)) === JSON.stringify(command)) return receipt
+  } catch {
+    // An unavailable or invalid snapshot leaves the original operation pending.
+  }
+  return undefined
+}
+
+async function saveWithReceipt(store: LedgerStore, command: Command, retrying: boolean) {
+  if (retrying) {
+    const existing = await reconcileSavedEntry(store, command)
+    if (existing) return { receipt: existing }
+  }
+  try { return { receipt: await store.save(command) } }
+  catch (error) {
+    const issue = error instanceof Error && Object.hasOwn(editableErrors, error.message) ? editableErrors[error.message] : undefined
+    if (issue) return { issue }
+    return { receipt: await reconcileSavedEntry(store, command) }
+  }
+}
+
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows, entries, onRelatedSaved }: Props & Readonly<{
   onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
@@ -354,16 +377,21 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
     setPending(input)
     setSaving(true)
     setIssue(undefined)
-    try { onSave(await store.save(input)) }
-    catch (error) {
-      const issueKey = error instanceof Error && Object.hasOwn(editableErrors, error.message) ? editableErrors[error.message] : undefined
-      if (issueKey) setPending(undefined)
-      setIssue(issueKey ?? 'saveFailed')
+    try {
+      const result = await saveWithReceipt(store, input, Boolean(pending))
+      if (result.receipt) onSave(result.receipt)
+      else {
+        if (result.issue) setPending(undefined)
+        setIssue(result.issue ?? 'saveFailed')
+      }
+    } finally {
+      busy.current = false
+      setSaving(false)
     }
-    finally { busy.current = false; setSaving(false) }
   }
 
-  return <><form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
+  const awaitingTarget = (pickBill && !activeBill) || (loanMode && !loanFlow)
+  return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
     <h2 id={headingId} tabIndex={-1} ref={heading}>{entryHeading(flow, t)}</h2>
     <fieldset disabled={Boolean(pending)}>
       <OpeningEntryHelp kind={flow.kind} language={language}/>
@@ -398,6 +426,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
         <button type="button" onClick={() => setRelatedKind('bill')}>{t('bill')}</button>
       </>}
       {payBill && activeBill && <output>✓ {activeBill.reference || t(activeBill.billType)} · {t('outstanding')} · {displayAmount(remainder, language)}</output>}
+      <div className="daily-entry-fields" hidden={awaitingTarget}>
       {money && <>
         {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} defaultValue={defaults.amount} required /></label>}
         {selectWallet && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
@@ -418,7 +447,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
         defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
-      {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' &&
+      {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
         <label>{t('date')}<input name="date" type="date" value={entryDate} max={today()} required onChange={event => {
           setEntryDate(event.currentTarget.value)
           setAddedPersonId('')
@@ -428,10 +457,11 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
         <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
         <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
       </> : flow.kind !== 'budget' && <label>{t(noteLabel)}<input name="note" defaultValue={defaults.note} maxLength={240} required={noteLabel !== 'note'} /></label>}
+      </div>
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
     <div className="daily-actions">
-      <button type="submit" className="daily-primary" disabled={saving}>{t(pending ? 'retry' : saveLabel)}</button>
+      <button type="submit" className="daily-primary" disabled={saving || awaitingTarget}>{t(pending ? 'retry' : saveLabel)}</button>
       {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
     </div>
   </form>
@@ -880,13 +910,16 @@ function HomeRecent({ entries, day, language, onOpen }: Readonly<{
   entries: readonly Entry[]; day: string; language: Language; onOpen: () => void
 }>) {
   const t = text(language)
-  const recent = ledgerRows(entries).filter(row => row.command.date <= day).slice(-3).reverse()
+  const asOf = entries.filter(row => row.command.date <= day)
+  const cancelled = new Set(asOf.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
+  const recent = ledgerRows(asOf).filter(({ command }) => command.kind !== 'reversal' && !cancelled.has(command.id)).slice(-3).reverse()
   return <section className="daily-home-card">
     <h2><HomeIcon><Clock3/></HomeIcon>{t('recentEntries')}</h2>
     {recent.length ? <ul className="daily-history">{recent.map(({ command, credit, debit }) =>
-      <li key={command.id}><span><time dateTime={command.date}>{command.date}</time> · {t(command.kind)}
-        {command.note && <span className="daily-home-recent-note">{command.note}</span>}
-        {!command.note && 'categoryLabel' in command && command.categoryLabel && <span className="daily-home-recent-note">{command.categoryLabel}</span>}
+      <li key={command.id}><span>
+        <time dateTime={command.date}>{command.date.split('-').reverse().join('/')}</time> · {t(command.kind)}
+        {command.note && <> · {command.note}</>}
+        {!command.note && 'categoryLabel' in command && command.categoryLabel && <> · <span>{command.categoryLabel}</span></>}
       </span><strong>{displayAmount(credit - debit, language)}</strong></li>)}</ul>
       : <div className="daily-home-empty"><HomeIcon><ListChecks/></HomeIcon><p>{t('empty')}</p></div>}
     <button type="button" className="daily-home-primary" onClick={onOpen}>{t('allHistory')} →</button>
@@ -986,12 +1019,21 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   }, [flow, page, billGroup, budgetCategory])
   useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow])
   const [saved, setSaved] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const [shareStatus, setShareStatus] = useState<'pending' | 'failed'>()
   useEffect(() => {
     let current = true
     void store.list().then(
-      value => { if (current) setEntries(value) },
-      () => { if (current) setEntries('failed') },
+      value => {
+        if (!current) return
+        setEntries(value)
+        setRefreshFailed(false)
+      },
+      () => {
+        if (!current) return
+        setEntries(prior => prior ?? 'failed')
+        setRefreshFailed(true)
+      },
     )
     return () => { current = false }
   }, [store, attempt])
@@ -1010,16 +1052,10 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     onRelatedSaved={entry => setEntries(prior => Array.isArray(prior)
       ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)}
     onCancel={() => setFlow(undefined)} onSave={entry => {
-      if (web) {
-        setEntries(undefined)
-        setAttempt(value => value + 1)
-        setFlow(undefined)
-        setSaved(true)
-        return
-      }
       const next = [entry, ...entries.filter(row => row.command.id !== entry.command.id)]
       next.sort((a, b) => b.command.date.localeCompare(a.command.date))
       setEntries(next)
+      if (web) setAttempt(value => value + 1)
       setFlow(undefined)
       setSaved(true)
     }} /></div>
@@ -1042,6 +1078,9 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   return <div className={page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'} lang={language}>
     <div className="daily-v3-content">
       {saved && <output>{t(savedLabel)}</output>}
+      {refreshFailed && <div role="alert">{t('refreshFailed')}
+        <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('retryRefresh')}</button>
+      </div>}
       {page === 'home' && <>
       <HomeDate day={homeDay} max={asOf} language={language} onSelect={setHomeDate}/>
       <HomeBalances entries={entries} day={homeDay} historical={homeDate !== undefined} language={language}/>

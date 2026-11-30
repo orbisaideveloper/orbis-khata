@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import DailyLedger from './DailyLedger'
 import { today } from '../accounting/model'
 import { post, type Command } from './journal'
 import { centralDailyLedgerGrant } from './central-grant'
 import { dailyWebInput, validRevision, type Receipt } from './web-contract'
 import { webLedgerStore } from './web-store'
+
+afterEach(cleanup)
 
 const owner = '018d0000-0000-7000-8000-000000000101'
 const grant = { version: 'orbis.daily-ledger.web.v1', ownerId: owner, active: true,
@@ -92,4 +94,17 @@ it('keeps opening balance actions unavailable on the older web gateway', async (
   expect(request).toHaveBeenNthCalledWith(2, { action: 'list', after: '0', through: undefined })
   expect(screen.queryByRole('button', { name: 'Set savings amount' })).toBeNull()
   expect(store.openingBalances).toBe(false)
+})
+
+it('keeps the confirmed saved entry visible when a Web refresh fails', async () => {
+  const save = vi.fn(async (command: Command) => post(command))
+  const list = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('offline'))
+  render(<DailyLedger store={{ list, save }} language="en" web/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money received' }))
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved to the server')).toBeVisible()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not refresh')
+  expect(screen.getAllByText('₹25.00').length).toBeGreaterThan(0)
+  expect(save).toHaveBeenCalledOnce()
 })

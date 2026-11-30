@@ -375,6 +375,7 @@ it('records existing dues without an account selector and sets or clears bank sa
   render(<DailyLedger owner={owner} language="en"/>)
   const nav = within(await screen.findByRole('navigation', { name: 'Daily Ledger navigation' }))
   fireEvent.click(nav.getByRole('button', { name: 'People' }))
+  fireEvent.click(screen.getByRole('button', { name: /Asha/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Previous payable' }))
   expect(screen.queryByLabelText('Account')).toBeNull()
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '4000' } })
@@ -435,4 +436,24 @@ it('guides a backdated cash correction through cancellation and a linked replace
   await screen.findByText('Saved on this phone')
   expect(entries[0].command).toMatchObject({ kind: 'expense', correctionOf: original.command.id,
     amountMinor: '7500', category: 'food', categoryLabel: 'Groceries', wallet: 'bank' })
+})
+
+it('recognises a saved person when the write response was lost', async () => {
+  const entries: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
+    entries.unshift(post(command))
+    throw new Error('response interrupted')
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(navigation).getByRole('button', { name: 'People' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  expect(screen.queryByLabelText('Date')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(saveNativeDailyLedger).toHaveBeenCalledOnce()
+  expect(entries).toHaveLength(1)
 })
