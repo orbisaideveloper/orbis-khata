@@ -166,11 +166,7 @@ it('distinguishes due today and overdue balances from a paid bill without making
 })
 
 
-it('posts a partial electricity payment once and shows half of the bill paid', async () => {
-  const day = today()
-  const bill = post({ version: 1, id: crypto.randomUUID(), date: day, dueDate: day,
-    kind: 'bill', billType: 'electricity', category: 'home', note: 'Home meter', amountMinor: '1000000' })
-  const entries: Entry[] = [bill]
+async function openBillPayment(entries: Entry[], day = today()) {
   vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
   vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => {
     const entry = postHousehold(input, entries, day)
@@ -180,6 +176,14 @@ it('posts a partial electricity payment once and shows half of the bill paid', a
   render(<DailyLedger owner={owner} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
   fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'bills' } })
+}
+
+it('posts a partial electricity payment once and shows half of the bill paid', async () => {
+  const day = today()
+  const bill = post({ version: 1, id: crypto.randomUUID(), date: day, dueDate: day,
+    kind: 'bill', billType: 'electricity', category: 'home', note: 'Home meter', amountMinor: '1000000' })
+  const entries: Entry[] = [bill]
+  await openBillPayment(entries, day)
   fireEvent.change(screen.getByLabelText('Bill type'), { target: { value: 'electricity' } })
   fireEvent.change(screen.getByLabelText('Choose a bill'), { target: { value: bill.command.id } })
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '5000' } })
@@ -329,16 +333,7 @@ it.each([
 
 it('returns to the same payment after dismissing or creating a bill', async () => {
   const entries: Entry[] = []
-  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
-  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => {
-    const entry = postHousehold(input, entries, today())
-    entries.unshift(entry)
-    return entry
-  })
-  render(<DailyLedger owner={owner} language="en"/>)
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
-  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'bills' } })
+  await openBillPayment(entries)
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25' } })
   const record = screen.getByRole('button', { name: 'Record bill' })
   fireEvent.click(record)
