@@ -299,6 +299,8 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const { bill, money, noteLabel, selectWallet, categorized, isNewRecharge } =
     entryFields(flow.kind, loanMode, payBill, newBillType)
   const defaultCategory = defaultEntryCategory(flow.kind)
+  const regularPaymentCategory = payBill ? 'bills' : flow.kind
+  const paymentCategory = loanMode ? 'loans' : regularPaymentCategory
   useEffect(() => { heading.current?.focus() }, [])
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
@@ -340,7 +342,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
       {flow.kind === 'person' && <label>{t('personName')}<input name="name" maxLength={80} required /></label>}
       {(choosePayment || flow.kind === 'income') && <label>{t('payCategory')}
-        <select value={loanMode ? 'loans' : payBill ? 'bills' : flow.kind} onChange={event => {
+        <select value={paymentCategory} onChange={event => {
           const choice = event.currentTarget.value
           setPayBill(choice === 'bills')
           setLoanMode(choice === 'loans')
