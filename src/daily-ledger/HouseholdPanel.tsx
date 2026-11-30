@@ -22,15 +22,28 @@ const hasCorrection = (history: readonly Command[], id: string) =>
 function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonly<{
   history: readonly Command[]; id: string; mayCorrect: boolean; language: Language; onAction(flow: Action): void
 }>) {
+  const [query, setQuery] = useState('')
+  const [date, setDate] = useState('')
   const payments = history.filter(row => (row.kind === 'loanRepay' || row.kind === 'billPay') && row.obligationId === id)
   const paymentIds = new Set(payments.map(row => row.id))
   const reversals = history.filter(row => row.kind === 'reversal' && paymentIds.has(row.originalId))
   const reversed = new Set(reversals.flatMap(row => row.kind === 'reversal' ? [row.originalId] : []))
   if (!payments.length) return null
-  return <ul className="daily-history">{[...payments, ...reversals].sort((a, b) => b.date.localeCompare(a.date)).map(row =>
+  const needle = query.trim().toLocaleLowerCase(locale[language])
+  const visible = [...payments, ...reversals].filter(row => (!date || row.date === date) &&
+    [row.note, row.date, row.id, label(language, row.kind)].join(' ').toLocaleLowerCase(locale[language]).includes(needle))
+    .sort((a, b) => b.date.localeCompare(a.date))
+  return <>
+    <div className="daily-ledger-filters daily-ledger-controls">
+      <label>{label(language, 'search')}<input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}/></label>
+      <label>{label(language, 'date')}<input type="date" value={date} onChange={event => setDate(event.currentTarget.value)}/></label>
+    </div>
+    {!visible.length && <p>{label(language, 'empty')}</p>}
+    <ul className="daily-history">{visible.map(row =>
     <li key={row.id}>
       <span>{label(language, row.kind === 'reversal' ? 'reversed' : row.kind)} · <time dateTime={row.date}>{row.date}</time>
         {'amountMinor' in row && <> · {displayAmount(BigInt(row.amountMinor), language)}</>}
+        {row.note && <small className="daily-home-recent-note">{row.note}</small>}
       </span>
       {row.kind !== 'reversal' && !reversed.has(row.id) &&
         <button type="button" onClick={() => onAction({ kind: 'reversal', originalId: row.id })}>{label(language, 'reversal')}</button>}
@@ -38,6 +51,7 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
         !hasCorrection(history, row.id) && <button type="button" onClick={() =>
           onAction({ kind: row.kind, obligationId: id, correctionOf: row.id })}>{label(language, 'correctEntry')}</button>}
     </li>)}</ul>
+  </>
 }
 
 const billGroups = {

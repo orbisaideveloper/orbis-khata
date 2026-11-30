@@ -22,9 +22,9 @@ export type Command = Header & (
   | Readonly<{ kind: 'opening'; wallet: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: OpeningDueKind; personId: string; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'bankSavings'; amountMinor: string }>
-  | Readonly<{ kind: 'income'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
-  | Readonly<{ kind: 'expense'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
-  | Readonly<{ kind: 'transfer'; from: Wallet; to: Wallet; amountMinor: string }>
+  | Readonly<{ kind: 'income'; wallet: Wallet; amountMinor: string; correctionOf?: string; category?: Category; categoryLabel?: string }>
+  | Readonly<{ kind: 'expense'; wallet: Wallet; amountMinor: string; correctionOf?: string; category?: Category; categoryLabel?: string }>
+  | Readonly<{ kind: 'transfer'; from: Wallet; to: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'reversal'; originalId: string }>
   | Readonly<{ kind: 'budget'; category: Category; amountMinor: string }>
   | Readonly<{ kind: 'person'; name: string }>
@@ -78,7 +78,7 @@ function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'tr
     case 'expense':
       if (input.category !== undefined && !isCategory(input.category)) throw new Error('DAILY_COMMAND_INVALID')
       return { ...common, kind, wallet: input.wallet, ...(input.category && { category: input.category }),
-        ...(input.categoryLabel !== undefined && { categoryLabel: normalizeName(input.categoryLabel) }) }
+        ...(input.categoryLabel !== undefined && { categoryLabel: normalizeName(input.categoryLabel) }), ...correction }
     case 'borrow':
     case 'lend':
       if (!validId(input.personId)) throw new Error('DAILY_COMMAND_INVALID')
@@ -105,7 +105,7 @@ function normalizeAmount(input: AmountCommand, header: Header, correction: { cor
       return { ...header, kind, personId: input.personId, amountMinor, ...correction }
     case 'transfer':
       if (!wallet(input.from) || !wallet(input.to) || input.from === input.to) throw new Error('DAILY_COMMAND_INVALID')
-      return { ...header, kind, amountMinor, from: input.from, to: input.to }
+      return { ...header, kind, amountMinor, from: input.from, to: input.to, ...correction }
     case 'budget':
       if (!isCategory(input.category) || !input.date.endsWith('-01')) throw new Error('DAILY_COMMAND_INVALID')
       return { ...header, kind, amountMinor, category: input.category }

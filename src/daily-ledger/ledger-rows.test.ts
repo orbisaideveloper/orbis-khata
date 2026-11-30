@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { post } from './journal'
-import { ledgerRows } from './ledger-rows'
+import { ledgerPeriod, ledgerRows } from './ledger-rows'
 
 it('keeps an exact combined balance through a backdated entry, transfer and cancellation', () => {
   const header = { version: 1, date: '2026-11-02', note: '' } as const
@@ -16,4 +16,16 @@ it('keeps an exact combined balance through a backdated entry, transfer and canc
     ['expense', 0n, 10000n, 90000n],
     ['reversal', 10000n, 0n, 100000n],
   ])
+})
+
+it('includes the prior balance when filtering the printed period', () => {
+  const income = post({ version: 1, id: crypto.randomUUID(), date: '2026-11-01',
+    kind: 'income', note: '', wallet: 'cash', amountMinor: '10000' })
+  const expense = post({ version: 1, id: crypto.randomUUID(), date: '2026-11-02',
+    kind: 'expense', note: '', wallet: 'cash', amountMinor: '2500' })
+  const rows = ledgerRows([expense, income])
+  expect(ledgerPeriod(rows, '2026-11-02', '2026-11-02')).toMatchObject({
+    opening: 10000n, credit: 0n, debit: 2500n, closing: 7500n,
+  })
+  expect(ledgerPeriod(rows, '2026-11-03', '').closing).toBe(7500n)
 })

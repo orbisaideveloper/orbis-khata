@@ -4,7 +4,7 @@ export const dailyWebMaxEntries = 5000
 export const dailyWebPageSize = 100
 
 export type Receipt = Readonly<{ revision: string; digest: string; entry: Entry }>
-export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string }>
+export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true }>
 
 export function validRevision(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,18})$/u.test(value) &&

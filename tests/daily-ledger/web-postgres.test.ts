@@ -169,3 +169,18 @@ it.skipIf(!fixtureUrl)('isolates opening dues and requires a reader that underst
   expect(await legacy.json()).toMatchObject({ code: 'DAILY_WEB_UPGRADE_REQUIRED' })
   expect((await session('owner').list()).some(row => row.command.id === due.command.id)).toBe(false)
 })
+
+it.skipIf(!fixtureUrl)('advertises cash correction support and checks owner and uniqueness in PostgreSQL', async () => {
+  const client = session('owner')
+  const initial = command(901)
+  await client.save(initial)
+  await client.list()
+  expect(client.linkedCashCorrections).toBe(true)
+  const replacement = { ...command(902, '900'), correctionOf: initial.id }
+  await expect(client.save(replacement)).rejects.toThrow('DAILY_CORRECTION_INVALID')
+  await client.save({ version: 1, id: crypto.randomUUID(), date: when, note: '', kind: 'reversal', originalId: initial.id })
+  await expect(session('other').save(replacement)).rejects.toThrow('DAILY_CORRECTION_INVALID')
+  const saved = await client.save(replacement)
+  expect(await client.save(replacement)).toEqual(saved)
+  await expect(client.save({ ...replacement, id: crypto.randomUUID() })).rejects.toThrow('DAILY_CORRECTION_INVALID')
+})

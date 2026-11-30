@@ -22,23 +22,28 @@ function checkPage(page: Page, cursor: string, prior: string | undefined) {
 
 type WebRequest = <T>(input: unknown) => Promise<T>
 
-async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, openingBalances: boolean, through?: string): Promise<void> {
+async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, openingBalances: boolean, through?: string): Promise<boolean> {
   const page = await request<Page>({ action: 'list', after: cursor, through, ...(openingBalances && { openingBalances }) })
   checkPage(page, cursor, through)
   for (const record of page.records) entries.push(record.entry)
   if (entries.length > dailyWebMaxEntries) throw new Error('DAILY_WEB_HISTORY_LIMIT')
   // Pages depend on verified prior cursor and share one fixed snapshot.
-  if (page.nextCursor !== null) await loadSnapshot(request, entries, page.nextCursor, openingBalances, page.through)
+  if (page.nextCursor === null) return page.linkedCashCorrections === true
+  const nextSupportsCorrections = await loadSnapshot(request, entries, page.nextCursor, openingBalances, page.through)
+  return page.linkedCashCorrections === true && nextSupportsCorrections
 }
 
 export function webLedgerStore(request: WebRequest): LedgerStore {
   let openingBalances = false
+  let linkedCashCorrections = false
   return {
     get openingBalances() { return openingBalances },
+    get linkedCashCorrections() { return linkedCashCorrections },
     async list() {
+      linkedCashCorrections = false
       const entries: Entry[] = []
       try {
-        await loadSnapshot(request, entries, '0', true)
+        linkedCashCorrections = await loadSnapshot(request, entries, '0', true)
         openingBalances = true
       } catch (error) {
         if (!(error instanceof Error) || error.message !== 'DAILY_WEB_INPUT_INVALID' || entries.length) throw error

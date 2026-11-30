@@ -89,5 +89,5 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
     isOpeningDue(command.kind) || command.kind === 'bankSavings')) {
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
-  return page
+  return { ...page, linkedCashCorrections: true as const }
 }

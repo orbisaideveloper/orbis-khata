@@ -407,3 +407,32 @@ it('reopens a reversed opening entry with its original references for correction
   expect(screen.getByLabelText('Amount')).toHaveValue('240.00')
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
 })
+
+it('guides a backdated cash correction through cancellation and a linked replacement', async () => {
+  const original = post({ version: 1, id: crypto.randomUUID(), date: '2026-11-03',
+    kind: 'expense', wallet: 'bank', category: 'food', categoryLabel: 'Groceries', note: 'Market', amountMinor: '10000' })
+  const entries = [original]
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
+    const result = postHousehold(command, entries, today(), command.kind === 'reversal' ? original : undefined)
+    entries.unshift(result)
+    return result
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  const originalRow = () => screen.getByRole('row', { name: /Market/ })
+  fireEvent.click(within(originalRow()).getByRole('button', { name: 'Edit' }))
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-11-03')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved on this phone')
+  fireEvent.click(within(originalRow()).getByRole('button', { name: 'Edit' }))
+  expect(screen.getByLabelText('Amount')).toHaveValue('100.00')
+  expect(screen.getByLabelText('Custom category')).toHaveValue('Groceries')
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '75' } })
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-03' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved on this phone')
+  expect(entries[0].command).toMatchObject({ kind: 'expense', correctionOf: original.command.id,
+    amountMinor: '7500', category: 'food', categoryLabel: 'Groceries', wallet: 'bank' })
+})

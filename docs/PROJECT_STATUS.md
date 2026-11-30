@@ -1,3 +1,18 @@
+## 2026-11-30 — Daily Ledger linked cash correction candidate
+
+Income, expense and bank transfers can reference an original, reversed
+operation. The existing journal validates ownership, same command type, date
+and one replacement per reversal. Older payloads keep their existing shape.
+Web clients offer the new action only when the gateway advertises support.
+No database migration is required. An older Android archive reader can
+reject archives containing the new correction metadata; restore those
+archives with the updated app and preserve the compatible reader.
+
+Budget categories offer direct expense entry. Date-range history calculates
+opening, credit, debit and closing from journal postings. Entity payment
+history can be filtered without changing outstanding balances. Editable
+category identities and historical aliases still need a compatible contract.
+
 ## 2026-11-30 — Daily Ledger UI and accounting rebuild
 
 Outstanding bill types come from the current ledger. A specific bill is

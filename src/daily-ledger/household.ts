@@ -24,6 +24,7 @@ export function billDetails(command: Command, commands: ReadonlyMap<string, Comm
 }
 
 export function needsHouseholdHistory(command: Command) {
+  if ('correctionOf' in command && command.correctionOf) return true
   return command.kind === 'opening' || command.kind === 'bankSavings' || isLoan(command) || isBill(command) || isSettlement(command)
 }
 

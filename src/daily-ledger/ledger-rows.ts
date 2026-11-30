@@ -12,3 +12,11 @@ export function ledgerRows(entries: readonly Entry[]) {
     return { command, opening, balance, credit: movement > 0n ? movement : 0n, debit: movement < 0n ? -movement : 0n }
   })
 }
+
+export function ledgerPeriod(all: ReturnType<typeof ledgerRows>, from: string, through: string) {
+  const rows = all.filter(row => (!from || row.command.date >= from) && (!through || row.command.date <= through))
+  const opening = from ? all.findLast(row => row.command.date < from)?.balance ?? 0n : 0n
+  const credit = rows.reduce((sum, row) => sum + row.credit, 0n)
+  const debit = rows.reduce((sum, row) => sum + row.debit, 0n)
+  return { rows, opening, credit, debit, closing: opening + credit - debit }
+}
