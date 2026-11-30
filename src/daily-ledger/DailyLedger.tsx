@@ -1,6 +1,5 @@
-import { Pencil, Trash2 } from 'lucide-react'
 import { ledgerRows } from './ledger-rows'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
+import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
@@ -390,7 +389,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
           onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>
         <button type="button" onClick={() => setRelatedKind('bill')}>{t('bill')}</button>
       </>}
-      {payBill && activeBill && <p role="status">✓ {activeBill.reference || t(activeBill.billType)} · {t('outstanding')} · {displayAmount(remainder, language)}</p>}
+      {payBill && activeBill && <output>✓ {activeBill.reference || t(activeBill.billType)} · {t('outstanding')} · {displayAmount(remainder, language)}</output>}
       {money && <>
         {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} defaultValue={defaults.amount} required /></label>}
         {selectWallet && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
@@ -491,7 +490,7 @@ function History({ entries, language, onAction }: Readonly<{
       <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
       <button type="button" onClick={() => window.print()}>{t('printHistory')}</button>
     </div>
-    {notice && <p role="status">{t('editHistoryHelp')}</p>}
+    {notice && <output>{t('editHistoryHelp')}</output>}
     {!rows.length && <p>{t('empty')}</p>}
     <table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)

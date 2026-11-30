@@ -135,6 +135,7 @@
 
 .daily-ledger {
   font: inherit;
+  background: light-dark(#fff, #131e31);
   --kh-brand: #284bbb;
   --daily-sky: color-mix(in srgb, #a9c9ff 26%, Canvas);
   --daily-stroke: color-mix(in srgb, #5b8cce 28%, Canvas);
@@ -475,6 +476,7 @@
 }
 
 .daily-period-toggle {
+  flex-wrap: nowrap;
   border-radius: .9rem;
   padding: .18rem;
   background: #edf2fa;
@@ -657,11 +659,10 @@
 .daily-ledger.daily-home {
   --kh-brand: inherit;
   --home-accent: var(--kh-brand, #2456a5);
-  --home-ink: #101d35;
+  --home-ink: light-dark(#101d35, #e7efff);
   --home-tint: color-mix(in srgb, var(--home-accent) 13%, white);
   --home-line: color-mix(in srgb, var(--home-accent) 21%, white);
   color: var(--home-ink);
-  background: #fff;
 }
 
 .daily-home-heading {
@@ -790,10 +791,6 @@
 
 .daily-home-budget-note { grid-column: 1 / -1; }
 
-.daily-ledger,
-.daily-ledger.daily-home {
-  background: light-dark(#fff, #131e31);
-}
 .daily-ledger:lang(bn) { font-family: "Noto Sans Bengali", system-ui, sans-serif; }
 .daily-ledger:lang(hi) { font-family: "Noto Sans Devanagari", system-ui, sans-serif; }
 .daily-ledger :is(h1, h2, h3, strong) { font-weight: 700; }
@@ -803,10 +800,8 @@
     linear-gradient(158deg, Canvas 45%, color-mix(in srgb, Canvas 84%, var(--kh-brand, #2456a5)));
   box-shadow: inset 0 1px 0 #ffffffb0, 0 .4rem 1rem rgb(27 57 100 / 10%);
 }
-.daily-ledger.daily-home { --home-ink: light-dark(#101d35, #e7efff); }
 .daily-budget-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); }
 .daily-budget-controls > :is(input, select) { width: 100%; min-width: 0; height: 44px; box-sizing: border-box; }
-.daily-period-toggle { flex-wrap: nowrap; }
 .daily-budget-controls .daily-period-toggle button { min-height: 44px; white-space: nowrap; padding-inline: .5rem; }
 @media (max-width: 30rem) { .daily-budget-controls .daily-period-toggle svg { display: none; } }
 @media (max-width: 21rem) { .daily-budget-controls { grid-template-columns: 1fr; } }
