@@ -49,6 +49,8 @@ it('saves a localized amount and retains the draft while changing languages', as
   expect(await screen.findByText('इस फ़ोन पर सहेजा गया')).toBeVisible()
   expect(saveNativeDailyLedger).toHaveBeenCalledWith(owner, expect.objectContaining({ amountMinor: '12015', kind: 'income' }))
   expect(displayAmount(12015n, 'en')).toBe('₹120.15')
+  expect(displayAmount(12015n, 'bn')).toBe('₹120.15')
+  expect(displayAmount(12015n, 'hi')).toBe('₹120.15')
 })
 
 it('locks the command on uncertain save and retries the same operation', async () => {
@@ -269,4 +271,28 @@ it('adds a budget-only category, then includes its linked expense exactly once i
   const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long', timeZone: 'UTC' }).format(new Date(date))
   fireEvent.click(within(details).getByRole('button', { name: monthName }))
   expect(within(details).getByText(/Bank instalment/)).toBeVisible()
+})
+
+it('keeps the receiving draft when adding a person and records borrowing as a loan', async () => {
+  const entries: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
+    const entry = postHousehold(command, entries, today())
+    entries.push(entry)
+    return entry
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money received' }))
+  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'loans' } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.change(dialog.getByRole('textbox', { name: /name/i }), { target: { value: 'Sample person' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
+  await screen.findByRole('option', { name: 'Sample person' })
+  expect(screen.getByLabelText('Amount')).toHaveValue('40')
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(entries.map(({ command }) => command.kind)).toEqual(['person', 'borrow'])
+  expect(entries[1]?.command).toMatchObject({ personId: entries[0]?.command.id, amountMinor: '4000' })
 })

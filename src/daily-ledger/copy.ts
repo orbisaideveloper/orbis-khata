@@ -1,6 +1,11 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  choosePerson: ['ব্যক্তি বাছুন', 'व्यक्ति चुनें', 'Choose person'],
+  chooseLoan: ['ধার বাছুন', 'उधार चुनें', 'Choose loan'],
+  loanAction: ['ধারের ধরন', 'उधार का प्रकार', 'Loan action'],
+  repaymentReceived: ['ধার ফেরত পেলাম', 'उधार वापस मिला', 'Repayment received'],
+  repaymentPaid: ['ধার ফেরত দিলাম', 'उधार वापस दिया', 'Repayment paid'],
   showDate: ['তারিখ দেখুন', 'तारीख़ देखें', 'Show date'],
   daySummary: ['দিনের হিসাব', 'दिन का हिसाब', 'Daily summary'],
   dayIncome: ['দিনের আয়', 'दिन की आय', 'Daily income'],
@@ -159,7 +164,7 @@ export const label = (language: Language, key: LedgerKey) => labels[key][labelIn
 
 export function displayAmount(amount: bigint, language: Language) {
   const absolute = amount < 0n ? -amount : amount
-  const numberingSystem = language === 'hi' ? 'deva' : undefined
+  const numberingSystem = 'latn'
   const format = new Intl.NumberFormat(locale[language], { style: 'currency', currency: 'INR', numberingSystem })
   const decimal = new Intl.NumberFormat(locale[language], { minimumIntegerDigits: 2, useGrouping: false, numberingSystem })
   return (amount < 0n ? '−' : '') + format.formatToParts(absolute / 100n)

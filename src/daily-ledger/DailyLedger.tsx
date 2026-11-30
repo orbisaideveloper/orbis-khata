@@ -190,8 +190,66 @@ function defaultEntryCategory(kind: Flow['kind']) {
   return 'other'
 }
 
-function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows }: Props & Readonly<{
-  categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
+type Household = ReturnType<typeof householdView>
+
+function LoanEntryFields({ direction, people, loans, day, language, initialPerson, onSelect, onAdd }: Readonly<{
+  direction: 'income' | 'expense'; people: readonly Extract<Command, { kind: 'person' }>[];
+  loans: Household['loans']; day: string; language: Language;
+  initialPerson: string; onSelect: (flow?: Flow) => void; onAdd: () => void
+}>) {
+  const t = text(language)
+  const [personId, setPersonId] = useState(initialPerson)
+  const [repay, setRepay] = useState(false)
+  const originalKind = direction === 'income' ? 'borrow' : 'lend'
+  const settlementKind = direction === 'income' ? 'lend' : 'borrow'
+  const choices = loans.filter(row => row.command.personId === personId && row.command.kind === settlementKind &&
+    !row.reversed && row.command.date <= day && row.paid < BigInt(row.command.amountMinor))
+  return <>
+    <label>{t('personName')}<select required value={personId} onChange={event => {
+      const id = event.currentTarget.value
+      setPersonId(id)
+      setRepay(false)
+      onSelect(id ? { kind: originalKind, personId: id } : undefined)
+    }}>
+      <option value="">{t('choosePerson')}</option>
+      {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+    </select></label>
+    <button type="button" onClick={onAdd}>{t('person')}</button>
+    {personId && <label>{t('loanAction')}<select value={repay ? 'repay' : 'new'} onChange={event => {
+      const next = event.currentTarget.value === 'repay'
+      setRepay(next)
+      onSelect(next ? undefined : { kind: originalKind, personId })
+    }}>
+      <option value="new">{t(originalKind)}</option>
+      <option value="repay">{t(direction === 'income' ? 'repaymentReceived' : 'repaymentPaid')}</option>
+    </select></label>}
+    {repay && <label>{t('outstanding')}<select required defaultValue="" onChange={event => {
+      const id = event.currentTarget.value
+      onSelect(id ? { kind: 'loanRepay', obligationId: id } : undefined)
+    }}>
+      <option value="">{t('chooseLoan')}</option>
+      {choices.map(({ command, paid }) => <option key={command.id} value={command.id}>
+        {command.date} · {displayAmount(BigInt(command.amountMinor) - paid, language)}
+      </option>)}
+    </select></label>}
+  </>
+}
+
+function RelatedEntry({ kind, language, store, onAdded, onClose }: Readonly<{
+  kind: 'bill' | 'person'; language: Language; store: LedgerStore; onAdded: (entry: Entry) => void; onClose: () => void
+}>) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { dialog.current?.showModal?.() }, [])
+  return <dialog ref={dialog} className="daily-detail-dialog daily-related-entry" aria-label={label(language, kind)}
+    onCancel={event => { event.preventDefault() }}
+    open={typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}>
+    <EntryForm flow={{ kind }} store={store} language={language} entries={[]} categoryLabels={[]} billRows={[]}
+      onSave={onAdded} onCancel={onClose}/>
+  </dialog>
+}
+
+function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows, entries, onRelatedSaved }: Props & Readonly<{
+  onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
@@ -202,11 +260,19 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
   const [addCategory, setAddCategory] = useState(false)
+  const [loanMode, setLoanMode] = useState(false)
+  const [loanFlow, setLoanFlow] = useState<Flow>()
+  const [entryDate, setEntryDate] = useState(today)
+  const [relatedKind, setRelatedKind] = useState<'person' | 'bill'>()
+  const [addedPersonId, setAddedPersonId] = useState('')
+  const household = householdView(entries, today())
+  const people = household.history.filter((command): command is Extract<Command, { kind: 'person' }> => command.kind === 'person')
+
   const payment = useBillPaymentSelection(flow, billRows)
   const { payBill, setPayBill, billId, setBillId, billType, setBillType, activeBill,
     singleRecharge, remainder, choosePayment, pickBill, saveLabel } = payment
   const [newBillType, setNewBillType] = useState<BillType>(billTypes[0])
-  const categorized = flow.kind === 'income' || (flow.kind === 'expense' && !payBill)
+  const categorized = !loanMode && (flow.kind === 'income' || (flow.kind === 'expense' && !payBill))
 
   const bill = flow.kind === 'bill' || flow.kind === 'billSeries'
   const noteLabel = flow.kind === 'opening' ? 'openingSource' : 'note'
@@ -222,8 +288,9 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
     let input: Command
     try {
       const form = new FormData(event.currentTarget)
-      let paymentFlow: Flow = flow
-      if (pickBill) paymentFlow = { kind: 'billPay', obligationId: billId }
+      let paymentFlow: Flow = loanFlow ?? flow
+      if (loanMode && !loanFlow) throw new Error('DAILY_COMMAND_INVALID')
+      if (!loanMode && pickBill) paymentFlow = { kind: 'billPay', obligationId: billId }
       if (singleRecharge) {
         // Full recharge records one payment through the same journal command.
         form.set('amount', (remainder / 100n).toString() + '.' + (remainder % 100n).toString().padStart(2, '0'))
@@ -247,7 +314,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
     finally { busy.current = false; setSaving(false) }
   }
 
-  return <form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
+  return <><form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
     <h2 id={headingId} tabIndex={-1} ref={heading}>{entryHeading(flow, t)}</h2>
     <fieldset disabled={Boolean(pending)}>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
@@ -256,13 +323,27 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       </label>}
       {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
       {flow.kind === 'person' && <label>{t('personName')}<input name="name" maxLength={80} required /></label>}
-      {choosePayment && <label>{t('payCategory')}
-        <select value={payBill ? 'bills' : 'expense'} onChange={event => setPayBill(event.target.value === 'bills')}>
-          <option value="expense">{t('expense')}</option><option value="bills">{t('monthlyBills')}</option>
+      {(choosePayment || flow.kind === 'income') && <label>{t('payCategory')}
+        <select value={loanMode ? 'loans' : payBill ? 'bills' : flow.kind} onChange={event => {
+          const choice = event.currentTarget.value
+          setPayBill(choice === 'bills')
+          setLoanMode(choice === 'loans')
+          setLoanFlow(undefined)
+          setAddedPersonId('')
+        }}>
+          <option value={flow.kind}>{t(flow.kind)}</option>
+          {choosePayment && <option value="bills">{t('monthlyBills')}</option>}
+          <option value="loans">{t('people')}</option>
         </select>
       </label>}
-      {pickBill && <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
-        onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>}
+      {loanMode && (flow.kind === 'income' || flow.kind === 'expense') &&
+        <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
+          language={language} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
+      {pickBill && <>
+        <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
+          onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>
+        <button type="button" onClick={() => setRelatedKind('bill')}>{t('bill')}</button>
+      </>}
       {payBill && activeBill && <p>{activeBill.reference || t(activeBill.billType)} · {t('outstanding')} · {displayAmount(remainder, language)}</p>}
       {money && <>
         {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} required /></label>}
@@ -285,7 +366,11 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' &&
-        <label>{t('date')}<input name="date" type="date" defaultValue={today()} max={today()} required /></label>}
+        <label>{t('date')}<input name="date" type="date" value={entryDate} max={today()} required onChange={event => {
+          setEntryDate(event.currentTarget.value)
+          setAddedPersonId('')
+          setLoanFlow(undefined)
+        }} /></label>}
       {isNewRecharge ? <>
         <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
         <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
@@ -297,6 +382,19 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
     </div>
   </form>
+  {relatedKind && <RelatedEntry kind={relatedKind} language={language} store={store} onClose={() => setRelatedKind(undefined)}
+    onAdded={entry => {
+      onRelatedSaved?.(entry)
+      setRelatedKind(undefined)
+      if (entry.command.kind === 'bill') {
+        setBillType(entry.command.billType)
+        setBillId(entry.command.id)
+      } else if (entry.command.kind === 'person') {
+        setAddedPersonId(entry.command.id)
+        setLoanFlow({ kind: flow.kind === 'income' ? 'borrow' : 'lend', personId: entry.command.id })
+      }
+    }}/>}
+  </>
 }
 
 function History({ entries, language, onReverse }: Readonly<{
@@ -731,6 +829,10 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   useEffect(() => {
     function back(event: Event) {
       if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
+      if (document.querySelector('.daily-related-entry[open]')) {
+        event.preventDefault()
+        return
+      }
       const homeDialog = document.querySelector<HTMLDialogElement>('.daily-home dialog[open]')
       if (homeDialog) homeDialog.close()
       else if (flow) {
@@ -744,7 +846,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     }
     function navigate(event: Event) {
       const target = (event as CustomEvent<LedgerPage>).detail
-      if (document.querySelector('.daily-form fieldset:disabled')) return
+      if (document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open]')) return
       setFlow(undefined)
       setBudgetCategory(undefined)
       setBillGroup(undefined)
@@ -778,9 +880,11 @@ export default function DailyLedger({ store, language, preview = false, web = fa
 
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
-  if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language}
+  if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language} entries={entries}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : [])])].sort((a, b) => a.localeCompare(b, locale[language]))}
+    onRelatedSaved={entry => setEntries(prior => Array.isArray(prior)
+      ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)}
     onCancel={() => setFlow(undefined)} onSave={entry => {
       if (web) {
         setEntries(undefined)
