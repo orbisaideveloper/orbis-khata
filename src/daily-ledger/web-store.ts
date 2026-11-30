@@ -22,20 +22,29 @@ function checkPage(page: Page, cursor: string, prior: string | undefined) {
 
 type WebRequest = <T>(input: unknown) => Promise<T>
 
-async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, through?: string): Promise<void> {
-  const page = await request<Page>({ action: 'list', after: cursor, through })
+async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, openingBalances: boolean, through?: string): Promise<void> {
+  const page = await request<Page>({ action: 'list', after: cursor, through, ...(openingBalances && { openingBalances }) })
   checkPage(page, cursor, through)
   for (const record of page.records) entries.push(record.entry)
   if (entries.length > dailyWebMaxEntries) throw new Error('DAILY_WEB_HISTORY_LIMIT')
   // Pages depend on verified prior cursor and share one fixed snapshot.
-  if (page.nextCursor !== null) await loadSnapshot(request, entries, page.nextCursor, page.through)
+  if (page.nextCursor !== null) await loadSnapshot(request, entries, page.nextCursor, openingBalances, page.through)
 }
 
 export function webLedgerStore(request: WebRequest): LedgerStore {
+  let openingBalances = false
   return {
+    get openingBalances() { return openingBalances },
     async list() {
       const entries: Entry[] = []
-      await loadSnapshot(request, entries, '0')
+      try {
+        await loadSnapshot(request, entries, '0', true)
+        openingBalances = true
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== 'DAILY_WEB_INPUT_INVALID' || entries.length) throw error
+        await loadSnapshot(request, entries, '0', false)
+        openingBalances = false
+      }
       // Same-day records must be newest-first before the stable date sort.
       entries.reverse()
       entries.sort((a, b) => b.command.date.localeCompare(a.command.date))

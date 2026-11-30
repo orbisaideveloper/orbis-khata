@@ -7,7 +7,7 @@ import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, bu
 import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
-import { billTypes, categories, normalize, isCategory, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
+import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore } from './ledger-store'
 import './daily-ledger.css'
 
@@ -30,7 +30,7 @@ function LedgerNavigation({ page, language, onSelect }: Readonly<{
   </nav>
 }
 
-type Flow = { kind: 'income' | 'expense' | 'transfer' } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | HouseholdFlow
+type Flow = { kind: 'income' | 'expense' | 'transfer' } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow
 type Props = Readonly<{
   store: LedgerStore
   language: Language
@@ -81,7 +81,9 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
   if (flow.kind === 'reversal') return { ...common, kind: flow.kind, originalId: flow.originalId }
   if (flow.kind === 'billOccurrence') return { ...common, ...flow }
   if (flow.kind === 'person') return { ...common, kind: flow.kind, name: field(form, 'name') }
-  const amountMinor = parseAmount(field(form, 'amount'))
+  const rawAmount = field(form, 'amount')
+  const clearSavings = flow.kind === 'bankSavings' && /^[0০०]{1,10}(\.[0০०]{1,2})?$/u.test(rawAmount.trim())
+  const amountMinor = clearSavings ? '0' : parseAmount(rawAmount)
   switch (flow.kind) {
     case 'budget': {
       const name = flow.addBudgetCategory ? field(form, 'budgetName') : flow.budgetName
@@ -89,6 +91,9 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
       return { ...common, note, kind: 'budget', category: flow.category, amountMinor }
     }
     case 'opening':
+    case 'openingReceivable':
+    case 'openingPayable':
+    case 'bankSavings':
       return { ...common, ...flow, amountMinor }
     case 'borrow':
     case 'lend':
@@ -111,6 +116,7 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
 }
 
 const editableErrors: Readonly<Record<string, LedgerKey>> = {
+  DAILY_SAVINGS_EXCEEDS_BANK: 'savingsExceedsBank',
   DAILY_SETTLEMENT_LIMIT: 'settlementLimit',
   DAILY_SETTLEMENT_EXISTS: 'correctFirst',
   DAILY_CORRECTION_INVALID: 'referenceInvalid',
@@ -202,7 +208,7 @@ function LoanEntryFields({ direction, people, loans, day, language, initialPerso
   const [repay, setRepay] = useState(false)
   const originalKind = direction === 'income' ? 'borrow' : 'lend'
   const settlementKind = direction === 'income' ? 'lend' : 'borrow'
-  const choices = loans.filter(row => row.command.personId === personId && row.command.kind === settlementKind &&
+  const choices = loans.filter(row => row.command.personId === personId && loanDirection(row.command.kind) === settlementKind &&
     !row.reversed && row.command.date <= day && row.paid < BigInt(row.command.amountMinor))
   return <>
     <label>{t('personName')}<select required value={personId} onChange={event => {
@@ -255,7 +261,7 @@ function entryFields(kind: Flow['kind'], loanMode: boolean, payBill: boolean, ne
     bill,
     money,
     noteLabel: kind === 'opening' ? 'openingSource' as const : 'note' as const,
-    selectWallet: money && !bill && kind !== 'budget' && kind !== 'opening',
+    selectWallet: money && !bill && kind !== 'budget' && kind !== 'opening' && kind !== 'bankSavings' && !isOpeningDue(kind),
     categorized: !loanMode && (kind === 'income' || (kind === 'expense' && !payBill)),
     isNewRecharge: bill && newBillType === 'mobileRecharge',
   }
@@ -270,6 +276,12 @@ function prepareEntry(flow: Flow | undefined, wallet: Wallet, form: FormData, fu
     form.set('amount', whole.toString() + '.' + fraction)
   }
   return normalize(makeCommand(flow, wallet, form))
+}
+
+function OpeningEntryHelp({ kind, language }: Readonly<{ kind: Flow['kind']; language: Language }>) {
+  if (kind === 'bankSavings') return <p>{label(language, 'bankSavingsHelp')}</p>
+  if (isOpeningDue(kind)) return <p>{label(language, 'openingDueHelp')}</p>
+  return null
 }
 
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows, entries, onRelatedSaved }: Props & Readonly<{
@@ -335,6 +347,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   return <><form className="daily-panel daily-form" aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
     <h2 id={headingId} tabIndex={-1} ref={heading}>{entryHeading(flow, t)}</h2>
     <fieldset disabled={Boolean(pending)}>
+      <OpeningEntryHelp kind={flow.kind} language={language}/>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
       {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
         <input name="budgetName" maxLength={80} required />
@@ -735,6 +748,22 @@ function HomeBalances({ entries, day, historical, language }: Readonly<{
   </>
 }
 
+function BankSavings({ entries, day, language, onSet }: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; onSet: () => void
+}>) {
+  const t = text(language)
+  const { balance } = summarize(entries, day)
+  const latest = entries.find(({ command }) => command.kind === 'bankSavings' && command.date <= day)
+  const planned = latest?.command.kind === 'bankSavings' ? BigInt(latest.command.amountMinor) : 0n
+  const available = balance.bank > 0n ? balance.bank : 0n
+  const savings = planned < available ? planned : available
+  return <section className="daily-home-card">
+    <h2><HomeIcon><Target/></HomeIcon>{t('savingsTitle')}</h2>
+    <p>{t('bankSavings')} · {displayAmount(savings, language)}</p>
+    <button type="button" className="daily-home-primary" onClick={onSet}>{t('setBankSavings')}</button>
+  </section>
+}
+
 function HomeObligations({ entries, day, language, navigate }: Readonly<{
   entries: readonly Entry[]; day: string; language: Language; navigate: (page: LedgerPage) => void
 }>) {
@@ -744,7 +773,7 @@ function HomeObligations({ entries, day, language, navigate }: Readonly<{
   const bills = billRows.filter(row => !row.reversed && row.dueDate.startsWith(day.slice(0, 7)))
   const total = bills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
   const paid = bills.reduce((sum, row) => sum + row.paid, 0n)
-  const due = (kind: 'lend' | 'borrow') => loans.filter(row => !row.reversed && row.command.kind === kind)
+  const due = (kind: 'lend' | 'borrow') => loans.filter(row => !row.reversed && loanDirection(row.command.kind) === kind)
     .reduce((sum, row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
   return <>
     <section className="daily-home-card daily-bill-overview" aria-label={t('monthlyBills')}>
@@ -764,10 +793,7 @@ function HomeObligations({ entries, day, language, navigate }: Readonly<{
       </dl>
       <button type="button" className="daily-home-primary" onClick={() => navigate('people')}>{t('peopleTab')} →</button>
     </section>
-    <section className="daily-home-card">
-      <h2><HomeIcon><Target/></HomeIcon>{t('savingsTitle')}</h2>
-      <p>{t('savingsPending')}</p>
-    </section>
+
   </>
 }
 
@@ -896,6 +922,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     setAttempt(value => value + 1)
   }}>{t('retry')}</button></div>
 
+  const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger"><EntryForm store={store} flow={flow} language={language} entries={entries}
@@ -947,6 +974,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </div>
       <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
       <HomeObligations entries={entries} day={homeDay} language={language} navigate={setPage}/>
+      {openingBalances && <BankSavings entries={entries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
       <HomeRecent entries={entries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
           <details className="daily-home-card daily-opening-panel">
             <summary><HomeIcon><Coins/></HomeIcon>{t('opening')}</summary>
@@ -964,7 +992,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </>}
       {page === 'budget' && <BudgetPanel entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start} openingBalances={openingBalances}/>}
       {page === 'reports' && <>
         <LedgerReports entries={entries} language={language} day={asOf}/>
         <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>

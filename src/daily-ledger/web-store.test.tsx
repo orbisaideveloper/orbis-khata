@@ -81,3 +81,15 @@ describe('Daily Ledger Web contract', () => {
     for (let i = 0; i < 4; i++) await expect(store.list()).rejects.toThrow('DAILY_WEB_RESPONSE_INVALID')
   })
 })
+
+it('keeps opening balance actions unavailable on the older web gateway', async () => {
+  const request = vi.fn().mockRejectedValueOnce(new Error('DAILY_WEB_INPUT_INVALID'))
+    .mockResolvedValueOnce({ through: '0', nextCursor: null, records: [] })
+  const store = webLedgerStore(request)
+  render(<DailyLedger store={store} language="en" web/>)
+  await screen.findByRole('heading', { name: 'Daily Ledger' })
+  expect(request).toHaveBeenNthCalledWith(1, expect.objectContaining({ action: 'list', openingBalances: true }))
+  expect(request).toHaveBeenNthCalledWith(2, { action: 'list', after: '0', through: undefined })
+  expect(screen.queryByRole('button', { name: 'Set savings amount' })).toBeNull()
+  expect(store.openingBalances).toBe(false)
+})

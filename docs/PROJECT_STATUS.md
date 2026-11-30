@@ -1,3 +1,19 @@
+## 2026-11-30 — Daily Ledger opening balances
+
+People & Loans records previous receivables and payables against opening
+equity. The existing repayment and reversal paths settle those obligations.
+The bank savings amount is a designation within the bank balance. It creates
+no postings, and the displayed amount is capped by the positive bank balance
+on the selected date. A new designation replaces the prior amount on its date,
+and zero clears it.
+
+Existing commands and database schema remain compatible. Deploy the updated
+Daily Ledger Edge gateway with the matching web client to enable the new
+actions. The updated client can still use an older gateway with the new
+actions hidden. The updated gateway rejects legacy reads of pages containing
+new command kinds. Use the updated Android build to restore archives
+containing those commands.
+
 ## 2026-11-29 — Daily Ledger Month/Year budget dashboard
 
 The dashboard follows the approved white and blue reference with a spending

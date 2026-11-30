@@ -618,3 +618,49 @@ it('exports month-end daily totals, including backdated payments and later rever
   expect((await monthlyReport(entries, '2028-03-01').text()).split('\r\n').slice(1)).toEqual(['2028-03-01,325,0,0,-325', ''])
   expect(budgets(entries, '2028-02-29').find(row => row.category === 'home')?.actual).toBe(325n)
 })
+
+it('restores opening dues, partial settlement and savings within an existing bank balance', async () => {
+  const ledger = await openDailyLedger(sqlite(), codec, owner, noop)
+  const bank = { ...base, id: crypto.randomUUID(), kind: 'opening', wallet: 'bank', amountMinor: '800000', note: 'Bank statement' } as const
+  const person = { ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha' } as const
+  const payable = { ...base, id: crypto.randomUUID(), kind: 'openingPayable', personId: person.id, amountMinor: '400000' } as const
+  const receivable = { ...payable, id: crypto.randomUUID(), kind: 'openingReceivable', amountMinor: '200000' } as const
+  const savings = { ...base, id: crypto.randomUUID(), kind: 'bankSavings', amountMinor: '300000' } as const
+  await ledger.save({ ...bank, id: crypto.randomUUID(), wallet: 'cash', amountMinor: '100000' })
+  await ledger.save(bank)
+  await ledger.save(person)
+  await expect(ledger.save({ ...payable, personId: crypto.randomUUID() })).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  expect((await ledger.save(payable)).postings.map(({ account, delta }) => [account, delta]))
+    .toEqual([['openingEquity', '400000'], ['payable', '-400000']])
+  expect((await ledger.save(receivable)).postings.map(({ account, delta }) => [account, delta]))
+    .toEqual([['receivable', '200000'], ['openingEquity', '-200000']])
+  expect(summarize(await ledger.list(), date).balance).toEqual({ cash: 100000n, bank: 800000n })
+  await expect(ledger.save({ ...savings, amountMinor: '800001' })).rejects.toThrow('DAILY_SAVINGS_EXCEEDS_BANK')
+  expect((await ledger.save(savings)).postings).toEqual([])
+
+  const payment = { ...base, id: crypto.randomUUID(), kind: 'loanRepay', obligationId: payable.id,
+    amountMinor: '100000', wallet: 'bank' } as const
+  const paid = await ledger.save(payment)
+  expect(await ledger.save(payment)).toEqual(paid)
+  await expect(ledger.save({ ...payment, id: crypto.randomUUID(), amountMinor: '300001' })).rejects.toThrow('DAILY_SETTLEMENT_LIMIT')
+  const collected = await ledger.save({ ...payment, id: crypto.randomUUID(), obligationId: receivable.id,
+    amountMinor: '50000', wallet: 'cash' })
+  expect(collected.postings.map(row => row.account)).toEqual(['cash', 'receivable'])
+  await ledger.save(reversal(collected.command.id))
+  await ledger.save({ ...savings, id: crypto.randomUUID(), amountMinor: '0' })
+
+  const entries = await ledger.list()
+  expect(summarize(entries, date)).toEqual({
+    balance: { cash: 100000n, bank: 700000n }, month: { income: 0n, expense: 0n }, day: { income: 0n, expense: 0n },
+  })
+  const loans = householdView(entries, date).loans
+  expect(loans.find(row => row.command.id === payable.id)?.paid).toBe(100000n)
+  expect(loans.find(row => row.command.id === receivable.id)?.paid).toBe(0n)
+  expect(budgets(entries, date).every(row => row.actual === 0n)).toBe(true)
+  const key = generateFinancialBackupKey()
+  const archive = await ledger.exportBackup(key)
+  raw?.close()
+  const replacement = await openDailyLedger(sqlite(), codec, owner, noop)
+  expect(await replacement.restoreBackup(archive, key)).toEqual({ inserted: entries.length, alreadyPresent: 0 })
+  expect(await replacement.list()).toEqual(entries)
+})

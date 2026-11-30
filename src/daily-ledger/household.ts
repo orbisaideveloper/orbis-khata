@@ -1,7 +1,8 @@
 import { recurringDueDate } from './calendar.ts'
-import { post, type BillType, type Category, type Command, type Entry } from './journal.ts'
+import { isOpeningDue, post, summarize, type BillType, type Category, type Command, type Entry, type OpeningDueKind } from './journal.ts'
 
-const isLoan = (command: Command): command is Extract<Command, { kind: 'borrow' | 'lend' }> => command.kind === 'borrow' || command.kind === 'lend'
+const isLoan = (command: Command): command is Extract<Command, { kind: 'borrow' | 'lend' | OpeningDueKind }> =>
+  command.kind === 'borrow' || command.kind === 'lend' || isOpeningDue(command.kind)
 const isBill = (command: Command): command is Extract<Command, { kind: 'bill' | 'billOccurrence' }> => command.kind === 'bill' || command.kind === 'billOccurrence'
 const isSettlement = (command: Command): command is Extract<Command, { kind: 'loanRepay' | 'billPay' }> => command.kind === 'loanRepay' || command.kind === 'billPay'
 
@@ -23,7 +24,7 @@ export function billDetails(command: Command, commands: ReadonlyMap<string, Comm
 }
 
 export function needsHouseholdHistory(command: Command) {
-  return command.kind === 'opening' || isLoan(command) || isBill(command) || isSettlement(command)
+  return command.kind === 'opening' || command.kind === 'bankSavings' || isLoan(command) || isBill(command) || isSettlement(command)
 }
 
 // Reversals resolve the original settlement by operation ID.
@@ -116,6 +117,10 @@ export function postHousehold(command: Command, entries: readonly Entry[], curre
   const reversed = new Set(history.flatMap(row => row.kind === 'reversal' ? [row.originalId] : []))
   checkCorrection(command, history, commands)
   if (command.kind === 'opening') checkOpening(command, history, reversed)
+  if (command.kind === 'bankSavings' && BigInt(command.amountMinor) > 0n &&
+      BigInt(command.amountMinor) > summarize(entries, command.date).balance.bank) {
+    throw new Error('DAILY_SAVINGS_EXCEEDS_BANK')
+  }
   if (isLoan(command)) {
     const person = commands.get(command.personId)
     if (person?.kind !== 'person' || command.date < person.date) throw new Error('DAILY_REFERENCE_INVALID')

@@ -2,18 +2,19 @@ import { Fragment, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label, locale } from './copy'
 import { householdView, occurrenceId, recurringAnchorDay } from './household'
-import type { BillType, Command, Entry } from './journal'
+import { loanDirection, type BillType, type Command, type Entry, type OpeningDueKind } from './journal'
 
 export type HouseholdFlow =
   | { kind: 'person' }
   | { kind: 'billSeries' }
   | { kind: 'bill'; correctionOf?: string }
   | { kind: 'borrow' | 'lend'; personId: string; correctionOf?: string }
+  | { kind: OpeningDueKind; personId: string; correctionOf?: string }
   | { kind: 'loanRepay' | 'billPay'; obligationId: string; correctionOf?: string }
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; openingBalances?: boolean; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -62,7 +63,14 @@ function BillListRow({ title, total, paid, language, onOpen, nested = false }: R
   </button>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup }: Props) {
+function OpeningDueButtons({ personId, language, onAction }: Readonly<{
+  personId: string; language: Language; onAction(flow: Action): void
+}>) {
+  return (['openingReceivable', 'openingPayable'] as const).map(kind =>
+    <button type="button" key={kind} onClick={() => onAction({ kind, personId })}>{label(language, kind)}</button>)
+}
+
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, openingBalances }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
@@ -86,12 +94,12 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
       <h1>{t('people')}</h1>
       <div className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <details className="daily-glass daily-people-summary" key={kind}>
         <summary><span>{t(kind === 'lend' ? 'receivable' : 'payable')}</span>
-          <strong>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind
+          <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind
             ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
         </summary>
         <ul className="daily-breakdown">{persons.map(person => <li key={person.id}>
           <span>{person.name}</span>
-          <strong>{amount(loans.reduce((sum, row) => !row.reversed && row.command.kind === kind && row.command.personId === person.id
+          <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind && row.command.personId === person.id
             ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
         </li>)}</ul>
       </details>)}</div>
@@ -99,7 +107,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
       {persons.map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
         const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
-          !row.reversed && row.command.kind === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)
+          !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)
         return <section key={person.id} className="daily-household-record">
           <h3>{person.name}</h3>
           {person.note && <p>{person.note}</p>}
@@ -107,6 +115,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
           <div className="daily-actions">
             <button type="button" onClick={() => onAction({ kind: 'lend', personId: person.id })}>{t('lend')}</button>
             <button type="button" onClick={() => onAction({ kind: 'borrow', personId: person.id })}>{t('borrow')}</button>
+            {openingBalances && <OpeningDueButtons personId={person.id} language={language} onAction={onAction}/>}
           </div>
           {rows.map(({ command, paid, reversed }) => <section key={command.id} className="daily-household-record">
             <strong>{t(command.kind)} · <time dateTime={command.date}>{dates.format(new Date(command.date))}</time></strong>

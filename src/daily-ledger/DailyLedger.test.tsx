@@ -359,3 +359,36 @@ it('returns to the same payment after dismissing or creating a bill', async () =
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
   expect(entries.map(({ command }) => command.kind)).toEqual(['billPay', 'bill'])
 })
+
+it('records existing dues without an account selector and sets or clears bank savings', async () => {
+  const day = today()
+  const person = post({ version: 1, id: crypto.randomUUID(), kind: 'person', date: day, note: '', name: 'Asha' })
+  const bank = post({ version: 1, id: crypto.randomUUID(), kind: 'opening', wallet: 'bank', amountMinor: '800000',
+    date: day, note: 'Statement' })
+  const entries = [person, bank]
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
+    const result = postHousehold(command, entries, day)
+    entries.unshift(result)
+    return result
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  const nav = within(await screen.findByRole('navigation', { name: 'Daily Ledger navigation' }))
+  fireEvent.click(nav.getByRole('button', { name: 'People' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Previous payable' }))
+  expect(screen.queryByLabelText('Account')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '4000' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenLastCalledWith(owner,
+    expect.objectContaining({ kind: 'openingPayable', personId: person.command.id, amountMinor: '400000' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Home' }))
+
+  for (const [amount, displayed] of [['3000', '3,000.00'], ['০.০০', '0.00']]) {
+    fireEvent.click(screen.getByRole('button', { name: 'Set savings amount' }))
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: amount } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Savings within bank · ₹' + displayed)
+  }
+  expect(screen.getAllByText('₹8,000.00').length).toBeGreaterThan(0)
+})

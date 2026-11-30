@@ -154,3 +154,18 @@ it.skipIf(!fixtureUrl)('allows verified test accounts to save and reopen indepen
   expect((await call('expired', { action: 'list', after: '0' }, gateway)).status).toBe(401)
   expect((await call('other', { action: 'list', after: '0', ownerId: owner }, gateway)).status).toBe(400)
 })
+
+it.skipIf(!fixtureUrl)('isolates opening dues and requires a reader that understands them', async () => {
+  const client = session('other')
+  const personId = crypto.randomUUID()
+  await client.save({ version: 1, id: personId, date: when, note: '', kind: 'person', name: 'Asha' })
+  const due = await client.save({ version: 1, id: crypto.randomUUID(), date: when, note: '',
+    kind: 'openingPayable', personId, amountMinor: '400000' })
+  expect(due.postings.map(row => row.account)).toEqual(['openingEquity', 'payable'])
+  expect((await client.list()).some(row => row.command.id === due.command.id)).toBe(true)
+  expect(client.openingBalances).toBe(true)
+  const legacy = await call('other', { action: 'list', after: '0' })
+  expect(legacy.status).toBe(409)
+  expect(await legacy.json()).toMatchObject({ code: 'DAILY_WEB_UPGRADE_REQUIRED' })
+  expect((await session('owner').list()).some(row => row.command.id === due.command.id)).toBe(false)
+})

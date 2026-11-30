@@ -9,8 +9,19 @@ export const billTypes = ['electricity', 'gas', 'rent', 'internet', 'school', 'm
 export type BillType = typeof billTypes[number]
 type BillTerms = Readonly<{ billType: BillType; category: Category; dueDate: string; amountMinor: string }>
 type Header = Readonly<{ version: 1; id: string; date: string; note: string }>
+export type OpeningDueKind = 'openingReceivable' | 'openingPayable'
+export const isOpeningDue = (kind: string): kind is OpeningDueKind => kind === 'openingReceivable' || kind === 'openingPayable'
+
+export function loanDirection(kind: 'borrow' | 'lend' | OpeningDueKind) {
+  if (kind === 'openingReceivable') return 'lend'
+  if (kind === 'openingPayable') return 'borrow'
+  return kind
+}
+
 export type Command = Header & (
   | Readonly<{ kind: 'opening'; wallet: Wallet; amountMinor: string; correctionOf?: string }>
+  | Readonly<{ kind: OpeningDueKind; personId: string; amountMinor: string; correctionOf?: string }>
+  | Readonly<{ kind: 'bankSavings'; amountMinor: string }>
   | Readonly<{ kind: 'income'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
   | Readonly<{ kind: 'expense'; wallet: Wallet; amountMinor: string; category?: Category; categoryLabel?: string }>
   | Readonly<{ kind: 'transfer'; from: Wallet; to: Wallet; amountMinor: string }>
@@ -54,7 +65,7 @@ function normalizeBill(input: BillCommand, header: Header, correction: { correct
   return { ...terms, kind: input.kind, anchorDay: anchor }
 }
 
-function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'transfer' | 'budget' }>,
+function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'transfer' | 'budget' | OpeningDueKind | 'bankSavings' }>,
   header: Header, correction: { correctionOf?: string }): Command {
   if (!wallet(input.wallet)) throw new Error('DAILY_COMMAND_INVALID')
   const { kind, amountMinor } = input
@@ -83,8 +94,15 @@ function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'tr
 
 function normalizeAmount(input: AmountCommand, header: Header, correction: { correctionOf?: string }): Command {
   const { kind, amountMinor } = input
+  if (kind === 'bankSavings' && amountMinor === '0') return { ...header, kind, amountMinor }
   if (typeof amountMinor !== 'string' || !/^[1-9]\d{0,11}$/u.test(amountMinor)) throw new Error('DAILY_AMOUNT_INVALID')
   switch (kind) {
+    case 'bankSavings':
+      return { ...header, kind, amountMinor }
+    case 'openingReceivable':
+    case 'openingPayable':
+      if (!validId(input.personId)) throw new Error('DAILY_REFERENCE_INVALID')
+      return { ...header, kind, personId: input.personId, amountMinor, ...correction }
     case 'transfer':
       if (!wallet(input.from) || !wallet(input.to) || input.from === input.to) throw new Error('DAILY_COMMAND_INVALID')
       return { ...header, kind, amountMinor, from: input.from, to: input.to }
@@ -134,7 +152,7 @@ export function normalize(input: Command): Command {
 const child = (id: string, slot: number) => id + ':' + slot
 function postCount(command: Command) {
   return command.kind === 'budget' || command.kind === 'person' || command.kind === 'bill' ||
-    command.kind === 'billSeries' || command.kind === 'billOccurrence' ? 0 : 2
+    command.kind === 'billSeries' || command.kind === 'billOccurrence' || command.kind === 'bankSavings' ? 0 : 2
 }
 
 export function envelope(owner: string, command: Command, postingCount = postCount(command)) {
@@ -161,6 +179,7 @@ export function post(command: Command, original?: Entry): Entry {
     case 'bill':
     case 'billSeries':
     case 'billOccurrence':
+    case 'bankSavings':
       return { command, postings: [] }
     case 'reversal':
       return postReversal(command, original)
@@ -168,6 +187,10 @@ export function post(command: Command, original?: Entry): Entry {
       return pair(command, command.to, command.from, command.amountMinor)
     case 'opening':
       return pair(command, command.wallet, 'openingEquity', command.amountMinor)
+    case 'openingReceivable':
+      return pair(command, 'receivable', 'openingEquity', command.amountMinor)
+    case 'openingPayable':
+      return pair(command, 'openingEquity', 'payable', command.amountMinor)
     case 'income':
       return pair(command, command.wallet, 'income', command.amountMinor)
     case 'expense':
@@ -184,8 +207,8 @@ export function post(command: Command, original?: Entry): Entry {
       break
     case 'loanRepay':
       if (original?.command.id !== command.obligationId) break
-      if (original.command.kind === 'borrow') return pair(command, 'payable', command.wallet, command.amountMinor)
-      if (original.command.kind === 'lend') return pair(command, command.wallet, 'receivable', command.amountMinor)
+      if (original.command.kind === 'borrow' || original.command.kind === 'openingPayable') return pair(command, 'payable', command.wallet, command.amountMinor)
+      if (original.command.kind === 'lend' || original.command.kind === 'openingReceivable') return pair(command, command.wallet, 'receivable', command.amountMinor)
       break
   }
   throw new Error('DAILY_REFERENCE_INVALID')

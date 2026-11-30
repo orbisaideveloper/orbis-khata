@@ -17,8 +17,8 @@ export function dailyWebInput(input: Record<string, unknown>) {
       return Object.keys(input).length === 2 && !!input.command &&
         typeof input.command === 'object' && !Array.isArray(input.command)
     case 'list':
-      return Object.keys(input).every(key => ['action', 'after', 'through'].includes(key)) &&
-        validRevision(input.after) &&
+      return Object.keys(input).every(key => ['action', 'after', 'through', 'openingBalances'].includes(key)) &&
+        (input.openingBalances === undefined || input.openingBalances === true) && validRevision(input.after) &&
         (input.through === undefined ? input.after === '0' :
           validRevision(input.through) && BigInt(input.after) <= BigInt(input.through))
     default:
