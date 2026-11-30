@@ -296,3 +296,71 @@ it('keeps the receiving draft when adding a person and records borrowing as a lo
   expect(entries.map(({ command }) => command.kind)).toEqual(['person', 'borrow'])
   expect(entries[1]?.command).toMatchObject({ personId: entries[0]?.command.id, amountMinor: '4000' })
 })
+
+it.each([
+  ['Money received', 'lend', 'Borrowed', 'Repayment received'],
+  ['Money paid', 'borrow', 'Lent', 'Repayment paid'],
+] as const)('settles an outstanding loan through %s', async (button, kind, newAction, repayAction) => {
+  const day = today()
+  const person = post({ version: 1, id: crypto.randomUUID(), date: day, note: '', kind: 'person', name: 'Asha' })
+  const loan = post({ version: 1, id: crypto.randomUUID(), date: day, note: '', kind, personId: person.command.id,
+    wallet: 'cash', amountMinor: '400000' })
+  const entries = [loan, person]
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => postHousehold(input, entries, day))
+  render(<DailyLedger owner={owner} language="en"/>)
+
+  fireEvent.click(await screen.findByRole('button', { name: button }))
+  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'loans' } })
+  fireEvent.change(screen.getByLabelText('Person’s name'), { target: { value: person.command.id } })
+  const action = screen.getByLabelText('Loan action')
+  expect(within(action).getByRole('option', { name: newAction })).toBeVisible()
+  expect(within(action).getByRole('option', { name: repayAction })).toBeVisible()
+  fireEvent.change(action, { target: { value: 'repay' } })
+  fireEvent.change(screen.getByLabelText('Outstanding'), { target: { value: loan.command.id } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '1000' } })
+  fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'bank' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner,
+    expect.objectContaining({ kind: 'loanRepay', obligationId: loan.command.id, amountMinor: '100000', wallet: 'bank' }))
+})
+
+it('returns to the same payment after dismissing or creating a bill', async () => {
+  const entries: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => {
+    const entry = postHousehold(input, entries, today())
+    entries.unshift(entry)
+    return entry
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  fireEvent.change(screen.getByLabelText('Payment category'), { target: { value: 'bills' } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '25' } })
+  const record = screen.getByRole('button', { name: 'Record bill' })
+  fireEvent.click(record)
+  const back = new Event('orbis-daily-back', { cancelable: true })
+  act(() => { window.dispatchEvent(back) })
+  expect(back.defaultPrevented).toBe(true)
+  const cancel = new Event('cancel', { cancelable: true })
+  act(() => {
+    screen.getByRole('dialog').dispatchEvent(cancel)
+    window.dispatchEvent(new CustomEvent('orbis-daily-navigate', { detail: 'home' }))
+  })
+  expect(cancel.defaultPrevented).toBe(true)
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+
+  fireEvent.click(record)
+  const form = within(screen.getByRole('dialog'))
+  fireEvent.change(form.getByLabelText('Amount'), { target: { value: '50' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save' }))
+  await screen.findByText(/Outstanding · ₹50.00/)
+  expect(screen.getByLabelText('Amount')).toHaveValue('25')
+  expect(screen.getByLabelText('Choose a bill')).toHaveValue(entries[0]?.command.id)
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(entries.map(({ command }) => command.kind)).toEqual(['billPay', 'bill'])
+})
