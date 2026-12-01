@@ -1,4 +1,4 @@
-name: Isolated npm audit diagnostic (no deploy)
+name: Isolated dependency security fix validation (no deploy)
 on:
   push:
     branches:
@@ -6,24 +6,48 @@ on:
 permissions:
   contents: read
 jobs:
-  diagnose:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Report advisory names and chains without credentials
+      - name: Pin patched transitive dependency and regenerate lockfile
         shell: bash
         run: |
-          npm audit --json > audit-output.json || true
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const data = JSON.parse(fs.readFileSync('audit-output.json','utf8'));
-          if (data.error || !data.metadata || !data.vulnerabilities) throw Error('Incomplete audit API response');
-          const result = Object.entries(data.vulnerabilities).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via.map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,severity:x.severity}),fixAvailable:v.fixAvailable}));
-          console.log('NPM AUDIT SUMMARY',JSON.stringify({counts:data.metadata.vulnerabilities,packages:result},null,2));
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          p.overrides={...p.overrides,glob:'14.0.6'};
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
           NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-fund
+      - name: Verify exact patched version and zero advisories
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          if(lock.packages['node_modules/glob']?.version!=='14.0.6')throw Error('glob version mismatch');
+          console.log('patched glob',lock.packages['node_modules/glob'].version);
+          NODE
+          npm audit --audit-level=low
+          npm audit --omit=dev --audit-level=low
+          node --test scripts/audit-advisory-gate.test.mjs
+          npm run typecheck
+          npm run quality:jscpd
+          npm run build
+      - name: Export deterministic updated lockfile
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: patched-glob-package-files
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 3
+          if-no-files-found: error
