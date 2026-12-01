@@ -64,17 +64,21 @@ async function verifyRows(rows: readonly BackupRow[], owner: string) {
 
 /** Reject malformed references, duplicate IDs, and noncanonical names before restoring any rows.
  * Metadata is encrypted and authenticated within the same versioned archive as the journal. */
+function assertValidCategoryBackupRow(row: CategoryRecord, known: ReadonlyMap<string, CategoryRecord>) {
+  if (!row || !validId(row.id) || !row.name || typeof row.name !== 'string' ||
+      row.name.trim().normalize('NFC') !== row.name || row.name.length > 80 ||
+      /[\p{Cc}\p{Cf}]/u.test(row.name) ||
+      (row.parentId !== null && !validId(row.parentId)) ||
+      !Number.isSafeInteger(row.revision) || row.revision < 1 || typeof row.retired !== 'boolean' ||
+      known.has(row.id)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+}
+
 function verifyCategorySnapshot(records: readonly CategoryRecord[]) {
   if (records.length > 2000) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
   const byId = new Map<string, CategoryRecord>()
   const activeNames = new Set<string>()
   for (const row of records) {
-    if (!row || !validId(row.id) || !row.name || typeof row.name !== 'string' ||
-        row.name.trim().normalize('NFC') !== row.name || row.name.length > 80 ||
-        /[\p{Cc}\p{Cf}]/u.test(row.name) ||
-        (row.parentId !== null && !validId(row.parentId)) ||
-        !Number.isSafeInteger(row.revision) || row.revision < 1 || typeof row.retired !== 'boolean' ||
-        byId.has(row.id)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+    assertValidCategoryBackupRow(row, byId)
     byId.set(row.id, row)
     if (!row.retired) {
       const key = (row.parentId ?? '') + ':' + row.name.toLowerCase()
@@ -85,7 +89,7 @@ function verifyCategorySnapshot(records: readonly CategoryRecord[]) {
   for (const row of records) {
     if (row.parentId === null) continue
     const parent = byId.get(row.parentId)
-    if (!parent || parent.parentId !== null || (!row.retired && parent.retired)) {
+    if (parent?.parentId !== null || (!row.retired && parent.retired)) {
       throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
     }
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
 import type { CategoryChange, CategoryRecord } from './category-master'
@@ -48,7 +48,7 @@ export default function CategoryMasterPanel({ master, language, onUpdated }: Pro
     setError('')
     setRetiring(undefined)
   }
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const change: CategoryChange = { id: editing && editing !== 'new' ? editing.id : crypto.randomUUID(),
       parentId, name, expectedRevision: editing && editing !== 'new' ? editing.revision : 0,

@@ -77,7 +77,7 @@ export default function AndroidLedgerLocalBackup({ owner, language, onRestored }
   const preview = () => run(async () => {
     setPending(null)
     setConfirmed(false)
-    if (!file || !file.size || file.size > MAX_ARCHIVE_BYTES) throw new Error('DAILY_BACKUP_ARCHIVE_INVALID')
+    if (!file?.size || file.size > MAX_ARCHIVE_BYTES) throw new Error('DAILY_BACKUP_ARCHIVE_INVALID')
     const recoveryKey = restoreCode.trim()
     const secret = recoveryKeyBytes(recoveryKey)
     const archive = new Uint8Array(await file.arrayBuffer())
@@ -144,6 +144,6 @@ export default function AndroidLedgerLocalBackup({ owner, language, onRestored }
         <button type="button" disabled={!confirmed} onClick={() => void restore()}>{t('রিস্টোর নিশ্চিত করুন', 'रिस्टोर की पुष्टि करें', 'Confirm restore')}</button>
       </>}
     </fieldset>
-    {message && <output role="status">{message}</output>}
+    {message && <output>{message}</output>}
   </details>
 }

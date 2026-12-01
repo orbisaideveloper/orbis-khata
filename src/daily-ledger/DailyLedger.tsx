@@ -3,7 +3,6 @@ import { ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows
 import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
-import type { CategoryStore } from './ledger-store'
 import type { CategoryAssignment, CategoryRecord } from './category-master'
 import { categoryTotals } from './category-report'
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
@@ -14,7 +13,7 @@ import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
 import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
-import type { LedgerStore } from './ledger-store'
+import type { LedgerStore, CategoryStore } from './ledger-store'
 import './daily-ledger.css'
 
 const ledgerTabs = {
@@ -390,6 +389,17 @@ function PersonOpeningFields({ t }: Readonly<{ t: (key: LedgerKey) => string }>)
   </>
 }
 
+function matchingCategoryRecord(form: FormData, records: readonly CategoryRecord[] | undefined,
+  store: LedgerStore, selectedFlow: Flow | undefined) {
+  const categoryId = field(form, 'categoryMasterId')
+  const categoryRecord = records?.find(row => row.id === categoryId && !row.retired)
+  if (categoryId && (!categoryRecord || !store.saveCategorized ||
+      (selectedFlow?.kind !== 'income' && selectedFlow?.kind !== 'expense'))) {
+    throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+  }
+  return categoryRecord
+}
+
 function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
   onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
 }>) {
@@ -431,12 +441,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, ca
       const selectedFlow: Flow | undefined = pickBill && !loanMode
         ? { kind: 'billPay', obligationId: billId }
         : paymentFlow
-      const categoryId = field(form, 'categoryMasterId')
-      const categoryRecord = categoryRecords?.find(row => row.id === categoryId && !row.retired)
-      if (categoryId && (!categoryRecord || !store.saveCategorized ||
-          (selectedFlow?.kind !== 'income' && selectedFlow?.kind !== 'expense'))) {
-        throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
-      }
+      const categoryRecord = matchingCategoryRecord(form, categoryRecords, store, selectedFlow)
       if (categoryRecord) {
         // Category label is an immutable display snapshot; the stable ID lives in a sidecar table.
         form.set('categoryLabel', categoryRecord.name)
@@ -1170,22 +1175,26 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   }, [store, entries, categoryRevision])
   useEffect(() => {
     let current = true
-    void store.list().then(
-      value => {
-        if (!current) return
-        setEntries(value)
-        setRefreshFailed(false)
-        if (store.categoryAssignments) {
-          void store.categoryAssignments().then(links => { if (current) setCategoryAssignments(links) },
-            () => { if (current) setCategoryAssignments([]) })
+    void (async () => {
+      let entriesFromStore: readonly Entry[]
+      try { entriesFromStore = await store.list() }
+      catch {
+        if (current) {
+          setEntries(prior => prior ?? 'failed')
+          setRefreshFailed(true)
         }
-      },
-      () => {
-        if (!current) return
-        setEntries(prior => prior ?? 'failed')
-        setRefreshFailed(true)
-      },
-    )
+        return
+      }
+      if (!current) return
+      setEntries(entriesFromStore)
+      setRefreshFailed(false)
+      if (store.categoryAssignments) {
+        try {
+          const links = await store.categoryAssignments()
+          if (current) setCategoryAssignments(links)
+        } catch { if (current) setCategoryAssignments([]) }
+      }
+    })()
     return () => { current = false }
   }, [store, attempt])
   if (!entries) return <output>{t('loading')}</output>

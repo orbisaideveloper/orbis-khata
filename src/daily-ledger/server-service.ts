@@ -111,20 +111,81 @@ function protectedAuditProjection(page: Page): AuditPage {
   }
 }
 
+async function saveCategoryChange(db: DailyLedgerDatabase, owner: string, input: Record<string, unknown>) {
+  if (!db.categorySave) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
+  // Reject forged owner, prototype extras and noncanonical payloads before DB access.
+  const change = input.change as Record<string, unknown>
+  if (!change || Object.keys(change).sort((left, right) => left.localeCompare(right)).join(',') !== 'expectedRevision,id,name,parentId,retire' ||
+      typeof change.id !== 'string' || typeof change.name !== 'string' ||
+      (change.parentId !== null && typeof change.parentId !== 'string') ||
+      typeof change.expectedRevision !== 'number' || typeof change.retire !== 'boolean') {
+    throw new GatewayRejection(400, 'DAILY_CATEGORY_INVALID')
+  }
+  try { return await db.categorySave(owner, change as CategoryChange) }
+  catch (error) {
+    if (error instanceof GatewayRejection) throw error
+    if (error instanceof Error && /^DAILY_CATEGORY_[A-Z_]+$/u.test(error.message)) {
+      throw new GatewayRejection(error.message === 'DAILY_CATEGORY_CONFLICT' ? 409 : 422, error.message)
+    }
+    throw error
+  }
+}
+
+async function saveCategorizedCommand(db: DailyLedgerDatabase, owner: string,
+  input: Record<string, unknown>, businessDay: () => string) {
+  const command = commandFromJson(input.command)
+  const categoryId = input.categoryId as string
+  if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
+    throw new GatewayRejection(400, 'DAILY_CATEGORY_REFERENCE_INVALID')
+  }
+  return db.write(owner, async journal => {
+    if (!journal.category || !journal.tagCategory || !journal.findCategoryAssignment) {
+      throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
+    }
+    const prior = await journal.find(command.id)
+    if (prior) {
+      const existingTag = await journal.findCategoryAssignment(command.id)
+      if (existingTag !== categoryId) throw new GatewayRejection(409, 'DAILY_CATEGORY_REFERENCE_CONFLICT')
+      return appendCommand(journal, command, businessDay())
+    }
+    const category = await journal.category(categoryId)
+    if (!category || category.retired || command.categoryLabel !== category.name) {
+      throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
+    }
+    const receipt = await appendCommand(journal, command, businessDay())
+    await journal.tagCategory(command.id, categoryId)
+    return receipt
+  })
+}
+
+async function readProtectedAudit(db: DailyLedgerDatabase, principal: DailyLedgerPrincipal,
+  owner: string, input: Record<string, unknown>) {
+  const scope = { orbisIdentityId: owner, scopeKind: 'personal_ledger' as const, scopeId: owner }
+  if (!matchesRemoteLedgerGrant(principal.dailyLedgerAudit, scope, 'auditLedger')) {
+    throw new GatewayRejection(403, 'DAILY_AUDIT_FORBIDDEN')
+  }
+  if (!dailyWebInput(input)) throw new GatewayRejection(400, 'DAILY_WEB_INPUT_INVALID')
+  return protectedAuditProjection(await db.page(owner, input.after as string, input.through as string | undefined))
+}
+
+async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Record<string, unknown>) {
+  const page = await db.page(owner, input.after as string, input.through as string | undefined)
+  if (input.openingBalances !== true && page.records.some(({ entry: { command } }) =>
+    isOpeningDue(command.kind) || command.kind === 'bankSavings')) {
+    throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
+  }
+  const { categorySchemaAvailable, ...snapshot } = page
+  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const,
+    ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
+}
+
 export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined, principal: DailyLedgerPrincipal,
   input: Record<string, unknown>, businessDay: () => string) {
   if (!db) throw new GatewayRejection(503, 'DAILY_WEB_UNAVAILABLE')
   const owner = principal.orbisIdentityId
   const scope = { orbisIdentityId: owner, scopeKind: 'personal_ledger' as const, scopeId: owner }
   if (!validId(owner)) throw new GatewayRejection(403, 'DAILY_WEB_FORBIDDEN')
-  if (input.action === 'audit') {
-    // Never let ordinary webLedger or synthetic test-session grants authorize audit data.
-    if (!matchesRemoteLedgerGrant(principal.dailyLedgerAudit, scope, 'auditLedger')) {
-      throw new GatewayRejection(403, 'DAILY_AUDIT_FORBIDDEN')
-    }
-    if (!dailyWebInput(input)) throw new GatewayRejection(400, 'DAILY_WEB_INPUT_INVALID')
-    return protectedAuditProjection(await db.page(owner, input.after as string, input.through as string | undefined))
-  }
+  if (input.action === 'audit') return readProtectedAudit(db, principal, owner, input)
   if (!principal.dailyLedgerTestSession &&
       !matchesRemoteLedgerGrant(principal.dailyLedger, scope, 'webLedger')) {
     throw new GatewayRejection(403, 'DAILY_WEB_FORBIDDEN')
@@ -134,62 +195,13 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
     if (!db.categoryList) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
     return { version: 1 as const, records: await db.categoryList(owner) }
   }
-  if (input.action === 'categorySave') {
-    if (!db.categorySave) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
-    // Reject forged owner, prototype extras and noncanonical payloads before DB access.
-    const change = input.change as Record<string, unknown>
-    if (!change || Object.keys(change).sort().join(',') !== 'expectedRevision,id,name,parentId,retire' ||
-        typeof change.id !== 'string' || typeof change.name !== 'string' ||
-        (change.parentId !== null && typeof change.parentId !== 'string') ||
-        typeof change.expectedRevision !== 'number' || typeof change.retire !== 'boolean') {
-      throw new GatewayRejection(400, 'DAILY_CATEGORY_INVALID')
-    }
-    try { return await db.categorySave(owner, change as CategoryChange) }
-    catch (error) {
-      if (error instanceof GatewayRejection) throw error
-      if (error instanceof Error && /^DAILY_CATEGORY_[A-Z_]+$/u.test(error.message)) {
-        throw new GatewayRejection(error.message === 'DAILY_CATEGORY_CONFLICT' ? 409 : 422, error.message)
-      }
-      throw error
-    }
-  }
-  if (input.action === 'saveCategorized') {
-    const command = commandFromJson(input.command)
-    const categoryId = input.categoryId as string
-    if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
-      throw new GatewayRejection(400, 'DAILY_CATEGORY_REFERENCE_INVALID')
-    }
-    return db.write(owner, async journal => {
-      if (!journal.category || !journal.tagCategory || !journal.findCategoryAssignment) {
-        throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
-      }
-      const prior = await journal.find(command.id)
-      if (prior) {
-        const existingTag = await journal.findCategoryAssignment(command.id)
-        if (existingTag !== categoryId) throw new GatewayRejection(409, 'DAILY_CATEGORY_REFERENCE_CONFLICT')
-        return appendCommand(journal, command, businessDay())
-      }
-      const category = await journal.category(categoryId)
-      if (!category || category.retired || command.categoryLabel !== category.name) {
-        throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
-      }
-      const receipt = await appendCommand(journal, command, businessDay())
-      await journal.tagCategory(command.id, categoryId)
-      return receipt
-    })
-  }
+  if (input.action === 'categorySave') return saveCategoryChange(db, owner, input)
+  if (input.action === 'saveCategorized') return saveCategorizedCommand(db, owner, input, businessDay)
   if (input.action === 'savePersonOpening') {
     const person = commandFromJson(input.person)
     if (person.kind !== 'person') throw new GatewayRejection(400, 'DAILY_COMMAND_INVALID')
     return savePersonOpening(db, owner, { person, due: input.due as PersonOpening['due'] }, businessDay())
   }
   if (input.action === 'save') return save(db, owner, input.command, businessDay())
-  const page = await db.page(owner, input.after as string, input.through as string | undefined)
-  if (input.openingBalances !== true && page.records.some(({ entry: { command } }) =>
-    isOpeningDue(command.kind) || command.kind === 'bankSavings')) {
-    throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
-  }
-  const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const,
-    ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
+  return readLedgerPage(db, owner, input)
 }

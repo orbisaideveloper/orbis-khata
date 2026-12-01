@@ -238,17 +238,20 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
           await previous
           await write(row)
         }, Promise.resolve())
-        for (const record of categoryAdds.sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null))) {
-          const written = await db.run(`INSERT INTO daily_category_master_v1
-            (owner,id,parentId,name,revision,retired) VALUES (?,?,?,?,?,?)`,
-          [owner, record.id, record.parentId, record.name, record.revision, Number(record.retired)])
-          if (written.changes !== 1) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
-        }
-        for (const link of linkAdds) {
+        await categoryAdds.sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null))
+          .reduce(async (previous, record) => {
+            await previous
+            const written = await db.run(`INSERT INTO daily_category_master_v1
+              (owner,id,parentId,name,revision,retired) VALUES (?,?,?,?,?,?)`,
+            [owner, record.id, record.parentId, record.name, record.revision, Number(record.retired)])
+            if (written.changes !== 1) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+          }, Promise.resolve())
+        await linkAdds.reduce(async (previous, link) => {
+          await previous
           const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
             VALUES (?,?,?)`, [owner, link.operationId, link.categoryId])
           if (tagged.changes !== 1) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
-        }
+        }, Promise.resolve())
         if (linkAdds.length) {
           const after = await readCategoryAssignments()
           if (linkAdds.some(link => !after.some(row => row.operationId === link.operationId &&
