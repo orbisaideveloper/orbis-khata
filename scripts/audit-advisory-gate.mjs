@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tracks a limited, expiring developer-tool ReDoS advisory, WITHOUT hiding it.
+// Rejects all current production and development dependency advisories.
 import {spawnSync} from 'node:child_process';
 import {evaluateAudit} from './audit-advisory-policy.mjs';
 function audit(args=[]) {
@@ -14,10 +14,7 @@ try {
   const prod=audit(['--omit=dev']);
   if(Object.keys(prod.vulnerabilities).length)throw Error('Production dependency vulnerability: '+Object.keys(prod.vulnerabilities).join(', '));
   console.log('PRODUCTION AUDIT: PASS (zero production dependency advisories)');
-  const verdict=evaluateAudit(audit(),new Date());
+  const verdict=evaluateAudit(audit());
   if(!verdict.ok)throw Error(verdict.message);
-  if(verdict.exception){
-    console.warn('SECURITY ADVISORY OPEN — TIME-LIMITED EXCEPTION, NOT ZERO ISSUES: '+verdict.message);
-    console.warn('GHSA-fc5q-39xc-vjpf; no fixed release verified on 2026-11-17; review before 2026-11-25 UTC.');
-  }else console.log('FULL DEPENDENCY AUDIT: PASS');
+  console.log('FULL DEPENDENCY AUDIT: PASS (zero advisories)');
 }catch(e){console.error('DEPENDENCY SECURITY GATE: FAIL '+e.message);process.exitCode=1;}
