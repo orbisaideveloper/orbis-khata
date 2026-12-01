@@ -10,7 +10,7 @@ vi.mock('./storage',()=>({readRelayCache:vi.fn()}))
 vi.mock('./client',()=>({syncStatements:vi.fn()}))
 vi.mock('./source',()=>({sourceChoices:vi.fn()}))
 vi.mock('../../accounting/api',()=>({requestStatementRelay:vi.fn()}))
-afterEach(()=>{cleanup();vi.resetAllMocks()})
+afterEach(()=>{cleanup();vi.resetAllMocks();vi.useRealTimers()})
 const scope={module:'khata' as const,company:'11111111-1111-4111-8111-111111111111',party:'22222222-2222-4222-8222-222222222222',companyName:'Synthetic books',partyName:'Own party'}
 const link={...scope,id:'33333333-3333-4333-8333-333333333333',recipient:'ORB-U-23456789',status:'accepted' as const,outgoing:false,revision:1,acknowledged:1,resync:false}
 const cache:Cache={version:1,links:{[link.id]:{link,revision:1,receivedAt:'2026-11-21T12:00:00Z',dataset:{scope,rows:[{id:'opening',date:'2026-01-01',reference:'',kind:'opening',account:'receivable',amount:'100'},{id:'bill',date:'2026-11-21',reference:'S1',kind:'sale',account:'receivable',amount:'200'},{id:'purchase',date:'2026-11-21',reference:'P1',kind:'purchase',account:'payable',amount:'50'}]}}}}
@@ -21,6 +21,8 @@ function setup(value=cache) {
  render(<RelayPanel actor="actor" language="en"/>)
 }
 it('opens a saved statement offline with date filtering and independent payable balance',async()=>{
+ // Fix the statement-view date; the fixture belongs to November 2026, not the CI run date.
+ vi.setSystemTime(new Date('2026-11-30T12:00:00Z'))
  setup();fireEvent.click(await screen.findByRole('button',{name:'View saved statement'}))
  expect(screen.getByText('S1')).toBeVisible()
  expect(screen.getByText('Opening: ₹1.00 · Closing: ₹3.00')).toBeVisible()

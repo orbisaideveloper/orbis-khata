@@ -40,6 +40,8 @@ it('updates the sample wallet without changing the total and keeps writes out of
   expect(screen.getByText('Sample transfer only')).toBeVisible()
   const history = screen.getByRole('region', { name: 'Transaction history' })
   fireEvent.click(within(history).getByRole('button', { name: 'Reverse entry' }))
+  // Cancellation now requires a separate review confirmation before opening the reversal form.
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel transaction' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: /^Home$/ }))
