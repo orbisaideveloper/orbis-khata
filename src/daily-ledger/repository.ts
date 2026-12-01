@@ -1,3 +1,6 @@
+import { categoryAssignmentSchema, categoryMasterSchema } from './native-category-master'
+import { type CategoryAssignment, type CategoryRecord } from './category-master'
+import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { today } from '../accounting/model'
 import type { SqlitePort } from '../local-db/sqlite-repository'
 import type { NativeRecordCodec } from '../offline-integration/native-transactional-sync-store'
@@ -6,6 +9,7 @@ import { needsHouseholdHistory, postHousehold } from './household'
 import { envelope, normalize, post, validId, type Command, type Entry } from './journal'
 
 type Row = { operation: string; sealed_hex: string }
+type CategoryRow = Omit<CategoryRecord, 'retired'> & { retired: 0 | 1 }
 type SnapshotRow = Row & { day: string; reverses: string | null; digest: string | null; outbox_hex: string }
 const journal = `CREATE TABLE IF NOT EXISTS personal_ledger_journal_v1 (
   owner TEXT NOT NULL, operation TEXT NOT NULL, day TEXT NOT NULL, reverses TEXT, sealed BLOB NOT NULL,
@@ -27,6 +31,8 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     guard()
     await db.run(journal)
     await db.run(outbox)
+    await db.run(categoryMasterSchema)
+    await db.run(categoryAssignmentSchema)
     guard()
   })
   const read = async ({ operation, sealed_hex }: Row): Promise<Entry> =>
@@ -46,6 +52,22 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     guard()
     return entries
   }
+  async function readCategoryRows(): Promise<CategoryRecord[]> {
+    guard()
+    const rows = await db.all<CategoryRow>(`SELECT id, parentId, name, revision, retired
+      FROM daily_category_master_v1 WHERE owner = ? ORDER BY id`, [owner])
+    guard()
+    return rows.map(row => ({ ...row, retired: row.retired === 1 }))
+  }
+
+  async function readCategoryAssignments(): Promise<readonly CategoryAssignment[]> {
+    guard()
+    const rows = await db.all<CategoryAssignment>(`SELECT operationId,categoryId
+      FROM daily_category_assignment_v1 WHERE owner=? ORDER BY operationId`, [owner])
+    guard()
+    return rows
+  }
+
   async function readBackupRows(): Promise<BackupRow[]> {
     guard()
     const rows = await db.all<SnapshotRow>(`SELECT j.operation,j.day,j.reverses,hex(j.sealed) AS sealed_hex,
@@ -104,11 +126,83 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     return common
   }
 
+  function categoryRestorePlan(source: readonly CategoryRecord[], destination: readonly CategoryRecord[]) {
+    // Existing names/revisions are never overwritten by importing a divergent archive.
+    for (const current of destination) {
+      const fromArchive = source.find(item => item.id === current.id)
+      if (fromArchive && JSON.stringify(fromArchive) !== JSON.stringify(current)) {
+        throw new Error('DAILY_BACKUP_CATEGORY_CONFLICT')
+      }
+    }
+    return source.filter(row => !destination.some(existing => existing.id === row.id))
+  }
+
+  function categoryLinkRestorePlan(source: readonly CategoryAssignment[], destination: readonly CategoryAssignment[]) {
+    for (const current of destination) {
+      const fromArchive = source.find(link => link.operationId === current.operationId)
+      if (fromArchive && fromArchive.categoryId !== current.categoryId) {
+        throw new Error('DAILY_BACKUP_CATEGORY_CONFLICT')
+      }
+    }
+    return source.filter(link => !destination.some(row => row.operationId === link.operationId))
+  }
+
+  async function saveLocked(command: Command) {
+    guard()
+    const prior = await db.get<{ digest: string }>('SELECT digest FROM personal_ledger_outbox_v1 WHERE owner=? AND operation=?', [owner, command.id])
+    if (prior) {
+      const row = await find(command.id)
+      if (!row) throw new Error('DAILY_RECORD_DAMAGED')
+      const result = await read(row)
+      const replay = JSON.stringify(envelope(owner, command, result.postings.length))
+      if (prior.digest !== await sha256(replay)) throw new Error('DAILY_RETRY_CONFLICT')
+      guard()
+      return result
+    }
+    const reverses = command.kind === 'reversal' ? command.originalId : null
+    const originalRow = reverses ? await find(reverses) : undefined
+    const original = originalRow ? await read(originalRow) : undefined
+    const checked = needsHouseholdHistory(command) || (original && needsHouseholdHistory(original.command))
+    const entry = checked ? postHousehold(command, await list(), today(), original) : post(command, original)
+    const wire = JSON.stringify(envelope(owner, command, entry.postings.length))
+    await write({ entry, wire, digest: await sha256(wire) })
+    return entry
+  }
+
   return {
     list,
+    listCategoryAssignments: readCategoryAssignments,
+    saveCategorized(input: Command, categoryId: string) {
+      guard()
+      const command = normalize(input)
+      if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
+        throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+      }
+      return db.transaction(async () => {
+        const existing = await find(command.id)
+        const assignment = await db.get<{ categoryId: string }>(`SELECT categoryId
+          FROM daily_category_assignment_v1 WHERE owner=? AND operationId=?`, [owner, command.id])
+        if (existing) {
+          if (assignment?.categoryId !== categoryId) throw new Error('DAILY_CATEGORY_REFERENCE_CONFLICT')
+          return saveLocked(command)
+        }
+        const category = await db.get<CategoryRow>(`SELECT id,parentId,name,revision,retired
+          FROM daily_category_master_v1 WHERE owner=? AND id=?`, [owner, categoryId])
+        if (!category || category.retired || command.categoryLabel !== category.name) {
+          throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+        }
+        const entry = await saveLocked(command)
+        const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
+          VALUES (?,?,?)`, [owner, command.id, categoryId])
+        if (tagged.changes !== 1) throw new Error('DAILY_CATEGORY_REFERENCE_NOT_DURABLE')
+        guard()
+        return entry
+      })
+    },
     async exportBackup(key: Uint8Array<ArrayBuffer>) {
-      const rows = await db.transaction(readBackupRows)
-      const archive = await exportDailyLedgerArchive(owner, rows, key)
+      const snapshot = await db.transaction(async () => ({ rows: await readBackupRows(),
+        categories: await readCategoryRows(), assignments: await readCategoryAssignments() }))
+      const archive = await exportDailyLedgerArchive(owner, snapshot.rows, key, snapshot.categories, snapshot.assignments)
       guard()
       return archive
     },
@@ -116,23 +210,56 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
       return (await inspectBackup(archive, key)).manifest
     },
     async previewRestore(archive: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer>) {
-      const { manifest, rows } = await inspectBackup(archive, key)
+      const { manifest, rows, categories, assignments } = await inspectBackup(archive, key)
       return db.transaction(async () => {
         const current = await readBackupRows()
         const common = commonHistory(rows, current)
-        return { manifest, toRestore: rows.length - common, newerLocalRows: current.length - common }
+        const existing = await readCategoryRows()
+        const matched = categoryRestorePlan(categories, existing)
+        const existingLinks = await readCategoryAssignments()
+        const neededLinks = categoryLinkRestorePlan(assignments, existingLinks)
+        return { manifest, toRestore: rows.length - common, newerLocalRows: current.length - common,
+          toRestoreCategories: matched.length, newerLocalCategories: existing.filter(row =>
+            !categories.some(candidate => candidate.id === row.id)).length,
+          toRestoreCategoryLinks: neededLinks.length, newerLocalCategoryLinks: existingLinks.filter(link =>
+            !assignments.some(candidate => candidate.operationId === link.operationId)).length }
+
       })
     },
     async restoreBackup(archive: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer>) {
-      const { rows } = await inspectBackup(archive, key)
+      const { rows, categories, assignments } = await inspectBackup(archive, key)
       return db.transaction(async () => {
         const current = await readBackupRows()
         const common = commonHistory(rows, current)
         const append = rows.slice(common)
+        const categoryAdds = categoryRestorePlan(categories, await readCategoryRows())
+        const linkAdds = categoryLinkRestorePlan(assignments, await readCategoryAssignments())
         await append.reduce(async (previous, row) => {
           await previous
           await write(row)
         }, Promise.resolve())
+        for (const record of categoryAdds.sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null))) {
+          const written = await db.run(`INSERT INTO daily_category_master_v1
+            (owner,id,parentId,name,revision,retired) VALUES (?,?,?,?,?,?)`,
+          [owner, record.id, record.parentId, record.name, record.revision, Number(record.retired)])
+          if (written.changes !== 1) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+        }
+        for (const link of linkAdds) {
+          const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
+            VALUES (?,?,?)`, [owner, link.operationId, link.categoryId])
+          if (tagged.changes !== 1) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+        }
+        if (linkAdds.length) {
+          const after = await readCategoryAssignments()
+          if (linkAdds.some(link => !after.some(row => row.operationId === link.operationId &&
+            row.categoryId === link.categoryId))) throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+        }
+        if (categoryAdds.length) {
+          const after = await readCategoryRows()
+          if (categoryAdds.some(record => !after.some(row => JSON.stringify(row) === JSON.stringify(record)))) {
+            throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+          }
+        }
         // Read the destination before commit to verify authenticated storage and unchanged prefixes.
         if (append.length && JSON.stringify(await readBackupRows()) !== JSON.stringify(rows)) {
           throw new Error('DAILY_BACKUP_RESTORE_NOT_DURABLE')
@@ -140,28 +267,19 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
         return { inserted: append.length, alreadyPresent: common }
       })
     },
-    async save(input: Command) {
+    save(input: Command) {
       guard()
-      const command = normalize(input)
+      return db.transaction(() => saveLocked(normalize(input)))
+    },
+    savePersonOpening(input: PersonOpening) {
+      guard()
+      const [person, due] = personOpeningCommands(input)
       return db.transaction(async () => {
-        guard()
-        const prior = await db.get<{ digest: string }>('SELECT digest FROM personal_ledger_outbox_v1 WHERE owner=? AND operation=?', [owner, command.id])
-        if (prior) {
-          const row = await find(command.id)
-          if (!row) throw new Error('DAILY_RECORD_DAMAGED')
-          const result = await read(row)
-          const replay = JSON.stringify(envelope(owner, command, result.postings.length))
-          if (prior.digest !== await sha256(replay)) throw new Error('DAILY_RETRY_CONFLICT')
-          guard()
-          return result
-        }
-        const reverses = command.kind === 'reversal' ? command.originalId : null
-        const originalRow = reverses ? await find(reverses) : undefined
-        const original = originalRow ? await read(originalRow) : undefined
-        const checked = needsHouseholdHistory(command) || (original && needsHouseholdHistory(original.command))
-        const entry = checked ? postHousehold(command, await list(), today(), original) : post(command, original)
-        const wire = JSON.stringify(envelope(owner, command, entry.postings.length))
-        await write({ entry, wire, digest: await sha256(wire) })
+        const existingPerson = await find(person.id)
+        const existingDue = await find(due.id)
+        if (Boolean(existingPerson) !== Boolean(existingDue)) throw new Error('DAILY_RETRY_CONFLICT')
+        const entry = await saveLocked(person)
+        await saveLocked(due)
         return entry
       })
     },

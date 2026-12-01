@@ -1,6 +1,11 @@
+import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
 import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
+import CategoryMasterPanel from './CategoryMasterPanel'
+import type { CategoryStore } from './ledger-store'
+import type { CategoryAssignment, CategoryRecord } from './category-master'
+import { categoryTotals } from './category-report'
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
@@ -163,12 +168,21 @@ function BillPaymentPicker({ rows, language, billType, billId, onType, onBill }:
   </>
 }
 
-function CustomCategoryFields({ language, categoryLabels, addCategory, onToggle, defaultLabel }: Readonly<{
-  language: Language; categoryLabels: readonly string[]; addCategory: boolean; onToggle: () => void; defaultLabel?: string
+function CustomCategoryFields({ language, categoryLabels, categoryRecords, addCategory, onToggle, defaultLabel }: Readonly<{
+  language: Language; categoryLabels: readonly string[]; categoryRecords: readonly CategoryRecord[]; addCategory: boolean; onToggle: () => void; defaultLabel?: string
 }>) {
   const t = text(language)
+  const activeRecords = categoryRecords.filter(row => !row.retired)
   return <div className="daily-category-fields">
-    {categoryLabels.length > 0 && !addCategory && <label>{t('customCategory')}
+    {activeRecords.length > 0 && !addCategory && <label>{t('customCategory')}
+      <select name="categoryMasterId" defaultValue="">
+        <option value="">{t('noCategory')}</option>
+        {activeRecords.map(row => <option key={row.id} value={row.id}>
+          {row.parentId ? categoryRecords.find(parent => parent.id === row.parentId)?.name + ' › ' : ''}{row.name}
+        </option>)}
+      </select>
+    </label>}
+    {categoryLabels.length > 0 && !addCategory && activeRecords.length === 0 && <label>{t('customCategory')}
       <select name="savedCategoryLabel" defaultValue={defaultLabel ?? ""}>
         <option value="">{t('noCategory')}</option>
         {categoryLabels.map(name => <option key={name}>{name}</option>)}
@@ -319,6 +333,21 @@ async function reconcileSavedEntry(store: LedgerStore, command: Command): Promis
   return undefined
 }
 
+async function savePersonWithOpening(store: LedgerStore, input: PersonOpening) {
+  if (!store.savePersonOpening) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+  return store.savePersonOpening(input)
+}
+
+function personOpeningInput(store: LedgerStore, command: Command, form: FormData): PersonOpening | undefined {
+  if (!store.atomicPersonOpening || command.kind !== 'person') return undefined
+  const amount = field(form, 'openingAmount')
+  if (!amount) return undefined
+  const kind = field(form, 'openingKind') === 'openingReceivable' ? 'openingReceivable' : 'openingPayable'
+  const input: PersonOpening = { person: command, due: { kind, id: crypto.randomUUID(), amountMinor: parseAmount(amount) } }
+  personOpeningCommands(input)
+  return input
+}
+
 async function saveWithReceipt(store: LedgerStore, command: Command, retrying: boolean) {
   if (retrying) {
     const existing = await reconcileSavedEntry(store, command)
@@ -332,20 +361,44 @@ async function saveWithReceipt(store: LedgerStore, command: Command, retrying: b
   }
 }
 
+async function saveEntryInput(store: LedgerStore, input: { command: Command; opening?: PersonOpening; categoryId?: string }, retrying: boolean): Promise<{ receipt?: Entry; issue?: LedgerKey }> {
+  if (input.categoryId) {
+    if (!store.saveCategorized) return { issue: 'saveFailed' }
+    try { return { receipt: await store.saveCategorized(input.command, input.categoryId) } }
+    catch { return { issue: 'saveFailed' } }
+  }
+  if (!input.opening) return saveWithReceipt(store, input.command, retrying)
+  try { return { receipt: await savePersonWithOpening(store, input.opening) } }
+  catch (error) {
+    const issue = error instanceof Error && Object.hasOwn(editableErrors, error.message) ? editableErrors[error.message] : undefined
+    return { issue }
+  }
+}
+
 function entryPaymentCategory(kind: Flow['kind'], payBill: boolean, loanMode: boolean) {
   if (loanMode) return 'loans'
   return payBill ? 'bills' : kind
 }
 
-function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, billRows, entries, onRelatedSaved }: Props & Readonly<{
-  onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry) => void; onCancel: () => void
+function PersonOpeningFields({ t }: Readonly<{ t: (key: LedgerKey) => string }>) {
+  return <>
+    <label>{t('openingSource')}<select name="openingKind">
+      <option value="openingPayable">{t('openingPayable')}</option>
+      <option value="openingReceivable">{t('openingReceivable')}</option>
+    </select></label>
+    <label>{t('personOpeningOptional')}<input name="openingAmount" inputMode="decimal" maxLength={16}/></label>
+  </>
+}
+
+function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
+  onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const defaults = correctionDefaults(entries, flow)
   const [wallet, setWallet] = useState<Wallet>(defaults.wallet)
-  const [pending, setPending] = useState<Command>()
+  const [pending, setPending] = useState<{ command: Command; opening?: PersonOpening; categoryId?: string }>()
   const [saving, setSaving] = useState(false)
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
@@ -371,14 +424,27 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy.current) return
-    let input: Command
+    let input: { command: Command; opening?: PersonOpening; categoryId?: string }
     try {
       const form = new FormData(event.currentTarget)
       const paymentFlow = loanMode ? loanFlow : flow
       const selectedFlow: Flow | undefined = pickBill && !loanMode
         ? { kind: 'billPay', obligationId: billId }
         : paymentFlow
-      input = pending ?? prepareEntry(selectedFlow, wallet, form, singleRecharge ? remainder : undefined)
+      const categoryId = field(form, 'categoryMasterId')
+      const categoryRecord = categoryRecords?.find(row => row.id === categoryId && !row.retired)
+      if (categoryId && (!categoryRecord || !store.saveCategorized ||
+          (selectedFlow?.kind !== 'income' && selectedFlow?.kind !== 'expense'))) {
+        throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+      }
+      if (categoryRecord) {
+        // Category label is an immutable display snapshot; the stable ID lives in a sidecar table.
+        form.set('categoryLabel', categoryRecord.name)
+        form.delete('savedCategoryLabel')
+      }
+      const command = pending?.command ?? prepareEntry(selectedFlow, wallet, form, singleRecharge ? remainder : undefined)
+      input = pending ?? { command, opening: personOpeningInput(store, command, form),
+        ...(categoryRecord && { categoryId: categoryRecord.id }) }
     }
     catch (error) {
       setIssue(error instanceof Error && error.message === 'DAILY_OPENING_SOURCE_REQUIRED' ? 'openingSource' : 'invalid')
@@ -389,8 +455,8 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
     setSaving(true)
     setIssue(undefined)
     try {
-      const result = await saveWithReceipt(store, input, Boolean(pending))
-      if (result.receipt) onSave(result.receipt)
+      const result = await saveEntryInput(store, input, Boolean(pending))
+      if (result.receipt) onSave(result.receipt, Boolean(input.opening || input.categoryId))
       else {
         if (result.issue) setPending(undefined)
         setIssue(result.issue ?? 'saveFailed')
@@ -415,6 +481,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
       {flow.kind === 'person' && <div className="daily-person-create-fields">
         <label>{t('personName')}<input name="name" maxLength={80} required autoComplete="name" /></label>
         <label>{t('personPhone')}<input name="phone" maxLength={32} type="tel" autoComplete="tel" /></label>
+        {store.atomicPersonOpening && <PersonOpeningFields t={t}/>}
         <label>{t('personAddress')}<textarea name="address" maxLength={240} rows={2} autoComplete="street-address" /></label>
       </div>}
       {(choosePayment || (flow.kind === 'income' && !flow.correctionOf)) && <label>{t('payCategory')}
@@ -458,7 +525,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, bi
           {categories.map(category => <option key={category} value={category}>{t(category)}</option>)}
         </select></label>}
       </>}
-      {categorized && <CustomCategoryFields language={language} categoryLabels={categoryLabels}
+      {categorized && <CustomCategoryFields language={language} categoryLabels={categoryLabels} categoryRecords={categoryRecords ?? []}
         defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
@@ -708,9 +775,10 @@ function BudgetMonthBreakdown({ months, category, language, onSelect }: Readonly
   })}</ul>
 }
 
-function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd, onSpend }: Readonly<{
+function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd, onSpend, categoryMaster, onCategoryUpdated }: Readonly<{
   entries: readonly Entry[]; language: Language; category?: string; onCategory: (category?: string) => void;
-  onPlan: (row: BudgetRow) => void; onAdd: () => void; onSpend: (row: BudgetRow) => void
+  onPlan: (row: BudgetRow) => void; onAdd: () => void; onSpend: (row: BudgetRow) => void;
+  categoryMaster?: CategoryStore; onCategoryUpdated: () => void
 }>) {
   const t = text(language)
   const currentDay = today()
@@ -750,6 +818,8 @@ function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd, o
     <BudgetDetails row={selected} day={day} entries={entries} language={language}
       months={months} editable={editable} onClose={() => onCategory(undefined)} onPlan={onPlan} onSpend={onSpend}
       onMonth={period => { setMonth(period); setYearly(false) }}/>
+    {editable && categoryMaster && <CategoryMasterPanel master={categoryMaster} language={language}
+      onUpdated={onCategoryUpdated}/>}
   </section>
 }
 
@@ -991,12 +1061,16 @@ function BudgetChartAmounts({ limit, actual, language }: Readonly<{ limit: bigin
   </>
 }
 
-function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly Entry[]; language: Language; day: string }>) {
+function LedgerReports({ entries, language, day, categoryRecords, categoryAssignments }: Readonly<{
+  entries: readonly Entry[]; language: Language; day: string;
+  categoryRecords: readonly CategoryRecord[]; categoryAssignments: readonly CategoryAssignment[]
+}>) {
   const t = text(language)
   const [period, setPeriod] = useState(day.slice(0, 7))
   const end = recurringDueDate(period, 31)
   const cutoff = period === day.slice(0, 7) ? day : end
   const categoryRows = budgets(entries, cutoff).filter(row => row.actual !== 0n)
+  const stableRows = categoryTotals(entries, period, categoryRecords, categoryAssignments)
   const { month } = summarize(entries, cutoff)
   const weeks = [1, 8, 15, 22, 29].map(startDay => ({ startDay, amount: 0n }))
   for (const { command, postings } of entries) {
@@ -1016,6 +1090,13 @@ function LedgerReports({ entries, language, day }: Readonly<{ entries: readonly 
       <p>{t('monthIn')} · {displayAmount(month.income, language)}</p>
       <p>{t('monthOut')} · {displayAmount(month.expense, language)}</p>
     </div>
+    {stableRows.length > 0 && <section aria-label={t('customCategory')}>
+      <h2>{t('customCategory')}</h2>
+      <ul className="daily-history">{stableRows.map(row => <li key={row.id}>
+        <span>{row.parent ? row.parent + ' › ' : ''}{row.name}</span>
+        <strong>{displayAmount(row.amount, language)}</strong>
+      </li>)}</ul>
+    </section>}
     {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
       <li key={row.key}><span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
     <ol className="daily-report-weeks">{weeks.map(({ startDay, amount }, index) => {
@@ -1076,6 +1157,17 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const [saved, setSaved] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [shareStatus, setShareStatus] = useState<'pending' | 'failed'>()
+  const [categoryRevision, setCategoryRevision] = useState(0)
+  const [categoryRecords, setCategoryRecords] = useState<readonly CategoryRecord[]>([])
+  const [categoryAssignments, setCategoryAssignments] = useState<readonly CategoryAssignment[]>([])
+  useEffect(() => {
+    if (!Array.isArray(entries) || !store.categoryMaster) return
+    let current = true
+    void store.categoryMaster.list().then(records => {
+      if (current) setCategoryRecords(records)
+    }, () => { if (current) setCategoryRecords([]) })
+    return () => { current = false }
+  }, [store, entries, categoryRevision])
   useEffect(() => {
     let current = true
     void store.list().then(
@@ -1083,6 +1175,10 @@ export default function DailyLedger({ store, language, preview = false, web = fa
         if (!current) return
         setEntries(value)
         setRefreshFailed(false)
+        if (store.categoryAssignments) {
+          void store.categoryAssignments().then(links => { if (current) setCategoryAssignments(links) },
+            () => { if (current) setCategoryAssignments([]) })
+        }
       },
       () => {
         if (!current) return
@@ -1102,15 +1198,16 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   if (flow) return <div className="daily-ledger" lang={language}><EntryForm store={store} flow={flow} language={language} entries={entries}
+    categoryRecords={store.saveCategorized ? categoryRecords : []}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
-    categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : [])])].sort((a, b) => a.localeCompare(b, locale[language]))}
+    categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
     onRelatedSaved={entry => setEntries(prior => Array.isArray(prior)
       ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)}
-    onCancel={() => setFlow(undefined)} onSave={entry => {
+    onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory) => {
       const next = [entry, ...entries.filter(row => row.command.id !== entry.command.id)]
       next.sort((a, b) => b.command.date.localeCompare(a.command.date))
       setEntries(next)
-      if (web) setAttempt(value => value + 1)
+      if (web || refreshStoredHistory) setAttempt(value => value + 1)
       setFlow(undefined)
       setSaved(true)
     }} /></div>
@@ -1164,10 +1261,12 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
       </>}
       {page === 'budget' && <BudgetPanel onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
-        onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}/>}
+        onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
+        categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
       {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start} openingBalances={openingBalances}/>}
       {page === 'reports' && <>
-        <LedgerReports entries={entries} language={language} day={asOf}/>
+        <LedgerReports entries={entries} language={language} day={asOf}
+          categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>
         <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>
         {shareMonthlyReport && <section className="daily-panel">
           <h2>{t('monthlyReport')}</h2>

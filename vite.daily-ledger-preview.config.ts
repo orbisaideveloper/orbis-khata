@@ -14,8 +14,9 @@ function previewBoundary(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const allowed = new Set(['accounting/model.ts', 'index.css', ...[
+      const allowed = new Set(['accounting/model.ts', 'index.css', 'localize.ts', ...[
         'DailyLedger.tsx', 'budget.ts', 'calendar.ts', 'copy.ts', 'daily-ledger.css', 'journal.ts', 'household.ts', 'HouseholdPanel.tsx', 'ledger-rows.ts',
+        'person-opening.ts', 'CategoryMasterPanel.tsx', 'category-report.ts', 'settlement-export.ts',
       ].map(name => 'daily-ledger/' + name)])
       for (const output of Object.values(bundle)) {
         if (output.type !== 'chunk') continue

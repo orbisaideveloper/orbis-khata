@@ -1,8 +1,20 @@
+import type { PersonOpening } from './person-opening'
+import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
 import type { Command, Entry } from './journal'
+
+export interface CategoryStore {
+  list(): Promise<readonly CategoryRecord[]>
+  save(change: CategoryChange): Promise<CategoryRecord>
+}
 
 export interface LedgerStore {
   readonly openingBalances?: boolean
   readonly linkedCashCorrections?: boolean
   list(): Promise<readonly Entry[]>
+  readonly atomicPersonOpening?: boolean
+  readonly categoryMaster?: CategoryStore
+  readonly categoryAssignments?: () => Promise<readonly CategoryAssignment[]>
+  saveCategorized?(command: Command, categoryId: string): Promise<Entry>
+  savePersonOpening?(input: PersonOpening): Promise<Entry>
   save(command: Command): Promise<Entry>
 }

@@ -2516,3 +2516,9 @@ See [SONAR-CORRECTIONS-20261017.md](SONAR-CORRECTIONS-20261017.md) for every rep
 - Use includes for saved IDs, mark the customer icon as decorative, and
   simplify the status-label expression. Review strict Sonar on the next
   run. No deployment or Play release.
+
+### Daily Ledger Phase 1 single-device local backup candidate — 2026-12-01 IST
+- Owner explicitly deferred multi-device financial synchronization and future subscription-tier remote transport. Phase 1 is a single Android SQLCipher ledger with user-controlled encrypted backup and restore.
+- AndroidDailyLedger now always exposes a local encrypted export/import panel, independent of Google Drive staging configuration. The panel generates random 256-bit backup keys, requires user custody acknowledgement, verifies archive before sharing, previews before restore and guards against stale consent. Encryption and transactional restore use existing backend; journal and category sidecars unchanged.
+- 58 affected tests PASS, typecheck PASS, scoped lint PASS, build/PWA PASS and JSCPD zero clones. KNIP currently fails at OXC parser ArrayBuffer allocation under this runtime; exact-lockfile install also unavailable, so rerun in CI. Physical-device file sharing, save to Files and actual restore are NOT TESTED. There is no automatic scheduled local backup in this scope.
+- GitHub push, production SQL, Edge, Render and Play deployment are NOT AUTHORIZED by this checkpoint; separate approval required.

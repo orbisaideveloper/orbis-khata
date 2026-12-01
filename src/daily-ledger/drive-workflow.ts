@@ -4,7 +4,9 @@ import type { DriveBackupVersion } from '../sync/drive-backup'
 type Bytes = Uint8Array<ArrayBuffer>
 type SnapshotFacts = Readonly<{ sha256: string; journalRows: number; outboxRows: number }>
 type Manifest = Readonly<{ snapshot: SnapshotFacts }>
-type Preview = Readonly<{ manifest: Manifest; toRestore: number; newerLocalRows: number }>
+type Preview = Readonly<{ manifest: Manifest; toRestore: number; newerLocalRows: number;
+  toRestoreCategories?: number; newerLocalCategories?: number;
+  toRestoreCategoryLinks?: number; newerLocalCategoryLinks?: number }>
 type VersionPreview = Readonly<{ version: DriveBackupVersion; email: string; preview: Preview }>
 export type BackupProgress = 'preparing' | 'uploading' | 'verifying'
 
@@ -77,7 +79,7 @@ export function createDailyLedgerDriveWorkflow(ports: DailyLedgerDrivePorts, ava
           const before = await drive.latest(previous)
           guard()
           const candidate = await ports.previewRestore(before, key)
-          if (candidate.toRestore) throw new Error('DAILY_DRIVE_RESTORE_NEEDED')
+          if (candidate.toRestore || candidate.toRestoreCategories || candidate.toRestoreCategoryLinks) throw new Error('DAILY_DRIVE_RESTORE_NEEDED')
           remoteDigest = candidate.manifest.snapshot.sha256
         }
         guard()
@@ -140,7 +142,11 @@ export function createDailyLedgerDriveWorkflow(ports: DailyLedgerDrivePorts, ava
         const current = await ports.previewRestore(archive, key)
         guard()
         if (current.manifest.snapshot.sha256 !== consent.preview.manifest.snapshot.sha256 ||
-            current.toRestore !== consent.preview.toRestore || current.newerLocalRows !== consent.preview.newerLocalRows) {
+            current.toRestore !== consent.preview.toRestore || current.newerLocalRows !== consent.preview.newerLocalRows ||
+            (current.toRestoreCategories ?? 0) !== (consent.preview.toRestoreCategories ?? 0) ||
+            (current.newerLocalCategories ?? 0) !== (consent.preview.newerLocalCategories ?? 0) ||
+            (current.toRestoreCategoryLinks ?? 0) !== (consent.preview.toRestoreCategoryLinks ?? 0) ||
+            (current.newerLocalCategoryLinks ?? 0) !== (consent.preview.newerLocalCategoryLinks ?? 0)) {
           throw new Error('DAILY_DRIVE_PREVIEW_CHANGED')
         }
         return ports.restoreArchive(archive, key, guard)

@@ -1,6 +1,8 @@
+import type { PersonOpening } from './person-opening'
+import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
 import type { Command, Entry } from './journal'
 import type { LedgerStore } from './ledger-store'
-import { dailyWebMaxEntries, dailyWebPageSize, validRevision, type Page, type Receipt } from './web-contract'
+import { dailyWebMaxEntries, dailyWebPageSize, validRevision, type Page, type Receipt, type CategoryPage } from './web-contract'
 
 function checkPage(page: Page, cursor: string, prior: string | undefined) {
   if (!page || !Array.isArray(page.records) || page.records.length > dailyWebPageSize ||
@@ -22,46 +24,96 @@ function checkPage(page: Page, cursor: string, prior: string | undefined) {
 
 type WebRequest = <T>(input: unknown) => Promise<T>
 
-async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, openingBalances: boolean, through?: string): Promise<boolean> {
+async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, openingBalances: boolean, features: { atomic: boolean; category: boolean }, assignments: Map<string, string>, through?: string): Promise<boolean> {
   const page = await request<Page>({ action: 'list', after: cursor, through, ...(openingBalances && { openingBalances }) })
   checkPage(page, cursor, through)
-  for (const record of page.records) entries.push(record.entry)
+  features.atomic &&= page.atomicPersonOpening === true
+  features.category &&= page.categoryMaster === true
+  for (const record of page.records) {
+    entries.push(record.entry)
+    if (record.categoryId) assignments.set(record.entry.command.id, record.categoryId)
+  }
   if (entries.length > dailyWebMaxEntries) throw new Error('DAILY_WEB_HISTORY_LIMIT')
   // Pages depend on verified prior cursor and share one fixed snapshot.
   if (page.nextCursor === null) return page.linkedCashCorrections === true
-  const nextSupportsCorrections = await loadSnapshot(request, entries, page.nextCursor, openingBalances, page.through)
+  const nextSupportsCorrections = await loadSnapshot(request, entries, page.nextCursor, openingBalances, features, assignments, page.through)
   return page.linkedCashCorrections === true && nextSupportsCorrections
 }
 
 export function webLedgerStore(request: WebRequest): LedgerStore {
   let openingBalances = false
   let linkedCashCorrections = false
+  const features = { atomic: false, category: false }
+  const assignments = new Map<string, string>()
+  const categoryMaster = {
+    async list(): Promise<readonly CategoryRecord[]> {
+      if (!features.category) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+      const page = await request<CategoryPage>({ action: 'categoryList' })
+      if (page?.version !== 1 || !Array.isArray(page.records) || page.records.length > 2000) {
+        throw new Error('DAILY_WEB_RESPONSE_INVALID')
+      }
+      return page.records
+    },
+    async save(change: CategoryChange): Promise<CategoryRecord> {
+      if (!features.category) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+      const result = await request<CategoryRecord>({ action: 'categorySave', change })
+      if (result?.id !== change.id || result.revision !== change.expectedRevision + 1) {
+        throw new Error('DAILY_WEB_RESPONSE_INVALID')
+      }
+      return result
+    },
+  }
   return {
     get openingBalances() { return openingBalances },
     get linkedCashCorrections() { return linkedCashCorrections },
+    get atomicPersonOpening() { return features.atomic },
+    get categoryMaster() { return features.category ? categoryMaster : undefined },
+    async categoryAssignments(): Promise<readonly CategoryAssignment[]> {
+      return [...assignments].map(([operationId, categoryId]) => ({ operationId, categoryId }))
+    },
+    async saveCategorized(command: Command, categoryId: string) {
+      if (!features.category) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+      const result = await request<Receipt>({ action: 'saveCategorized', command, categoryId })
+      const entry = readReceipt(result, command.id)
+      assignments.set(command.id, categoryId)
+      return entry
+    },
     async list() {
       linkedCashCorrections = false
+      features.atomic = true
+      features.category = true
       const entries: Entry[] = []
+      assignments.clear()
       try {
-        linkedCashCorrections = await loadSnapshot(request, entries, '0', true)
+        linkedCashCorrections = await loadSnapshot(request, entries, '0', true, features, assignments)
         openingBalances = true
       } catch (error) {
         if (!(error instanceof Error) || error.message !== 'DAILY_WEB_INPUT_INVALID' || entries.length) throw error
-        await loadSnapshot(request, entries, '0', false)
+        await loadSnapshot(request, entries, '0', false, features, assignments)
         openingBalances = false
+        features.atomic = false
+        features.category = false
       }
       // Same-day records must be newest-first before the stable date sort.
       entries.reverse()
       entries.sort((a, b) => b.command.date.localeCompare(a.command.date))
       return entries
     },
+    async savePersonOpening(input: PersonOpening) {
+      if (!features.atomic) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+      return readReceipt(await request<Receipt>({ action: 'savePersonOpening', ...input }), input.person.id)
+    },
     async save(command: Command) {
       const receipt = await request<Receipt>({ action: 'save', command })
-      if (!receipt?.entry || receipt.entry.command?.id !== command.id || !validRevision(receipt.revision) ||
-          receipt.revision === '0' || !Array.isArray(receipt.entry.postings)) {
-        throw new Error('DAILY_WEB_RESPONSE_INVALID')
-      }
-      return receipt.entry
+      return readReceipt(receipt, command.id)
     },
   }
+}
+
+function readReceipt(receipt: Receipt, id: string) {
+  if (!receipt?.entry || receipt.entry.command?.id !== id || !validRevision(receipt.revision) ||
+      receipt.revision === '0' || !Array.isArray(receipt.entry.postings)) {
+    throw new Error('DAILY_WEB_RESPONSE_INVALID')
+  }
+  return receipt.entry
 }

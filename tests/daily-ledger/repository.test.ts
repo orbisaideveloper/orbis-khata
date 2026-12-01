@@ -13,6 +13,7 @@ import { financialBackupCodec, generateFinancialBackupKey } from '../../src/sync
 import { today } from '../../src/accounting/model'
 import { householdView } from '../../src/daily-ledger/household'
 import { openDailyLedger } from '../../src/daily-ledger/repository'
+import { openNativeCategoryMaster } from '../../src/daily-ledger/native-category-master'
 import { monthlyReport } from '../../src/daily-ledger/monthly-report'
 import { envelope, normalize, parseAmount, post, summarize, type Command } from '../../src/daily-ledger/journal'
 
@@ -466,9 +467,11 @@ it('rejects malformed, forged, truncated and wrong-key snapshots before touching
   await expect(ledger.restoreBackup(valid.slice(0, 10), key)).rejects.toThrow('FINANCIAL_BACKUP_ARCHIVE_INVALID')
   const wrongScope = await forge({ ...manifest, scope: { ...manifest.scope, scopeKind: 'company' } }, snapshot)
   await expect(ledger.restoreBackup(wrongScope, key)).rejects.toThrow('DAILY_BACKUP_MANIFEST_INVALID')
-  for (const content of [{ ...snapshot, schemaVersion: 2 }, { ...snapshot, protocolVersion: 2 }]) {
+  for (const content of [{ ...snapshot, schemaVersion: 3 }, { ...snapshot, protocolVersion: 2 }]) {
     await expect(ledger.restoreBackup(await forge(manifest, content), key)).rejects.toThrow('DAILY_BACKUP_VERSION_UNSUPPORTED')
   }
+  await expect(ledger.restoreBackup(await forge(manifest, { ...snapshot, schemaVersion: 2 }), key))
+    .rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
   await expect(ledger.restoreBackup(await forge({ ...manifest, version: 2 }, snapshot), key))
     .rejects.toThrow('DAILY_BACKUP_VERSION_UNSUPPORTED')
   await expect(ledger.restoreBackup(await forge(manifest, { ...snapshot, rows: [] }), key))
@@ -684,4 +687,109 @@ it('links ordinary cash corrections and rejects a second or out-of-order replace
   const key = generateFinancialBackupKey()
   const archive = await ledger.exportBackup(key)
   expect((await openDailyLedgerArchive(owner, archive, key)).rows).toHaveLength(6)
+})
+
+it('commits a person and opening due together, with rollback and safe replay', async () => {
+  let inserts = 0
+  let fail = true
+  const db = sqlite(':memory:', statement => {
+    if (statement.includes('INSERT INTO personal_ledger_outbox') && ++inserts === 2 && fail) {
+      throw new Error('INJECTED_OPENING_FAILURE')
+    }
+  })
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  const person = { ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha' } as const
+  const due = { id: crypto.randomUUID(), kind: 'openingPayable', amountMinor: '400000' } as const
+  const input = { person, due }
+  await expect(ledger.savePersonOpening(input)).rejects.toThrow('INJECTED_OPENING_FAILURE')
+  expect(await ledger.list()).toEqual([])
+  fail = false
+  await ledger.savePersonOpening(input)
+  const reopened = await openDailyLedger(db, codec, owner, noop)
+  await reopened.savePersonOpening(input)
+  await expect(reopened.savePersonOpening({ person, due: { ...due, amountMinor: '500000' } }))
+    .rejects.toThrow('DAILY_RETRY_CONFLICT')
+  const entries = await reopened.list()
+  expect(entries).toHaveLength(2)
+  expect(summarize(entries, date).balance).toEqual({ cash: 0n, bank: 0n })
+  expect(householdView(entries, date).loans[0]?.command.amountMinor).toBe('400000')
+  const key = generateFinancialBackupKey()
+  const archive = await reopened.exportBackup(key)
+  const restored = await openDailyLedger(sqlite(), codec, owner, noop)
+  await restored.restoreBackup(archive, key)
+  expect(await restored.list()).toEqual(entries)
+})
+
+it('persists category identity and isolates the same ID between owners', async () => {
+  const db = sqlite()
+  const first = await openNativeCategoryMaster(db, owner, noop)
+  const draft = { id: crypto.randomUUID(), name: 'Groceries', parentId: null, expectedRevision: 0, retire: false }
+  await first.save(draft)
+  const reopened = await openNativeCategoryMaster(db, owner, noop)
+  await reopened.save({ ...draft, name: 'Food', expectedRevision: 1 })
+  await expect(first.save({ ...draft, expectedRevision: 1 })).rejects.toThrow('DAILY_CATEGORY_CONFLICT')
+  const other = await openNativeCategoryMaster(db, crypto.randomUUID(), noop)
+  expect(await other.list()).toEqual([])
+  await other.save({ ...draft, name: 'Other owner' })
+  expect(await first.list()).toEqual([{ id: draft.id, parentId: null, name: 'Food', revision: 2, retired: false }])
+})
+
+
+it('backs up category IDs, renames and retired records with journal in one authenticated v2 archive', async () => {
+  const originalDb = sqlite()
+  const origin = await openDailyLedger(originalDb, codec, owner, noop)
+  await origin.save(cash)
+  const master = await openNativeCategoryMaster(originalDb, owner, noop)
+  const parentId = crypto.randomUUID()
+  const childId = crypto.randomUUID()
+  await master.save({ id: parentId, name: 'Travel', parentId: null, expectedRevision: 0, retire: false })
+  await master.save({ id: childId, name: 'Bus', parentId, expectedRevision: 0, retire: false })
+  await master.save({ id: childId, name: 'Train', parentId, expectedRevision: 1, retire: false })
+  await master.save({ id: childId, name: 'Train', parentId, expectedRevision: 2, retire: true })
+  const categories = await master.list()
+  const key = generateFinancialBackupKey()
+  const archive = await origin.exportBackup(key)
+  const decoded = await openDailyLedgerArchive(owner, archive, key)
+  expect(decoded.categories).toEqual(categories)
+  expect(decoded.manifest.snapshot.journalRows).toBe(1)
+  const restoredDb = sqlite()
+  const target = await openDailyLedger(restoredDb, codec, owner, noop)
+  expect(await target.previewRestore(archive, key)).toMatchObject({
+    toRestore: 1, toRestoreCategories: 2, newerLocalCategories: 0,
+  })
+  await target.restoreBackup(archive, key)
+  expect(await (await openNativeCategoryMaster(restoredDb, owner, noop)).list()).toEqual(categories)
+  expect(await target.list()).toEqual(await origin.list())
+  await target.restoreBackup(archive, key)
+  expect(await target.previewRestore(archive, key)).toMatchObject({ toRestore: 0, toRestoreCategories: 0 })
+  const altered = await openNativeCategoryMaster(restoredDb, owner, noop)
+  await altered.save({ id: parentId, name: 'Voyages', parentId: null, expectedRevision: 1, retire: false })
+  await expect(target.restoreBackup(archive, key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_CONFLICT')
+  expect((await altered.list()).find(row => row.id === parentId)?.name).toBe('Voyages')
+})
+
+it('atomically binds a stable category ID to an income while preserving v1 journal, retry, rename and archive', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  const categories = await openNativeCategoryMaster(db, owner, noop)
+  const stableId = crypto.randomUUID()
+  await categories.save({ id: stableId, name: 'Food', parentId: null, expectedRevision: 0, retire: false })
+  const entry = { ...cash, id: crypto.randomUUID(), categoryLabel: 'Food' } as Command
+  await ledger.saveCategorized(entry, stableId)
+  await ledger.saveCategorized(entry, stableId)
+  expect(await ledger.listCategoryAssignments()).toEqual([{ operationId: entry.id, categoryId: stableId }])
+  expect(await ledger.list()).toHaveLength(1)
+  await expect(ledger.saveCategorized(entry, crypto.randomUUID())).rejects.toThrow('DAILY_CATEGORY_REFERENCE_CONFLICT')
+  await categories.save({ id: stableId, name: 'Groceries', parentId: null, expectedRevision: 1, retire: false })
+  expect(await ledger.listCategoryAssignments()).toEqual([{ operationId: entry.id, categoryId: stableId }])
+  const key = generateFinancialBackupKey()
+  const archive = await ledger.exportBackup(key)
+  const decoded = await openDailyLedgerArchive(owner, archive, key)
+  expect(decoded.assignments).toEqual([{ operationId: entry.id, categoryId: stableId }])
+  const target = await openDailyLedger(sqlite(), codec, owner, noop)
+  expect(await target.previewRestore(archive, key)).toMatchObject({ toRestore: 1, toRestoreCategoryLinks: 1 })
+  await target.restoreBackup(archive, key)
+  expect(await target.listCategoryAssignments()).toEqual([{ operationId: entry.id, categoryId: stableId }])
+  await target.restoreBackup(archive, key)
+  expect(await target.list()).toHaveLength(1)
 })

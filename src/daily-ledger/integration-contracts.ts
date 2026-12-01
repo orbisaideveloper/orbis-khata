@@ -20,7 +20,7 @@ export function matchDailyLedgerManifest(manifest: Manifest, owner: OwnerScope, 
 }
 
 type Tier = 'Free' | 'Plus' | 'Premium'
-type RemoteCapability = 'webLedger' | 'cloudLedger' | 'multiDevice'
+type RemoteCapability = 'webLedger' | 'cloudLedger' | 'multiDevice' | 'auditLedger'
 type VerifiedSession = Readonly<{
   scope: OwnerScope; tier: Tier; active: boolean; certified: boolean
   grants: readonly RemoteCapability[]

@@ -22,7 +22,7 @@ function fixture() {
     connect: vi.fn(async () => drive),
     exportArchive: vi.fn(async () => payload.slice()),
     verifyArchive: vi.fn(async (_archive: Uint8Array<ArrayBuffer>) => manifest),
-    previewRestore: vi.fn(async () => ({ manifest: { ...manifest, snapshot: { ...manifest.snapshot, sha256: 'old-fixture' } }, toRestore: 0, newerLocalRows: 1 })),
+    previewRestore: vi.fn(async () => ({ manifest: { ...manifest, snapshot: { ...manifest.snapshot, sha256: 'old-fixture' } }, toRestore: 0, newerLocalRows: 1, toRestoreCategories: 0, newerLocalCategories: 0, toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })),
     restoreArchive: vi.fn(async (_archive: Uint8Array, _key: Uint8Array, guard: () => void) => {
       guard()
       return { inserted: 1, alreadyPresent: 0 }
@@ -58,7 +58,7 @@ it('treats a repeat as verified only after authenticating the matching previousl
   drive.uploadPending.mockRejectedValueOnce(new Error('ACK_LOST'))
   await expect(workflow.backup(true, vi.fn())).rejects.toThrow('ACK_LOST')
   drive.history.mockResolvedValueOnce([uploaded, original])
-  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 0, newerLocalRows: 0 })
+  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 0, newerLocalRows: 0, toRestoreCategories: 0, newerLocalCategories: 0, toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })
   await expect(workflow.backup(true, vi.fn())).resolves.toEqual(manifest)
   expect(drive.latest).toHaveBeenLastCalledWith(uploaded)
   expect(drive.uploadPending).toHaveBeenCalledTimes(1)
@@ -66,7 +66,7 @@ it('treats a repeat as verified only after authenticating the matching previousl
 
 it('preserves a remote newer archive or unreadable latest archive without creating a competing upload', async () => {
   const { ports, drive, workflow } = fixture()
-  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 1, newerLocalRows: 0 })
+  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 1, newerLocalRows: 0, toRestoreCategories: 0, newerLocalCategories: 0, toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })
   await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DAILY_DRIVE_RESTORE_NEEDED')
   drive.latest.mockRejectedValueOnce(new Error('DOWNLOAD_INTERRUPTED'))
   await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DOWNLOAD_INTERRUPTED')
@@ -91,7 +91,7 @@ it('requires a preview of a listed version and consumes consent before requestin
 it('reauthorizes on confirmation and denies archive or local-history changes since preview', async () => {
   const { ports, workflow } = fixture()
   await workflow.preview(original.id, email)
-  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 1, newerLocalRows: 0 })
+  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 1, newerLocalRows: 0, toRestoreCategories: 0, newerLocalCategories: 0, toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })
   await expect(workflow.confirmRestore()).rejects.toThrow('DAILY_DRIVE_PREVIEW_CHANGED')
   expect(ports.authorize).toHaveBeenLastCalledWith(true)
   expect(ports.restoreArchive).not.toHaveBeenCalled()
@@ -120,4 +120,21 @@ it('verifies the captured snapshot while concurrent local changes remain in the 
   await expect(workflow.backup(false, vi.fn())).resolves.toEqual(manifest)
   expect(local).toEqual(later)
   expect(ports.verifyArchive.mock.calls.map(call => call[0])).toEqual([payload, payload])
+})
+
+
+it('never skips a remote archive containing unimported category records, even with no new journal entries', async () => {
+  const { workflow, drive, ports } = fixture()
+  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 0, newerLocalRows: 0,
+    toRestoreCategories: 2, newerLocalCategories: 0, toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })
+  await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DAILY_DRIVE_RESTORE_NEEDED')
+  expect(drive.uploadPending).not.toHaveBeenCalled()
+})
+
+it('refuses to overwrite a remote archive containing categorized transactions absent locally', async () => {
+  const { ports, drive, workflow } = fixture()
+  ports.previewRestore.mockResolvedValueOnce({ manifest, toRestore: 0, newerLocalRows: 1,
+    toRestoreCategories: 0, newerLocalCategories: 0, toRestoreCategoryLinks: 1, newerLocalCategoryLinks: 0 })
+  await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DAILY_DRIVE_RESTORE_NEEDED')
+  expect(drive.uploadPending).not.toHaveBeenCalled()
 })

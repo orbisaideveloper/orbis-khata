@@ -9,7 +9,7 @@ import { safeBusinessReason } from './business-error.ts';
 import { itemInput, partyInput, masterIdentity } from '../master-input.ts';
 import { billTotal, inventoryCommand } from '../inventory/model.ts';
 import { expenseCommand } from './expense-model.ts';
-import { centralDailyLedgerGrant } from '../daily-ledger/central-grant.ts';
+import { centralDailyAuditGrant, centralDailyLedgerGrant } from '../daily-ledger/central-grant.ts';
 import { dailyWebInput } from '../daily-ledger/web-contract.ts';
 import type { DailyLedgerPrincipal } from '../daily-ledger/server-service.ts';
 type Operation = 'daily-ledger' | 'customer-relay' | 'lottery-seller-recovery' | 'lottery-export' | 'company-export' | 'drive-recovery' | 'party-sharing' | 'expense-profiles' | 'lottery' | 'workspace' | 'retired-companies' | 'masters' | 'party-save' | 'item-save' | 'party-delete' | 'item-delete' | 'party-balance' | 'expense-bill' | 'companies' | 'create' | 'report' | 'post' | 'expense-report' | 'expense-post' | 'inventory-post' | 'inventory-report';
@@ -162,7 +162,8 @@ export function createCentralVerifier(options: {
         }
         const orbisIdentityId = value.customer.orbisIdentityId;
         const dailyLedger = requestGrant ? centralDailyLedgerGrant(value.dailyLedger, orbisIdentityId) : undefined;
-        return { orbisIdentityId, displayId: value.customer.displayId, ...(dailyLedger && { dailyLedger }),
+        const dailyLedgerAudit = requestGrant ? centralDailyAuditGrant(value.dailyLedgerAudit, orbisIdentityId) : undefined;
+        return { orbisIdentityId, displayId: value.customer.displayId, ...(dailyLedger && { dailyLedger }), ...(dailyLedgerAudit && { dailyLedgerAudit }),
             ...(testSession && { dailyLedgerTestSession: true as const }) };
     };
 }

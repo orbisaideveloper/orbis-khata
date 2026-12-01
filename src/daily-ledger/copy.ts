@@ -52,6 +52,7 @@ const labels = {
   people: ['মানুষ ও ধারদেনা', 'लोग और उधार', 'People and loans'],
   person: ['নাম যোগ করুন', 'नाम जोड़ें', 'Add person'],
   personName: ['ব্যক্তির নাম', 'व्यक्ति का नाम', 'Person’s name'],
+  personOpeningOptional: ['শুরুর পাওনা বা দেনা (ঐচ্ছিক)', 'शुरुआती लेना या देना (वैकल्पिक)', 'Opening due (optional)'],
   personPhone: ['ফোন (ঐচ্ছিক)', 'फ़ोन (वैकल्पिक)', 'Phone (optional)'],
   personAddress: ['ঠিকানা (ঐচ্ছিক)', 'पता (वैकल्पिक)', 'Address (optional)'],
   borrow: ['ধার নিলাম', 'उधार लिया', 'Borrowed'],

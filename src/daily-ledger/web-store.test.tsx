@@ -108,3 +108,27 @@ it('keeps the confirmed saved entry visible when a Web refresh fails', async () 
   expect(screen.getAllByText('₹25.00').length).toBeGreaterThan(0)
   expect(save).toHaveBeenCalledOnce()
 })
+
+it('negotiates the category master capability before submitting a stable-ID category change', async () => {
+  const categoryId = crypto.randomUUID()
+  const saved = { id: categoryId, parentId: null, name: 'Food', revision: 1, retired: false }
+  const request = vi.fn(async <T,>(input: unknown): Promise<T> => {
+    const payload = input as { action: string }
+    if (payload.action === 'list') return { records: [], nextCursor: null, through: '0',
+      linkedCashCorrections: true, categoryMaster: true, atomicPersonOpening: true } as T
+    if (payload.action === 'categoryList') return { version: 1, records: [saved] } as T
+    if (payload.action === 'categorySave') return saved as T
+    throw Error('Unexpected operation')
+  })
+  const store = webLedgerStore(<T,>(input: unknown) => request(input) as Promise<T>)
+  expect(store.categoryMaster).toBeUndefined()
+  await store.list()
+  const master = store.categoryMaster
+  expect(master).toBeDefined()
+  expect(await master!.list()).toEqual([saved])
+  expect(await master!.save({ id: categoryId, name: 'Groceries', parentId: null,
+    expectedRevision: 0, retire: false })).toEqual(saved)
+  expect(request).toHaveBeenLastCalledWith({ action: 'categorySave', change: {
+    id: categoryId, name: 'Groceries', parentId: null, expectedRevision: 0, retire: false,
+  } })
+})

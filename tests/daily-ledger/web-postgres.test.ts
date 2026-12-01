@@ -184,3 +184,75 @@ it.skipIf(!fixtureUrl)('advertises cash correction support and checks owner and 
   expect(await client.save(replacement)).toEqual(saved)
   await expect(client.save({ ...replacement, id: crypto.randomUUID() })).rejects.toThrow('DAILY_CORRECTION_INVALID')
 })
+
+it.skipIf(!fixtureUrl)('keeps atomic openings scoped and idempotent across web sessions', async () => {
+  const person = { version: 1, id: crypto.randomUUID(), kind: 'person', name: 'Atomic fixture', date: when, note: '' } as const
+  const due = { id: crypto.randomUUID(), kind: 'openingReceivable', amountMinor: '4200' } as const
+  const input = { person, due }
+  const web = session('owner')
+  await web.list()
+  expect(web.atomicPersonOpening).toBe(true)
+  await expect(call('no-grant', { action: 'savePersonOpening', ...input })).resolves.toHaveProperty('status', 403)
+  const result = await web.savePersonOpening!(input)
+  expect(result.command.id).toBe(person.id)
+  const reopened = session('owner')
+  await reopened.list()
+  await expect(reopened.savePersonOpening!(input)).resolves.toEqual(result)
+  const snapshot = await reopened.list()
+  expect(snapshot.filter(entry => [person.id, due.id].includes(entry.command.id))).toHaveLength(2)
+  expect(snapshot.find(entry => entry.command.id === due.id)?.postings.map(posting => posting.account))
+    .toEqual(['receivable', 'openingEquity'])
+  expect((await session('other').list()).some(entry => entry.command.id === person.id)).toBe(false)
+})
+
+it.skipIf(!fixtureUrl)('rolls back the person when PostgreSQL rejects the opening command', async () => {
+  const person = { version: 1, id: crypto.randomUUID(), kind: 'person', name: 'Rollback fixture', date: when, note: '' } as const
+  const due = { id: '018d0000-0000-7000-8000-000000000999', kind: 'openingPayable', amountMinor: '4200' } as const
+  await admin!.unsafe(`ALTER TABLE orbis_daily_ledger.commands
+    ADD CONSTRAINT fixture_reject_opening CHECK (operation_id <> '018d0000-0000-7000-8000-000000000999'::uuid)`)
+  const web = session('owner')
+  try {
+    await web.list()
+    await expect(web.savePersonOpening!({ person, due })).rejects.toThrow()
+    const entries = await web.list()
+    expect(entries.some(({ command }) => command.id === person.id || command.id === due.id)).toBe(false)
+  } finally {
+    await admin!.unsafe('ALTER TABLE orbis_daily_ledger.commands DROP CONSTRAINT fixture_reject_opening')
+  }
+  await expect(web.savePersonOpening!({ person, due })).resolves.toMatchObject({ command: person })
+  expect((await web.list()).filter(({ command }) => command.id === person.id || command.id === due.id)).toHaveLength(2)
+})
+
+it.skipIf(!fixtureUrl)('keeps legacy journal available until the category migration and then preserves stable tags', async () => {
+  const web = session('owner')
+  await web.list()
+  const id = crypto.randomUUID()
+  const change = { id, name: 'Groceries integration', parentId: null, expectedRevision: 0, retire: false }
+  const request = { action: 'categorySave', change }
+  await expect(call('owner', request)).resolves.toHaveProperty('status', 503)
+  const before = await call('owner', { action: 'list', after: '0', openingBalances: true })
+  expect((await before.json()).data.categoryMaster).toBeUndefined()
+  await admin!.unsafe(await readFile('supabase/migrations/20261201070000_daily_ledger_category_master.sql', 'utf8'))
+  await expect(call('owner', request)).resolves.toHaveProperty('status', 200)
+  const saved = { ...command(983), kind: 'expense', category: 'other', categoryLabel: change.name }
+  const save = { action: 'saveCategorized', command: saved, categoryId: id }
+  await expect(call('owner', save)).resolves.toHaveProperty('status', 200)
+  await expect(call('owner', { action: 'categorySave', change: { ...change, name: 'Food renamed', expectedRevision: 1 } }))
+    .resolves.toHaveProperty('status', 200)
+  await expect(call('owner', save)).resolves.toHaveProperty('status', 200)
+  const ownerPage = await call('owner', { action: 'list', after: '0', openingBalances: true })
+  const data = (await ownerPage.json()).data
+  expect(data.categoryMaster).toBe(true)
+  const snapshot = await web.list()
+  expect(snapshot.find(entry => entry.command.id === saved.id)?.command).toMatchObject({ categoryLabel: change.name })
+  expect((await session('other').list()).some(entry => entry.command.id === saved.id)).toBe(false)
+  const concurrent = await Promise.all(['Food A', 'Food B'].map(name =>
+    call('owner', { action: 'categorySave', change: { ...change, name, expectedRevision: 2 } })))
+  expect(concurrent.map(reply => reply.status).sort()).toEqual([200, 409])
+  const categoryResponse = await call('owner', { action: 'categoryList' })
+  const { records } = (await categoryResponse.json()).data
+  expect(records.find((record: { id: string }) => record.id === id)).toMatchObject({ id, revision: 3 })
+  const unauthorizedTag = { ...save, command: { ...saved, id: crypto.randomUUID() } }
+  await expect(call('other', unauthorizedTag)).resolves.toHaveProperty('status', 422)
+  expect((await session('other').list()).some(entry => entry.command.id === unauthorizedTag.command.id)).toBe(false)
+})

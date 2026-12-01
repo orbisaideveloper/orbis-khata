@@ -1,3 +1,6 @@
+import type { PersonOpening } from '../daily-ledger/person-opening'
+import { openNativeCategoryMaster } from '../daily-ledger/native-category-master'
+import type { CategoryChange } from '../daily-ledger/category-master'
 /**
  * Android offline-first product adapter for fresh, device-local Khata accounts.
  * - The first trust enrollment comes ONLY from a live, verified ORBIS Admin session.
@@ -250,8 +253,31 @@ function withPersonalLedger<T>(owner: string, work: (ledger: Awaited<ReturnType<
   })
 }
 
+function withNativeCategoryMaster<T>(owner: string,
+  work: (master: Awaited<ReturnType<typeof openNativeCategoryMaster>>) => Promise<T>) {
+  return ordered(async () => {
+    const scope = assertActive()
+    const guard = () => {
+      const current = assertActive()
+      if (scope.actor !== owner || current.generation !== scope.generation) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    }
+    guard()
+    return work(await openNativeCategoryMaster(scope.db, owner, guard))
+  })
+}
+export const readNativeCategoryMaster = (owner: string) => withNativeCategoryMaster(owner, master => master.list())
+export const saveNativeCategoryMaster = (owner: string, change: CategoryChange) =>
+  withNativeCategoryMaster(owner, master => master.save(change))
+
+export const readNativeCategoryAssignments = (owner: string) =>
+  withPersonalLedger(owner, ledger => ledger.listCategoryAssignments())
+export const saveNativeCategorizedLedger = (owner: string, input: Command, categoryId: string) =>
+  withPersonalLedger(owner, ledger => ledger.saveCategorized(input, categoryId))
+
 export const readNativeDailyLedger = (owner: string) => withPersonalLedger(owner, ledger => ledger.list())
 export const saveNativeDailyLedger = (owner: string, input: Command) => withPersonalLedger(owner, ledger => ledger.save(input))
+export const saveNativePersonOpening = (owner: string, input: PersonOpening) =>
+  withPersonalLedger(owner, ledger => ledger.savePersonOpening(input))
 export const exportNativeDailyLedgerBackup = (owner: string, key: Uint8Array<ArrayBuffer>) =>
   withPersonalLedger(owner, ledger => ledger.exportBackup(key))
 export const verifyNativeDailyLedgerBackup = (owner: string, archive: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer>) =>

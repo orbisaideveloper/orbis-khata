@@ -1,6 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { readNativeDailyLedger, saveNativeDailyLedger } from '../native-local/runtime'
+import { readNativeCategoryMaster, readNativeDailyLedger, saveNativeDailyLedger, saveNativePersonOpening, saveNativeCategorizedLedger, readNativeCategoryAssignments } from '../native-local/runtime'
 import { resolveKhataView } from '../navigation-policy'
 import DailyLedger from './AndroidDailyLedger'
 import { displayAmount } from './copy'
@@ -11,11 +11,13 @@ import { shareFile } from '../native/share-file'
 import { today } from '../accounting/model'
 
 vi.mock('../native-local/runtime', () => ({
-  readNativeDailyLedger: vi.fn(), saveNativeDailyLedger: vi.fn(),
+  readNativeCategoryMaster: vi.fn(), saveNativeCategoryMaster: vi.fn(), saveNativeCategorizedLedger: vi.fn(), readNativeCategoryAssignments: vi.fn(),
+  readNativeDailyLedger: vi.fn(), saveNativeDailyLedger: vi.fn(), saveNativePersonOpening: vi.fn(),
 }))
 vi.mock('../native/share-file', async importOriginal => ({ ...await importOriginal<typeof import('../native/share-file')>(), shareFile: vi.fn() }))
 const owner = '11111111-1111-7111-8111-111111111111'
 afterEach(() => { cleanup(); vi.resetAllMocks() })
+beforeEach(() => { vi.mocked(readNativeCategoryMaster).mockResolvedValue([]); vi.mocked(readNativeCategoryAssignments).mockResolvedValue([]) })
 
 async function openAddPersonForm() {
   const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
@@ -541,4 +543,64 @@ it('saves optional person phone and address without changing the money journal',
   expect(entries).toHaveLength(1)
   expect(entries[0]?.command).toMatchObject({ kind: 'person', name: 'Priya', phone: '9876543210', address: 'Market Road' })
   expect(entries[0]?.postings).toEqual([])
+})
+
+it('refreshes the Android ledger to show both entries of an atomic opening immediately', async () => {
+  const stored: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
+  vi.mocked(saveNativePersonOpening).mockImplementation(async (_owner, input) => {
+    const person = post(input.person)
+    const due = postHousehold({ version: 1, id: input.due.id, kind: input.due.kind,
+      date: person.command.date, note: '', personId: person.command.id, amountMinor: input.due.amountMinor },
+    [person], person.command.date)
+    stored.push(due, person)
+    return person
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  await openAddPersonForm()
+  fireEvent.change(screen.getByRole('textbox', { name: /Person’s name/i }), { target: { value: 'Asha' } })
+  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
+  fireEvent.change(screen.getByLabelText('Enter the source of the opening balance'), { target: { value: 'openingReceivable' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(within(await screen.findByRole('button', { name: /Asha/ })).getByText('₹42.05')).toBeVisible()
+  expect(stored).toHaveLength(2)
+  expect(readNativeDailyLedger).toHaveBeenCalledTimes(2)
+})
+
+it('replays the same atomic person and opening due after an ambiguous save', async () => {
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  const save = vi.mocked(saveNativePersonOpening)
+  save.mockRejectedValueOnce(new Error('connection lost')).mockImplementation(async (_owner, input) => post(input.person))
+  render(<DailyLedger owner={owner} language="en"/>)
+  await openAddPersonForm()
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
+  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  await screen.findByText('Saved on this phone')
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(save.mock.calls[0]).toEqual(save.mock.calls[1])
+  expect(save.mock.calls[0]?.[1].due.amountMinor).toBe('4205')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})
+
+
+it('saves stable category identity as a sidecar without changing the journal version', async () => {
+  const categoryId = crypto.randomUUID()
+  vi.mocked(readNativeCategoryMaster).mockResolvedValue([
+    { id: categoryId, parentId: null, name: 'Food', revision: 1, retired: false },
+  ])
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  vi.mocked(saveNativeCategorizedLedger).mockImplementation(async (_owner, command) => post(command))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  const selection = await screen.findByRole('combobox', { name: 'Custom category' })
+  fireEvent.change(selection, { target: { value: categoryId } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '3.50' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(saveNativeCategorizedLedger).toHaveBeenCalledWith(owner,
+    expect.objectContaining({ kind: 'expense', amountMinor: '350', categoryLabel: 'Food', version: 1 }), categoryId)
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
 })

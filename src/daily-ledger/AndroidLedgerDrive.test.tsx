@@ -98,7 +98,8 @@ it('checks the current Central actor before opening Drive, and reauthorizes on r
   vi.mocked(native.authorizeNativeDailyLedgerRecovery).mockResolvedValue(() => {})
   vi.mocked(native.exportNativeDailyLedgerBackup).mockResolvedValue(archive)
   vi.mocked(native.verifyNativeDailyLedgerBackup).mockResolvedValue(manifest)
-  vi.mocked(native.previewNativeDailyLedgerRestore).mockResolvedValue({ manifest, toRestore: 1, newerLocalRows: 0 })
+  vi.mocked(native.previewNativeDailyLedgerRestore).mockResolvedValue({ manifest, toRestore: 1, newerLocalRows: 0, toRestoreCategories: 0, newerLocalCategories: 0,
+    toRestoreCategoryLinks: 0, newerLocalCategoryLinks: 0 })
   vi.mocked(native.restoreNativeDailyLedgerBackup).mockResolvedValue({ inserted: 1, alreadyPresent: 0 })
   const drive = {
     accountEmail: vi.fn(async () => email),
