@@ -1,3 +1,4 @@
+import { downloadDailyLedgerCsv, personHistoryExport, settlementExport } from './settlement-export'
 import { Fragment, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label, locale } from './copy'
@@ -23,21 +24,28 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
   history: readonly Command[]; id: string; mayCorrect: boolean; language: Language; onAction(flow: Action): void
 }>) {
   const [query, setQuery] = useState('')
-  const [date, setDate] = useState('')
+  const [from, setFrom] = useState('')
+  const [through, setThrough] = useState('')
   const payments = history.filter(row => (row.kind === 'loanRepay' || row.kind === 'billPay') && row.obligationId === id)
   const paymentIds = new Set(payments.map(row => row.id))
   const reversals = history.filter(row => row.kind === 'reversal' && paymentIds.has(row.originalId))
   const reversed = new Set(reversals.flatMap(row => row.kind === 'reversal' ? [row.originalId] : []))
   if (!payments.length) return null
   const needle = query.trim().toLocaleLowerCase(locale[language])
-  const visible = [...payments, ...reversals].filter(row => (!date || row.date === date) &&
+  const visible = [...payments, ...reversals].filter(row => (!from || row.date >= from) && (!through || row.date <= through) &&
     [row.note, row.date, row.id, label(language, row.kind)].join(' ').toLocaleLowerCase(locale[language]).includes(needle))
     .sort((a, b) => b.date.localeCompare(a.date))
   return <>
     <div className="daily-ledger-filters daily-ledger-controls">
       <label>{label(language, 'search')}<input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}/></label>
-      <label>{label(language, 'date')}<input type="date" value={date} onChange={event => setDate(event.currentTarget.value)}/></label>
+      <label>{label(language, 'periodFrom')}<input type="date" value={from} max={through || undefined}
+        onChange={event => setFrom(event.currentTarget.value)}/></label>
+      <label>{label(language, 'periodThrough')}<input type="date" value={through} min={from || undefined}
+        onChange={event => setThrough(event.currentTarget.value)}/></label>
     </div>
+    <button type="button" disabled={!visible.length} onClick={() => downloadDailyLedgerCsv(settlementExport(visible, id))}>
+      {label(language, 'exportSettlements')}
+    </button>
     {!visible.length && <p>{label(language, 'empty')}</p>}
     <ul className="daily-history">{visible.map(row =>
     <li key={row.id}>
@@ -90,6 +98,9 @@ function PeopleRows({ persons, loans, language, onSelect }: Readonly<{
   language: Language
   onSelect: (personId: string) => void
 }>) {
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLocaleLowerCase(locale[language])
+  const matches = persons.filter(person => person.name.toLocaleLowerCase(locale[language]).includes(needle))
   const balances = new Map<string, { lend: bigint; borrow: bigint }>()
   for (const { command, paid, reversed } of loans) {
     if (reversed) continue
@@ -98,7 +109,9 @@ function PeopleRows({ persons, loans, language, onSelect }: Readonly<{
     balances.set(command.personId, amount)
   }
   return <div className="daily-party-list">
-    {persons.map(person => <button key={person.id} type="button" className="daily-party-row" onClick={() => onSelect(person.id)}>
+    <label>{label(language, 'search')}<input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}/></label>
+    {!matches.length && <p>{label(language, 'empty')}</p>}
+    {matches.map(person => <button key={person.id} type="button" className="daily-party-row" onClick={() => onSelect(person.id)}>
       <strong>{person.name}</strong>
       <span><small>{label(language, 'receivable')}</small>{displayAmount(balances.get(person.id)?.lend ?? 0n, language)}</span>
       <span><small>{label(language, 'payable')}</small>{displayAmount(balances.get(person.id)?.borrow ?? 0n, language)}</span>
@@ -113,6 +126,8 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const [month, setMonth] = useState(day.slice(0, 7))
   const [selectedBill, setSelectedBill] = useState<string>()
   const [selectedPerson, setSelectedPerson] = useState<string>()
+  const [personFrom, setPersonFrom] = useState('')
+  const [personThrough, setPersonThrough] = useState('')
   const openGroup = (key?: BillGroup, id?: string) => {
     setSelectedBill(id)
     onGroup(key)
@@ -136,22 +151,50 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
           ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
       </div>)}</div>
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
-      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language} onSelect={setSelectedPerson}/>}
+      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language} onSelect={personId => { setPersonFrom(''); setPersonThrough(''); setSelectedPerson(personId) }}/>}
       {selectedPerson && <button type="button" onClick={() => setSelectedPerson(undefined)}>{t('peopleTab')}</button>}
       {persons.filter(person => person.id === selectedPerson).map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
+        const visibleRows = rows.filter(({ command }) => (!personFrom || command.date >= personFrom) &&
+          (!personThrough || command.date <= personThrough))
+        const statementRows = visibleRows.filter(row => !row.reversed)
         const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
           !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)
-        return <section key={person.id} className="daily-household-record">
+        return <section key={person.id} className="daily-household-record daily-print-person">
           <h3>{person.name}</h3>
+          <div className="daily-actions daily-print-hide">
+            <button type="button" disabled={!rows.length} onClick={() => downloadDailyLedgerCsv(personHistoryExport(history, person.id))}>
+              {t('exportPersonHistory')}
+            </button>
+            <button type="button" disabled={!statementRows.length} onClick={() => window.print()}>
+              {t('printPersonHistory')}
+            </button>
+          </div>
+          {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
+          {person.address && <p>{t('personAddress')} · {person.address}</p>}
           {person.note && <p>{person.note}</p>}
           <p>{t('receivable')} · {amount(outstanding('lend'))} · {t('payable')} · {amount(outstanding('borrow'))}</p>
-          <div className="daily-actions">
+          <div className="daily-ledger-filters daily-ledger-controls daily-print-hide">
+            <label>{t('periodFrom')}<input type="date" value={personFrom} max={personThrough || undefined}
+              onChange={event => setPersonFrom(event.currentTarget.value)}/></label>
+            <label>{t('periodThrough')}<input type="date" value={personThrough} min={personFrom || undefined}
+              onChange={event => setPersonThrough(event.currentTarget.value)}/></label>
+          </div>
+          <div className="daily-actions daily-print-hide">
             <button type="button" onClick={() => onAction({ kind: 'lend', personId: person.id })}>{t('lend')}</button>
             <button type="button" onClick={() => onAction({ kind: 'borrow', personId: person.id })}>{t('borrow')}</button>
             {openingBalances && <OpeningDueButtons personId={person.id} language={language} onAction={onAction}/>}
           </div>
-          {rows.map(({ command, paid, reversed }) => <section key={command.id} className="daily-household-record">
+          <p className="daily-person-print-range" aria-label={t('statementPeriod')}>{t('statementPeriod')} · {personFrom || '—'} — {personThrough || day}</p>
+          <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
+            <thead><tr><th>{t('showDate')}</th><th>{t('loanAction')}</th><th>{t('principal')}</th><th>{t('outstanding')}</th></tr></thead>
+            <tbody>{statementRows.map(({ command, paid }) => <tr key={command.id}>
+              <td>{command.date}</td><td>{t(command.kind)}{command.note ? ' · ' + command.note : ''}</td>
+              <td>{amount(BigInt(command.amountMinor))}</td><td>{amount(BigInt(command.amountMinor) - paid)}</td>
+            </tr>)}</tbody>
+          </table>
+          {visibleRows.map(({ command, paid, reversed }) =>
+            <section key={command.id} className="daily-household-record daily-person-interactive-row">
             <strong>{t(command.kind)} · <time dateTime={command.date}>{dates.format(new Date(command.date))}</time></strong>
             {command.note && <p>{command.note}</p>}
             <p>{t('principal')} · {amount(BigInt(command.amountMinor))} · {reversed ? t('reversed') :
@@ -211,7 +254,10 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
         if (reversed) status = 'reversed'
         else if (paid === total) status = 'paid'
         else if (paid > 0n) status = 'partiallyPaid'
-        return <section key={command.id} className="daily-household-record">
+        const reversedPayments = new Set(history.flatMap(row => row.kind === 'reversal' ? [row.originalId] : []))
+        const activePayments = history.flatMap(row => row.kind === 'billPay' && row.obligationId === command.id && !reversedPayments.has(row.id) ? [row] : [])
+        const printable = selectedBill === command.id && !reversed
+        return <section key={command.id} className={printable ? 'daily-household-record daily-print-bill' : 'daily-household-record'}>
           <h3>{t(billType)} · {amount(total)}</h3>
           <p>{t('dueDate')} · <time dateTime={dueDate}>{dates.format(new Date(dueDate))}</time></p>
           {!reversed && paid < total && dueDate <= day && <p>{t(dueDate === day ? 'dueToday' : 'overdue')}</p>}
@@ -220,6 +266,13 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
             aria-label={t(billType) + ' · ' + t('paid')}/>}
           {!reversed && <p>{t('paid')} · {amount(paid)} / {amount(total)}</p>}
           <p>{t(status)}{!reversed && ' · ' + t('outstanding') + ' · ' + amount(total - paid)}</p>
+          {printable && <button type="button" className="daily-print-hide" onClick={() => window.print()}>{t('printBillStatement')}</button>}
+          {printable && <table className="daily-bill-print-payments" aria-label={t('billPayments')}>
+            <thead><tr><th>{t('showDate')}</th><th>{t('paid')}</th></tr></thead>
+            <tbody>{activePayments.map(payment => <tr key={payment.id}>
+              <td>{payment.date}</td><td>{displayAmount(BigInt(payment.amountMinor), language)}</td>
+            </tr>)}</tbody>
+          </table>}
           {!reversed && <div className="daily-actions">
             {paid < total && <button type="button" onClick={() => onAction({ kind: 'billPay', obligationId: command.id })}>{t('billPay')}</button>}
             {paid === 0n && <button type="button" onClick={() => onAction({ kind: 'reversal', originalId: command.id, offWallet: true })}>{t('reversal')}</button>}

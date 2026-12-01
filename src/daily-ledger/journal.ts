@@ -27,7 +27,7 @@ export type Command = Header & (
   | Readonly<{ kind: 'transfer'; from: Wallet; to: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'reversal'; originalId: string }>
   | Readonly<{ kind: 'budget'; category: Category; amountMinor: string }>
-  | Readonly<{ kind: 'person'; name: string }>
+  | Readonly<{ kind: 'person'; name: string; phone?: string; address?: string }>
   | Readonly<{ kind: 'borrow' | 'lend'; personId: string; wallet: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'loanRepay' | 'billPay'; obligationId: string; wallet: Wallet; amountMinor: string; correctionOf?: string }>
   | (Readonly<{ kind: 'bill'; correctionOf?: string }> & BillTerms)
@@ -124,6 +124,14 @@ function normalizeName(value: unknown) {
   return name
 }
 
+function optionalContact(value: unknown, max: number): string | undefined {
+  if (value === undefined || value === '') return undefined
+  if (typeof value !== 'string') throw new Error('DAILY_COMMAND_INVALID')
+  const trimmed = value.trim().normalize('NFC')
+  if (!trimmed || trimmed.length > max || Array.from(trimmed).some(character => { const n = character.codePointAt(0)!; return n < 32 || n === 127 })) throw new Error('DAILY_COMMAND_INVALID')
+  return trimmed
+}
+
 export function normalize(input: Command): Command {
   if (input.version !== 1 || !validId(input.id) || !validDate(input.date) ||
       typeof input.note !== 'string' || input.note.length > 240) throw new Error('DAILY_COMMAND_INVALID')
@@ -139,7 +147,9 @@ export function normalize(input: Command): Command {
   }
   switch (kind) {
     case 'person':
-      return { ...header, kind, name: normalizeName(input.name) }
+      return { ...header, kind, name: normalizeName(input.name),
+        ...(optionalContact(input.phone, 32) && { phone: optionalContact(input.phone, 32) }),
+        ...(optionalContact(input.address, 240) && { address: optionalContact(input.address, 240) }) }
     case 'billOccurrence':
       if (!validId(input.seriesId) || input.id === input.seriesId) throw new Error('DAILY_COMMAND_INVALID')
       return { ...header, kind, seriesId: input.seriesId }

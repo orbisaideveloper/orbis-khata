@@ -402,10 +402,52 @@ it('reopens a reversed opening entry with its original references for correction
   vi.mocked(readNativeDailyLedger).mockResolvedValue([reversal, opening])
   render(<DailyLedger owner={owner} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  expect(screen.queryByRole('row', { name: /Opening statement/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
   const original = screen.getByRole('row', { name: /Opening statement/ })
   expect(within(original).getByRole('button', { name: 'Reverse entry' })).toBeDisabled()
   fireEvent.click(within(original).getByRole('button', { name: 'Edit' }))
   expect(screen.getByLabelText('Amount')).toHaveValue('240.00')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})
+
+it('shows only effective transactions and balances in ordinary ledger history', async () => {
+  const date = today()
+  const cancelled = post({ version: 1, id: crypto.randomUUID(), kind: 'income', wallet: 'cash',
+    amountMinor: '12000', date, note: 'Cancelled test receipt' })
+  const reversal = post({ version: 1, id: crypto.randomUUID(), kind: 'reversal',
+    originalId: cancelled.command.id, date, note: '' }, cancelled)
+  const active = post({ version: 1, id: crypto.randomUUID(), kind: 'income', wallet: 'cash',
+    amountMinor: '7500', date, note: 'Valid test receipt' })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([active, reversal, cancelled])
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  expect(screen.getByRole('row', { name: /Valid test receipt/ })).toBeVisible()
+  expect(screen.queryByRole('row', { name: /Cancelled test receipt/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('row', { name: /Reverse entry/ })).not.toBeInTheDocument()
+  expect(screen.getAllByText('₹75.00').length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
+  expect(screen.getByRole('row', { name: /Cancelled test receipt/ })).toBeVisible()
+})
+
+it('requires deliberate review and confirmation before cancelling a history transaction', async () => {
+  const receipt = post({ version: 1, id: crypto.randomUUID(), kind: 'income', wallet: 'cash',
+    amountMinor: '19000', date: today(), note: 'Confirm before cancellation' })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([receipt])
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => post(command, receipt))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  const row = screen.getByRole('row', { name: /Confirm before cancellation/ })
+  fireEvent.click(within(row).getByRole('button', { name: 'Reverse entry' }))
+  expect(screen.getByRole('group', { name: 'Cancel this transaction?' })).toBeVisible()
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'No, keep transaction' }))
+  expect(screen.queryByRole('group', { name: 'Cancel this transaction?' })).not.toBeInTheDocument()
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(within(row).getByRole('button', { name: 'Reverse entry' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel transaction' }))
+  expect(screen.getByRole('heading', { name: 'Reverse entry' })).toBeVisible()
+  expect(screen.getByText('A compensating entry will be recorded. The original stays in history.')).toBeVisible()
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
 })
 
@@ -427,6 +469,8 @@ it('guides a backdated cash correction through cancellation and a linked replace
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByText('Saved on this phone')
+  expect(screen.queryByRole('row', { name: /Market/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
   fireEvent.click(within(originalRow()).getByRole('button', { name: 'Edit' }))
   expect(screen.getByLabelText('Amount')).toHaveValue('100.00')
   expect(screen.getByLabelText('Custom category')).toHaveValue('Groceries')
@@ -456,4 +500,43 @@ it('recognises a saved person when the write response was lost', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(saveNativeDailyLedger).toHaveBeenCalledOnce()
   expect(entries).toHaveLength(1)
+})
+
+it('shows the saved party name in recent ledger activity without exposing technical identifiers', async () => {
+  const day = today()
+  const person = post({ version: 1, id: crypto.randomUUID(), kind: 'person', date: day,
+    note: '', name: 'Maya Party' })
+  const lent = postHousehold({ version: 1, id: crypto.randomUUID(), kind: 'lend', date: day,
+    note: '', amountMinor: '2500', wallet: 'cash', personId: person.command.id }, [person], day)
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([lent, person])
+  render(<DailyLedger owner={owner} language="en"/>)
+  const recent = await screen.findByRole('heading', { name: /Recent activity/i })
+  const panel = recent.closest('section')
+  expect(panel).not.toBeNull()
+  expect(within(panel as HTMLElement).getByText(/Maya Party/)).toBeVisible()
+  expect(within(panel as HTMLElement).queryByText('Lend')).not.toBeInTheDocument()
+  expect(within(panel as HTMLElement).getByText('−₹25.00')).toBeVisible()
+  expect(within(panel as HTMLElement).queryByText(person.command.id)).not.toBeInTheDocument()
+})
+
+it('saves optional person phone and address without changing the money journal', async () => {
+  const entries: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, input) => {
+    const saved = post(input)
+    entries.push(saved)
+    return saved
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(navigation).getByRole('button', { name: 'People' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  fireEvent.change(screen.getByRole('textbox', { name: /Person’s name/i }), { target: { value: '  Priya  ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Phone (optional)' }), { target: { value: '  9876543210  ' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'Address (optional)' }), { target: { value: '  Market Road  ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(entries).toHaveLength(1)
+  expect(entries[0]?.command).toMatchObject({ kind: 'person', name: 'Priya', phone: '9876543210', address: 'Market Road' })
+  expect(entries[0]?.postings).toEqual([])
 })

@@ -1,0 +1,112 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { HouseholdPanel, type BillGroup } from './HouseholdPanel'
+import { useState } from 'react'
+import { post, type Entry } from './journal'
+import { postHousehold } from './household'
+
+const date = '2026-11-30'
+function fixture() {
+  const anna = post({ kind: 'person', version: 1, id: crypto.randomUUID(), name: 'Anna Seller', date: '2026-10-01', note: '' })
+  const bob = post({ kind: 'person', version: 1, id: crypto.randomUUID(), name: 'Bob Buyer', date: '2026-10-01', note: '' })
+  const oldLoan = postHousehold({ kind: 'lend', version: 1, id: crypto.randomUUID(), personId: anna.command.id,
+    wallet: 'cash', amountMinor: '2500', date: '2026-10-15', note: 'October principal' }, [anna, bob], date)
+  const newLoan = postHousehold({ kind: 'lend', version: 1, id: crypto.randomUUID(), personId: anna.command.id,
+    wallet: 'cash', amountMinor: '1200', date: '2026-11-20', note: 'November principal' }, [oldLoan, anna, bob], date)
+  return [newLoan, oldLoan, anna, bob] satisfies Entry[]
+}
+function show(entries: readonly Entry[]) {
+  render(<HouseholdPanel entries={entries} day={date} language="en" screen="people"
+    onAction={vi.fn()} onGroup={vi.fn()}/>)
+}
+afterEach(cleanup)
+
+it('filters people by case-insensitive name without changing their balances', () => {
+  show(fixture())
+  expect(screen.getByRole('button', { name: /Anna Seller/ })).toBeVisible()
+  expect(screen.getByRole('button', { name: /Bob Buyer/ })).toBeVisible()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'aNnA' } })
+  expect(screen.getByRole('button', { name: /Anna Seller/ })).toHaveTextContent('₹37.00')
+  expect(screen.queryByRole('button', { name: /Bob Buyer/ })).not.toBeInTheDocument()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing' } })
+  expect(screen.queryByRole('button', { name: /Anna Seller/ })).not.toBeInTheDocument()
+})
+
+it('filters a person’s visible history by date while retaining the total outstanding balance', () => {
+  show(fixture())
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+  expect(screen.getByText('October principal')).toBeVisible()
+  expect(screen.getByText('November principal')).toBeVisible()
+  fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } })
+  expect(screen.queryByText('October principal')).not.toBeInTheDocument()
+  expect(screen.getByText('November principal')).toBeVisible()
+  expect(screen.getByText(/Receivable.*₹37\.00/)).toBeVisible()
+  fireEvent.change(screen.getByLabelText('Through date'), { target: { value: '2026-11-10' } })
+  expect(screen.queryByText('November principal')).not.toBeInTheDocument()
+  expect(screen.getByText(/Receivable.*₹37\.00/)).toBeVisible()
+})
+
+it('prints a statement scoped to the selected person and visible date range', () => {
+  const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+  try {
+    show(fixture())
+    fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } })
+    const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
+    expect(statement).toHaveTextContent('November principal')
+    expect(statement).not.toHaveTextContent('October principal')
+    expect(statement).not.toHaveTextContent('Bob Buyer')
+    expect(statement).toHaveTextContent('₹12.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Print this person’s statement' }))
+    expect(print).toHaveBeenCalledOnce()
+  } finally { print.mockRestore() }
+})
+
+it('does not offer printing when the chosen date range contains no person entries', () => {
+  show(fixture())
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+  fireEvent.change(screen.getByLabelText('Through date'), { target: { value: '2026-10-02' } })
+  expect(screen.getByRole('button', { name: 'Print this person’s statement' })).toBeDisabled()
+  expect(screen.getByRole('table', { name: 'Print this person’s statement' })).not.toHaveTextContent('October principal')
+})
+
+it('prints only the selected bill with its payments, excluding another bill', () => {
+  const first = postHousehold({ kind: 'bill', version: 1, id: crypto.randomUUID(), note: 'Electricity A',
+    date: '2026-11-01', dueDate: '2026-11-25', amountMinor: '3500', billType: 'electricity', category: 'home' }, [], date)
+  const second = postHousehold({ kind: 'bill', version: 1, id: crypto.randomUUID(), note: 'Electricity B',
+    date: '2026-11-02', dueDate: '2026-11-26', amountMinor: '2000', billType: 'electricity', category: 'home' }, [first], date)
+  const paid = postHousehold({ kind: 'billPay', version: 1, id: crypto.randomUUID(), note: 'Partial payment',
+    date: '2026-11-20', obligationId: first.command.id, wallet: 'cash', amountMinor: '1000' }, [second, first], date)
+  const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+  try {
+    function BillsUnderTest() {
+      const [group, setGroup] = useState<BillGroup>()
+      return <HouseholdPanel entries={[paid, second, first]} day={date} language="en" screen="bills"
+        group={group} onAction={vi.fn()} onGroup={setGroup}/>
+    }
+    render(<BillsUnderTest/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Electricity A' }))
+    const statement = document.querySelector('.daily-print-bill')
+    expect(statement).not.toBeNull()
+    expect(statement).toHaveTextContent('Electricity A')
+    expect(statement).not.toHaveTextContent('Electricity B')
+    expect(screen.getByRole('table', { name: 'Payments for this bill' })).toHaveTextContent('₹10.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Print this bill’s statement' }))
+    expect(print).toHaveBeenCalledOnce()
+  } finally { print.mockRestore() }
+})
+
+it('shows saved optional contact details only for the selected person', () => {
+  const records = fixture()
+  const anna = records.find(row => row.command.kind === 'person' && row.command.name === 'Anna Seller')!
+  const person = anna.command
+  if (person.kind !== 'person') throw new Error('fixture person missing')
+  const withContact = records.map(row => row === anna ? post({ ...person, phone: '9876543210', address: 'Market Road' }) : row)
+  show(withContact)
+  expect(screen.queryByText(/Market Road/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+  expect(screen.getByText(/9876543210/)).toBeVisible()
+  expect(screen.getByText(/Market Road/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'People' }))
+  expect(screen.queryByText(/Market Road/)).not.toBeInTheDocument()
+})

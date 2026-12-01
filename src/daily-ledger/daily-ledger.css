@@ -865,3 +865,58 @@
   background: linear-gradient(155deg, #13773d, #075a2e);
   box-shadow: inset 0 1px 0 #ffffff66;
 }
+
+/* Review-before-cancel: keep cancellation distinct from ordinary entry actions. */
+.daily-cancel-confirm {
+  margin-block: .8rem; padding: 1rem; border: 1px solid color-mix(in srgb, #b45309 36%, var(--kh-edge, #d7e2eb));
+  border-radius: .9rem; background: color-mix(in srgb, Canvas 94%, #f59e0b);
+}
+.daily-cancel-confirm p { margin: .4rem 0 .85rem; line-height: 1.55; }
+.daily-cancel-confirm .daily-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.daily-cancel-confirm button { min-block-size: 44px; padding-inline: .85rem; }
+.daily-cancel-confirm .daily-danger-action { background: #9f2323; color: #fff; border-color: #9f2323; }
+@media print { .daily-cancel-confirm { display: none; } }
+
+/* Owner-approved compact Recent: date, one meaningful name, aligned money. */
+.daily-recent-compact li {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center;
+  gap: .55rem; padding-block: .8rem;
+}
+.daily-recent-compact .daily-recent-description { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.daily-recent-compact .daily-recent-amount { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+@media (max-width: 26rem) {
+  .daily-recent-compact li { grid-template-columns: max-content minmax(0, 1fr); }
+  .daily-recent-compact .daily-recent-amount { grid-column: 2; justify-self: end; }
+}
+
+/* Person statement: print only the selected person's filtered detail, never another party. */
+.daily-person-print-range, .daily-person-print-table { display: none; }
+@media print {
+  body:has(.daily-print-person) :is(header, nav, footer),
+  body:has(.daily-print-person) .daily-ledger > :not(.daily-panel),
+  body:has(.daily-print-person) .daily-panel > :not(.daily-print-person),
+  .daily-print-person .daily-print-hide,
+  .daily-print-person .daily-person-interactive-row { display: none !important; }
+  .daily-print-person { margin: 0; border: 0; padding: 0; color: #111; background: #fff; }
+  .daily-print-person .daily-person-print-range { display: block; }
+  .daily-print-person .daily-person-print-table { display: table; width: 100%; border-collapse: collapse; }
+  .daily-person-print-table :is(th, td) { border-bottom: 1px solid #bbb; padding: .5rem; text-align: start; overflow-wrap: anywhere; }
+  .daily-person-print-table tr { break-inside: avoid; }
+}
+
+/* A bill statement is scoped to the selected bill, with cancelled payments excluded. */
+.daily-bill-print-payments { display: none; }
+@media print {
+  body:has(.daily-print-bill) :is(header, nav, footer),
+  body:has(.daily-print-bill) .daily-ledger > :not(.daily-panel),
+  body:has(.daily-print-bill) .daily-panel > :not(.daily-print-bill),
+  .daily-print-bill .daily-print-hide,
+  .daily-print-bill .daily-actions,
+  .daily-print-bill .daily-ledger-controls,
+  .daily-print-bill .daily-history,
+  .daily-print-bill button,
+  .daily-print-bill progress { display: none !important; }
+  .daily-print-bill { color: #111; background: #fff; margin: 0; border: 0; padding: 0; }
+  .daily-print-bill .daily-bill-print-payments { display: table; inline-size: 100%; border-collapse: collapse; }
+  .daily-bill-print-payments :is(th, td) { border-bottom: 1px solid #bbb; padding: .5rem; text-align: start; }
+}

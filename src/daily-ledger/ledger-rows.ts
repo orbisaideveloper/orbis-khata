@@ -1,4 +1,4 @@
-import type { Entry } from './journal'
+import type { Command, Entry } from './journal'
 
 export function ledgerRows(entries: readonly Entry[]) {
   const chronological = entries.filter(entry => entry.postings.length).reverse()
@@ -19,4 +19,22 @@ export function ledgerPeriod(all: ReturnType<typeof ledgerRows>, from: string, t
   const credit = rows.reduce((sum, row) => sum + row.credit, 0n)
   const debit = rows.reduce((sum, row) => sum + row.debit, 0n)
   return { rows, opening, credit, debit, closing: opening + credit - debit }
+}
+
+export function ledgerHistoryReferences(entries: readonly Entry[]) {
+  const commands = new Map(entries.map(({ command }) => [command.id, command]))
+  return (command: Command) => {
+    const original = command.kind === 'reversal' ? commands.get(command.originalId) : command
+    if (!original) return {}
+    const obligation = 'obligationId' in original ? commands.get(original.obligationId) : undefined
+    const source = obligation ?? original
+    const person = 'personId' in source ? commands.get(source.personId) : undefined
+    const bill = source.kind === 'billOccurrence' ? commands.get(source.seriesId) : source
+    return {
+      person: person?.kind === 'person' ? person.name : undefined,
+      billType: bill?.kind === 'bill' || bill?.kind === 'billSeries' ? bill.billType : undefined,
+      category: 'category' in source ? source.category : undefined,
+      reference: obligation?.note,
+    }
+  }
 }

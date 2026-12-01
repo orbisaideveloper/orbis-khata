@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { post } from './journal'
-import { ledgerPeriod, ledgerRows } from './ledger-rows'
+import { ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
 
 it('keeps an exact combined balance through a backdated entry, transfer and cancellation', () => {
   const header = { version: 1, date: '2026-11-02', note: '' } as const
@@ -28,4 +28,19 @@ it('includes the prior balance when filtering the printed period', () => {
     opening: 10000n, credit: 0n, debit: 2500n, closing: 7500n,
   })
   expect(ledgerPeriod(rows, '2026-11-03', '').closing).toBe(7500n)
+})
+
+it('resolves loan payments and their reversals to the original person without changing the balance', () => {
+  const header = { version: 1, date: '2026-11-02', note: '' } as const
+  const person = post({ ...header, id: crypto.randomUUID(), kind: 'person', name: 'Asha' })
+  const loan = post({ ...header, id: crypto.randomUUID(), kind: 'lend', personId: person.command.id,
+    amountMinor: '40000', wallet: 'cash' })
+  const payment = post({ ...header, id: crypto.randomUUID(), kind: 'loanRepay', obligationId: loan.command.id,
+    amountMinor: '10000', wallet: 'cash' }, loan)
+  const reversal = post({ ...header, id: crypto.randomUUID(), kind: 'reversal', originalId: payment.command.id }, payment)
+  const entries = [reversal, payment, loan, person]
+  const reference = ledgerHistoryReferences(entries)
+  expect(reference(payment.command).person).toBe('Asha')
+  expect(reference(reversal.command).person).toBe('Asha')
+  expect(ledgerRows(entries).at(-1)?.balance).toBe(-40000n)
 })
