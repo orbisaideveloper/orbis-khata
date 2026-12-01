@@ -11,7 +11,7 @@ const otherOwner = '22222222-2222-7222-8222-222222222222'
 const sample = post({ version: 1, id: crypto.randomUUID(), kind: 'income', date: '2026-12-01',
   note: '', wallet: 'cash', amountMinor: '1234' })
 const mocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), categorized: vi.fn(),
-  saveCategory: vi.fn(), listCategories: vi.fn(), listAssignments: vi.fn(), savePersonOpening: vi.fn() }))
+  saveCategory: vi.fn(), listCategories: vi.fn(), listAssignments: vi.fn(), savePersonOpening: vi.fn(), driveEnabled: vi.fn(() => false) }))
 
 vi.mock('../native-local/runtime', () => ({
   readNativeDailyLedger: mocks.list,
@@ -22,12 +22,15 @@ vi.mock('../native-local/runtime', () => ({
   readNativeCategoryAssignments: mocks.listAssignments,
   saveNativePersonOpening: mocks.savePersonOpening,
 }))
-vi.mock('./availability', () => ({ dailyLedgerEnabled: () => false }))
+vi.mock('./availability', () => ({ dailyLedgerEnabled: mocks.driveEnabled }))
 vi.mock('./AndroidLedgerLocalBackup', () => ({
   default: ({ onRestored }: { onRestored: () => void }) =>
     <button onClick={onRestored}>Restore completed</button>,
 }))
-vi.mock('./AndroidLedgerDrive', () => ({ default: () => <div>Drive backup</div> }))
+vi.mock('./AndroidLedgerDrive', () => ({
+  default: ({ onRestored }: { onRestored: () => void }) =>
+    <button onClick={onRestored}>Drive restore completed</button>,
+}))
 vi.mock('../native/share-file', () => ({ shareFile: vi.fn(), shareCancelled: vi.fn(() => false) }))
 vi.mock('./DailyLedger', () => ({
   default: ({ store, shareMonthlyReport }: { store: LedgerStore;
@@ -45,7 +48,7 @@ vi.mock('./DailyLedger', () => ({
     </section>,
 }))
 
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllEnvs() })
 
 it('routes every native ledger and category operation through the signed-in owner', () => {
   render(<AndroidDailyLedger owner={owner} language="en" />)
@@ -86,4 +89,15 @@ it('shares a CSV with exact values and ignores only user-cancelled sharing', asy
   vi.mocked(shareFile).mockRejectedValueOnce(new Error('user cancelled'))
   fireEvent.click(screen.getByRole('button', { name: 'Share monthly report' }))
   await waitFor(() => expect(shareFile).toHaveBeenCalledTimes(2))
+})
+
+
+it('keeps the Drive recovery path owner-scoped when explicitly enabled', () => {
+  vi.stubEnv('VITE_KHATA_DAILY_LEDGER_DRIVE', 'staging')
+  mocks.driveEnabled.mockReturnValueOnce(true)
+  render(<AndroidDailyLedger owner={owner} language="en" />)
+  expect(screen.getByRole('button', { name: 'Drive restore completed' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Drive restore completed' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Read ledger' }))
+  expect(native.readNativeDailyLedger).toHaveBeenLastCalledWith(owner)
 })
