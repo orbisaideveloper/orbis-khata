@@ -132,6 +132,13 @@ function optionalContact(value: unknown, max: number): string | undefined {
   return trimmed
 }
 
+function normalizePerson(input: Extract<Command, { kind: 'person' }>, header: Header): Command {
+  const phone = optionalContact(input.phone, 32)
+  const address = optionalContact(input.address, 240)
+  return { ...header, kind: 'person', name: normalizeName(input.name),
+    ...(phone === undefined ? {} : { phone }), ...(address === undefined ? {} : { address }) }
+}
+
 export function normalize(input: Command): Command {
   if (input.version !== 1 || !validId(input.id) || !validDate(input.date) ||
       typeof input.note !== 'string' || input.note.length > 240) throw new Error('DAILY_COMMAND_INVALID')
@@ -147,9 +154,7 @@ export function normalize(input: Command): Command {
   }
   switch (kind) {
     case 'person':
-      return { ...header, kind, name: normalizeName(input.name),
-        ...(optionalContact(input.phone, 32) && { phone: optionalContact(input.phone, 32) }),
-        ...(optionalContact(input.address, 240) && { address: optionalContact(input.address, 240) }) }
+      return normalizePerson(input, header)
     case 'billOccurrence':
       if (!validId(input.seriesId) || input.id === input.seriesId) throw new Error('DAILY_COMMAND_INVALID')
       return { ...header, kind, seriesId: input.seriesId }

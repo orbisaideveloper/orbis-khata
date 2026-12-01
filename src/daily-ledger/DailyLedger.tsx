@@ -78,6 +78,13 @@ function correctionReference(correctionOf?: string) {
   return correctionOf ? { correctionOf } : {}
 }
 
+function makePersonCommand(common: { version: 1; id: string; date: string; note: string }, form: FormData): Command {
+  const phone = field(form, 'phone')
+  const address = field(form, 'address')
+  return { ...common, kind: 'person', name: field(form, 'name'),
+    ...(phone ? { phone } : {}), ...(address ? { address } : {}) }
+}
+
 function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
   const currentDay = today()
   const date = commandDate(flow.kind, form, currentDay)
@@ -85,9 +92,7 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
   const common = { version: 1 as const, id: crypto.randomUUID(), date, note: field(form, 'note') }
   if (flow.kind === 'reversal') return { ...common, kind: flow.kind, originalId: flow.originalId }
   if (flow.kind === 'billOccurrence') return { ...common, ...flow }
-  if (flow.kind === 'person') return { ...common, kind: flow.kind, name: field(form, 'name'),
-    ...(field(form, 'phone') && { phone: field(form, 'phone') }),
-    ...(field(form, 'address') && { address: field(form, 'address') }) }
+  if (flow.kind === 'person') return makePersonCommand(common, form)
   const rawAmount = field(form, 'amount')
   const clearSavings = flow.kind === 'bankSavings' && /^[0০०]{1,10}(\.[0০०]{1,2})?$/u.test(rawAmount.trim())
   const amountMinor = clearSavings ? '0' : parseAmount(rawAmount)
@@ -585,8 +590,8 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
       <button type="button" onClick={() => window.print()}>{t('printHistory')}</button>
     </div>
     {notice && <output>{t('editHistoryHelp')}</output>}
-    {pendingCancelId && <div className="daily-cancel-confirm" role="group" aria-label={t('cancelConfirmTitle')}>
-      <strong>{t('cancelConfirmTitle')}</strong>
+    {pendingCancelId && <fieldset className="daily-cancel-confirm">
+      <legend>{t('cancelConfirmTitle')}</legend>
       <p>{t('cancelConfirmHelp')}</p>
       <div className="daily-actions">
         <button type="button" onClick={() => setPendingCancelId(null)}>{t('backToHistory')}</button>
@@ -597,7 +602,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
             onAction({ kind: 'reversal', originalId: selected })
         }}>{t('confirmCancelEntry')}</button>
       </div>
-    </div>}
+    </fieldset>}
     {!rows.length && <p>{t('empty')}</p>}
     <table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
