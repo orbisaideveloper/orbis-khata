@@ -17,6 +17,12 @@ vi.mock('../native/share-file', async importOriginal => ({ ...await importOrigin
 const owner = '11111111-1111-7111-8111-111111111111'
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 
+async function openAddPersonForm() {
+  const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(navigation).getByRole('button', { name: 'People' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+}
+
 it('requires a signed-in owner and a locally enabled Android feature', () => {
   expect(resolveKhataView('daily', false, true, true, true)).toBe('workspace')
   expect(resolveKhataView('daily', true, false, false)).toBe('workspace')
@@ -490,9 +496,7 @@ it('recognises a saved person when the write response was lost', async () => {
     throw new Error('response interrupted')
   })
   render(<DailyLedger owner={owner} language="en"/>)
-  const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
-  fireEvent.click(within(navigation).getByRole('button', { name: 'People' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  await openAddPersonForm()
   expect(screen.queryByLabelText('Date')).not.toBeInTheDocument()
   fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -528,9 +532,7 @@ it('saves optional person phone and address without changing the money journal',
     return saved
   })
   render(<DailyLedger owner={owner} language="en"/>)
-  const navigation = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
-  fireEvent.click(within(navigation).getByRole('button', { name: 'People' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  await openAddPersonForm()
   fireEvent.change(screen.getByRole('textbox', { name: /Person’s name/i }), { target: { value: '  Priya  ' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Phone (optional)' }), { target: { value: '  9876543210  ' } })
   fireEvent.change(screen.getByRole('textbox', { name: 'Address (optional)' }), { target: { value: '  Market Road  ' } })
