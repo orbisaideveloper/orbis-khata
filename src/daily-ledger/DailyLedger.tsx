@@ -1004,12 +1004,22 @@ function HomeObligations({ entries, day, language, navigate }: Readonly<{
   const t = text(language)
   const amount = (value: bigint) => displayAmount(value, language)
   const { billRows, loans } = householdView(entries, day)
-  const bills = billRows.filter(row => !row.reversed && row.dueDate.startsWith(day.slice(0, 7)))
+  const issuedBills = billRows.filter(row => !row.reversed)
+  const outstandingBills = issuedBills.reduce((sum, row) => sum + BigInt(row.amountMinor) - row.paid, 0n)
+  const bills = issuedBills.filter(row => row.dueDate.startsWith(day.slice(0, 7)))
   const total = bills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
   const paid = bills.reduce((sum, row) => sum + row.paid, 0n)
   const due = (kind: 'lend' | 'borrow') => loans.filter(row => !row.reversed && loanDirection(row.command.kind) === kind)
     .reduce((sum, row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
   return <>
+    <section className="daily-home-card">
+      <h2><HomeIcon><Users/></HomeIcon>{t('allDues')}</h2>
+      <dl className="daily-home-pair">
+        <div><dt>{t('iReceive')}</dt><dd>{amount(due('lend'))}</dd></div>
+        <div><dt>{t('iPay')}</dt><dd>{amount(due('borrow') + outstandingBills)}</dd></div>
+      </dl>
+      <button type="button" className="daily-home-primary" onClick={() => navigate('people')}>{t('peopleTab')} →</button>
+    </section>
     <section className="daily-home-card daily-bill-overview" aria-label={t('monthlyBills')}>
       <h2><HomeIcon><ReceiptText/></HomeIcon>{t('monthlyBills')}</h2>
       <dl className="daily-home-pair">
@@ -1018,14 +1028,6 @@ function HomeObligations({ entries, day, language, navigate }: Readonly<{
       </dl>
       {total > 0n && <progress className="daily-bill-progress" max={Number(total)} value={Number(paid)} aria-label={t('paid')}/>}
       <button type="button" className="daily-home-primary" onClick={() => navigate('bills')}>{t('billsTab')} →</button>
-    </section>
-    <section className="daily-home-card">
-      <h2><HomeIcon><Users/></HomeIcon>{t('people')}</h2>
-      <dl className="daily-home-pair">
-        <div><dt>{t('receivable')}</dt><dd>{amount(due('lend'))}</dd></div>
-        <div><dt>{t('payable')}</dt><dd>{amount(due('borrow'))}</dd></div>
-      </dl>
-      <button type="button" className="daily-home-primary" onClick={() => navigate('people')}>{t('peopleTab')} →</button>
     </section>
 
   </>

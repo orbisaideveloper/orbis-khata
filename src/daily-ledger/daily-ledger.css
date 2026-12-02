@@ -848,7 +848,7 @@
 .daily-party-list { display: grid; gap: .55rem; margin-block-start: .75rem; }
 .daily-ledger .daily-party-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto;
   align-items: center;
   gap: .55rem;
   min-height: 44px;
@@ -856,7 +856,7 @@
 }
 .daily-party-row strong { overflow-wrap: anywhere; }
 .daily-party-row span { text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.daily-party-row small { display: block; }
+.daily-party-row span:last-child { grid-column: 3; }
 @media (max-width: 24rem) {
   .daily-ledger .daily-party-row { gap: .35rem; padding-inline: .5rem; font-size: .875rem; }
 }
@@ -932,12 +932,13 @@
   align-content: center;
   gap: .3rem;
   min-inline-size: 0;
-  min-block-size: 4.5rem;
-  padding: .65rem .8rem;
+  min-block-size: 6rem;
+  padding: .9rem 1rem;
+  text-align: start;
   border-radius: .85rem;
 }
 .daily-people-summary strong {
-  font-size: clamp(1rem, 4.2vw, 1.35rem);
+  font-size: clamp(1.15rem, 5vw, 1.6rem);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -956,7 +957,6 @@
   min-block-size: 44px;
   padding: 0;
 }
-.daily-party-row > strong { grid-column: 1 / -1; }
 .daily-person-entry-actions {
   display: flex;
   flex-wrap: wrap;
@@ -980,3 +980,22 @@
 .daily-person-tools button[aria-expanded="true"] {
   background: color-mix(in srgb, currentColor 12%, Canvas);
 }
+
+.daily-people-add { justify-self: start; }
+.daily-ledger .daily-people-summary[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.daily-people-summary span { display: flex; align-items: center; gap: .35rem; }
+.daily-person-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1.5rem;
+  padding-block: .75rem;
+  margin-block: .65rem;
+  border-block: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.daily-person-totals > div { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.daily-person-totals strong { font-variant-numeric: tabular-nums; }
+.daily-statement-actions { display: flex; flex-wrap: wrap; gap: .45rem; padding-block: .75rem; }
+.daily-statement-actions button { display: inline-flex; align-items: center; gap: .35rem; }

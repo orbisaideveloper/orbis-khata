@@ -7,12 +7,12 @@ export type LedgerExport = {
     to: string;
     headings: string[];
     rows: string[][];
-    opening: string;
+    opening?: string;
     totals: string[];
 };
 function xml(value: string) { return value.replace(/[&<>"']/gu, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]!)).split('').filter(char => { const n = char.codePointAt(0) ?? 0; return n >= 32 || n === 9 || n === 10 || n === 13; }).join(''); }
 export function ledgerWorkbook(data: LedgerExport): Uint8Array {
-    const rows = [[data.name], [data.from + ' — ' + data.to], ['Opening', data.opening], data.headings, ...data.rows, data.totals];
+    const rows = [[data.name], [data.from + ' — ' + data.to], ...(data.opening === undefined ? [] : [['Opening', data.opening]]), data.headings, ...data.rows, data.totals];
     const sheet = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows.map((row, i) => '<row r="' + (i + 1) + '">' + row.map((cell, j) => '<c r="' + String.fromCodePoint(65 + j) + (i + 1) + '" t="inlineStr"><is><t xml:space="preserve">' + xml(cell) + '</t></is></c>').join('') + '</row>').join('') + '</sheetData></worksheet>';
     return zipSync({
         '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
@@ -35,7 +35,7 @@ async function ledgerPdf(data: LedgerExport) {
             heading.textContent = data.name;
             sheet.append(heading);
             const dates = document.createElement('p');
-            dates.textContent = data.from + ' — ' + data.to + ' · Opening ' + data.opening;
+            dates.textContent = data.from + ' — ' + data.to + (data.opening === undefined ? '' : ' · Opening ' + data.opening);
             sheet.append(dates);
             const table = document.createElement('table');
             table.style.cssText = 'width:100%;border-collapse:collapse;table-layout:fixed;';
