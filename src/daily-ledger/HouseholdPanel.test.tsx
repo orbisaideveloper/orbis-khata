@@ -22,11 +22,9 @@ function show(entries: readonly Entry[]) {
   render(<HouseholdPanel entries={entries} day={date} language="en" screen="people"
     onAction={vi.fn()} onGroup={vi.fn()}/>)
 }
-function openNovemberStatement() {
-  show(fixture())
+function openAnna(entries = fixture()) {
+  show(entries)
   fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Displayed history period' }))
-  fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } })
 }
 afterEach(cleanup)
 
@@ -59,41 +57,34 @@ it('filters by balance direction and restores the selection after opening a pers
   expect(screen.getByRole('button', { name: /To pay/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('keeps the list and balances visible while statement dates filter only the statement', () => {
-  show(fixture())
-  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
-  expect(screen.queryByLabelText('From date')).not.toBeInTheDocument()
-  expect(screen.getByText('October principal')).toBeVisible()
-  expect(screen.getByText('November principal')).toBeVisible()
-  expect(screen.getByText('₹37.00')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Displayed history period' }))
-  fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-11-01' } })
-  expect(screen.getByText('October principal')).toBeVisible()
-  expect(screen.getByRole('table', { name: 'Print this person’s statement' })).not.toHaveTextContent('October principal')
-  expect(screen.getByText('₹37.00')).toBeVisible()
+it('shows the full statement with repayment and its reversal, without entry controls', () => {
+  const entries = fixture()
+  const paid = postHousehold({ kind: 'loanRepay', version: 1, id: crypto.randomUUID(),
+    obligationId: entries[0].command.id, wallet: 'cash', amountMinor: '500', date: '2026-11-21', note: 'Partial' }, entries, date)
+  const reversed = post({ kind: 'reversal', version: 1, id: crypto.randomUUID(),
+    originalId: paid.command.id, date: '2026-11-22', note: 'Cancelled payment' }, paid)
+  openAnna([reversed, paid, ...entries])
+  expect(screen.getByRole('row', { name: /Partial.*5[.]00.*32[.]00/ })).toBeVisible()
+  expect(screen.getByRole('row', { name: /Cancelled payment.*5[.]00.*37[.]00/ })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Loan action')).not.toBeInTheDocument()
 })
 
-it('prints a statement scoped to the selected person and visible date range', () => {
+it('prints only the selected person’s statement', () => {
   const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
   try {
-    openNovemberStatement()
-    const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
-    expect(statement).toHaveTextContent('November principal')
-    expect(statement).not.toHaveTextContent('October principal')
-    expect(statement).not.toHaveTextContent('Bob Buyer')
-    expect(statement).toHaveTextContent('₹12.00')
-    fireEvent.click(screen.getByRole('button', { name: 'Print this person’s statement' }))
+    openAnna()
+    expect(screen.getByRole('table')).not.toHaveTextContent('Bob Buyer')
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalledOnce()
   } finally { print.mockRestore() }
 })
 
-it('does not offer printing when the chosen date range contains no person entries', () => {
+it('disables output controls for a person without entries', () => {
   show(fixture())
-  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Displayed history period' }))
-  fireEvent.change(screen.getByLabelText('Through date'), { target: { value: '2026-10-02' } })
-  expect(screen.getByRole('button', { name: 'Print this person’s statement' })).toBeDisabled()
-  expect(screen.getByRole('table', { name: 'Print this person’s statement' })).not.toHaveTextContent('October principal')
+  fireEvent.click(screen.getByRole('button', { name: /Bob Buyer/ }))
+  expect(screen.getByRole('button', { name: 'Print' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
 })
 
 it('prints only the selected bill with its payments, excluding another bill', () => {
@@ -137,11 +128,11 @@ it('shows saved optional contact details only for the selected person', () => {
   expect(screen.queryByText(/Market Road/)).not.toBeInTheDocument()
 })
 
-it('downloads and shares the same filtered statement shown in print', async () => {
-  openNovemberStatement()
+it('downloads and shares the same full statement shown in print', async () => {
+  openAnna()
   const statement = expect.objectContaining({
-    name: 'Anna Seller', from: '2026-11-01',
-    rows: [['2026-11-20', expect.stringContaining('November principal'), '₹12.00', '₹12.00']],
+    name: 'Anna Seller', from: '2026-10-15',
+    rows: expect.arrayContaining([['2026-11-20', expect.stringContaining('November principal'), '—', '₹12.00', '₹37.00']]),
   })
   fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
   await waitFor(() => expect(exportStatement).toHaveBeenCalledWith(statement, 'pdf'))

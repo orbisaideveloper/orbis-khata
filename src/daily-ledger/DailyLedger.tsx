@@ -225,36 +225,39 @@ function defaultEntryCategory(kind: Flow['kind']) {
 
 type Household = ReturnType<typeof householdView>
 
-function LoanEntryFields({ direction, people, loans, day, language, initialPerson, onSelect, onAdd }: Readonly<{
+function LoanEntryFields({ direction, people, loans, day, language, initialPerson, allowOpening, onSelect, onAdd }: Readonly<{
   direction: 'income' | 'expense'; people: readonly Extract<Command, { kind: 'person' }>[];
   loans: Household['loans']; day: string; language: Language;
-  initialPerson: string; onSelect: (flow?: Flow) => void; onAdd: () => void
+  initialPerson: string; allowOpening: boolean; onSelect: (flow?: Flow) => void; onAdd: () => void
 }>) {
   const t = text(language)
   const [personId, setPersonId] = useState(initialPerson)
-  const [repay, setRepay] = useState(false)
+  const [action, setAction] = useState('new')
+  const repay = action === 'repay'
   const originalKind = direction === 'income' ? 'borrow' : 'lend'
   const settlementKind = direction === 'income' ? 'lend' : 'borrow'
+  const openingKind = direction === 'income' ? 'openingPayable' : 'openingReceivable'
   const choices = loans.filter(row => row.command.personId === personId && loanDirection(row.command.kind) === settlementKind &&
     !row.reversed && row.command.date <= day && row.paid < BigInt(row.command.amountMinor))
   return <>
     <label>{t('personName')}<select required value={personId} onChange={event => {
       const id = event.currentTarget.value
       setPersonId(id)
-      setRepay(false)
+      setAction('new')
       onSelect(id ? { kind: originalKind, personId: id } : undefined)
     }}>
       <option value="">{t('choosePerson')}</option>
       {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
     </select></label>
     <button type="button" onClick={onAdd}>{t('person')}</button>
-    {personId && <label>{t('loanAction')}<select value={repay ? 'repay' : 'new'} onChange={event => {
-      const next = event.currentTarget.value === 'repay'
-      setRepay(next)
-      onSelect(next ? undefined : { kind: originalKind, personId })
+    {personId && <label>{t('loanAction')}<select value={action} onChange={event => {
+      const next = event.currentTarget.value
+      setAction(next)
+      onSelect(next === 'repay' ? undefined : { kind: next === 'opening' ? openingKind : originalKind, personId })
     }}>
       <option value="new">{t(originalKind)}</option>
       <option value="repay">{t(direction === 'income' ? 'repaymentReceived' : 'repaymentPaid')}</option>
+      {allowOpening && <option value="opening">{t(openingKind)}</option>}
     </select></label>}
     {repay && <label>{t('outstanding')}<select required defaultValue="" onChange={event => {
       const id = event.currentTarget.value
@@ -400,7 +403,7 @@ function matchingCategoryRecord(form: FormData, records: readonly CategoryRecord
   return categoryRecord
 }
 
-function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
+function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
   onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
 }>) {
   const t = text(language)
@@ -506,7 +509,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, ca
       </label>}
       {loanMode && (flow.kind === 'income' || flow.kind === 'expense') &&
         <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
-          language={language} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
+          language={language} allowOpening={!web || store.openingBalances === true} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
       {pickBill && <>
         <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
           onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>
@@ -516,7 +519,7 @@ function EntryForm({ store, flow, language, onSave, onCancel, categoryLabels, ca
       <div className="daily-entry-fields" hidden={awaitingTarget}>
       {money && <>
         {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} defaultValue={defaults.amount} required /></label>}
-        {selectWallet && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
+        {selectWallet && !isOpeningDue(loanFlow?.kind ?? '') && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
           <select value={wallet} onChange={event => setWallet(event.target.value === 'bank' ? 'bank' : 'cash')}>
             <option value="cash">{t('cash')}</option><option value="bank">{t('bank')}</option>
           </select>
@@ -1208,7 +1211,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
-  if (flow) return <div className="daily-ledger" lang={language}><EntryForm store={store} flow={flow} language={language} entries={entries}
+  if (flow) return <div className="daily-ledger" lang={language}><EntryForm store={store} web={web} flow={flow} language={language} entries={entries}
     categoryRecords={store.saveCategorized ? categoryRecords : []}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
@@ -1274,7 +1277,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       {page === 'budget' && <BudgetPanel onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start} openingBalances={openingBalances}/>}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
       {page === 'reports' && <>
         <LedgerReports entries={entries} language={language} day={asOf}
           categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>

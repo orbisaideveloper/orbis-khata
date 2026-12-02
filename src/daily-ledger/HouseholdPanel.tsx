@@ -1,6 +1,6 @@
 import { PersonStatementActions } from './PersonStatementActions'
-import { ArrowDownLeft, ArrowUpRight, Download, Printer } from 'lucide-react'
-import { downloadDailyLedgerCsv, personHistoryExport, settlementExport } from './settlement-export'
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { downloadDailyLedgerCsv, settlementExport } from './settlement-export'
 import { Fragment, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label, locale } from './copy'
@@ -17,7 +17,7 @@ export type HouseholdFlow =
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; openingBalances?: boolean; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -87,13 +87,6 @@ function BillListRow({ title, total, paid, language, onOpen, nested = false }: R
   </button>
 }
 
-function OpeningDueButtons({ personId, language, onAction }: Readonly<{
-  personId: string; language: Language; onAction(flow: Action): void
-}>) {
-  return (['openingReceivable', 'openingPayable'] as const).map(kind =>
-    <button type="button" key={kind} onClick={() => onAction({ kind, personId })}>{label(language, kind)}</button>)
-}
-
 type LoanDirection = ReturnType<typeof loanDirection>
 
 function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDirection }: Readonly<{
@@ -150,16 +143,13 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
   </div>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, openingBalances }: Props) {
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
   const [selectedBill, setSelectedBill] = useState<string>()
   const [direction, setDirection] = useState<LoanDirection>()
   const [selectedPerson, setSelectedPerson] = useState<string>()
-  const [statementOpen, setStatementOpen] = useState(false)
-  const [personFrom, setPersonFrom] = useState('')
-  const [personThrough, setPersonThrough] = useState('')
   const openGroup = (key?: BillGroup, id?: string) => {
     setSelectedBill(id)
     onGroup(key)
@@ -175,79 +165,26 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const totalBilled = currentBills.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
   const totalPaid = currentBills.reduce((sum, row) => sum + row.paid, 0n)
   const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
-  if (screen === 'people') return <section className="daily-panel">
-      <h1>{t('people')}</h1>
-      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language}
-        direction={direction} onDirection={setDirection} onAdd={() => onAction({ kind: 'person' })}
-        onSelect={personId => { setStatementOpen(false); setPersonFrom(''); setPersonThrough(''); setSelectedPerson(personId) }}/>}
-      {selectedPerson && <button type="button" className="daily-print-hide" onClick={() => setSelectedPerson(undefined)}>{t('peopleTab')}</button>}
-      {persons.filter(person => person.id === selectedPerson).map(person => {
-        const rows = loans.filter(row => row.command.personId === person.id)
-        const visibleRows = rows.filter(({ command }) => (!personFrom || command.date >= personFrom) &&
-          (!personThrough || command.date <= personThrough))
-        const statementRows = visibleRows.filter(row => !row.reversed)
-        const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
-          !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)
-        return <section key={person.id} className="daily-household-record daily-print-person">
-          <div className="daily-person-heading">
-            <h3>{person.name}</h3>
-            <div className="daily-person-tools daily-print-hide">
-              <button type="button" disabled={!rows.length} aria-label={t('exportPersonHistory')} title={t('exportPersonHistory')}
-                onClick={() => downloadDailyLedgerCsv(personHistoryExport(history, person.id))}>
-                <Download size={20} aria-hidden="true"/>
-              </button>
-              <button type="button" disabled={!rows.length} aria-label={t('statementPeriod')} title={t('printPersonHistory')} aria-expanded={statementOpen}
-                onClick={() => setStatementOpen(open => !open)}>
-                <Printer size={20} aria-hidden="true"/>
-              </button>
-            </div>
-          </div>
-          {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
-          {person.address && <p>{t('personAddress')} · {person.address}</p>}
-          {person.note && <p>{person.note}</p>}
-          <div className="daily-person-totals">
-            <div><span>{t('iReceive')}</span><strong>{amount(outstanding('lend'))}</strong></div>
-            <div><span>{t('iPay')}</span><strong>{amount(outstanding('borrow'))}</strong></div>
-          </div>
-          {statementOpen && <div className="daily-ledger-filters daily-ledger-controls daily-print-hide">
-            <label>{t('periodFrom')}<input type="date" value={personFrom} max={personThrough || undefined}
-              onChange={event => setPersonFrom(event.currentTarget.value)}/></label>
-            <label>{t('periodThrough')}<input type="date" value={personThrough} min={personFrom || undefined}
-              onChange={event => setPersonThrough(event.currentTarget.value)}/></label>
-            <button type="button" disabled={!statementRows.length} onClick={() => window.print()}>{t('printPersonHistory')}</button>
-          </div>}
-          <details className="daily-print-hide">
-            <summary>{t('loanAction')}</summary>
-            <div className="daily-person-entry-actions">
-              <button type="button" onClick={() => onAction({ kind: 'lend', personId: person.id })}>{t('lend')}</button>
-              <button type="button" onClick={() => onAction({ kind: 'borrow', personId: person.id })}>{t('borrow')}</button>
-              {openingBalances && <OpeningDueButtons personId={person.id} language={language} onAction={onAction}/>}
-            </div>
-          </details>
-          <p className="daily-person-print-range" aria-label={t('statementPeriod')}>{t('statementPeriod')} · {personFrom || '—'} — {personThrough || day}</p>
-          {rows.map(({ command, paid, reversed }) =>
-            <section key={command.id} className="daily-household-record daily-person-interactive-row">
-            <strong>{t(command.kind)} · <time dateTime={command.date}>{dates.format(new Date(command.date))}</time></strong>
-            {command.note && <p>{command.note}</p>}
-            <p>{t('principal')} · {amount(BigInt(command.amountMinor))} · {reversed ? t('reversed') :
-              t('outstanding') + ' · ' + amount(BigInt(command.amountMinor) - paid)}</p>
-            {!reversed && <div className="daily-actions">
-              {paid < BigInt(command.amountMinor) &&
-                <button type="button" onClick={() => onAction({ kind: 'loanRepay', obligationId: command.id })}>{t('loanRepay')}</button>}
-              {paid === 0n && <button type="button" onClick={() => onAction({ kind: 'reversal', originalId: command.id })}>{t('reversal')}</button>}
-            </div>}
-            {reversed && !hasCorrection(history, command.id) && <button type="button" onClick={() =>
-              onAction({ kind: command.kind, personId: command.personId, correctionOf: command.id })}>{t('correctEntry')}</button>}
-            <PaymentHistory mayCorrect={!reversed && paid < BigInt(command.amountMinor)} history={history} id={command.id} language={language} onAction={onAction} />
-          </section>)}
-          <PersonStatementActions language={language} name={person.name} from={personFrom} through={personThrough || day}
-            rows={statementRows.map(({ command, paid }) => ({ id: command.id, cells: [
-              command.date, t(command.kind) + (command.note ? ' · ' + command.note : ''),
-              amount(BigInt(command.amountMinor)), amount(BigInt(command.amountMinor) - paid),
-            ] }))}/>
-        </section>
-      })}
+  if (screen === 'people') {
+    const person = persons.find(row => row.id === selectedPerson)
+    if (person) return <section className="daily-panel daily-person-page">
+      <div className="daily-print-person">
+        <button type="button" className="daily-person-back daily-print-hide" aria-label={t('peopleTab')}
+          onClick={() => setSelectedPerson(undefined)}><ArrowLeft size={18} aria-hidden="true"/></button>
+        <h1>{person.name}</h1>
+        {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
+        {person.address && <p>{t('personAddress')} · {person.address}</p>}
+        {person.note && <p>{person.note}</p>}
+        <PersonStatementActions language={language} name={person.name} through={day} entries={entries}
+          loanIds={loans.filter(row => row.command.personId === person.id).map(row => row.command.id)}/>
+      </div>
     </section>
+    return <section className="daily-panel">
+      <h1>{t('people')}</h1>
+      <PeopleRows persons={persons} loans={loans} language={language} direction={direction}
+        onDirection={setDirection} onAdd={() => onAction({ kind: 'person' })} onSelect={setSelectedPerson}/>
+    </section>
+  }
   return <section className="daily-panel">
       <h1>{t('bills')}</h1>
       <div className="daily-actions">
