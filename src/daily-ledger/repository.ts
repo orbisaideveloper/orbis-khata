@@ -238,8 +238,8 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
           await previous
           await write(row)
         }, Promise.resolve())
-        await categoryAdds.sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null))
-          .reduce(async (previous, record) => {
+        categoryAdds.sort((a, b) => Number(a.parentId !== null) - Number(b.parentId !== null))
+        await categoryAdds.reduce(async (previous, record) => {
             await previous
             const written = await db.run(`INSERT INTO daily_category_master_v1
               (owner,id,parentId,name,revision,retired) VALUES (?,?,?,?,?,?)`,
