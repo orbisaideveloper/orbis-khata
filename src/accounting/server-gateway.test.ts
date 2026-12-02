@@ -122,3 +122,13 @@ it('preserves public verification for ordinary operations when the Daily Ledger 
     .toEqual(Array.from({ length: 3 }, () => ['/api/v1/customer/session', false]))
   expect(String(fetchImpl.mock.calls.at(-1)?.[0])).toBe('https://admin.example.test/api/v1/service/customer/session?product=orbis-khata')
 })
+
+it.each([undefined, 'invalid', 'x'.repeat(257)])('denies Daily Ledger without a valid key and preserves ordinary verification (%s)', async verificationKey => {
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }))
+  const verify = createKhataSessionVerifier({ baseUrl: 'https://admin.example.test', verificationKey, fetchImpl })
+  expect(() => verify('fixture', 'daily-ledger')).toThrow('DAILY_WEB_UNAVAILABLE')
+  expect(fetchImpl).not.toHaveBeenCalled()
+  await expect(verify('fixture', 'companies')).resolves.toBeNull()
+  expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('https://admin.example.test/api/v1/customer/session')
+  expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).has('x-orbis-verification-key')).toBe(false)
+})

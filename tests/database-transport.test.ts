@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { transpileModule, ModuleKind } from 'typescript'
 import { expect, it } from 'vitest'
-import { createKhataGateway } from '../src/accounting/server-gateway'
+import { createKhataGateway, createKhataSessionVerifier } from '../src/accounting/server-gateway'
 import { emptyPartyDetails } from '../src/demo/master-model'
 
 const id = '11111111-1111-4111-8111-111111111111'
@@ -47,7 +47,10 @@ function edgeHarness(existingParties: {id:string;name:string;phone:string}[] = [
   runInNewContext(compiled, {
     exports: {}, URL, crypto, console: { info() {}, warn() {} },
     require: (name: string) => name.includes('/demo/party-match') ? {identicalParty} : name.includes('/lottery/service') ? {runLottery} : name.startsWith('npm:postgres') ? { __esModule: true, default: () => sql } : {
-      createCentralVerifier: () => async () => principal, createKhataGateway,
+      createKhataSessionVerifier: (options: Parameters<typeof createKhataSessionVerifier>[0]) =>
+        createKhataSessionVerifier({ ...options, fetchImpl: async () => Response.json({
+          version: 'orbis.customer.v1', customer: principal,
+        }) }), createKhataGateway,
     },
     Deno: { env: { get: (name: string) => name === 'KHATA_DATABASE_URL' ? 'postgres://postgres@db.gqyaxsczlmvppxuoqbox.supabase.co/postgres' : '' }, serve: (value: typeof handler) => { handler = value } },
   })

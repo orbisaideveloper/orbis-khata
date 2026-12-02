@@ -119,7 +119,7 @@ it('still rejects a remotely revoked session at the live gateway boundary before
   const request = createKhataDataClient({ url: 'https://data.example/khata', token: () => client.accessToken(),
     fetchImpl: async (url, init) => handler(new Request(String(url), init)) })
   await expect(request('companies', {})).rejects.toMatchObject({ code: 'KHATA_LOGIN_REQUIRED' })
-  expect(verify).toHaveBeenCalledWith('access')
+  expect(verify).toHaveBeenCalledWith('access', 'companies')
   expect(execute).not.toHaveBeenCalled()
   expect(f.fetchImpl).toHaveBeenCalledTimes(1)
 })
