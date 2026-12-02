@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createKhataGateway, createCentralVerifier, khataOperation } from './server-gateway'
+import { createKhataGateway, createCentralVerifier, createKhataSessionVerifier, khataOperation } from './server-gateway'
 const principal = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
 const uuid = '22222222-2222-4222-8222-222222222222'
 const envelope = (operation: string, input: unknown) => ({ version: 'orbis.khata.data.v1', operation, input })
@@ -105,4 +105,20 @@ it('dedicated relay path accepts bounded statements but rejects unrelated financ
  execute.mockClear()
  expect((await handle(new Request('https://gateway.example.test/customer-relay',{method:'POST',headers,body:JSON.stringify(envelope('companies',{}))}))).status).toBe(400)
  expect(execute).not.toHaveBeenCalled()
+})
+
+it('preserves public verification for ordinary operations when the Daily Ledger key is configured', async () => {
+  const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (_url) => new Response(null, { status: 403 }))
+  const verify = createKhataSessionVerifier({
+    baseUrl: 'https://admin.example.test', verificationKey: 'fixture-key-'.padEnd(32, 'x'),
+    dailyLedgerCapability: true, fetchImpl,
+  })
+  for (const operation of ['companies', 'lottery', 'customer-relay'] as const) {
+    await expect(verify('fixture', operation)).resolves.toBeNull()
+  }
+  await expect(verify('fixture', 'daily-ledger')).rejects.toMatchObject({ status: 503, code: 'DAILY_WEB_UNAVAILABLE' })
+  expect(fetchImpl.mock.calls.slice(0, 3).map(([url, init]) => [new URL(String(url)).pathname,
+    new Headers(init?.headers).has('x-orbis-verification-key')]))
+    .toEqual(Array.from({ length: 3 }, () => ['/api/v1/customer/session', false]))
+  expect(String(fetchImpl.mock.calls.at(-1)?.[0])).toBe('https://admin.example.test/api/v1/service/customer/session?product=orbis-khata')
 })
