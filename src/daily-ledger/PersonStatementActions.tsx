@@ -39,7 +39,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
-  const headings = [t('showDate'), t('descriptionColumn'), t('personReceivedColumn'), t('personPaidColumn'), t('runningColumn')]
+  const headings = [t('date'), t('descriptionColumn'), t('personReceivedColumn'), t('personPaidColumn'), t('runningColumn')]
   const rows = statementRows(entries, through, loanIds, language)
 
   async function save(kind: 'pdf' | 'share') {
@@ -63,7 +63,10 @@ export function PersonStatementActions({ language, name, through, entries, loanI
       <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
         <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
         <tbody>{rows.map(({ id, cells: [date, description, received, paid, running] }) => <tr key={id}>
-          <td>{date}</td><td>{description}</td><td>{received}</td><td>{paid}</td><td>{running}</td>
+          <td><time dateTime={date}>{date}</time></td><td>{description}</td>
+          <td data-label={headings[2]} data-empty={received === '—'}>{received}</td>
+          <td data-label={headings[3]} data-empty={paid === '—'}>{paid}</td>
+          <td data-label={headings[4]}>{running}</td>
         </tr>)}</tbody>
       </table>
     </div>

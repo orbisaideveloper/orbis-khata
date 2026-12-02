@@ -661,7 +661,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
       <label>{t('periodThrough')}<input type="date" value={through} min={from || undefined}
         onChange={event => { setThrough(event.currentTarget.value); setVisible(20) }}/></label>
       <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
-      <label><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20); setPendingCancelId(null) }}/>{t('auditOnly')}</label>
+      <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20); setPendingCancelId(null) }}/><span>{t('auditOnly')}</span></label>
       <button type="button" onClick={() => window.print()}>{t('printHistory')}</button>
     </div>
     {notice && <output>{t('editHistoryHelp')}</output>}

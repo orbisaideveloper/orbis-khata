@@ -169,9 +169,11 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
     const person = persons.find(row => row.id === selectedPerson)
     if (person) return <section className="daily-panel daily-person-page">
       <div className="daily-print-person">
-        <button type="button" className="daily-person-back daily-print-hide" aria-label={t('peopleTab')}
+        <div className="daily-statement-title">
+          <button type="button" className="daily-person-back daily-print-hide" aria-label={t('peopleTab')}
           onClick={() => setSelectedPerson(undefined)}><ArrowLeft size={18} aria-hidden="true"/></button>
-        <h1>{person.name}</h1>
+          <h1>{person.name}</h1>
+        </div>
         {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
         {person.address && <p>{t('personAddress')} · {person.address}</p>}
         {person.note && <p>{person.note}</p>}

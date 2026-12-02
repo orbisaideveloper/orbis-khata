@@ -975,3 +975,70 @@
   padding: 0;
 }
 .daily-statement-actions [role="alert"] { color: var(--kh-danger, #a12727); }
+
+/* Ledger paper adapts to the available panel width, including tablet split view. */
+.daily-ledger :is(.daily-person-page, .daily-print-ledger) {
+  min-inline-size: 0;
+  container-type: inline-size;
+  background: Canvas;
+  color: var(--kh-ink, CanvasText);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  box-shadow: none;
+}
+.daily-statement-title { display: flex; align-items: center; gap: .6rem; margin-bottom: .85rem; }
+.daily-statement-title h1 { margin: 0; font-size: clamp(1.2rem, 2.6vw, 1.65rem); line-height: 1.35; }
+.daily-person-table-wrap, .daily-print-person { min-inline-size: 0; }
+.daily-person-print-table, .daily-ledger-table { font-size: clamp(.83rem, 1.4vw, .95rem); line-height: 1.45; }
+.daily-person-print-table th { white-space: nowrap; }
+.daily-print-ledger .daily-ledger-totals {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem;
+  padding: .75rem; background: var(--daily-sky); border-radius: .5rem;
+}
+.daily-ledger-totals dt, .daily-print-ledger .daily-ledger-filters label { font-size: .85rem; }
+.daily-ledger-totals dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.daily-print-ledger .daily-ledger-filters { grid-template-columns: repeat(4, minmax(0,1fr)); margin-block: .8rem; }
+.daily-print-ledger .daily-audit-filter {
+  display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer;
+}
+.daily-audit-filter input[type="checkbox"] {
+  flex: none; width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--kh-brand);
+}
+.daily-print-ledger .daily-ledger-filters > button { justify-self: start; }
+@media screen {
+  @container (max-width: 43rem) {
+    .daily-print-person table, .daily-print-person tbody,
+    .daily-ledger-table, .daily-ledger-table tbody { display: block; width: 100%; }
+    .daily-print-person thead, .daily-ledger-table thead {
+      position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden;
+    }
+    .daily-print-person tbody tr, .daily-ledger-table tbody tr:not(.daily-print-only) {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .75rem;
+      padding-block: .75rem; border-bottom: 1px solid var(--kh-edge, #d6e7dc);
+    }
+    .daily-print-person tbody td, .daily-ledger-table tbody td { padding: 0; border: 0; min-width: 0; }
+    .daily-print-person tbody td:first-child, .daily-ledger-table td:first-child {
+      white-space: nowrap; font-size: .8rem; color: var(--kh-muted, currentColor);
+    }
+    .daily-print-person tbody td:nth-child(2), .daily-ledger-table td:nth-child(2) {
+      flex: 1 0 55%; min-width: 0; font-weight: 600; overflow-wrap: break-word;
+    }
+    .daily-print-person td[data-label], .daily-ledger-table td.daily-ledger-number {
+      flex: 1 0 auto; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap;
+    }
+    .daily-print-person td[data-label]::before, .daily-ledger-table td.daily-ledger-number::before {
+      display: block; content: attr(data-label); font-size: .72rem; font-weight: 500; color: var(--kh-muted, currentColor);
+    }
+    .daily-print-person td[data-empty="true"] { display: none; }
+    .daily-print-person tbody td:nth-child(2), .daily-ledger-table tbody td:nth-child(2) { flex-basis: calc(100% - 7rem); }
+    .daily-ledger-table td:nth-child(6) { margin-inline-start: auto; }
+    .daily-ledger-table td.daily-ledger-number details[open] { white-space: normal; }
+    .daily-ledger-table .daily-entry-details summary { min-height: 0; padding-block: .25rem; }
+    .daily-print-ledger .daily-ledger-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .daily-print-ledger .daily-ledger-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @container (max-width: 24rem) {
+    .daily-print-ledger .daily-ledger-filters label:has(input[type="search"]),
+    .daily-print-ledger .daily-audit-filter { grid-column: 1 / -1; }
+    .daily-print-ledger .daily-audit-filter { min-height: 32px; }
+  }
+}

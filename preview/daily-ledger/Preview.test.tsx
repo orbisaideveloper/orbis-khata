@@ -64,7 +64,7 @@ it('shows sample household debt and records a partial bill payment only in the m
   fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
   const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
   expect(within(statement).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
-    'Show date', 'Description', 'Received', 'Paid', 'Running balance',
+    'Date', 'Description', 'Received', 'Paid', 'Running balance',
   ])
   const borrowed = within(statement).getByRole('row', { name: /Borrowed/ })
   const lent = within(statement).getByRole('row', { name: /Lent/ })
