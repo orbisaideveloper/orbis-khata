@@ -8,7 +8,7 @@ export function PersonStatementActions({ language, name, from, through, rows }: 
   name: string
   from: string
   through: string
-  rows: string[][]
+  rows: readonly { id: string; cells: string[] }[]
 }>) {
   const busyRef = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -23,7 +23,7 @@ export function PersonStatementActions({ language, name, from, through, rows }: 
     setFailed(false)
     try {
       const { exportLedger } = await import('../accounting/ledger-export')
-      await exportLedger({ name, from: from || '—', to: through, headings, rows, totals: [] }, kind)
+      await exportLedger({ name, from: from || '—', to: through, headings, rows: rows.map(row => row.cells), totals: [] }, kind)
     } catch {
       setFailed(true)
     } finally {
@@ -35,7 +35,7 @@ export function PersonStatementActions({ language, name, from, through, rows }: 
   return <>
     <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
       <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
-      <tbody>{rows.map(([date, description, principal, outstanding], index) => <tr key={index}>
+      <tbody>{rows.map(({ id, cells: [date, description, principal, outstanding] }) => <tr key={id}>
         <td>{date}</td><td>{description}</td><td>{principal}</td><td>{outstanding}</td>
       </tr>)}</tbody>
     </table>

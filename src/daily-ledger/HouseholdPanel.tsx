@@ -241,10 +241,10 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
             <PaymentHistory mayCorrect={!reversed && paid < BigInt(command.amountMinor)} history={history} id={command.id} language={language} onAction={onAction} />
           </section>)}
           <PersonStatementActions language={language} name={person.name} from={personFrom} through={personThrough || day}
-            rows={statementRows.map(({ command, paid }) => [
+            rows={statementRows.map(({ command, paid }) => ({ id: command.id, cells: [
               command.date, t(command.kind) + (command.note ? ' · ' + command.note : ''),
               amount(BigInt(command.amountMinor)), amount(BigInt(command.amountMinor) - paid),
-            ])}/>
+            ] }))}/>
         </section>
       })}
     </section>

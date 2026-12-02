@@ -976,6 +976,9 @@
 .daily-people-summary span {
   font-size: .875rem;
   font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
 }
 .daily-person-tools button[aria-expanded="true"] {
   background: color-mix(in srgb, currentColor 12%, Canvas);
@@ -986,7 +989,6 @@
   border-color: currentColor;
   box-shadow: inset 0 0 0 1px currentColor;
 }
-.daily-people-summary span { display: flex; align-items: center; gap: .35rem; }
 .daily-person-totals {
   display: flex;
   flex-wrap: wrap;
