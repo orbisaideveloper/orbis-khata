@@ -120,6 +120,12 @@ export function khataOperation(value: unknown): KhataOperation | null {
     }
     return { operation: value.operation, input };
 }
+function verifiedLedgerGrants(value: Record<string, unknown>, owner: string, requestGrant: boolean) {
+    if (!requestGrant) return {};
+    const dailyLedger = centralDailyLedgerGrant(value.dailyLedger, owner);
+    const dailyLedgerAudit = centralDailyAuditGrant(value.dailyLedgerAudit, owner);
+    return { ...(dailyLedger && { dailyLedger }), ...(dailyLedgerAudit && { dailyLedgerAudit }) };
+}
 export function createCentralVerifier(options: {
     baseUrl: string;
     fetchImpl?: typeof fetch;
@@ -165,9 +171,7 @@ export function createCentralVerifier(options: {
             throw new Error('CENTRAL_RESPONSE_INVALID');
         }
         const orbisIdentityId = value.customer.orbisIdentityId;
-        const dailyLedger = requestGrant ? centralDailyLedgerGrant(value.dailyLedger, orbisIdentityId) : undefined;
-        const dailyLedgerAudit = requestGrant ? centralDailyAuditGrant(value.dailyLedgerAudit, orbisIdentityId) : undefined;
-        return { orbisIdentityId, displayId: value.customer.displayId, ...(dailyLedger && { dailyLedger }), ...(dailyLedgerAudit && { dailyLedgerAudit }),
+        return { orbisIdentityId, displayId: value.customer.displayId, ...verifiedLedgerGrants(value, orbisIdentityId, requestGrant),
             ...(testSession && { dailyLedgerTestSession: true as const }) };
     };
 }
