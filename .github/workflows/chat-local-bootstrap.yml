@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: "Exact Git commit SHA to export (verify main first)"
+        description: "Exact Git commit SHA to export; current candidate is pinned to the reviewed baseline"
         required: true
         type: string
 permissions:
@@ -17,41 +17,296 @@ jobs:
   export:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      REQUESTED_SHA: ${{ inputs.source_sha || 'c855c18925936b9fd05df12bf6152ccab20f65de' }}
+      TAR_VERSION: '8.0.4'
+      CI: 'true'
     steps:
-      - name: Checkout exact requested Git commit
-        uses: actions/checkout@v4
+      - name: Checkout exact main source (no write credential)
+        uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.source_sha || 'de60b0306766c5448fd179a2702afacf815c51a2' }}
+          ref: ${{ env.REQUESTED_SHA }}
           persist-credentials: false
-      - name: Verify exact source SHA
+      - name: Verify reviewed source baseline
         shell: bash
-        env:
-          REQUESTED_SHA: ${{ inputs.source_sha || 'de60b0306766c5448fd179a2702afacf815c51a2' }}
         run: |
           set -euo pipefail
+          test "$REQUESTED_SHA" = c855c18925936b9fd05df12bf6152ccab20f65de
           test "$(git rev-parse HEAD)" = "$REQUESTED_SHA"
-      - name: Setup compatible Node.js
-        uses: actions/setup-node@v4
+          test "$(git rev-parse HEAD^{tree})" = 2306e089f4f4e5cd463c0b000638de8b0de902e2
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/khata-export/evidence/candidate"
+          mkdir -p "$RUNNER_TEMP/khata-export/original"
+          cp package.json package-lock.json "$RUNNER_TEMP/khata-export/original/"
+          git rev-parse HEAD > "$RUNNER_TEMP/khata-export/evidence/SOURCE_COMMIT.txt"
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/khata-export/evidence/SOURCE_TREE.txt"
+      - name: Setup current CI Node.js
+        uses: actions/setup-node@v6
         with:
-          node-version: '22.19.0'
+          node-version: '24'
           cache: npm
-      - name: Install exact pinned dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Package exact source and Linux dependencies
+      - name: Generate candidate lockfile using npm (no force)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p chat-local-export
-          git rev-parse HEAD > chat-local-export/SOURCE_COMMIT.txt
-          node --version > chat-local-export/NODE_VERSION.txt
-          sha256sum package-lock.json > chat-local-export/LOCKFILE_SHA256.txt
-          git archive --format=tar HEAD | zstd -T2 -5 -o chat-local-export/source.tar.zst
-          tar -I 'zstd -T2 -5' -cf chat-local-export/node_modules.tar.zst node_modules
-          (cd chat-local-export && sha256sum source.tar.zst node_modules.tar.zst > SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+          export EVIDENCE="$RUNNER_TEMP/khata-export/evidence"
+          node --version | tee "$EVIDENCE/NODE_VERSION.txt"
+          npm --version | tee "$EVIDENCE/NPM_VERSION.txt"
+          test "$(node -p 'process.versions.node.split(".")[0]')" = 24
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          assert.equal(p.overrides.tar, '7.5.24');
+          assert.equal(p.overrides.minimatch, '11.0.10');
+          assert.equal(p.devDependencies['@capacitor/cli'], '8.6.0');
+          p.overrides.tar = process.env.TAR_VERSION;
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tee "$EVIDENCE/lock-generation.log"
+          git diff --check
+          git diff --binary -- package.json package-lock.json > "$EVIDENCE/candidate.patch"
+          cp package.json package-lock.json "$EVIDENCE/candidate/"
+          node <<'NODE' | tee "$EVIDENCE/lock-scope.log"
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+          const before = path.join(process.env.RUNNER_TEMP, 'khata-export/original');
+          const oldManifest = read(path.join(before, 'package.json'));
+          const newManifest = read('package.json');
+          oldManifest.overrides.tar = process.env.TAR_VERSION;
+          assert.deepEqual(newManifest, oldManifest, 'Only tar override may change');
+          const oldLock = read(path.join(before, 'package-lock.json'));
+          const newLock = read('package-lock.json');
+          const oldPkgs = oldLock.packages, newPkgs = newLock.packages;
+          const tarKey = 'node_modules/tar';
+          assert.equal(newPkgs[tarKey].version, process.env.TAR_VERSION);
+          assert.equal(newPkgs[tarKey].resolved, 'https://registry.npmjs.org/tar/-/tar-8.0.4.tgz');
+          assert.equal(newPkgs[tarKey].integrity, 'sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==');
+          assert.deepEqual(newPkgs[tarKey].dependencies || {}, {});
+          const removable = new Set(['node_modules/@isaacs/fs-minipass','node_modules/chownr','node_modules/minizlib','node_modules/yallist','node_modules/minipass']);
+          for (const [key, val] of Object.entries(oldPkgs)) {
+            if (key === tarKey) continue;
+            if (!(key in newPkgs)) {
+              assert(removable.has(key), `Unexpected removed dependency: ${key}`);
+              console.log('Removed former tar dependency:', key);
+            } else {
+              assert.deepEqual(newPkgs[key], val, `Unexpected lockfile change: ${key}`);
+            }
+          }
+          for (const key of Object.keys(newPkgs)) assert(key in oldPkgs, `Unexpected new package: ${key}`);
+          assert.deepEqual(Object.keys(newPkgs).filter(k => /(^|\/)node_modules\/tar$/.test(k)), [tarKey]);
+          console.log('PASS npm-generated lockfile, unchanged unrelated package entries, expected registry integrity');
+          NODE
+          test "$(git diff --name-only | sort | paste -sd, -)" = 'package-lock.json,package.json'
+      - name: Install candidate and enforce the real security gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/khata-export/evidence"
+          npm ci --no-fund 2>&1 | tee "$EVIDENCE/install.log"
+          npm ls tar --all 2>&1 | tee "$EVIDENCE/tar-tree.log"
+          node --test scripts/audit-advisory-gate.test.mjs 2>&1 | tee "$EVIDENCE/audit-policy.log"
+          audit_status=0
+          npm audit --json > "$EVIDENCE/audit-full.json" || audit_status=$?
+          printf '%s\n' "$audit_status" > "$EVIDENCE/audit-exit.txt"
+          node scripts/audit-advisory-gate.mjs 2>&1 | tee "$EVIDENCE/audit-gate.log"
+          test "$audit_status" = 0
+      - name: Exercise actual Capacitor template extraction API
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/khata-export/evidence"
+          cat > "$RUNNER_TEMP/capacitor-tar-smoke.cjs" <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { createRequire } = require('node:module');
+          const { execFileSync } = require('node:child_process');
+          const req = createRequire(path.join(process.cwd(), 'package.json'));
+          const cliDir = path.dirname(req.resolve('@capacitor/cli/package.json'));
+          const cliReq = createRequire(path.join(cliDir, 'package.json'));
+          let tarDir = path.dirname(cliReq.resolve('tar'));
+          let tarManifest;
+          while (true) {
+            const manifest = path.join(tarDir, 'package.json');
+            if (fs.existsSync(manifest)) {
+              const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+              if (data.name === 'tar') { tarManifest = data; break; }
+            }
+            const parent = path.dirname(tarDir);
+            assert.notEqual(parent, tarDir, 'Cannot resolve installed tar manifest');
+            tarDir = parent;
+          }
+          const actualVersion = tarManifest.version;
+          assert.equal(actualVersion, process.argv[2], 'Capacitor must resolve the tested tar version');
+          assert.equal(typeof cliReq('tar').extract, 'function');
+          const { extractTemplate } = cliReq('./dist/util/template.js');
+          const assets = path.join(cliDir, 'assets');
+          const files = fs.readdirSync(assets).filter(name => name.endsWith('.tar.gz')).sort();
+          assert(files.includes('android-template.tar.gz'));
+          assert(files.includes('capacitor-cordova-android-plugins.tar.gz'));
+          assert(files.length >= 5, 'Expected bundled Capacitor templates');
+          const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'khata-tar-smoke-'));
+          (async () => {
+            try {
+              for (let i = 0; i < files.length; i++) {
+                const archive = path.join(assets, files[i]);
+                const expected = path.join(temp, `expected-${i}`);
+                const actual = path.join(temp, `actual-${i}`);
+                fs.mkdirSync(expected);
+                execFileSync('tar', ['-xzf', archive, '-C', expected]);
+                await extractTemplate(archive, actual);
+                execFileSync('diff', ['-r', '--no-dereference', expected, actual], { stdio: 'inherit' });
+                console.log('PASS exact file content and paths:', files[i]);
+              }
+              console.log(`PASS Capacitor ${cliReq('./package.json').version} with tar ${actualVersion}: ${files.length} real templates`);
+            } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
+          node "$RUNNER_TEMP/capacitor-tar-smoke.cjs" "$TAR_VERSION" 2>&1 | tee "$EVIDENCE/capacitor-extraction.log"
+          ./node_modules/.bin/cap --version 2>&1 | tee "$EVIDENCE/capacitor-version.log"
+      - name: Targeted native and backup regression checks (no full coverage)
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/khata-export/evidence"
+          mkdir -p "$HOME/storage/downloads"
+          python3 scripts/khata-selftest.py 2>&1 | tee "$EVIDENCE/khata-selftest.log"
+          python3 scripts/khata-native-symbols-test.py 2>&1 | tee "$EVIDENCE/native-symbols-test.log"
+          npm run typecheck 2>&1 | tee "$EVIDENCE/typecheck.log"
+          npm test -- src/native src/PwaStatus.test.tsx src/auth/AccountForm.test.tsx src/billing/BillShare.test.tsx src/accounting/ledger-export.test.ts src/accounting/ledger-download.test.ts src/daily-ledger/AndroidDailyLedger.test.tsx 2>&1 | tee "$EVIDENCE/targeted-tests.log"
+          npm run build 2>&1 | tee "$EVIDENCE/build.log"
+          npm run android:sync 2>&1 | tee "$EVIDENCE/capacitor-sync.log"
+      - name: Set up Java for disposable Android debug build
+        uses: actions/setup-java@v5
         with:
-          name: khata-chat-local-bootstrap-${{ github.run_id }}
-          path: chat-local-export/
-          retention-days: 3
-          if-no-files-found: error
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Build debug APK only (no signing, publishing or deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          EVIDENCE="$RUNNER_TEMP/khata-export/evidence"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+          (cd android && ./gradlew :app:assembleDebug --no-daemon) 2>&1 | tee "$EVIDENCE/android-build.log"
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk > "$EVIDENCE/android-debug-sha256.txt"
+      - name: Export verified candidate source, dependency tree and Node runtime in bounded parts
+        id: export_parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/khata-export"
+          EVIDENCE="$ROOT/evidence"
+          mkdir -p "$ROOT/bundle" "$ROOT/parts"
+          cmp package.json "$EVIDENCE/candidate/package.json"
+          cmp package-lock.json "$EVIDENCE/candidate/package-lock.json"
+          printf 'PREPUSH CHECKS PASSED\n' > "$EVIDENCE/STATUS.txt"
+          cp -a "$EVIDENCE" "$ROOT/bundle/"
+          git archive --format=tar HEAD | zstd -T2 -5 -o "$ROOT/bundle/source.tar.zst"
+          tar -I 'zstd -T2 -5' -cf "$ROOT/bundle/node_modules.tar.zst" node_modules
+          NODE_HOME="$(dirname "$(dirname "$(command -v node)")")"
+          test -x "$NODE_HOME/bin/node"
+          tar -I 'zstd -T2 -5' -cf "$ROOT/bundle/node-runtime.tar.zst" -C "$NODE_HOME" .
+          (cd "$ROOT/bundle" && sha256sum source.tar.zst node_modules.tar.zst node-runtime.tar.zst evidence/candidate/package.json evidence/candidate/package-lock.json evidence/candidate.patch > SHA256SUMS)
+          tar -cf "$ROOT/bootstrap-bundle.tar" -C "$ROOT/bundle" .
+          split -b 48M -d -a 2 "$ROOT/bootstrap-bundle.tar" "$ROOT/parts/part-"
+          count=$(find "$ROOT/parts" -maxdepth 1 -type f -name 'part-*' | wc -l)
+          test "$count" -ge 1 && test "$count" -le 8
+          (cd "$ROOT/parts" && sha256sum part-* > "$EVIDENCE/PARTS_SHA256SUMS.txt")
+          sha256sum "$ROOT/bootstrap-bundle.tar" | sed 's|  .*/|  |' > "$EVIDENCE/BUNDLE_SHA256.txt"
+          printf '%s\n' "$count" > "$EVIDENCE/PART_COUNT.txt"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Upload environment part 00
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 0 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-00
+          path: ${{ runner.temp }}/khata-export/parts/part-00
+          retention-days: 14
           compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 01
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 1 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-01
+          path: ${{ runner.temp }}/khata-export/parts/part-01
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 02
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 2 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-02
+          path: ${{ runner.temp }}/khata-export/parts/part-02
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 03
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 3 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-03
+          path: ${{ runner.temp }}/khata-export/parts/part-03
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 04
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 4 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-04
+          path: ${{ runner.temp }}/khata-export/parts/part-04
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 05
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 5 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-05
+          path: ${{ runner.temp }}/khata-export/parts/part-05
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 06
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 6 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-06
+          path: ${{ runner.temp }}/khata-export/parts/part-06
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload environment part 07
+        if: ${{ success() && fromJSON(steps.export_parts.outputs.count || '0') > 7 }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-part-07
+          path: ${{ runner.temp }}/khata-export/parts/part-07
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      - name: Preserve candidate checks and failure diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/khata-export/evidence"
+          printf '%s\n' '${{ job.status }}' > "$RUNNER_TEMP/khata-export/evidence/JOB_STATUS.txt"
+      - name: Upload evidence even if a check fails
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-bootstrap-${{ github.run_id }}-evidence
+          path: ${{ runner.temp }}/khata-export/evidence/
+          retention-days: 14
+          if-no-files-found: error
