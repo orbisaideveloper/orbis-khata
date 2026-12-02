@@ -848,14 +848,14 @@
 .daily-party-list { display: grid; gap: .55rem; margin-block-start: .75rem; }
 .daily-ledger .daily-party-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, auto) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   align-items: center;
   gap: .55rem;
   min-height: 44px;
   text-align: start;
 }
 .daily-party-row strong { overflow-wrap: anywhere; }
-.daily-party-row span { text-align: end; font-variant-numeric: tabular-nums; }
+.daily-party-row span { text-align: start; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .daily-party-row small { display: block; }
 @media (max-width: 24rem) {
   .daily-ledger .daily-party-row { gap: .35rem; padding-inline: .5rem; font-size: .875rem; }
@@ -956,11 +956,7 @@
   min-block-size: 44px;
   padding: 0;
 }
-.daily-ledger .daily-party-row {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-}
 .daily-party-row > strong { grid-column: 1 / -1; }
-.daily-party-row span { text-align: start; overflow-wrap: anywhere; }
 .daily-person-entry-actions {
   display: flex;
   flex-wrap: wrap;
