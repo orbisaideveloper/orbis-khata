@@ -59,9 +59,21 @@ it('shows sample household debt and records a partial bill payment only in the m
   expect(screen.getByRole('button', { name: /^बिल$/ })).toBeVisible()
   fireEvent.change(screen.getByLabelText('भाषा'), { target: { value: 'en' } })
   fireEvent.click(screen.getByRole('button', { name: /^People$/ }))
+  expect(screen.getByRole('button', { name: /To receive/ })).toHaveTextContent('₹150.00')
+  expect(screen.getByRole('button', { name: /To pay/ })).toHaveTextContent('₹150.00')
   fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
-  expect(screen.getByText('To receive', { exact: true }).parentElement).toHaveTextContent('₹150.00')
-  expect(screen.getByText('To pay', { exact: true }).parentElement).toHaveTextContent('₹150.00')
+  const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
+  expect(within(statement).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
+    'Show date', 'Description', 'Received', 'Paid', 'Running balance',
+  ])
+  const borrowed = within(statement).getByRole('row', { name: /Borrowed/ })
+  const lent = within(statement).getByRole('row', { name: /Lent/ })
+  expect(within(borrowed).getAllByRole('cell').slice(1).map(cell => cell.textContent)).toEqual([
+    'Borrowed', '₹150.00', '—', '−₹150.00',
+  ])
+  expect(within(lent).getAllByRole('cell').slice(1).map(cell => cell.textContent)).toEqual([
+    'Lent', '—', '₹150.00', '₹0.00',
+  ])
   fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
   fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('Unpaid · Outstanding · ₹850.00')).toBeVisible()
