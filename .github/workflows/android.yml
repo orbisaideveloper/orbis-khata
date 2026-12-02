@@ -5,6 +5,7 @@ on:
     paths:
       - 'android/**'
       - 'src/**'
+      - 'preview/**'
       - 'public/**'
       - 'pwa/**'
       - 'capacitor.config.json'
