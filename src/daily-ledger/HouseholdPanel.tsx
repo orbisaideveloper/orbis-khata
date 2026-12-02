@@ -1,3 +1,4 @@
+import { Download, Printer } from 'lucide-react'
 import { downloadDailyLedgerCsv, personHistoryExport, settlementExport } from './settlement-export'
 import { Fragment, useState } from 'react'
 import type { Language } from '../i18n'
@@ -126,6 +127,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const [month, setMonth] = useState(day.slice(0, 7))
   const [selectedBill, setSelectedBill] = useState<string>()
   const [selectedPerson, setSelectedPerson] = useState<string>()
+  const [statementOpen, setStatementOpen] = useState(false)
   const [personFrom, setPersonFrom] = useState('')
   const [personThrough, setPersonThrough] = useState('')
   const openGroup = (key?: BillGroup, id?: string) => {
@@ -145,13 +147,13 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
   if (screen === 'people') return <section className="daily-panel">
       <h1>{t('people')}</h1>
-      <div className="daily-month-kpis">{(['lend', 'borrow'] as const).map(kind => <div className="daily-glass daily-people-summary" key={kind}>
+      {!selectedPerson && <div className="daily-people-balances">{(['lend', 'borrow'] as const).map(kind => <div className="daily-glass daily-people-summary" key={kind}>
         <span>{t(kind === 'lend' ? 'receivable' : 'payable')}</span>
         <strong>{amount(loans.reduce((sum, row) => !row.reversed && loanDirection(row.command.kind) === kind
           ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n))}</strong>
-      </div>)}</div>
+      </div>)}</div>}
       <button type="button" onClick={() => onAction({ kind: 'person' })}>{t('person')}</button>
-      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language} onSelect={personId => { setPersonFrom(''); setPersonThrough(''); setSelectedPerson(personId) }}/>}
+      {!selectedPerson && <PeopleRows persons={persons} loans={loans} language={language} onSelect={personId => { setStatementOpen(false); setPersonFrom(''); setPersonThrough(''); setSelectedPerson(personId) }}/>}
       {selectedPerson && <button type="button" onClick={() => setSelectedPerson(undefined)}>{t('peopleTab')}</button>}
       {persons.filter(person => person.id === selectedPerson).map(person => {
         const rows = loans.filter(row => row.command.personId === person.id)
@@ -161,26 +163,34 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
         const outstanding = (kind: 'borrow' | 'lend') => rows.reduce((sum, row) =>
           !row.reversed && loanDirection(row.command.kind) === kind ? sum + BigInt(row.command.amountMinor) - row.paid : sum, 0n)
         return <section key={person.id} className="daily-household-record daily-print-person">
-          <h3>{person.name}</h3>
-          <div className="daily-actions daily-print-hide">
-            <button type="button" disabled={!rows.length} onClick={() => downloadDailyLedgerCsv(personHistoryExport(history, person.id))}>
-              {t('exportPersonHistory')}
-            </button>
-            <button type="button" disabled={!statementRows.length} onClick={() => window.print()}>
-              {t('printPersonHistory')}
-            </button>
+          <div className="daily-person-heading">
+            <h3>{person.name}</h3>
+            <div className="daily-person-tools daily-print-hide">
+              <button type="button" disabled={!rows.length} aria-label={t('exportPersonHistory')} title={t('exportPersonHistory')}
+                onClick={() => downloadDailyLedgerCsv(personHistoryExport(history, person.id))}>
+                <Download size={20} aria-hidden="true"/>
+              </button>
+              <button type="button" disabled={!rows.length} aria-label={t('statementPeriod')} title={t('printPersonHistory')} aria-expanded={statementOpen}
+                onClick={() => setStatementOpen(open => !open)}>
+                <Printer size={20} aria-hidden="true"/>
+              </button>
+            </div>
           </div>
           {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
           {person.address && <p>{t('personAddress')} · {person.address}</p>}
           {person.note && <p>{person.note}</p>}
-          <p>{t('receivable')} · {amount(outstanding('lend'))} · {t('payable')} · {amount(outstanding('borrow'))}</p>
-          <div className="daily-ledger-filters daily-ledger-controls daily-print-hide">
+          <div className="daily-people-balances">
+            <div className="daily-glass daily-people-summary"><span>{t('receivable')}</span><strong>{amount(outstanding('lend'))}</strong></div>
+            <div className="daily-glass daily-people-summary"><span>{t('payable')}</span><strong>{amount(outstanding('borrow'))}</strong></div>
+          </div>
+          {statementOpen && <div className="daily-ledger-filters daily-ledger-controls daily-print-hide">
             <label>{t('periodFrom')}<input type="date" value={personFrom} max={personThrough || undefined}
               onChange={event => setPersonFrom(event.currentTarget.value)}/></label>
             <label>{t('periodThrough')}<input type="date" value={personThrough} min={personFrom || undefined}
               onChange={event => setPersonThrough(event.currentTarget.value)}/></label>
-          </div>
-          <div className="daily-actions daily-print-hide">
+            <button type="button" disabled={!statementRows.length} onClick={() => window.print()}>{t('printPersonHistory')}</button>
+          </div>}
+          <div className="daily-person-entry-actions daily-print-hide">
             <button type="button" onClick={() => onAction({ kind: 'lend', personId: person.id })}>{t('lend')}</button>
             <button type="button" onClick={() => onAction({ kind: 'borrow', personId: person.id })}>{t('borrow')}</button>
             {openingBalances && <OpeningDueButtons personId={person.id} language={language} onAction={onAction}/>}
@@ -193,7 +203,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
               <td>{amount(BigInt(command.amountMinor))}</td><td>{amount(BigInt(command.amountMinor) - paid)}</td>
             </tr>)}</tbody>
           </table>
-          {visibleRows.map(({ command, paid, reversed }) =>
+          {rows.map(({ command, paid, reversed }) =>
             <section key={command.id} className="daily-household-record daily-person-interactive-row">
             <strong>{t(command.kind)} · <time dateTime={command.date}>{dates.format(new Date(command.date))}</time></strong>
             {command.note && <p>{command.note}</p>}

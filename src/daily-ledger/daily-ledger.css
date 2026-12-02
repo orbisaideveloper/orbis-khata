@@ -345,12 +345,12 @@
   overflow-wrap: anywhere;
 }
 
-.daily-bills-summary, .daily-people-summary {
+.daily-bills-summary {
   margin-block: .7rem;
   padding: .65rem .85rem;
 }
 
-.daily-bills-summary summary, .daily-people-summary summary {
+.daily-bills-summary summary {
   font-size: 1.1rem;
   list-style: none;
   display: flex;
@@ -919,4 +919,68 @@
   .daily-print-bill { color: #111; background: #fff; margin: 0; border: 0; padding: 0; }
   .daily-print-bill .daily-bill-print-payments { display: table; inline-size: 100%; border-collapse: collapse; }
   .daily-bill-print-payments :is(th, td) { border-bottom: 1px solid #bbb; padding: .5rem; text-align: start; }
+}
+
+.daily-people-balances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .65rem;
+  margin-block: .75rem;
+}
+.daily-ledger .daily-people-summary {
+  display: grid;
+  align-content: center;
+  gap: .3rem;
+  min-inline-size: 0;
+  min-block-size: 4.5rem;
+  padding: .65rem .8rem;
+  border-radius: .85rem;
+}
+.daily-people-summary strong {
+  font-size: clamp(1rem, 4.2vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.daily-person-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+.daily-person-heading h3 { margin-block: .4rem; overflow-wrap: anywhere; }
+.daily-person-tools { display: flex; flex: none; gap: .35rem; }
+.daily-ledger .daily-person-tools button {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+}
+.daily-ledger .daily-party-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+.daily-party-row > strong { grid-column: 1 / -1; }
+.daily-party-row span { text-align: start; overflow-wrap: anywhere; }
+.daily-person-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-block: .65rem;
+}
+.daily-ledger .daily-person-entry-actions button {
+  min-block-size: 44px;
+  padding: .35rem .65rem;
+  font-size: .9rem;
+}
+
+.daily-people-balances .daily-people-summary {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: 0 3px 10px #152e5610, inset 0 1px 0 #ffffff40;
+}
+.daily-people-summary span {
+  font-size: .875rem;
+  font-weight: 550;
+}
+.daily-person-tools button[aria-expanded="true"] {
+  background: color-mix(in srgb, currentColor 12%, Canvas);
 }
