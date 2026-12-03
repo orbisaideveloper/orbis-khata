@@ -263,6 +263,8 @@
 }
 
 .daily-v3-content {
+  /* Keep animated panels below the persistent navigation, even while scrolling. */
+  isolation: isolate;
   display: grid;
   min-width: 0;
   gap: 1rem;
