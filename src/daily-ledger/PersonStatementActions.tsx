@@ -61,9 +61,9 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   return <>
     {rows.length > 0 && <div className="daily-statement-summary">
       <small><time>{rows[0].cells[0]}</time> – <time>{through}</time></small>
-      <p>{t('closingColumn')} <strong>{rows[rows.length - 1].cells[4]}</strong></p>
+      <p>{t('closingColumn')} <strong>{rows.at(-1)?.cells[4]}</strong></p>
     </div>}
-    <div className="daily-person-table-wrap" role="region" tabIndex={0} aria-label={t('printPersonHistory')}>
+    <section className="daily-person-table-wrap" aria-label={t('printPersonHistory')}>
       <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
         <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
         <tbody>{rows.map(({ id, cells: [date, description, received, paid, running] }) => <tr key={id}>
@@ -73,7 +73,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
           <td data-label={headings[4]}>{running}</td>
         </tr>)}</tbody>
       </table>
-    </div>
+    </section>
     <p className="daily-person-balance-hint">{t(rows.length ? 'personBalanceHint' : 'empty')}</p>
     <footer className="daily-statement-actions daily-print-hide" aria-busy={busy}>
       <button type="button" aria-label={t('statementShare')} title={t('statementShare')}

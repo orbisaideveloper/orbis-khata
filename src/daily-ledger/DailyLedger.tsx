@@ -678,7 +678,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
       </div>
     </fieldset>}
     {!rows.length && <p>{t('empty')}</p>}
-    <div className="daily-history-scroll" tabIndex={0} role="region" aria-label={t('allHistory')}><table className="daily-ledger-table">
+    <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
       <tbody>{rows.map(({ command, credit, debit, opening, balance, description }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
@@ -695,7 +695,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
         <td><button type="button" aria-label={t('reversal')} disabled={command.kind === 'reversal' || reversed.has(command.id) || linked.has(command.id)}
           onClick={() => setPendingCancelId(command.id)}><Trash2 size={16} aria-hidden="true"/></button></td>
       </tr>)}</tbody>
-    </table></div>
+    </table></section>
     <footer className="daily-statement-actions daily-ledger-controls">
       <button type="button" onClick={() => window.print()} aria-label={t('printHistory')} title={t('printHistory')}><Printer size={18}/></button>
     </footer>
@@ -1110,7 +1110,7 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
     </div>
     {yearly ? <>
       <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
-        {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort().reverse().map(value => <option key={value}>{value}</option>)}
+        {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a)).map(value => <option key={value}>{value}</option>)}
       </select>
       <h2>{t('budgetCategories')}</h2>
       <ul className="daily-history">{yearlyBudgets(budgetYearMonths(entries, year, day)).map(row =>
