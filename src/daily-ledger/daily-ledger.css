@@ -753,6 +753,7 @@
 }
 
 .daily-quick-title { border-inline-start: .3rem solid var(--home-line); padding-inline-start: .55rem; }
+.daily-home-actions { border: 0; padding: 0; min-inline-size: 0; }
 .daily-home-actions button { display: flex; align-items: center; justify-content: center; gap: .4rem; }
 .daily-home-actions button > svg { flex: none; inline-size: 1.2rem; }
 .daily-home-actions button:last-child { font-weight: 750; }

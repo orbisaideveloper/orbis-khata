@@ -415,6 +415,19 @@ function matchingCategoryRecord(form: FormData, records: readonly CategoryRecord
   return categoryRecord
 }
 
+function EntryNoteFields({ t, kind, isNewRecharge, noteLabel, categorized, note }: Readonly<{
+  t: (key: LedgerKey) => string; kind: Flow['kind']; isNewRecharge: boolean;
+  noteLabel: 'note' | 'openingSource'; categorized: boolean; note: string | undefined
+}>) {
+  if (isNewRecharge) return <>
+    <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
+    <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
+  </>
+  if (kind === 'budget') return null
+  const title = noteLabel === 'note' && categorized ? 'entryNameNote' : noteLabel
+  return <label>{t(title)}<input name="note" defaultValue={note} maxLength={240} required={noteLabel !== 'note'} /></label>
+}
+
 function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
   onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
 }>) {
@@ -555,10 +568,8 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
           setAddedPersonId('')
           setLoanFlow(undefined)
         }} /></label>}
-      {isNewRecharge ? <>
-        <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
-        <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
-      </> : flow.kind !== 'budget' && <label>{t(noteLabel === 'note' && categorized ? 'entryNameNote' : noteLabel)}<input name="note" defaultValue={defaults.note} maxLength={240} required={noteLabel !== 'note'} /></label>}
+      <EntryNoteFields t={t} kind={flow.kind} isNewRecharge={isNewRecharge} noteLabel={noteLabel}
+        categorized={categorized} note={defaults.note}/>
       </div>
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
@@ -1307,10 +1318,10 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <HomeDate day={homeDay} max={asOf} language={language} onSelect={setHomeDate}/>
       <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
       <HomeBalances entries={effectiveEntries} day={homeDay} historical={homeDate !== undefined} language={language}/>
-      <div className="daily-home-actions" role="group" aria-label={t('quickEntry')}>
+      <fieldset className="daily-home-actions" aria-label={t('quickEntry')}>
         <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'income' })}><ArrowDownToLine aria-hidden="true"/>{t('income')}</button>
         <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'expense' })}><ArrowUpFromLine aria-hidden="true"/>{t('expense')}</button>
-      </div>
+      </fieldset>
       <div className="daily-home-summaries">
       <HomeObligations entries={effectiveEntries} day={homeDay} language={language} navigate={setPage}/>
       {openingBalances && <BankSavings entries={effectiveEntries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
