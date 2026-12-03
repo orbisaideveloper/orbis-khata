@@ -564,7 +564,7 @@ it('refreshes the Android ledger to show both entries of an atomic opening immed
   fireEvent.change(screen.getByLabelText('Enter the source of the opening balance'), { target: { value: 'openingReceivable' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
-  fireEvent.click(await screen.findByRole('button', { name: /To receive.*42[.]05/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /To receive.*42[.]05/, pressed: false }))
   expect(within(await screen.findByRole('button', { name: /Asha/ })).getByText('₹42.05')).toBeVisible()
   expect(stored).toHaveLength(2)
   expect(readNativeDailyLedger).toHaveBeenCalledTimes(2)

@@ -33,7 +33,7 @@ it('filters people by case-insensitive name without changing their balances', ()
   expect(screen.getByRole('button', { name: /Anna Seller/ })).toBeVisible()
   expect(screen.getByRole('button', { name: /Bob Buyer/ })).toBeVisible()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'aNnA' } })
-  expect(screen.getByRole('button', { name: /To receive/ })).toHaveTextContent('₹37.00')
+  expect(screen.getByRole('button', { name: /To receive/, pressed: false })).toHaveTextContent('₹37.00')
   expect(screen.queryByRole('button', { name: /Bob Buyer/ })).not.toBeInTheDocument()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'missing' } })
   expect(screen.queryByRole('button', { name: /Anna Seller/ })).not.toBeInTheDocument()
@@ -54,7 +54,7 @@ it('filters by balance direction and restores the selection after opening a pers
   fireEvent.click(screen.getByRole('button', { name: /Bob Buyer.*2,39,000[.]00/ }))
   expect(screen.getByRole('heading', { name: 'Bob Buyer' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'People' }))
-  expect(screen.getByRole('button', { name: /To pay/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: /To pay/, pressed: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 it('shows the full statement with repayment and its reversal, without entry controls', () => {

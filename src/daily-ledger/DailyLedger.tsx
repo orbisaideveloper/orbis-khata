@@ -1,6 +1,6 @@
 import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
-import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, PieChart, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
+import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, Printer, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
 import type { CategoryAssignment, CategoryRecord } from './category-master'
@@ -662,7 +662,6 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
         onChange={event => { setThrough(event.currentTarget.value); setVisible(20) }}/></label>
       <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
       <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20); setPendingCancelId(null) }}/><span>{t('auditOnly')}</span></label>
-      <button type="button" onClick={() => window.print()}>{t('printHistory')}</button>
     </div>
     {notice && <output>{t('editHistoryHelp')}</output>}
     {pendingCancelId && <fieldset className="daily-cancel-confirm">
@@ -679,7 +678,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
       </div>
     </fieldset>}
     {!rows.length && <p>{t('empty')}</p>}
-    <table className="daily-ledger-table">
+    <div className="daily-history-scroll" tabIndex={0} role="region" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
       <tbody>{rows.map(({ command, credit, debit, opening, balance, description }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
@@ -696,7 +695,10 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
         <td><button type="button" aria-label={t('reversal')} disabled={command.kind === 'reversal' || reversed.has(command.id) || linked.has(command.id)}
           onClick={() => setPendingCancelId(command.id)}><Trash2 size={16} aria-hidden="true"/></button></td>
       </tr>)}</tbody>
-    </table>
+    </table></div>
+    <footer className="daily-statement-actions daily-ledger-controls">
+      <button type="button" onClick={() => window.print()} aria-label={t('printHistory')} title={t('printHistory')}><Printer size={18}/></button>
+    </footer>
     {visible < rows.length && <button type="button" className="daily-ledger-controls" onClick={() => setVisible(value => value + 20)}>{t('more')}</button>}
   </section>
 }
@@ -783,15 +785,15 @@ function BudgetMonthBreakdown({ months, category, language, onSelect }: Readonly
   })}</ul>
 }
 
-function BudgetPanel({ entries, language, category, onCategory, onPlan, onAdd, onSpend, categoryMaster, onCategoryUpdated }: Readonly<{
-  entries: readonly Entry[]; language: Language; category?: string; onCategory: (category?: string) => void;
+function BudgetPanel({ initialMonth, entries, language, category, onCategory, onPlan, onAdd, onSpend, categoryMaster, onCategoryUpdated }: Readonly<{
+  initialMonth?: string; entries: readonly Entry[]; language: Language; category?: string; onCategory: (category?: string) => void;
   onPlan: (row: BudgetRow) => void; onAdd: () => void; onSpend: (row: BudgetRow) => void;
   categoryMaster?: CategoryStore; onCategoryUpdated: () => void
 }>) {
   const t = text(language)
   const currentDay = today()
   const currentMonth = currentDay.slice(0, 7)
-  const [month, setMonth] = useState(currentMonth)
+  const [month, setMonth] = useState(initialMonth ?? currentMonth)
   const [year, setYear] = useState(currentMonth.slice(0, 4))
   const [yearly, setYearly] = useState(false)
   const day = month === currentMonth ? currentDay : recurringDueDate(month, 31)
@@ -892,13 +894,14 @@ function HomeBudget({ rows, language, onOpen }: Readonly<{
   const limit = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const actual = rows.reduce((sum, row) => sum + row.actual, 0n)
   return <section className="daily-home-card daily-home-budget">
-    <button type="button" onClick={onOpen}><HomeIcon><PieChart/></HomeIcon>{t('budget')}</button>
+    <button type="button" onClick={onOpen} aria-label={t('budget')}>{t('budget')}<strong>{displayAmount(limit, language)}</strong></button>
+    <dl className="daily-hero-amounts">
+      <div><dt>{t('spent')}</dt><dd>{displayAmount(actual, language)}</dd></div>
+      <div><dt>{t(actual > limit ? 'over' : 'unusedBudget')}</dt><dd>{displayAmount(actual > limit ? actual - limit : limit - actual, language)}</dd></div>
+    </dl>
     <button type="button" aria-label={t('budgetGraph')} onClick={() => chart.current?.showModal()}>
       <BudgetMeter limit={limit} actual={actual} language={language}/>
     </button>
-    <span>{t('spent')} · {displayAmount(actual, language)}</span>
-    <small className="daily-home-budget-note">{t('planned')} · {displayAmount(limit, language)}
-      {' · '}{t(actual > limit ? 'over' : 'unusedBudget')} · {displayAmount(actual > limit ? actual - limit : limit - actual, language)}</small>
     <dialog ref={chart} className="daily-detail-dialog daily-budget-chart" aria-labelledby={titleId}>
       <div className="daily-section-heading">
         <h2 id={titleId}>{t('budgetGraph')}</h2>
@@ -926,7 +929,12 @@ function HomeDate({ day, max, language, onSelect }: Readonly<{
   const [draft, setDraft] = useState(day)
   const formatted = new Intl.DateTimeFormat(locale[language], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day))
   return <div className="daily-home-heading">
-    <h1>{t('title')}</h1>
+    <h1 className="daily-home-heading-name">{t('title')}</h1>
+    <label className="daily-home-month">{t('budgetMonth')}<input type="month" value={day.slice(0, 7)} max={max.slice(0, 7)}
+      onChange={event => {
+        const month = event.currentTarget.value
+        if (validDate(month + '-01') && month <= max.slice(0, 7)) onSelect(month === max.slice(0, 7) ? max : recurringDueDate(month, 31))
+      }}/></label>
     <button type="button" className="daily-home-date" onClick={() => {
       setDraft(day)
       dialog.current?.showModal()
@@ -1077,6 +1085,8 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
 }>) {
   const t = text(language)
   const [period, setPeriod] = useState(day.slice(0, 7))
+  const [yearly, setYearly] = useState(false)
+  const [year, setYear] = useState(day.slice(0, 4))
   const end = recurringDueDate(period, 31)
   const cutoff = period === day.slice(0, 7) ? day : end
   const categoryRows = budgets(entries, cutoff).filter(row => row.actual !== 0n)
@@ -1092,8 +1102,21 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
     const magnitude = amount < 0n ? -amount : amount
     return magnitude > max ? magnitude : max
   }, 1n)
-  return <section className="daily-panel">
+  return <section className="daily-panel daily-report-page">
     <h1>{t('reportsTab')}</h1>
+    <div className="daily-period-toggle">
+      <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>{t('budgetMonth')}</button>
+      <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>{t('budgetYear')}</button>
+    </div>
+    {yearly ? <>
+      <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
+        {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort().reverse().map(value => <option key={value}>{value}</option>)}
+      </select>
+      <h2>{t('budgetCategories')}</h2>
+      <ul className="daily-history">{yearlyBudgets(budgetYearMonths(entries, year, day)).map(row =>
+        <li key={row.key}><span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)} / {displayAmount(row.limit ?? 0n, language)}</strong>
+          <BudgetMeter actual={row.actual} limit={row.limit ?? 0n} language={language}/></li>)}</ul>
+    </> : <>
     <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
       onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>
     <div className="daily-page-summary">
@@ -1116,6 +1139,7 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
         <progress max={Number(peak)} value={Number(amount < 0n ? -amount : amount)} aria-label={weekLabel}/>
       </li>
     })}</ol>
+    </>}
   </section>
 }
 
@@ -1249,6 +1273,20 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </div>}
       {page === 'home' && <>
       <HomeDate day={homeDay} max={asOf} language={language} onSelect={setHomeDate}/>
+      <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
+      <div className="daily-home-summaries">
+      <HomeObligations entries={entries} day={homeDay} language={language} navigate={setPage}/>
+      {openingBalances && <BankSavings entries={entries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
+      </div>
+      <section className="daily-category-section">
+        <div className="daily-section-heading"><h2>{t('budgetCategories')}</h2>
+          {homeDay.slice(0, 7) === asOf.slice(0, 7) && <button type="button" onClick={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}><Plus size={16}/> {t('addCategory')}</button>}
+        </div>
+        <div className="daily-home-category-grid">{budgetRows.map(row =>
+          <button type="button" key={row.key} onClick={() => { setBudgetCategory(row.key); setPage('budget') }}>
+            {budgetIcon(row)}<span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong>
+          </button>)}</div>
+      </section>
       <HomeBalances entries={entries} day={homeDay} historical={homeDate !== undefined} language={language}/>
       <h2 className="daily-block-title daily-quick-title">{t('quickEntry')}</h2>
       <div className="daily-home-actions">
@@ -1256,9 +1294,6 @@ export default function DailyLedger({ store, language, preview = false, web = fa
         <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'expense' })}><ArrowUpFromLine aria-hidden="true"/>{t('expense')}</button>
         <button type="button" className="daily-home-card" onClick={() => start({ kind: 'transfer' })}><HomeIcon><ArrowLeftRight/></HomeIcon>{t('transfer')}</button>
       </div>
-      <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
-      <HomeObligations entries={entries} day={homeDay} language={language} navigate={setPage}/>
-      {openingBalances && <BankSavings entries={entries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
       <HomeRecent entries={entries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
           <details className="daily-home-card daily-opening-panel">
             <summary><HomeIcon><Coins/></HomeIcon>{t('opening')}</summary>
@@ -1274,7 +1309,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
           </details>
       <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
       </>}
-      {page === 'budget' && <BudgetPanel onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
+      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
       {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}

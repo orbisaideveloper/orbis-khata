@@ -59,7 +59,11 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   }
 
   return <>
-    <div className="daily-person-table-wrap">
+    {rows.length > 0 && <div className="daily-statement-summary">
+      <small><time>{rows[0].cells[0]}</time> – <time>{through}</time></small>
+      <p>{t('closingColumn')} <strong>{rows[rows.length - 1].cells[4]}</strong></p>
+    </div>}
+    <div className="daily-person-table-wrap" role="region" tabIndex={0} aria-label={t('printPersonHistory')}>
       <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
         <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
         <tbody>{rows.map(({ id, cells: [date, description, received, paid, running] }) => <tr key={id}>

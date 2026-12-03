@@ -14,6 +14,7 @@ const CustomerView=lazy(()=>import('./customer-view/CustomerView'));
 const LotteryPage=lazy(()=>import('./lottery/LotteryPage'));
 const WebDailyLedger=lazy(()=>import('./daily-ledger/WebDailyLedger'));
 const DailyLedger=lazy(()=>import('./daily-ledger/AndroidDailyLedger'));
+import { CircleUserRound } from 'lucide-react';
 import { dailyLedgerEnabled, dailyLedgerWebEntry } from './daily-ledger/availability';
 import { label as dailyLabel } from './daily-ledger/copy';
 import {selectNumeric} from './select-numeric';
@@ -140,8 +141,14 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
     }, []);
     return <section className="scene light-scene active daily-scene">
       <header className="bar daily-header">
+        <button type="button" className="back" onClick={() => {
+          const menu = document.querySelector('.daily-header .workspace-menu[open]');
+          if (menu) menu.removeAttribute('open');
+          else if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
+        }} aria-label={dailyLabel(language, 'back')}>←</button>
+        <div className="daily-wordmark"><span>ORBIS</span> {dailyLabel(language, 'title')}</div>
         <details className="workspace-menu workspace-module-menu">
-          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="daily-menu-dots" aria-hidden="true">⋯</span><span className="workspace-menu-lines daily-home-menu-lines" aria-hidden="true"/></summary>
+          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><CircleUserRound size={22} aria-hidden="true"/></summary>
           <div className="workspace-menu-panel">
             {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
               ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
@@ -152,12 +159,6 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
             {settings}
           </div>
         </details>
-        <div className="daily-wordmark"><span>ORBIS</span> {dailyLabel(language, 'title')}</div>
-        <button type="button" className="back" onClick={() => {
-          const menu = document.querySelector('.daily-header .workspace-menu[open]');
-          if (menu) menu.removeAttribute('open');
-          else if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
-        }} aria-label={dailyLabel(language, 'back')}>←</button>
       </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
     </section>;

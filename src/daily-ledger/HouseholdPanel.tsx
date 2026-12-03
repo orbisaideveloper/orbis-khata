@@ -117,13 +117,14 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
     person.name.toLocaleLowerCase(locale[language]).includes(needle))
 
   return <div className="daily-party-list">
-    <button type="button" className="daily-home-primary daily-people-add" onClick={onAdd}>{t('person')}</button>
+    <div className="daily-section-heading"><h1>{t('people')}</h1>
+    <button type="button" className="daily-home-primary daily-people-add" onClick={onAdd}>{t('person')}</button></div>
     <div className="daily-people-balances">
       {sides.map(({ kind, name, Icon }) => {
         const amounts = persons.map(person => balances.get(person.id)?.[kind] ?? 0n)
         const count = amounts.filter(value => value > 0n).length
         return <button key={kind} type="button" className="daily-glass daily-people-summary"
-          aria-pressed={direction === kind} onClick={() => {
+          data-direction={kind} aria-pressed={direction === kind} onClick={() => {
             onDirection(direction === kind ? undefined : kind)
             setQuery('')
           }}>
@@ -137,7 +138,10 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
     {!matches.length && <p>{t('empty')}</p>}
     {matches.map(person => <button key={person.id} type="button" className="daily-party-row" onClick={() => onSelect(person.id)}>
       <strong>{person.name}</strong>
-      {direction && <span>{displayAmount(balances.get(person.id)?.[direction] ?? 0n, language)}</span>}
+      <span className="daily-party-amounts">{sides.filter(({ kind }) => direction ? kind === direction : balances.get(person.id)?.[kind])
+        .map(({ kind, name, Icon }) => <span key={kind} data-direction={kind}>
+          <Icon size={14} role="img" aria-label={t(name)}/> <b>{displayAmount(balances.get(person.id)?.[kind] ?? 0n, language)}</b>
+        </span>)}</span>
       <span aria-hidden="true">›</span>
     </button>)}
   </div>
@@ -182,7 +186,6 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
       </div>
     </section>
     return <section className="daily-panel">
-      <h1>{t('people')}</h1>
       <PeopleRows persons={persons} loans={loans} language={language} direction={direction}
         onDirection={setDirection} onAdd={() => onAction({ kind: 'person' })} onSelect={setSelectedPerson}/>
     </section>

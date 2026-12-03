@@ -28,7 +28,7 @@
     color-scheme: dark;
   }
 }
-.ledger-preview-content { width: min(100%, 48rem); margin: auto; padding: 1rem clamp(.75rem, 4vw, 2rem) 2rem; }
+.ledger-preview-content { container: daily / inline-size; width: min(100%, 80rem); margin: auto; padding: 1rem clamp(.75rem, 4vw, 2rem) 2rem; }
 .ledger-preview-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .ledger-preview-brand { font-size: 1.15em; letter-spacing: .03em; }
 .ledger-preview-preferences { display: flex; gap: .5rem .75rem; flex-wrap: wrap; }

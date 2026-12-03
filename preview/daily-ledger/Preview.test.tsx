@@ -59,8 +59,8 @@ it('shows sample household debt and records a partial bill payment only in the m
   expect(screen.getByRole('button', { name: /^बिल$/ })).toBeVisible()
   fireEvent.change(screen.getByLabelText('भाषा'), { target: { value: 'en' } })
   fireEvent.click(screen.getByRole('button', { name: /^People$/ }))
-  expect(screen.getByRole('button', { name: /To receive/ })).toHaveTextContent('₹150.00')
-  expect(screen.getByRole('button', { name: /To pay/ })).toHaveTextContent('₹150.00')
+  expect(screen.getByRole('button', { name: /To receive/, pressed: false })).toHaveTextContent('₹150.00')
+  expect(screen.getByRole('button', { name: /To pay/, pressed: false })).toHaveTextContent('₹150.00')
   fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
   const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
   expect(within(statement).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
@@ -117,4 +117,15 @@ it('lets the sample-only preview select 31 during February and issue the bill on
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('29 Feb 2028')).toHaveAttribute('datetime', '2028-02-29')
+})
+
+it('shows the same category spending on the dashboard and in the annual budget report', async () => {
+  render(<Preview />)
+  fireEvent.change(screen.getByLabelText('ভাষা'), { target: { value: 'en' } })
+  fireEvent.click(await screen.findByRole('button', { name: /Food.*350[.]00/ }))
+  expect(screen.getByRole('heading', { name: 'Monthly budget' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Reports' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+  expect(screen.getByRole('combobox', { name: 'Year' })).toBeVisible()
+  expect(screen.getByText('Food').closest('li')).toHaveTextContent('₹350.00')
 })
