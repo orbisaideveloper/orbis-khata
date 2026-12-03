@@ -423,7 +423,8 @@ body .phone[data-view="daily"][data-theme] {
 }
 
 .daily-header .back {
-  justify-self: start;
+  grid-area: 1 / 3;
+  justify-self: end;
 }
 
 .daily-header .brand small {
@@ -476,6 +477,7 @@ body .phone[data-view="daily"][data-theme] {
   text-align: center;
 }
 
+.daily-header .daily-wordmark { grid-area: 1 / 2; }
 .daily-wordmark span { font-size: .8em; }
 
 .phone .daily-header .workspace-menu > summary,
@@ -489,5 +491,5 @@ body .phone[data-view="daily"][data-theme] {
   font-weight: 800;
 }
 
-.daily-header > .workspace-menu { justify-self: end; }
-.phone[data-view="daily"] .daily-header .workspace-menu-panel { inset-inline: auto 0; }
+.daily-header > .workspace-menu { grid-area: 1 / 1; justify-self: start; }
+.phone[data-view="daily"] .daily-header .workspace-menu-panel { inset-inline: 0 auto; }

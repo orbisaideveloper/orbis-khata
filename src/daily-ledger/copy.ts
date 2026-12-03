@@ -122,6 +122,8 @@ const labels = {
   balance: ['নগদ ও ব্যাংকে মোট', 'नकद और बैंक में कुल', 'Total cash and bank'],
   todayIn: ['আজকের আয়', 'आज की आय', 'Income today'],
   todayOut: ['আজকের খরচ', 'आज का खर्च', 'Expenses today'],
+  totalIncome: ['মোট আয়', 'कुल आय', 'Total income'],
+  totalExpense: ['মোট খরচ', 'कुल खर्च', 'Total expense'],
   monthIn: ['মাসের আয়', 'महीने की आय', 'Income this month'],
   monthOut: ['মাসের খরচ', 'महीने का खर्च', 'Expenses this month'],
   cash: ['নগদ', 'नकद', 'Cash'],

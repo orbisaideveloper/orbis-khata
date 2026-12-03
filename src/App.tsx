@@ -14,7 +14,6 @@ const CustomerView=lazy(()=>import('./customer-view/CustomerView'));
 const LotteryPage=lazy(()=>import('./lottery/LotteryPage'));
 const WebDailyLedger=lazy(()=>import('./daily-ledger/WebDailyLedger'));
 const DailyLedger=lazy(()=>import('./daily-ledger/AndroidDailyLedger'));
-import { CircleUserRound } from 'lucide-react';
 import { dailyLedgerEnabled, dailyLedgerWebEntry } from './daily-ledger/availability';
 import { label as dailyLabel } from './daily-ledger/copy';
 import {selectNumeric} from './select-numeric';
@@ -148,8 +147,9 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
         }} aria-label={dailyLabel(language, 'back')}>←</button>
         <div className="daily-wordmark"><span>ORBIS</span> {dailyLabel(language, 'title')}</div>
         <details className="workspace-menu workspace-module-menu">
-          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><CircleUserRound size={22} aria-hidden="true"/></summary>
+          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="daily-menu-flag" aria-hidden="true"/></summary>
           <div className="workspace-menu-panel">
+            <button type="button" onClick={onBack}>{inLanguage(language, 'মডিউল', 'मॉड्यूल', 'Modules')}</button>
             {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
               ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
               <button key={page} type="button" onClick={event => {
