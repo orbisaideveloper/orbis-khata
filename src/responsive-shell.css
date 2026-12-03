@@ -373,8 +373,9 @@ body .phone[data-view="daily"][data-theme] {
   background: #fff;
   box-shadow: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  margin-block-end: 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: .35rem;
+  margin-block-end: .5rem;
 }
 
 .daily-header .brand {
@@ -477,7 +478,7 @@ body .phone[data-view="daily"][data-theme] {
   text-align: center;
 }
 
-.daily-header .daily-wordmark { grid-area: 1 / 2; }
+.daily-header .daily-wordmark { grid-area: 1 / 2; min-inline-size: 0; font-size: clamp(.85rem, 3.8vw, 1.5rem); }
 .daily-wordmark span { font-size: .8em; }
 
 .phone .daily-header .workspace-menu > summary,
@@ -492,4 +493,5 @@ body .phone[data-view="daily"][data-theme] {
 }
 
 .daily-header > .workspace-menu { grid-area: 1 / 1; justify-self: start; }
+.phone .daily-header .daily-module-trigger { grid-area: 1 / 4; min-inline-size: 0; min-block-size: 44px; padding: .35rem .5rem; border: 0; border-radius: 10px; box-shadow: none; background: linear-gradient(150deg,#fff,#e7f6e3 52%,#d7eed2); color: #247a43; font-size: .75rem; font-weight: 750; white-space: nowrap; }
 .phone[data-view="daily"] .daily-header .workspace-menu-panel { inset-inline: 0 auto; }

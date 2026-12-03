@@ -1,5 +1,11 @@
 import type { Command, Entry } from './journal'
 
+/** Resolve cancellations before filtering normal accounts by date. */
+export function effectiveLedgerEntries(entries: readonly Entry[]) {
+  const cancelled = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
+  return entries.filter(({ command }) => command.kind !== 'reversal' && !cancelled.has(command.id))
+}
+
 export function ledgerRows(entries: readonly Entry[]) {
   const chronological = entries.filter(entry => entry.postings.length).reverse()
     .sort((a, b) => a.command.date.localeCompare(b.command.date))

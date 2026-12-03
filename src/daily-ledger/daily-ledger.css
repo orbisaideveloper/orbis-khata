@@ -142,7 +142,7 @@
   --kh-muted: #607166;
   --kh-edge: #e4eae4;
   --daily-saffron: #d87b23;
-  --daily-card: linear-gradient(140deg,#fff,#fdfefb);
+  --daily-card: linear-gradient(155deg,#fff 0%,#fff 35%,#f8fcf6 100%);
   --daily-sky: color-mix(in srgb, var(--kh-brand) 8%, Canvas);
   --daily-stroke: color-mix(in srgb, var(--kh-brand) 28%, Canvas);
   --daily-ink: CanvasText;
@@ -691,17 +691,19 @@
   border: 0;
   border-radius: .45rem;
   color: var(--home-ink);
-  background: var(--home-tint);
-  font-size: clamp(.72rem, 2.8vw, 1rem);
+  background: transparent;
+  font-size: .8rem;
+  font-weight: 650;
 }
 
 .daily-home :is(section, div, button, details).daily-home-card {
   min-inline-size: 0;
-  border: 1px solid var(--home-line);
-  border-radius: .45rem;
-  padding: clamp(.8rem, 3vw, 1.6rem);
+  border: 0;
+  border-radius: 15px;
+  padding: clamp(.7rem, 2.5vw, 1.25rem);
   color: var(--home-ink);
-  background: Canvas;
+  background: var(--daily-card);
+  box-shadow: inset 0 1px 0 #fff,0 3px 9px #365b2914;
 }
 
 .daily-home-card h2, .daily-home-total, .daily-home-pair dt,
@@ -713,8 +715,8 @@
 }
 
 .daily-home-card h2 { margin: 0 0 .65rem; font-size: clamp(1rem, 4vw, 1.6rem); }
-.daily-home-total { font-weight: 750; }
-.daily-home-total strong { font-size: clamp(1.8rem, 6vw, 3.55rem); line-height: 1.1; }
+.daily-home-total { font-weight: 750; display: grid; min-inline-size: 0; gap: .25rem; }
+.daily-home-total strong { font-size: clamp(1.15rem, 5.6vw, 2.5rem); line-height: 1.2; color: #216e36; white-space: nowrap; overflow-x: auto; letter-spacing: -.035em; }
 
 .daily-home-icon {
   display: inline-grid;
@@ -753,7 +755,8 @@
 .daily-quick-title { border-inline-start: .3rem solid var(--home-line); padding-inline-start: .55rem; }
 .daily-home-actions button { display: flex; align-items: center; justify-content: center; gap: .4rem; }
 .daily-home-actions button > svg { flex: none; inline-size: 1.2rem; }
-.daily-home-actions button:last-child { grid-column: 1 / -1; justify-content: start; font-weight: 750; }
+.daily-home-actions button:last-child { font-weight: 750; }
+.daily-transfer-shortcut { display: flex; align-items: center; justify-content: flex-start; gap: .5rem; }
 .daily-home .daily-home-primary {
   border: 1px solid transparent;
   color: #fff;
@@ -765,7 +768,7 @@
 .daily-home-recent-note { display: block; }
 .daily-home-empty { display: grid; place-items: center; gap: .5rem; margin-block: 1rem; text-align: center; }
 .daily-home-empty + button { display: block; margin-inline: auto; }
-.daily-home .daily-tab-bar { background: Canvas; border-color: var(--home-line); }
+.daily-home .daily-tab-bar { background: #fff; border: 0; }
 .daily-home .daily-tab-bar button[aria-current] { background: var(--home-tint); color: var(--home-accent); }
 
 .daily-opening-panel > summary { list-style: none; cursor: pointer; font-weight: 800; min-block-size: 44px; }
@@ -807,7 +810,7 @@
 @media (max-width: 21rem) { .daily-budget-controls { grid-template-columns: 1fr; } }
 
 .daily-ledger-table { border-collapse: collapse; inline-size: 100%; }
-.daily-ledger-table :is(td, th) { padding: .35rem; border-bottom: 1px solid var(--kh-edge, GrayText); vertical-align: top; }
+.daily-ledger-table :is(td, th) { padding: .5rem .35rem; border: 0; vertical-align: middle; }
 .daily-ledger-table th { text-align: start; }
 .daily-ledger-table td { overflow-wrap: anywhere; }
 .daily-ledger-number { white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
@@ -1026,13 +1029,29 @@
 .daily-print-ledger td:nth-child(2) { min-inline-size: 8rem; }
 @media screen {
   .daily-history-scroll :is(th, td, details span) { white-space: nowrap; overflow-wrap: normal; }
+  .daily-history-scroll .daily-ledger-table { min-inline-size: 570px; }
+  .daily-history-description { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+  .daily-history-description .daily-entry-details { margin: 0; }
+  .daily-history-description .daily-entry-details[open] dl { display: inline-flex; gap: .5rem; margin: 0; }
+  .daily-history-description .daily-entry-details[open] dl > div { display: inline-flex; gap: .25rem; }
+  .daily-history-scroll .daily-ledger-table td:last-child button { color: #bd5b13; }
 }
-.daily-home-summaries { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: .65rem; }
-.daily-home-summaries h2 { font-size: 1rem; }
-.daily-home-summaries .daily-home-primary { color: var(--kh-brand); background: Canvas; border-color: var(--kh-edge); }
+.daily-home-summaries { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr); gap: .4rem; align-items: stretch; }
+.daily-home-summaries:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+.daily-home-summaries:not(:has(.daily-savings-overview)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.daily-home-summaries .daily-bill-overview { order: -1; background: linear-gradient(150deg,#fff,#ffefd9 48%,#fff); }
+.daily-home-summaries .daily-savings-overview { background: linear-gradient(150deg,#fff,#e2f4dc 48%,#fff); }
+.daily-home-summaries > section.daily-home-card { padding: .5rem; display: grid; align-content: start; gap: .35rem; }
+.daily-home-summaries .daily-home-pair { grid-template-columns: minmax(0,1fr); border: 0; margin: 0; padding: 0; gap: .3rem; }
+.daily-home-summaries .daily-home-pair > div + div { border: 0; padding: 0; }
+.daily-home-summaries :is(dt,p) { font-size: .7rem; overflow-wrap: anywhere; }
+.daily-home-summaries dd { font-size: clamp(.7rem,2.9vw,1rem); white-space: nowrap; overflow-x: auto; }
+.daily-home-summaries .daily-home-icon { inline-size: 24px; }
+.daily-home-summaries h2 { font-size: clamp(.7rem,2.8vw,1rem); margin: 0; display: grid; gap: .25rem; }
+.daily-home-summaries .daily-home-primary { color: var(--kh-brand); background: transparent; border: 0; box-shadow: none; font-size: .72rem; line-height: 1.25; padding: .25rem 0; min-inline-size: 0; overflow-wrap: anywhere; }
 .daily-home-category-grid button:hover, .daily-party-list .daily-party-row:hover { background: var(--daily-sky); }
-.daily-home-month { display: grid; gap: .2rem; font-size: .85rem; min-inline-size: 0; }
-.daily-home-month input { width: 100%; max-width: 14rem; min-width: 0; min-height: 44px; font: inherit; background: Canvas; color: inherit; border: 1px solid var(--kh-edge); border-radius: .45rem; }
+.daily-home-month { display: grid; gap: 0; font-size: .7rem; min-inline-size: 0; }
+.daily-home-month input { width: 100%; max-width: 14rem; min-width: 0; min-height: 30px; padding: 0; font-family: inherit; font-size: .9rem; font-weight: 650; line-height: 1.2; background: transparent; color: inherit; border: 0; }
 .daily-home-heading-name { grid-column: 1 / -1; grid-row: 1; }
 .daily-scene .daily-home-heading-name { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media print {
@@ -1046,7 +1065,7 @@
   height: 20px;
   background: linear-gradient(to bottom,#e9a04c 0 4px,transparent 4px 8px,#cbd4cc 8px 9px,white 9px 11px,#cbd4cc 11px 12px,transparent 12px 16px,#3d9654 16px);
 }
-.daily-ledger dialog { border: 1px solid var(--kh-edge); border-radius: 16px; background: var(--daily-card); color: var(--kh-ink); }
+.daily-ledger dialog { border: 0; border-radius: 16px; background: #fff; color: var(--kh-ink); }
 .daily-entry-popup {
   width: min(92%, 440px);
   max-height: 90dvh;
@@ -1070,9 +1089,11 @@
 }
 
 .daily-home-balance > .daily-home-pair { grid-template-columns: 1fr; border: 0; margin: 0; padding: 0; }
-.daily-home-balance > .daily-home-pair > div { padding: 8px; border: 0; border-radius: 10px; background: #fff1df; }
-.daily-home-balance > .daily-home-pair > div:last-child { background: #eaf7e9; }
+.daily-home-balance > .daily-home-pair > div { padding: 6px; border: 0; border-radius: 10px; background: linear-gradient(150deg,#fff,#fff0dc 52%,#ffe5c5); min-inline-size: 0; }
+.daily-home-balance > .daily-home-pair dd { white-space: nowrap; overflow-x: auto; font-size: clamp(.8rem,3.5vw,1.4rem); }
+.daily-home-balance > .daily-home-pair > div:last-child { background: linear-gradient(150deg,#fff,#e7f6e3 52%,#d7eed2); }
 .daily-home-balance > .daily-home-kpis { grid-column: 1 / -1; }
 .daily-home-balance .daily-home-kpis > .daily-home-card { padding: 4px; background: transparent; border: 0; box-shadow: none; }
+.daily-home-balance .daily-home-kpis dd { white-space: nowrap; overflow-x: auto; }
 .daily-hero-amounts > div { min-inline-size: 0; overflow-wrap: anywhere; }
 .daily-hero-amounts > div:nth-child(2) { color: #984b10; }

@@ -57,15 +57,16 @@ it('filters by balance direction and restores the selection after opening a pers
   expect(screen.getByRole('button', { name: /To pay/, pressed: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('shows the full statement with repayment and its reversal, without entry controls', () => {
+it('shows the corrected statement without cancelled repayments or entry controls', () => {
   const entries = fixture()
   const paid = postHousehold({ kind: 'loanRepay', version: 1, id: crypto.randomUUID(),
     obligationId: entries[0].command.id, wallet: 'cash', amountMinor: '500', date: '2026-11-21', note: 'Partial' }, entries, date)
   const reversed = post({ kind: 'reversal', version: 1, id: crypto.randomUUID(),
     originalId: paid.command.id, date: '2026-11-22', note: 'Cancelled payment' }, paid)
   openAnna([reversed, paid, ...entries])
-  expect(screen.getByRole('row', { name: /Partial.*5[.]00.*32[.]00/ })).toBeVisible()
-  expect(screen.getByRole('row', { name: /Cancelled payment.*5[.]00.*37[.]00/ })).toBeVisible()
+  expect(screen.queryByRole('row', { name: /Partial/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('row', { name: /Cancelled payment/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /November principal.*37[.]00/ })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
   expect(screen.queryByText('Loan action')).not.toBeInTheDocument()
 })

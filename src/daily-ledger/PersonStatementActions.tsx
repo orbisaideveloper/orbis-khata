@@ -3,17 +3,16 @@ import { useRef, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label } from './copy'
 import type { Entry } from './journal'
-import { ledgerRows } from './ledger-rows'
+import { effectiveLedgerEntries, ledgerRows } from './ledger-rows'
 
 function statementRows(entries: readonly Entry[], through: string, loanIds: readonly string[], language: Language) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
-  const eligible = entries.filter(({ command }) => command.date <= through)
+  const eligible = effectiveLedgerEntries(entries).filter(({ command }) => command.date <= through)
   const ids = new Set(loanIds)
   for (const { command } of eligible) {
     if (command.kind === 'loanRepay' && ids.has(command.obligationId)) ids.add(command.id)
   }
-  const relevant = eligible.filter(({ command }) =>
-    ids.has(command.id) || (command.kind === 'reversal' && ids.has(command.originalId)))
+  const relevant = eligible.filter(({ command }) => ids.has(command.id))
   const byId = new Map(relevant.map(entry => [entry.command.id, entry]))
   const amount = (value: bigint) => displayAmount(value, language)
   let balance = 0n

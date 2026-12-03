@@ -149,7 +149,6 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
         <details className="workspace-menu workspace-module-menu">
           <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="daily-menu-flag" aria-hidden="true"/></summary>
           <div className="workspace-menu-panel">
-            <button type="button" onClick={onBack}>{inLanguage(language, 'মডিউল', 'मॉड्यूल', 'Modules')}</button>
             {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
               ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
               <button key={page} type="button" onClick={event => {
@@ -159,6 +158,7 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
             {settings}
           </div>
         </details>
+        <button type="button" className="daily-module-trigger" onClick={onBack}>{inLanguage(language, 'মডিউল', 'मॉड्यूल', 'Modules')}</button>
       </header>
       <DailyLedgerContent owner={owner} web={web} language={language}/>
     </section>;

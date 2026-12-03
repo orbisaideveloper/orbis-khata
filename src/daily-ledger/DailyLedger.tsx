@@ -1,5 +1,5 @@
 import { personOpeningCommands, type PersonOpening } from './person-opening'
-import { ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
+import { effectiveLedgerEntries, ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
 import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, Printer, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
@@ -22,11 +22,11 @@ const ledgerTabs = {
 const tabIcons = { home: House, budget: WalletCards, bills: ReceiptText, people: Users, reports: ChartNoAxesColumnIncreasing }
 type LedgerPage = keyof typeof ledgerTabs | 'history'
 
-function LedgerNavigation({ page, language, onSelect }: Readonly<{
-  page: LedgerPage; language: Language; onSelect: (page: LedgerPage) => void
+function LedgerNavigation({ page, language, onSelect, inactive = false }: Readonly<{
+  page: LedgerPage; language: Language; onSelect: (page: LedgerPage) => void; inactive?: boolean
 }>) {
   const t = text(language)
-  return <nav className="daily-tab-bar" aria-label={t('dailyNavigation')}>
+  return <nav className="daily-tab-bar" aria-label={t('dailyNavigation')} inert={inactive} aria-hidden={inactive || undefined}>
     {(Object.keys(ledgerTabs) as (keyof typeof ledgerTabs)[]).map(tab => {
       const Icon = tabIcons[tab]
       return <button key={tab} type="button" aria-current={page === tab ? 'page' : undefined}
@@ -558,7 +558,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       {isNewRecharge ? <>
         <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
         <label>{t('rechargeLastFour')}<input name="rechargeLastFour" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required /></label>
-      </> : flow.kind !== 'budget' && <label>{t(noteLabel)}<input name="note" defaultValue={defaults.note} maxLength={240} required={noteLabel !== 'note'} /></label>}
+      </> : flow.kind !== 'budget' && <label>{t(noteLabel === 'note' && categorized ? 'entryNameNote' : noteLabel)}<input name="note" defaultValue={defaults.note} maxLength={240} required={noteLabel !== 'note'} /></label>}
       </div>
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
@@ -639,8 +639,7 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
   const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   // Normal history and its opening/closing totals must use the same effective transactions.
   // Keep immutable original/reversal pairs only in the separately selected audit view.
-  const displayEntries = auditOnly ? entries : entries.filter(({ command }) =>
-    command.kind !== 'reversal' && !reversed.has(command.id))
+  const displayEntries = auditOnly ? entries : effectiveLedgerEntries(entries)
   const period = ledgerPeriod(ledgerRows(displayEntries), from, through)
   const earnings = { income: 0n, expense: 0n }
   const months = new Map<string, Entry[]>()
@@ -712,8 +711,8 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
       <tbody>{rows.map(({ command, credit, debit, opening, balance, description }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
         <td><time dateTime={command.date}>{dates.format(new Date(command.date))}</time></td>
-        <td><strong>{t(command.kind)}</strong>{command.note && <div>{command.note}</div>}<div>{description}</div>
-          {'categoryLabel' in command && command.categoryLabel && <small>{command.categoryLabel}</small>}<LedgerEntryDetails command={command} language={language}/></td>
+        <td><div className="daily-history-description"><strong>{t(command.kind)}</strong>{command.note && <span>{command.note}</span>}{description && <span>{description}</span>}
+          {'categoryLabel' in command && command.categoryLabel && <small>{command.categoryLabel}</small>}<LedgerEntryDetails command={command} language={language}/></div></td>
         <td className="daily-ledger-number" data-label={t('creditColumn')}>{credit ? money(credit) : '—'}</td>
         <td className="daily-ledger-number" data-label={t('debitColumn')}>{debit ? money(debit) : '—'}</td>
         <td className="daily-ledger-number" data-label={t('runningColumn')}><details className="daily-entry-details">
@@ -957,7 +956,7 @@ function HomeDate({ day, max, language, onSelect }: Readonly<{
   const title = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState(day)
-  const formatted = new Intl.DateTimeFormat(locale[language], { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day))
+  const formatted = new Intl.DateTimeFormat(locale[language], { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(day))
   return <div className="daily-home-heading">
     <h1 className="daily-home-heading-name">{t('title')}</h1>
     <label className="daily-home-month">{t('budgetMonth')}<input type="month" value={day.slice(0, 7)} max={max.slice(0, 7)}
@@ -968,7 +967,7 @@ function HomeDate({ day, max, language, onSelect }: Readonly<{
     <button type="button" className="daily-home-date" onClick={() => {
       setDraft(day)
       dialog.current?.showModal()
-    }}><CalendarDays aria-hidden="true" size={19}/><time dateTime={day}>{formatted}</time></button>
+    }}><time dateTime={day}>{formatted}</time><CalendarDays aria-hidden="true" size={19}/></button>
     <dialog ref={dialog} className="daily-detail-dialog" aria-labelledby={title}>
       <form onSubmit={event => {
         event.preventDefault()
@@ -1032,7 +1031,7 @@ function BankSavings({ entries, day, language, onSet }: Readonly<{
   const planned = latest?.command.kind === 'bankSavings' ? BigInt(latest.command.amountMinor) : 0n
   const available = balance.bank > 0n ? balance.bank : 0n
   const savings = planned < available ? planned : available
-  return <section className="daily-home-card">
+  return <section className="daily-home-card daily-savings-overview">
     <h2><HomeIcon><Target/></HomeIcon>{t('savingsTitle')}</h2>
     <p>{t('bankSavings')} · {displayAmount(savings, language)}</p>
     <button type="button" className="daily-home-primary" onClick={onSet}>{t('setBankSavings')}</button>
@@ -1053,7 +1052,7 @@ function HomeObligations({ entries, day, language, navigate }: Readonly<{
   const due = (kind: 'lend' | 'borrow') => loans.filter(row => !row.reversed && loanDirection(row.command.kind) === kind)
     .reduce((sum, row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
   return <>
-    <section className="daily-home-card">
+    <section className="daily-home-card daily-dues-overview">
       <h2><HomeIcon><Users/></HomeIcon>{t('allDues')}</h2>
       <dl className="daily-home-pair">
         <div><dt>{t('iReceive')}</dt><dd>{amount(due('lend'))}</dd></div>
@@ -1079,9 +1078,8 @@ function HomeRecent({ entries, day, language, onOpen }: Readonly<{
 }>) {
   const t = text(language)
   const asOf = entries.filter(row => row.command.date <= day)
-  const cancelled = new Set(asOf.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   const references = ledgerHistoryReferences(asOf)
-  const recent = ledgerRows(asOf).filter(({ command }) => command.kind !== 'reversal' && !cancelled.has(command.id)).slice(-3).reverse()
+  const recent = ledgerRows(asOf).slice(-3).reverse()
   return <section className="daily-home-card">
     <h2><HomeIcon><Clock3/></HomeIcon>{t('recentEntries')}</h2>
     {recent.length ? <ul className="daily-history daily-recent-compact">{recent.map(({ command, credit, debit }) => {
@@ -1189,7 +1187,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
         event.preventDefault()
         return
       }
-      const homeDialog = document.querySelector<HTMLDialogElement>('.daily-home dialog[open]')
+      const homeDialog = document.querySelector<HTMLDialogElement>('.daily-home-heading dialog[open]')
       if (homeDialog) homeDialog.close()
       else if (flow) {
         const pending = document.querySelector('.daily-form fieldset:disabled')
@@ -1265,7 +1263,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
-  if (flow) return <div className="daily-ledger" lang={language}><EntrySurface modal={flow.kind === 'income' || flow.kind === 'expense'} title={t(flow.kind)}><EntryForm store={store} web={web} flow={flow} language={language} entries={entries}
+  const modalEntry = flow?.kind === 'income' || flow?.kind === 'expense'
+  const entrySurface = flow && <EntrySurface modal={modalEntry} title={t(flow.kind)}><EntryForm store={store} web={web} flow={flow} language={language} entries={entries}
     categoryRecords={store.saveCategorized ? categoryRecords : []}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
@@ -1278,7 +1277,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       if (web || refreshStoredHistory) setAttempt(value => value + 1)
       setFlow(undefined)
       setSaved(true)
-    }} /></EntrySurface></div>
+    }} /></EntrySurface>
+  if (flow && !modalEntry) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
 
   const localSavedLabel = preview ? 'sampleSaved' : 'saved'
   const savedLabel = web ? 'webSaved' : localSavedLabel
@@ -1294,9 +1294,11 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       setShareStatus('failed')
     }
   }
-  const budgetRows = page === 'home' ? budgets(entries, homeDay) : []
+  // Resolve deletions before selecting a date/month so every normal view agrees.
+  const effectiveEntries = effectiveLedgerEntries(entries)
+  const budgetRows = page === 'home' ? budgets(effectiveEntries, homeDay) : []
   return <div className={page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'} lang={language}>
-    <div className="daily-v3-content">
+    <div className="daily-v3-content" inert={modalEntry} aria-hidden={modalEntry || undefined}>
       {saved && <output>{t(savedLabel)}</output>}
       {refreshFailed && <div role="alert">{t('refreshFailed')}
         <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('retryRefresh')}</button>
@@ -1304,16 +1306,14 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       {page === 'home' && <>
       <HomeDate day={homeDay} max={asOf} language={language} onSelect={setHomeDate}/>
       <HomeBudget rows={budgetRows} language={language} onOpen={() => setPage('budget')}/>
-      <HomeBalances entries={entries} day={homeDay} historical={homeDate !== undefined} language={language}/>
-      <h2 className="daily-block-title daily-quick-title">{t('quickEntry')}</h2>
-      <div className="daily-home-actions">
+      <HomeBalances entries={effectiveEntries} day={homeDay} historical={homeDate !== undefined} language={language}/>
+      <div className="daily-home-actions" role="group" aria-label={t('quickEntry')}>
         <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'income' })}><ArrowDownToLine aria-hidden="true"/>{t('income')}</button>
         <button type="button" className="daily-home-primary" onClick={() => start({ kind: 'expense' })}><ArrowUpFromLine aria-hidden="true"/>{t('expense')}</button>
-        <button type="button" className="daily-home-card" onClick={() => start({ kind: 'transfer' })}><HomeIcon><ArrowLeftRight/></HomeIcon>{t('transfer')}</button>
       </div>
       <div className="daily-home-summaries">
-      <HomeObligations entries={entries} day={homeDay} language={language} navigate={setPage}/>
-      {openingBalances && <BankSavings entries={entries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
+      <HomeObligations entries={effectiveEntries} day={homeDay} language={language} navigate={setPage}/>
+      {openingBalances && <BankSavings entries={effectiveEntries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
       </div>
       <section className="daily-category-section">
         <div className="daily-section-heading"><h2>{t('budgetCategories')}</h2>
@@ -1324,7 +1324,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
             {budgetIcon(row)}<span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong>
           </button>)}</div>
       </section>
-      <HomeRecent entries={entries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
+      <HomeRecent entries={effectiveEntries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
+      <button type="button" className="daily-home-card daily-transfer-shortcut" onClick={() => start({ kind: 'transfer' })}><HomeIcon><ArrowLeftRight/></HomeIcon>{t('transfer')}</button>
           <details className="daily-home-card daily-opening-panel">
             <summary><HomeIcon><Coins/></HomeIcon>{t('opening')}</summary>
             <p>{t('openingHelp')}</p>
@@ -1339,18 +1340,18 @@ export default function DailyLedger({ store, language, preview = false, web = fa
           </details>
       <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
       </>}
-      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={entries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
+      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
       {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
       {page === 'reports' && <>
-        <LedgerReports entries={entries} language={language} day={asOf}
+        <LedgerReports entries={effectiveEntries} language={language} day={asOf}
           categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>
         <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>
         {shareMonthlyReport && <section className="daily-panel">
           <h2>{t('monthlyReport')}</h2>
           <p>{t('reportHelp')}</p>
-          <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(entries) }}>
+          <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(effectiveEntries) }}>
             {t('shareReport')}
           </button>
           {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
@@ -1358,6 +1359,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </>}
       {page === 'history' && <History entries={entries} language={language} linkedCashCorrections={!web || store.linkedCashCorrections === true} onAction={start}/>}
     </div>
-    <LedgerNavigation page={page} language={language} onSelect={setPage}/>
+    <LedgerNavigation page={page} language={language} onSelect={setPage} inactive={modalEntry}/>
+    {entrySurface}
   </div>
 }
