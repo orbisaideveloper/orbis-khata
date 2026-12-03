@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Local-only fallback for restricted browser hosts. CI always uses HTTP.
+async function openPreview(page: Page) {
+  if (process.env.KHATA_LEDGER_INLINE_FIXTURE !== '1') { await page.goto('/'); return }
+  if (process.env.CI) throw Error('Inline fixture must not run in CI')
+  const dir = 'dist-daily-ledger-preview/assets'
+  const files = readdirSync(dir)
+  const asset = (extension: string) => readFileSync(join(dir, files.find(file => file.startsWith('index-') && file.endsWith(extension))!), 'utf8')
+  const css = asset('.css').replace(/url\(([^)]+)\)/g, (value, name: string) => {
+    const file = name.replace(/^['"]|['"]$/g, '')
+    if (!files.includes(file)) return value
+    return `url(data:font/woff2;base64,${readFileSync(join(dir, file)).toString('base64')})`
+  })
+  await page.setContent(`<html lang="bn"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body><div id="root"></div></body></html>`)
+  // Synthetic about:blank is not a secure context. Provide only the missing
+  // browser API for this local fixture, never for the deployed app or CI.
+  await page.evaluate(() => {
+    if (typeof crypto.randomUUID !== 'function') {
+      Object.defineProperty(crypto, 'randomUUID', { value: () => {
+        const bytes = crypto.getRandomValues(new Uint8Array(16))
+        bytes[6] = (bytes[6] & 15) | 64
+        bytes[8] = (bytes[8] & 63) | 128
+        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+      } })
+    }
+  })
+  await page.addScriptTag({ content: asset('.js'), type: 'module' })
+}
+
+async function fits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+}
+async function entry(page: Page, action: string, amount: string, note: string) {
+  await page.getByRole('button', { name: action, exact: true }).click()
+  const form = page.locator('.daily-form')
+  await expect(form).toBeVisible()
+  await fits(page)
+  await form.locator('input[name=amount]').fill(amount)
+  await form.locator('input[name=note]').fill(note)
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(form).toHaveCount(0)
+}
+
+test('synthetic ledger: exact balance and responsive navigation', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  const balance = page.locator('.daily-balance')
+  await expect(balance).toHaveText('₹2,050.00')
+  await fits(page)
+  await page.screenshot({ path: info.outputPath('home.png'), fullPage: true })
+  await entry(page, 'Money received', '500', 'E2E income')
+  await expect(balance).toHaveText('₹2,550.00')
+  await entry(page, 'Money paid', '300', 'E2E expense')
+  await expect(balance).toHaveText('₹2,250.00')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  await expect(page.getByText('E2E expense', { exact: true })).toBeVisible()
+  const totals = page.locator('.daily-ledger-totals')
+  await expect(totals.locator('div').filter({ has: page.getByText('Closing balance', { exact: true }) }).locator('dd')).toHaveText('₹2,250.00')
+  await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹650.00')
+  await fits(page)
+  await page.screenshot({ path: info.outputPath('history.png'), fullPage: true })
+  const nav = page.locator('.daily-tab-bar')
+  for (const name of ['Budget', 'Bills', 'People', 'Reports', 'Home']) {
+    await nav.getByRole('button', { name, exact: true }).click()
+    await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+    await fits(page)
+    await page.screenshot({ path: info.outputPath(`${name.toLowerCase()}-screen.png`), fullPage: true })
+  }
+  await expect(balance).toHaveText('₹2,250.00')
+  await entry(page, 'Transfer between my accounts', '200', 'E2E transfer')
+  await expect(balance).toHaveText('₹2,250.00')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const expense = page.getByRole('row', { name: /E2E expense/ })
+  await expense.getByRole('button', { name: 'Reverse entry' }).click()
+  await expect(page.getByRole('group', { name: 'Cancel this transaction?' })).toBeVisible()
+  await page.getByRole('button', { name: 'No, keep transaction' }).click()
+  await expect(expense).toBeVisible()
+  await expense.getByRole('button', { name: 'Reverse entry' }).click()
+  await page.getByRole('button', { name: 'Yes, cancel transaction' }).click()
+  const reversal = page.locator('.daily-form')
+  await expect(reversal).toBeVisible()
+  await reversal.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(reversal).toHaveCount(0)
+  // The history page can be restored by the form or reached via Home.
+  if (await totals.count() === 0) await page.getByRole('button', { name: /All transactions/ }).click()
+  await expect(expense).toHaveCount(0)
+  await expect(totals.locator('div').filter({ has: page.getByText('Closing balance', { exact: true }) }).locator('dd')).toHaveText('₹2,550.00')
+  await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹350.00')
+  await page.getByRole('checkbox', { name: 'Only cancellations and corrections' }).check()
+  await expect(expense).toBeVisible()
+  await page.screenshot({ path: info.outputPath('cancellation-audit.png'), fullPage: true })
+  await nav.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(balance).toHaveText('₹2,550.00')
+  await fits(page)
+  expect(errors).toEqual([])
+})

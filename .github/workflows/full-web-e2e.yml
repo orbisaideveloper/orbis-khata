@@ -1,0 +1,63 @@
+name: Khata Full Web E2E
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'supabase/**'
+      - 'e2e/**'
+      - 'knip.json'
+      - 'preview/**'
+      - 'e2e-central/**'
+      - 'e2e-ledger/**'
+      - 'playwright*.config.ts'
+      - 'package*.json'
+      - 'vite*.config.ts'
+      - '.github/workflows/full-web-e2e.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '30 20 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: khata-full-web-e2e-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  isolated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KHATA_LEDGER_INLINE_FIXTURE: '0'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Existing central browser suite (mock API, not live)
+        run: |
+          set -o pipefail
+          mkdir -p web-e2e-reports
+          PLAYWRIGHT_JSON_OUTPUT_FILE=web-e2e-reports/central.json npm run test:e2e -- --reporter=list,json 2>&1 | tee web-e2e-reports/central.txt
+      - name: Daily Ledger synthetic browser accounting and display
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          mkdir -p web-e2e-reports
+          PLAYWRIGHT_JSON_OUTPUT_FILE=web-e2e-reports/ledger.json npx playwright test --config playwright.ledger.config.ts --reporter=list,html,json 2>&1 | tee web-e2e-reports/ledger.txt
+      - name: Report status
+        if: always()
+        run: |
+          printf '## Isolated browser E2E\nCommit: `%s`\nStatus: %s\nUTC: %s\n\nLive authenticated acceptance: NOT RUN; no production writes.\n' "$GITHUB_SHA" '${{ job.status }}' "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: khata-full-web-e2e-${{ github.run_id }}
+          path: |
+            web-e2e-reports/
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: warn

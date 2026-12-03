@@ -36,6 +36,7 @@ Customer statement delivery review candidate: [Android/web statement relay](CUST
 | Supabase Edge functions and contracts | `supabase/functions/`, `scripts/verify-*.mjs`, targeted SQL/contract tests |
 | Android build/release (not tablet testing SOP) | [Android Release](ANDROID_RELEASE.md) |
 | Web/PWA | [PWA](PWA.md), [Privacy Operations](PRIVACY_OPERATIONS.md) |
+| Playwright full web isolated suite and production acceptance boundaries | [Playwright Web E2E](PLAYWRIGHT_WEB_E2E.md) |
 | Actual CI configuration | `.github/workflows/quality.yml`, `android.yml`, `android-real-user.yml`, `customer-health.yml`, `sonar-project.properties` |
 
 ## 3. Domain/module documents

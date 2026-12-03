@@ -1,3 +1,13 @@
+## 2026-12-04 — Full Web E2E candidate
+
+Dedicated main/manual/nightly isolated browser workflow, central mock suite and three
+Daily Ledger device profiles. Local synthetic Chromium verifies exact balances,
+transfer conservation, cancellation confirmation, effective history and audit evidence.
+KNIP raw-transfer allocation workaround uses the supported alternate transfer mode.
+No app source, accounting, database, Edge, Android or deployment changes. Remote CI,
+real authenticated backend, approved visual baseline and physical Android acceptance
+are separate pending gates. See [Playwright Web E2E](PLAYWRIGHT_WEB_E2E.md).
+
 ## 2026-11-30 — Daily Ledger linked cash correction candidate
 
 Income, expense and bank transfers can reference an original, reversed

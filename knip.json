@@ -13,7 +13,8 @@
   "playwright": {
     "config": [
       "playwright.config.ts",
-      "playwright.central.config.ts"
+      "playwright.central.config.ts",
+      "playwright.ledger.config.ts"
     ]
   },
   "ignoreDependencies": [
