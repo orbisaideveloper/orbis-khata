@@ -26,7 +26,7 @@ export async function applyPartyCorrection<T>(
   append: (command: Command) => Promise<T>,
 ) {
   const original = await find(reversal.originalId)
-  if (!original || original.command.kind !== replacement.kind || reversal.date !== original.command.date) throw new Error('DAILY_CORRECTION_INVALID')
+  if (original?.command.kind !== replacement.kind || reversal.date !== original.command.date) throw new Error('DAILY_CORRECTION_INVALID')
   const previousReversal = await find(reversal.id)
   const previousReplacement = await find(replacement.id)
   if (Boolean(previousReversal) !== Boolean(previousReplacement)) throw new Error('DAILY_CORRECTION_INVALID')

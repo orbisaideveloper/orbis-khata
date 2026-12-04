@@ -16,9 +16,14 @@ function observePrint(error?: Error) {
     append(...nodes)
     for (const frame of nodes) if (frame instanceof HTMLIFrameElement) {
       vi.spyOn(frame.contentWindow!, 'print').mockImplementation(() => {
-        printed(frame.contentDocument?.body.textContent, frame.title)
+        const rendered = new DOMParser().parseFromString(frame.srcdoc, 'text/html')
+        printed(rendered.body.textContent, frame.title)
         if (error) throw error
       })
+      expect(frame.getAttribute('sandbox')).toBe('allow-same-origin allow-modals')
+      expect(frame.getAttribute('aria-hidden')).toBe('true')
+      expect(printed).not.toHaveBeenCalled()
+      frame.dispatchEvent(new Event('load'))
     }
   })
   return printed

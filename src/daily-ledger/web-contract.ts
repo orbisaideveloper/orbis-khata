@@ -25,35 +25,38 @@ function openingDueInput(value: unknown) {
     'amountMinor' in value && typeof value.amountMinor === 'string'
 }
 
+function objectInput(value: unknown) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function pageInput(input: Record<string, unknown>, keys: readonly string[]) {
+  if (!Object.keys(input).every(key => keys.includes(key)) || !validRevision(input.after)) return false
+  if (input.through === undefined) return input.after === '0'
+  return validRevision(input.through) && BigInt(input.after) <= BigInt(input.through)
+}
+
 export function dailyWebInput(input: Record<string, unknown>) {
   switch (input.action) {
     case 'savePartyCorrection':
       return Object.keys(input).every(key => ['action', 'reversal', 'replacement', 'categoryId'].includes(key)) &&
-        (input.categoryId === undefined || typeof input.categoryId === 'string') && [input.reversal, input.replacement].every(command =>
-        !!command && typeof command === 'object' && !Array.isArray(command))
+        (input.categoryId === undefined || typeof input.categoryId === 'string') && objectInput(input.reversal) && objectInput(input.replacement)
     case 'saveCategorized':
       return Object.keys(input).length === 3 && typeof input.categoryId === 'string' &&
-        !!input.command && typeof input.command === 'object' && !Array.isArray(input.command)
+        objectInput(input.command)
     case 'categoryList':
       return Object.keys(input).length === 1
     case 'categorySave':
-      return Object.keys(input).length === 2 && Boolean(input.change) &&
-        typeof input.change === 'object' && !Array.isArray(input.change)
+      return Object.keys(input).length === 2 && objectInput(input.change)
     case 'save':
-      return Object.keys(input).length === 2 && !!input.command &&
-        typeof input.command === 'object' && !Array.isArray(input.command)
+      return Object.keys(input).length === 2 && objectInput(input.command)
     case 'savePersonOpening':
       return Object.keys(input).length === 3 && openingDueInput(input.due) &&
-        !!input.person && typeof input.person === 'object' && !Array.isArray(input.person)
+        objectInput(input.person)
     case 'audit':
-      return Object.keys(input).every(key => ['action', 'after', 'through'].includes(key)) &&
-        validRevision(input.after) && (input.through === undefined ? input.after === '0' :
-          validRevision(input.through) && BigInt(input.after) <= BigInt(input.through))
+      return pageInput(input, ['action', 'after', 'through'])
     case 'list':
-      return Object.keys(input).every(key => ['action', 'after', 'through', 'openingBalances'].includes(key)) &&
-        (input.openingBalances === undefined || input.openingBalances === true) && validRevision(input.after) &&
-        (input.through === undefined ? input.after === '0' :
-          validRevision(input.through) && BigInt(input.after) <= BigInt(input.through))
+      return (input.openingBalances === undefined || input.openingBalances === true) &&
+        pageInput(input, ['action', 'after', 'through', 'openingBalances'])
     default:
       return false
   }

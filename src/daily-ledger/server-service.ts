@@ -182,6 +182,17 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 
+function saveCorrection(db: DailyLedgerDatabase, owner: string, input: Record<string, unknown>, businessDay: () => string) {
+  const categoryId = input.categoryId as string | undefined
+  const pair = validate(() => partyCorrectionCommands({
+    reversal: commandFromJson(input.reversal), replacement: commandFromJson(input.replacement), categoryId,
+  }))
+  const day = businessDay()
+  return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
+    async id => (await journal.find(id))?.entry, command => categoryId && command.kind !== 'reversal'
+      ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day))))
+}
+
 export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined, principal: DailyLedgerPrincipal,
   input: Record<string, unknown>, businessDay: () => string) {
   if (!db) throw new GatewayRejection(503, 'DAILY_WEB_UNAVAILABLE')
@@ -194,31 +205,27 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
     throw new GatewayRejection(403, 'DAILY_WEB_FORBIDDEN')
   }
   if (!dailyWebInput(input)) throw new GatewayRejection(400, 'DAILY_WEB_INPUT_INVALID')
-  if (input.action === 'categoryList') {
-    if (!db.categoryList) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
-    return { version: 1 as const, records: await db.categoryList(owner) }
+  switch (input.action) {
+    case 'categoryList':
+      if (!db.categoryList) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
+      return { version: 1 as const, records: await db.categoryList(owner) }
+    case 'categorySave':
+      return saveCategoryChange(db, owner, input)
+    case 'savePartyCorrection':
+      return saveCorrection(db, owner, input, businessDay)
+    case 'saveCategorized': {
+      const command = commandFromJson(input.command)
+      const day = businessDay()
+      return db.write(owner, journal => appendCategorized(journal, command, input.categoryId as string, day))
+    }
+    case 'savePersonOpening': {
+      const person = commandFromJson(input.person)
+      if (person.kind !== 'person') throw new GatewayRejection(400, 'DAILY_COMMAND_INVALID')
+      return savePersonOpening(db, owner, { person, due: input.due as PersonOpening['due'] }, businessDay())
+    }
+    case 'save':
+      return save(db, owner, input.command, businessDay())
+    default:
+      return readLedgerPage(db, owner, input)
   }
-  if (input.action === 'categorySave') return saveCategoryChange(db, owner, input)
-  if (input.action === 'savePartyCorrection') {
-    const categoryId = input.categoryId as string | undefined
-    const pair = validate(() => partyCorrectionCommands({
-      reversal: commandFromJson(input.reversal), replacement: commandFromJson(input.replacement), categoryId,
-    }))
-    const day = businessDay()
-    return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
-      async id => (await journal.find(id))?.entry, command => categoryId && command.kind !== 'reversal'
-        ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day))))
-  }
-  if (input.action === 'saveCategorized') {
-    const command = commandFromJson(input.command)
-    const day = businessDay()
-    return db.write(owner, journal => appendCategorized(journal, command, input.categoryId as string, day))
-  }
-  if (input.action === 'savePersonOpening') {
-    const person = commandFromJson(input.person)
-    if (person.kind !== 'person') throw new GatewayRejection(400, 'DAILY_COMMAND_INVALID')
-    return savePersonOpening(db, owner, { person, due: input.due as PersonOpening['due'] }, businessDay())
-  }
-  if (input.action === 'save') return save(db, owner, input.command, businessDay())
-  return readLedgerPage(db, owner, input)
 }

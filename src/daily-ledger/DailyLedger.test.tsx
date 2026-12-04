@@ -771,3 +771,144 @@ it.each([true, false])('reconciles a lost categorized receipt only with the matc
   }
   expect(stored).toHaveLength(1)
 })
+
+it('exports the selected budget category and year without mixing monthly notes', async () => {
+  const exporter = await import('../accounting/ledger-export')
+  const saveDocument = vi.spyOn(exporter, 'exportLedger').mockResolvedValue(undefined)
+  try {
+    const year = Number(today().slice(0, 4)) - 1
+    const date = year + '-12-03'
+    const payment = post({ version: 1, id: crypto.randomUUID(), kind: 'expense', wallet: 'cash',
+      date, note: 'December groceries', category: 'food', amountMinor: '12345' })
+    await openEditableBudget([payment])
+    fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Year' }), { target: { value: String(year) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Food' }))
+    const details = within(screen.getByRole('dialog', { name: 'Food' }))
+    fireEvent.click(details.getByRole('button', { name: 'Download statement' }))
+    await act(async () => {})
+    expect(saveDocument).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: year + '-01-01', to: year + '-12-31',
+      rows: expect.arrayContaining([[year + '-12', '—', '₹123.45']]),
+    }), 'xlsx')
+    expect(JSON.stringify(saveDocument.mock.lastCall)).not.toContain('December groceries')
+
+    fireEvent.click(details.getByRole('button', { name: 'December' }))
+    fireEvent.click(details.getByRole('button', { name: 'Download statement' }))
+    await act(async () => {})
+    expect(saveDocument).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: year + '-12-01', to: year + '-12-31',
+      rows: [[date, 'December groceries', '₹123.45']],
+    }), 'xlsx')
+  } finally {
+    saveDocument.mockRestore()
+  }
+})
+
+it('returns from a draft or a secondary page using the native-style back event without a write', async () => {
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money received' }))
+  const dispatchBack = () => {
+    const event = new Event('orbis-native-back', { cancelable: true })
+    act(() => { window.dispatchEvent(event) })
+    return event.defaultPrevented
+  }
+  expect(dispatchBack()).toBe(true)
+  expect(screen.queryByRole('dialog', { name: 'Money received' })).not.toBeInTheDocument()
+  act(() => { window.dispatchEvent(new CustomEvent('orbis-daily-navigate', { detail: 'reports' })) })
+  expect(screen.getByRole('heading', { name: 'Reports' })).toBeVisible()
+  expect(dispatchBack()).toBe(true)
+  expect(screen.getByRole('button', { name: 'Money received' })).toBeVisible()
+  expect(dispatchBack()).toBe(false)
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})
+
+it('keeps an unconfirmed correction form open on external Back and navigation events', async () => {
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  vi.mocked(saveNativeDailyLedger).mockRejectedValue(new Error('response lost'))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '8' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save could not be confirmed')
+  const back = new Event('orbis-daily-back', { cancelable: true })
+  act(() => { window.dispatchEvent(back) })
+  act(() => { window.dispatchEvent(new CustomEvent('orbis-daily-navigate', { detail: 'reports' })) })
+  expect(back.defaultPrevented).toBe(true)
+  expect(screen.getByLabelText('Amount')).toHaveValue('8')
+  expect(screen.queryByRole('heading', { name: 'Reports' })).not.toBeInTheDocument()
+  expect(saveNativeDailyLedger).toHaveBeenCalledOnce()
+})
+
+it('recovers an unavailable ledger and reports when a monthly share fails', async () => {
+  const { default: Ledger } = await import('./DailyLedger')
+  const list = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
+  const share = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue(undefined)
+  const save = vi.fn()
+  render(<Ledger store={{ list, save }} language="en" shareMonthlyReport={share}/>)
+  const error = await screen.findByRole('alert')
+  fireEvent.click(within(error).getByRole('button', { name: 'Try again' }))
+  const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+  fireEvent.click(within(nav).getByRole('button', { name: 'Reports' }))
+  const shareButton = screen.getByRole('button', { name: 'Share CSV report' })
+  fireEvent.click(shareButton)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not share the report.')
+  fireEvent.click(shareButton)
+  await act(async () => {})
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(share).toHaveBeenLastCalledWith([], today())
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('exports monthly and annual reports for the chosen historical period', async () => {
+  const year = String(Number(today().slice(0, 4)) - 1)
+  const date = year + '-10-10'
+  const row = post({ version: 1, id: crypto.randomUUID(), date, note: 'Historical lunch',
+    kind: 'expense', category: 'food', wallet: 'cash', amountMinor: '2250' })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([row])
+  const exporter = await import('../accounting/ledger-export')
+  const save = vi.spyOn(exporter, 'exportLedger').mockResolvedValue(undefined)
+  try {
+    render(<DailyLedger owner={owner} language="en"/>)
+    const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
+    fireEvent.click(within(nav).getByRole('button', { name: 'Reports' }))
+    fireEvent.change(screen.getByLabelText('Report month'), { target: { value: date.slice(0, 7) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }))
+    await act(async () => {})
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: year + '-10-01', to: year + '-10-31',
+      rows: expect.arrayContaining([['Food', '₹22.50']]),
+    }), 'xlsx')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Year' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Year' }), { target: { value: year } })
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }))
+    await act(async () => {})
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: year + '-01-01', to: year + '-12-31', totals: ['₹22.50'],
+    }), 'xlsx')
+  } finally {
+    save.mockRestore()
+  }
+})
+
+it('opens a historical home date without modifying the current journal', async () => {
+  const date = '2026-01-03'
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  const view = render(<DailyLedger owner={owner} language="en"/>)
+  await screen.findByRole('button', { name: 'Money received' })
+  const modal = view.container.querySelector<HTMLDialogElement>('.daily-home-heading dialog')!
+  Object.assign(modal, {
+    showModal: () => { modal.open = true },
+    close: () => { modal.open = false },
+  })
+  fireEvent.click(view.container.querySelector<HTMLButtonElement>('.daily-home-date')!)
+  const dialog = within(screen.getByRole('dialog', { name: 'Date' }))
+  fireEvent.change(dialog.getByLabelText('Date'), { target: { value: date } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Show date' }))
+  expect(view.container.querySelector('.daily-home-date time')).toHaveAttribute('datetime', date)
+  fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-02' } })
+  expect(view.container.querySelector('.daily-home-date time')).toHaveAttribute('datetime', '2026-02-28')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})

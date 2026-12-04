@@ -91,11 +91,11 @@ function GoogleButton({ language, linking }: Readonly<{ language: Language; link
     {native && <button type="button" disabled={busy} onClick={() => { void chooseNative() }}>{action}</button>}
     {!native && linking && !active && <button type="button" onClick={() => { setStatus(undefined); setActive(true) }}>{action}</button>}
     {!native && active && <div ref={button}/>}
-    {status === 'linked' && <p role="status">{inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক হয়েছে।', 'Google खाता लिंक हो गया।', 'Google account linked.')}</p>}
+    {status === 'linked' && <p><output>{inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক হয়েছে।', 'Google खाता लिंक हो गया।', 'Google account linked.')}</output></p>}
     {status === 'failed' && <>
-      <p role="status">{inLanguage(language, 'Google দিয়ে চালিয়ে যাওয়া গেল না। আগে থেকেই ORBIS অ্যাকাউন্ট থাকলে সেই অ্যাকাউন্টে ঢুকে Google লিঙ্ক করুন।',
+      <p><output>{inLanguage(language, 'Google দিয়ে চালিয়ে যাওয়া গেল না। আগে থেকেই ORBIS অ্যাকাউন্ট থাকলে সেই অ্যাকাউন্টে ঢুকে Google লিঙ্ক করুন।',
         'Google से जारी नहीं रख सके। पहले से ORBIS खाता है तो उसमें साइन इन करके Google लिंक करें।',
-        'Could not continue with Google. If you already have an ORBIS account, sign in to it and link Google.')}</p>
+        'Could not continue with Google. If you already have an ORBIS account, sign in to it and link Google.')}</output></p>
       {!native && <button type="button" disabled={busy} onClick={() => { setStatus(undefined); setAttempt(value => value + 1) }}>
         {inLanguage(language, 'আবার চেষ্টা করুন', 'फिर से कोशिश करें', 'Try again')}
       </button>}

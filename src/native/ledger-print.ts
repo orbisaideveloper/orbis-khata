@@ -11,13 +11,14 @@ export async function printLedgerHtml(title: string, html: string) {
   frame.title = title
   frame.setAttribute('aria-hidden', 'true')
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0'
+  frame.setAttribute('sandbox', 'allow-same-origin allow-modals')
+  const ready = new Promise<void>(resolve => frame.addEventListener('load', () => resolve(), { once: true }))
+  frame.srcdoc = html
   document.body.append(frame)
   try {
     const target = frame.contentWindow
     if (!target) throw new Error('PRINT_UNAVAILABLE')
-    target.document.open()
-    target.document.write(html)
-    target.document.close()
+    await ready
     target.print()
   } finally {
     frame.remove()

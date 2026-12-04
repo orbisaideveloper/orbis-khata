@@ -132,3 +132,37 @@ it('negotiates the category master capability before submitting a stable-ID cate
     id: categoryId, name: 'Groceries', parentId: null, expectedRevision: 0, retire: false,
   } })
 })
+
+it.each([
+  [{ action: 'savePartyCorrection', reversal: {}, replacement: {}, categoryId: 'category' }, true],
+  [{ action: 'savePartyCorrection', reversal: {}, replacement: {} }, true],
+  [{ action: 'savePartyCorrection', reversal: {}, replacement: {}, categoryId: null }, false],
+  [{ action: 'savePartyCorrection', reversal: {}, replacement: [] }, false],
+  [{ action: 'savePartyCorrection', reversal: null, replacement: {} }, false],
+  [{ action: 'savePartyCorrection', reversal: {}, replacement: {}, owner: 'other' }, false],
+  [{ action: 'saveCategorized', command: {}, categoryId: 'category' }, true],
+  [{ action: 'saveCategorized', command: {}, categoryId: 1 }, false],
+  [{ action: 'categorySave', change: {} }, true],
+  [{ action: 'categorySave', change: [] }, false],
+  [{ action: 'categoryList' }, true],
+  [{ action: 'categoryList', owner: 'other' }, false],
+  [{ action: 'list', after: '3', through: '3', openingBalances: true }, true],
+  [{ action: 'list', after: '0', openingBalances: false }, false],
+  [{ action: 'audit', after: '0', through: 'invalid' }, false],
+  [{ action: 'audit', after: '0', openingBalances: true }, false],
+])('checks the exact allowed request shape %#', (input, accepted) => {
+  expect(dailyWebInput(input)).toBe(accepted)
+})
+
+it.each([
+  [{ id: 'opening', kind: 'openingReceivable', amountMinor: '100' }, true],
+  [{ id: 'opening', kind: 'openingPayable', amountMinor: '100' }, true],
+  [null, false],
+  [[], false],
+  [{ id: 'opening', kind: 'openingPayable', amountMinor: 100 }, false],
+  [{ id: 'opening', kind: 'income', amountMinor: '100' }, false],
+  [{ id: 1, kind: 'openingPayable', amountMinor: '100' }, false],
+  [{ id: 'opening', kind: 'openingPayable', amountMinor: '100', owner: 'other' }, false],
+])('validates the exact opening dues payload before accepting it %#', (due, accepted) => {
+  expect(dailyWebInput({ action: 'savePersonOpening', person: {}, due })).toBe(accepted)
+})

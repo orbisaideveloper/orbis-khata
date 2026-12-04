@@ -23,7 +23,7 @@ const report: Report = { balances: { cash: { opening: '1000', movement: '100', c
         { id: 'z', name: 'Settled customer', kind: 'customer', receivable: '0', payable: '0' },
     ], entries: [], count: 0, as_of: '2026-10-26' };
 const expenses: ExpenseReport = { balances: {}, bills: [], categories: [{ name: 'Rent', amount: '2500' }], entries: [], count: 0 };
-function mount(kind: 'receivable' | 'payable' | 'cash' | 'bank' | 'expenses', request = vi.fn(), r = report) {
+function mount(kind: 'receivable' | 'payable' | 'cash' | 'bank' | 'liquidity' | 'expenses', request = vi.fn(), r = report) {
     const services: BookServices = { request, saveParty: vi.fn(), saveItem: vi.fn(), deleteParty: vi.fn(), deleteItem: vi.fn(), previous: vi.fn(), expenseBill: vi.fn() };
     const back = vi.fn();
     render(<BookServicesContext.Provider value={services}><OverviewDetails company="company" language="en" from="2026-10-01" to="2026-10-26" version={0} report={r} expenses={expenses} kind={kind} title="Overview" onBack={back}/></BookServicesContext.Provider>);
@@ -103,4 +103,35 @@ it('exports account balances and explicitly reconciles a historical journal adju
         expect(sheet).toContain(expected);
     }
     expect(sheet).not.toContain('Other account receipt');
+});
+
+it('sorts combined cash and bank movements and handles unavailable account opening', async () => {
+    const cash = { ...report, entries: [{
+        id: 'cash-in', party_id: 'cash-in', party_name: 'Cash receipt', kind: 'receipt' as const,
+        effective_date: '2026-10-08', amount_minor: '100', debit_account: 'cash' as const,
+        credit_account: 'receivable' as const, reference: 'C1', note: '', reversed: false,
+    }, {
+        id: 'bank-out', party_id: 'bank-out', party_name: 'Bank payment', kind: 'payment' as const,
+        effective_date: '2026-10-10', amount_minor: '50', debit_account: 'payable' as const,
+        credit_account: 'bank' as const, reference: 'B1', note: '', reversed: false,
+    }], count: 2, balances: { ...report.balances, bank: { opening: '5000', closing: '4950', movement: '-50' } } };
+    const request = vi.fn(async (operation, input) => {
+        if (operation === 'report') return cash;
+        if (operation === 'expense-report') return expenses;
+        if (input.action === 'accounts' && input.to === '2026-10-26') {
+            return [{ id: 'bank', kind: 'bank', name: 'Main bank', entry_ids: ['bank-out'], balance: '4950' }];
+        }
+        return [];
+    });
+    mount('liquidity', request, cash);
+    const rows = await screen.findAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Bank payment');
+    expect(rows[2]).toHaveTextContent('Cash receipt');
+    expect(screen.queryByText('Journal change minus listed transactions')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Main bank/ }));
+    expect(screen.queryByText('Balance change according to journal')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cash receipt' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
+    await waitFor(() => expect(exportLedger).toHaveBeenCalledOnce());
+    expect(vi.mocked(exportLedger).mock.calls[0][0]).toMatchObject({ opening: undefined, totals: ['Money in', '₹0.00', 'Money out', '₹0.50', 'Closing balance', '₹49.50'] });
 });
