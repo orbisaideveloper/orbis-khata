@@ -1,0 +1,33 @@
+name: Khata continuation 05 Android verification
+on:
+  push:
+    branches:
+      - codex/verify/khata-dl-auth-cont05-android
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_ORBIS_CUSTOMER_API_URL: https://admin.example.test
+      VITE_KHATA_DATA_URL: https://data.example.test
+      VITE_KHATA_GOOGLE_SIGN_IN: enabled
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify runner SDK
+        run: test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+      - run: npm ci --include=optional
+      - run: npm run build
+      - run: npm run android:sync
+      - name: Build unsigned debug APK and Android lint
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
