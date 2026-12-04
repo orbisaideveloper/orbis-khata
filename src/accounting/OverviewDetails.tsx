@@ -1,3 +1,4 @@
+import { LedgerDocumentActions } from '../daily-ledger/LedgerDocumentActions';
 import { useBooksBack } from '../books-navigation';
 import { AccountBreakdown, type AccountRow } from './AccountBreakdown';
 import { useEffect, useState } from 'react';
@@ -64,6 +65,34 @@ export function OverviewDetails({ company, language, from, to, version, report, 
     if(kind==='liquidity'&&loaded){allMovements.push(...moneyRows(loaded.report,loaded.expenses,'bank'));allMovements.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));}
 
     const movements = account ? allMovements.filter(row => row.id.startsWith('trade:') ? account.entry_ids.includes(row.id.slice(6)) : account.id === account.kind && row.account===account.kind) : allMovements;
+    const description = inLanguage(language, 'নাম / বিবরণ', 'नाम / विवरण', 'Name / description');
+    const incoming = inLanguage(language, 'জমা', 'जमा', 'Money in');
+    const outgoing = inLanguage(language, 'পরিশোধ', 'भुगतान', 'Money out');
+    const closingLabel = inLanguage(language, 'শেষ ব্যালেন্স', 'अंतिम बैलेंस', 'Closing balance');
+    const opening = kind === 'liquidity'
+        ? balance(report, 'cash', 'opening') + balance(report, 'bank', 'opening')
+        : kind === 'cash' || kind === 'bank' ? balance(report, kind, 'opening') : 0n;
+    const closing = overviewAmount(report, expenses, kind);
+    const exportDocument = () => {
+        if (!cash) return {
+            name: title, from: kind === 'receivable' || kind === 'payable' ? to : from, to,
+            headings: [description, title], rows: rows.map(row => [row.name, money(row.amount)]),
+            totals: [title, money(closing)],
+        };
+        let received = 0n, paid = 0n;
+        const documentRows = movements.map(row => {
+            const amount = BigInt(row.amount);
+            if (amount > 0n) received += amount;
+            else paid -= amount;
+            return [row.date, row.name, row.reference, amount > 0n ? money(amount) : '—', amount < 0n ? money(-amount) : '—'];
+        });
+        return {
+            name: account ? title + ' · ' + account.name : title, from, to,
+            headings: [a.date, description, inLanguage(language, 'রেফারেন্স', 'संदर्भ', 'Reference'), incoming, outgoing], rows: documentRows,
+            opening: account ? undefined : money(opening),
+            totals: [incoming, money(received), outgoing, money(paid), ...(account ? [] : [closingLabel, money(closing)])],
+        };
+    };
     const back = inLanguage(language, 'হোমে ফিরুন', 'होम पर लौटें', 'Back to home');
     return <section className="books-card overview-details" aria-label={title}>
     <button className="overview-back" type="button" onClick={onBack}>← {back}</button>
@@ -71,5 +100,6 @@ export function OverviewDetails({ company, language, from, to, version, report, 
     <p className="books-hint">{kind === 'receivable' || kind === 'payable' ? inLanguage(language, 'এই তারিখ পর্যন্ত বাকি: ', 'इस तारीख तक बकाया: ', 'Outstanding as of: ') + to : from + ' — ' + to}</p>
     {!cash && <><p className="books-hint">{inLanguage(language, 'বিস্তারিত দেখতে নামের উপর চাপুন', 'विवरण के लिए नाम दबाएँ', 'Select a name to view its ledger')}</p>{!rows.length && <p>{a.empty}</p>}{rows.map(row => <button className="overview-ledger-row" type="button" key={row.id} onClick={() => setSelected(row)}><span>{row.name}</span><strong>{money(row.amount)}</strong><span aria-hidden="true">›</span></button>)}</>}
     {cash && <><AccountBreakdown key={query} company={company} language={language} kind={kind} from={from} to={to} onSelect={setAccount}/><div className="overview-opening"><span>{a.opening}: {money((kind==='liquidity'?balance(report,'cash','opening')+balance(report,'bank','opening'):balance(report,kind,'opening')))}</span><span>{inLanguage(language, 'শেষ ব্যালেন্স', 'अंतिम बैलेंस', 'Closing balance')}: {money(overviewAmount(report,expenses,kind))}</span></div>{failed && <output role="alert">{a.error} <button type="button" onClick={() => setRetry(n => n + 1)}>{a.retry}</button></output>}{!failed && !loaded && <output>{a.loading}</output>}{loaded && !movements.length && <p>{a.empty}</p>}{loaded && movements.length > 0 && <div className="overview-transactions"><table><thead><tr><th>{a.date}</th><th>{inLanguage(language, 'নাম / বিবরণ', 'नाम / विवरण', 'Name / description')}</th><th>{inLanguage(language, 'জমা', 'जमा', 'Money in')}</th><th>{inLanguage(language, 'পরিশোধ', 'भुगतान', 'Money out')}</th></tr></thead><tbody>{movements.map(row => <tr key={row.id}><td>{row.date}</td><td><button className="overview-party-link" type="button" onClick={() => setSelected(row.ledger)}>{row.name}</button><small>{row.reference}</small></td><td>{BigInt(row.amount) > 0n ? money(row.amount) : '—'}</td><td>{BigInt(row.amount) < 0n ? money(-BigInt(row.amount)) : '—'}</td></tr>)}</tbody></table></div>}</>}
+    <LedgerDocumentActions language={language} empty={cash ? !loaded : !rows.length} document={exportDocument}/>
   </section>;
 }

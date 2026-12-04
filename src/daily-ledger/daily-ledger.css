@@ -810,7 +810,7 @@
 @media (max-width: 30rem) { .daily-budget-controls .daily-period-toggle svg { display: none; } }
 @media (max-width: 21rem) { .daily-budget-controls { grid-template-columns: 1fr; } }
 
-.daily-ledger-table { border-collapse: collapse; inline-size: 100%; }
+.daily-ledger-table { border-collapse: collapse; inline-size: 100%; font-size: clamp(.83rem, 1.4vw, .95rem); line-height: 1.45; }
 .daily-ledger-table :is(td, th) { padding: .5rem .35rem; border: 0; vertical-align: middle; }
 .daily-ledger-table th { text-align: start; }
 .daily-ledger-table td { overflow-wrap: anywhere; }
@@ -888,9 +888,9 @@
 
 /* The same statement table is used on screen and on paper. */
 .daily-ledger .daily-person-page { background: Canvas; border: 0; box-shadow: none; }
-.daily-person-table-wrap { overflow-x: auto; }
+.daily-person-table-wrap { overflow-x: auto; min-inline-size: 0; }
 .daily-person-balance-hint { font-size: .8rem; color: var(--kh-muted, currentColor); }
-.daily-person-print-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.daily-person-print-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: clamp(.83rem, 1.4vw, .95rem); line-height: 1.45; }
 .daily-person-print-table :is(th, td) {
   border-block-end: 1px solid var(--kh-edge, GrayText);
   padding: .6rem .4rem;
@@ -983,8 +983,7 @@
 }
 .daily-statement-title { display: flex; align-items: center; gap: .6rem; margin-bottom: .85rem; }
 .daily-statement-title h1 { margin: 0; font-size: clamp(1.2rem, 2.6vw, 1.65rem); line-height: 1.35; }
-.daily-person-table-wrap, .daily-print-person { min-inline-size: 0; }
-.daily-person-print-table, .daily-ledger-table { font-size: clamp(.83rem, 1.4vw, .95rem); line-height: 1.45; }
+.daily-print-person { min-inline-size: 0; }
 .daily-print-ledger .daily-ledger-totals {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem;
   padding: .75rem; background: var(--daily-sky); border-radius: .5rem;

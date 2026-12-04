@@ -71,14 +71,11 @@ it('shows the corrected statement without cancelled repayments or entry controls
   expect(screen.queryByText('Loan action')).not.toBeInTheDocument()
 })
 
-it('prints only the selected person’s statement', () => {
-  const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-  try {
-    openAnna()
-    expect(screen.getByRole('table')).not.toHaveTextContent('Bob Buyer')
-    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
-    expect(print).toHaveBeenCalledOnce()
-  } finally { print.mockRestore() }
+it('prints only the selected person’s statement', async () => {
+  openAnna()
+  expect(screen.getByRole('table')).not.toHaveTextContent('Bob Buyer')
+  fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+  await waitFor(() => expect(exportStatement).toHaveBeenLastCalledWith(expect.objectContaining({ name: expect.stringContaining('Anna Seller') }), 'print'))
 })
 
 it('disables output controls for a person without entries', () => {
@@ -88,30 +85,27 @@ it('disables output controls for a person without entries', () => {
   expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled()
 })
 
-it('prints only the selected bill with its payments, excluding another bill', () => {
+it('prints only the selected bill with its payments, excluding another bill', async () => {
   const first = postHousehold({ kind: 'bill', version: 1, id: crypto.randomUUID(), note: 'Electricity A',
     date: '2026-11-01', dueDate: '2026-11-25', amountMinor: '3500', billType: 'electricity', category: 'home' }, [], date)
   const second = postHousehold({ kind: 'bill', version: 1, id: crypto.randomUUID(), note: 'Electricity B',
     date: '2026-11-02', dueDate: '2026-11-26', amountMinor: '2000', billType: 'electricity', category: 'home' }, [first], date)
   const paid = postHousehold({ kind: 'billPay', version: 1, id: crypto.randomUUID(), note: 'Partial payment',
     date: '2026-11-20', obligationId: first.command.id, wallet: 'cash', amountMinor: '1000' }, [second, first], date)
-  const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-  try {
-    function BillsUnderTest() {
-      const [group, setGroup] = useState<BillGroup>()
-      return <HouseholdPanel entries={[paid, second, first]} day={date} language="en" screen="bills"
-        group={group} onAction={vi.fn()} onGroup={setGroup}/>
-    }
-    render(<BillsUnderTest/>)
-    fireEvent.click(screen.getByRole('button', { name: 'Electricity A' }))
-    const statement = document.querySelector('.daily-print-bill')
-    expect(statement).not.toBeNull()
-    expect(statement).toHaveTextContent('Electricity A')
-    expect(statement).not.toHaveTextContent('Electricity B')
-    expect(screen.getByRole('table', { name: 'Payments for this bill' })).toHaveTextContent('₹10.00')
-    fireEvent.click(screen.getByRole('button', { name: 'Print this bill’s statement' }))
-    expect(print).toHaveBeenCalledOnce()
-  } finally { print.mockRestore() }
+  function BillsUnderTest() {
+    const [group, setGroup] = useState<BillGroup>()
+    return <HouseholdPanel entries={[paid, second, first]} day={date} language="en" screen="bills"
+      group={group} onAction={vi.fn()} onGroup={setGroup}/>
+  }
+  render(<BillsUnderTest/>)
+  fireEvent.click(screen.getByRole('button', { name: 'Electricity A' }))
+  const statement = document.querySelector('.daily-print-bill')
+  expect(statement).not.toBeNull()
+  expect(statement).toHaveTextContent('Electricity A')
+  expect(statement).not.toHaveTextContent('Electricity B')
+  expect(screen.getByRole('table', { name: 'Payments for this bill' })).toHaveTextContent('₹10.00')
+  fireEvent.click(screen.getByRole('button', { name: 'Print this bill’s statement' }))
+  await waitFor(() => expect(exportStatement).toHaveBeenLastCalledWith(expect.objectContaining({ name: expect.stringContaining('Electricity A'), rows: expect.arrayContaining([expect.arrayContaining(['₹10.00'])]) }), 'print'))
 })
 
 it('shows saved optional contact details only for the selected person', () => {
