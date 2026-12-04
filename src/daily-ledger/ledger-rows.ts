@@ -38,6 +38,7 @@ export function ledgerHistoryReferences(entries: readonly Entry[]) {
     const bill = source.kind === 'billOccurrence' ? commands.get(source.seriesId) : source
     return {
       person: person?.kind === 'person' ? person.name : undefined,
+      personId: person?.kind === 'person' ? person.id : undefined,
       billType: bill?.kind === 'bill' || bill?.kind === 'billSeries' ? bill.billType : undefined,
       category: 'category' in source ? source.category : undefined,
       reference: obligation?.note,

@@ -1,6 +1,6 @@
 import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { effectiveLedgerEntries, ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
-import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, Printer, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
+import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, Printer, Download, Share2, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
 import type { CategoryAssignment, CategoryRecord } from './category-master'
@@ -35,7 +35,7 @@ function LedgerNavigation({ page, language, onSelect, inactive = false }: Readon
   </nav>
 }
 
-type Flow = { kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; correctionDate?: string } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow
+type Flow = { kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; correctionDate?: string; confirmDelete?: boolean; personEdit?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow
 type Props = Readonly<{
   store: LedgerStore
   language: Language
@@ -333,7 +333,7 @@ function correctionDefaults(entries: readonly Entry[], flow: Flow) {
   const amount = source && 'amountMinor' in source
     ? (BigInt(source.amountMinor) / 100n).toString() + '.' + source.amountMinor.padStart(2, '0').slice(-2)
     : undefined
-  return { wallet, amount, note: source?.note, category: source && 'category' in source ? source.category : undefined,
+  return { wallet, amount, date: source?.date, note: source?.note, category: source && 'category' in source ? source.category : undefined,
     categoryLabel: source && 'categoryLabel' in source ? source.categoryLabel : undefined }
 }
 
@@ -471,7 +471,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   const [addCategory, setAddCategory] = useState(false)
   const [loanMode, setLoanMode] = useState(false)
   const [loanFlow, setLoanFlow] = useState<Flow>()
-  const [entryDate, setEntryDate] = useState(() => flow.kind === 'reversal' && flow.correctionDate ? flow.correctionDate : today())
+  const [entryDate, setEntryDate] = useState(() => flow.kind === 'reversal' ? flow.correctionDate ?? today() : defaults.date ?? today())
   const [relatedKind, setRelatedKind] = useState<'person' | 'bill'>()
   const [addedPersonId, setAddedPersonId] = useState('')
   const household = householdView(entries, today())
@@ -528,13 +528,19 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
     }
   }
 
+  const deletedCommand = flow.kind === 'reversal' && flow.confirmDelete
+    ? entries.find(entry => entry.command.id === flow.originalId)?.command : undefined
+  const deletedPerson = deletedCommand && ledgerHistoryReferences(entries)(deletedCommand).person
   const awaitingTarget = (pickBill && !activeBill) || (loanMode && !loanFlow)
   return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
-    <h2 id={headingId} tabIndex={-1} ref={heading}>{entryHeading(flow, t)}</h2>
+    <h2 id={headingId} tabIndex={-1} ref={heading}>{deletedCommand ? t('cancelConfirmTitle') : entryHeading(flow, t)}</h2>
     <fieldset disabled={Boolean(pending)}>
       <OpeningEntryHelp kind={flow.kind} language={language}/>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
-      {flow.kind === 'reversal' && flow.correctionDate && <p>{t('editHistoryHelp')}</p>}
+      {deletedCommand && <p>{[t(deletedCommand.kind), deletedPerson,
+        'amountMinor' in deletedCommand && displayAmount(BigInt(deletedCommand.amountMinor), language),
+        deletedCommand.date, deletedCommand.note].filter(Boolean).join(' · ')}</p>}
+      {flow.kind === 'reversal' && flow.correctionDate && <p>{t(flow.personEdit ? 'personEditHelp' : 'editHistoryHelp')}</p>}
       {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
         <input name="budgetName" maxLength={80} required />
       </label>}
@@ -590,19 +596,20 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
         defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
-      {flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
+      {deletedCommand ? <input type="hidden" name="date" value={entryDate}/> :
+      flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
         <label>{t('date')}<input name="date" type="date" value={entryDate} max={today()} required onChange={event => {
           setEntryDate(event.currentTarget.value)
           setAddedPersonId('')
           setLoanFlow(undefined)
         }} /></label>}
-      <EntryNoteFields t={t} kind={flow.kind} isNewRecharge={isNewRecharge} noteLabel={noteLabel}
-        categorized={categorized} note={defaults.note}/>
+      {!deletedCommand && <EntryNoteFields t={t} kind={flow.kind} isNewRecharge={isNewRecharge} noteLabel={noteLabel}
+        categorized={categorized} note={defaults.note}/>}
       </div>
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
     <div className="daily-actions">
-      <button type="submit" className="daily-primary" disabled={saving || awaitingTarget}>{t(pending ? 'retry' : saveLabel)}</button>
+      <button type="submit" className="daily-primary" disabled={saving || awaitingTarget}>{t(pending ? 'retry' : deletedCommand ? 'confirmDeleteEntry' : saveLabel)}</button>
       {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
     </div>
   </form>
@@ -639,7 +646,7 @@ function historyCorrection(command: Command, linkedCashCorrections: boolean): Fl
   }
 }
 
-function LedgerEntryDetails({ command, language }: Readonly<{ command: Command; language: Language }>) {
+function LedgerEntryDetails({ command, language, personLinked = false }: Readonly<{ command: Command; language: Language; personLinked?: boolean }>) {
   const t = text(language)
   return <details className="daily-entry-details">
     <summary>{t('entryDetails')}</summary>
@@ -648,6 +655,7 @@ function LedgerEntryDetails({ command, language }: Readonly<{ command: Command; 
       {'amountMinor' in command && <div><dt>{t('amount')}</dt><dd>{displayAmount(BigInt(command.amountMinor), language)}</dd></div>}
       {'wallet' in command && <div><dt>{t('account')}</dt><dd>{t(command.wallet)}</dd></div>}
       {command.kind === 'transfer' && <div><dt>{t('from')} / {t('to')}</dt><dd>{t(command.from)} → {t(command.to)}</dd></div>}
+      {personLinked && <div><dt>{t(command.kind)}</dt><dd>{command.note || '—'}</dd></div>}
       {'obligationId' in command && <div><dt>{t('outstanding')}</dt><dd>{command.obligationId}</dd></div>}
       {command.kind === 'reversal' && <div><dt>{t('reversal')}</dt><dd>{command.originalId}</dd></div>}
       {'correctionOf' in command && command.correctionOf && <div><dt>{t('correctEntry')}</dt><dd>{command.correctionOf}</dd></div>}
@@ -664,8 +672,8 @@ function isAuditEntry(command: Command, reversed: ReadonlySet<string>) {
   return command.kind === 'reversal' || reversed.has(command.id) || ('correctionOf' in command && Boolean(command.correctionOf))
 }
 
-function History({ entries, language, linkedCashCorrections, onAction }: Readonly<{
-  entries: readonly Entry[]; language: Language; linkedCashCorrections: boolean; onAction: (flow: Flow) => void
+function History({ entries, language, linkedCashCorrections, onAction, onPerson, onDelete }: Readonly<{
+  entries: readonly Entry[]; language: Language; linkedCashCorrections: boolean; onAction: (flow: Flow) => void; onPerson: (id: string) => void; onDelete: (command: Command) => void
 }>) {
   const t = text(language)
   const [query, setQuery] = useState('')
@@ -673,8 +681,10 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
   const [through, setThrough] = useState('')
   const [auditOnly, setAuditOnly] = useState(false)
   const [notice, setNotice] = useState(false)
-  const [pendingCancelId, setPendingCancelId] = useState<string | null>(null)
   const [visible, setVisible] = useState(20)
+  const exportBusy = useRef(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportFailed, setExportFailed] = useState(false)
   const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   // Normal history and its opening/closing totals must use the same effective transactions.
   // Keep immutable original/reversal pairs only in the separately selected audit view.
@@ -697,7 +707,10 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
   }
   const needle = query.trim().toLocaleLowerCase(locale[language])
   const references = ledgerHistoryReferences(entries)
-  const rows = period.rows.map(row => ({ ...row, description: historyReferenceLabel(references(row.command), t) }))
+  const rows = period.rows.map(row => {
+    const reference = references(row.command)
+    return { ...row, person: reference.person, personId: reference.personId, description: historyReferenceLabel(reference, t) }
+  })
     .filter(({ command }) => !auditOnly || isAuditEntry(command, reversed))
     .filter(({ command, description }) => [command.date, t(command.kind), command.note, description,
       'categoryLabel' in command ? command.categoryLabel : ''].join(' ').toLocaleLowerCase(locale[language]).includes(needle))
@@ -710,6 +723,29 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
     if (!next || corrected.has(command.id) || linked.has(command.id)) { setNotice(true); return }
     if (reversed.has(command.id)) onAction(next)
     else onAction({ kind: 'reversal', originalId: command.id, correctionDate: command.date })
+  }
+  async function exportHistory(kind: 'xlsx' | 'share') {
+    if (!rows.length || exportBusy.current) return
+    exportBusy.current = true
+    setExporting(true)
+    setExportFailed(false)
+    try {
+      const { exportLedger } = await import('../accounting/ledger-export')
+      await exportLedger({
+        name: t('history'), from: from || rows[0].command.date, to: through || rows.at(-1)!.command.date,
+        headings: [t('date'), t('descriptionColumn'), t('creditColumn'), t('debitColumn'), t('runningColumn')],
+        rows: rows.map(row => [row.command.date, row.person || [t(row.command.kind), row.command.note, row.description].filter(Boolean).join(' · '),
+          row.credit ? money(row.credit) : '—', row.debit ? money(row.debit) : '—', money(row.balance)]),
+        totals: [t('periodTotals'), t('opening') + ': ' + money(period.opening),
+          t('creditColumn') + ': ' + money(period.credit), t('debitColumn') + ': ' + money(period.debit),
+          t('closingColumn') + ': ' + money(period.closing)],
+      }, kind)
+    } catch {
+      setExportFailed(true)
+    } finally {
+      exportBusy.current = false
+      setExporting(false)
+    }
   }
   return <section className="daily-panel daily-print-ledger" aria-label={t('history')}>
     <h2>{t('history')}</h2>
@@ -728,42 +764,36 @@ function History({ entries, language, linkedCashCorrections, onAction }: Readonl
       <label>{t('periodThrough')}<input type="date" value={through} min={from || undefined}
         onChange={event => { setThrough(event.currentTarget.value); setVisible(20) }}/></label>
       <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
-      <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20); setPendingCancelId(null) }}/><span>{t('auditOnly')}</span></label>
+      <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20) }}/><span>{t('auditOnly')}</span></label>
     </div>
     {notice && <output>{t('editHistoryHelp')}</output>}
-    {pendingCancelId && <fieldset className="daily-cancel-confirm">
-      <legend>{t('cancelConfirmTitle')}</legend>
-      <p>{t('cancelConfirmHelp')}</p>
-      <div className="daily-actions">
-        <button type="button" onClick={() => setPendingCancelId(null)}>{t('backToHistory')}</button>
-        <button type="button" className="daily-danger-action" onClick={() => {
-          const selected = pendingCancelId
-          setPendingCancelId(null)
-          if (entries.some(({ command }) => command.id === selected && command.kind !== 'reversal') && !reversed.has(selected))
-            onAction({ kind: 'reversal', originalId: selected })
-        }}>{t('confirmCancelEntry')}</button>
-      </div>
-    </fieldset>}
     {!rows.length && <p>{t('empty')}</p>}
     <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
-      <tbody>{rows.map(({ command, credit, debit, opening, balance, description }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
+      <tbody>{rows.map(({ command, credit, debit, opening, balance, description, person, personId }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
         <td><time dateTime={command.date}>{dates.format(new Date(command.date))}</time></td>
-        <td><div className="daily-history-description"><strong>{t(command.kind)}</strong>{command.note && <span>{command.note}</span>}{description && <span>{description}</span>}
-          {'categoryLabel' in command && command.categoryLabel && <small>{command.categoryLabel}</small>}<LedgerEntryDetails command={command} language={language}/></div></td>
-        <td className="daily-ledger-number" data-label={t('creditColumn')}>{credit ? money(credit) : '—'}</td>
-        <td className="daily-ledger-number" data-label={t('debitColumn')}>{debit ? money(debit) : '—'}</td>
+        <td><div className="daily-history-description">{personId && person ?
+          <button type="button" onClick={() => onPerson(personId)}>{person}</button> :
+          <><strong>{t(command.kind)}</strong>{command.note && <span>{command.note}</span>}{description && <span>{description}</span>}</>}
+          {'categoryLabel' in command && command.categoryLabel && <small>{command.categoryLabel}</small>}<LedgerEntryDetails command={command} language={language} personLinked={Boolean(personId)}/></div></td>
+        <td className="daily-ledger-number" data-label={t('creditColumn')}>{credit && personId ? <button type="button" onClick={() => onPerson(personId)}>{money(credit)}</button> : credit ? money(credit) : '—'}</td>
+        <td className="daily-ledger-number" data-label={t('debitColumn')}>{debit && personId ? <button type="button" onClick={() => onPerson(personId)}>{money(debit)}</button> : debit ? money(debit) : '—'}</td>
         <td className="daily-ledger-number" data-label={t('runningColumn')}><details className="daily-entry-details">
           <summary>{money(balance)}</summary>
           <span>{money(opening)} + {money(credit)} − {money(debit)} = {money(balance)}</span>
         </details></td>
         <td><button type="button" aria-label={t('editColumn')} onClick={() => edit(command)}><Pencil size={16} aria-hidden="true"/></button></td>
         <td><button type="button" aria-label={t('reversal')} disabled={command.kind === 'reversal' || reversed.has(command.id) || linked.has(command.id)}
-          onClick={() => setPendingCancelId(command.id)}><Trash2 size={16} aria-hidden="true"/></button></td>
+          onClick={() => onDelete(command)}><Trash2 size={16} aria-hidden="true"/></button></td>
       </tr>)}</tbody>
     </table></section>
-    <footer className="daily-statement-actions daily-ledger-controls">
+    <footer className="daily-statement-actions daily-ledger-controls" aria-busy={exporting}>
+      <button type="button" disabled={!rows.length || exporting} aria-label={t('exportHistory')} title={t('exportHistory')}
+        onClick={() => { void exportHistory('xlsx') }}><Download size={18} aria-hidden="true"/></button>
+      <button type="button" disabled={!rows.length || exporting} aria-label={t('statementShare')} title={t('statementShare')}
+        onClick={() => { void exportHistory('share') }}><Share2 size={18} aria-hidden="true"/></button>
+      {exportFailed && <p role="alert">{t('statementError')}</p>}
       <button type="button" onClick={() => window.print()} aria-label={t('printHistory')} title={t('printHistory')}><Printer size={18}/></button>
     </footer>
     {visible < rows.length && <button type="button" className="daily-ledger-controls" onClick={() => setVisible(value => value + 20)}>{t('more')}</button>}
@@ -1219,6 +1249,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const [homeDate, setHomeDate] = useState<string>()
   const [budgetCategory, setBudgetCategory] = useState<string>()
   const [billGroup, setBillGroup] = useState<BillGroup>()
+  const [historyPersonId, setHistoryPersonId] = useState<string>()
   useEffect(() => {
     function back(event: Event) {
       if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
@@ -1231,7 +1262,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       else if (flow) {
         const pending = document.querySelector('.daily-form fieldset:disabled')
         if (!pending) setFlow(undefined)
-      } else if (page === 'bills' && billGroup) setBillGroup(undefined)
+      } else if (historyPersonId && page === 'history') setHistoryPersonId(undefined)
+      else if (page === 'bills' && billGroup) setBillGroup(undefined)
       else if (page === 'budget' && budgetCategory) setBudgetCategory(undefined)
       else if (page !== 'home') setPage('home')
       else return
@@ -1243,6 +1275,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       setFlow(undefined)
       setBudgetCategory(undefined)
       setBillGroup(undefined)
+      setHistoryPersonId(undefined)
       setPage(target)
     }
     window.addEventListener('orbis-daily-navigate', navigate)
@@ -1253,8 +1286,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       window.removeEventListener('orbis-daily-back', back)
       window.removeEventListener('orbis-native-back', back)
     }
-  }, [flow, page, billGroup, budgetCategory])
-  useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow])
+  }, [flow, page, billGroup, budgetCategory, historyPersonId])
+  useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow, historyPersonId])
   const [saved, setSaved] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [shareStatus, setShareStatus] = useState<'pending' | 'failed'>()
@@ -1302,8 +1335,18 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
-  const modalEntry = flow?.kind === 'income' || flow?.kind === 'expense'
-  const entrySurface = flow && <EntrySurface modal={modalEntry} title={t(flow.kind)}><EntryForm store={store} web={web} flow={flow} language={language} entries={entries}
+  const modalEntry = flow?.kind === 'income' || flow?.kind === 'expense' || (flow?.kind === 'reversal' && Boolean(flow.confirmDelete))
+  const editPersonEntry = (command: Command) => {
+    if (!historyCorrection(command, false)) return
+    start({ kind: 'reversal', originalId: command.id, correctionDate: command.date, personEdit: true })
+  }
+  const deleteEntry = (command: Command) => {
+    start({ kind: 'reversal', originalId: command.id, confirmDelete: true })
+  }
+  const editOriginal = flow?.kind === 'reversal' && flow.personEdit
+    ? entries.find(row => row.command.id === flow.originalId)?.command : undefined
+  const afterReversal = editOriginal && historyCorrection(editOriginal, false)
+  const entrySurface = flow && <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind} store={store} web={web} flow={flow} language={language} entries={entries}
     categoryRecords={store.saveCategorized ? categoryRecords : []}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
@@ -1314,8 +1357,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       next.sort((a, b) => b.command.date.localeCompare(a.command.date))
       setEntries(next)
       if (web || refreshStoredHistory) setAttempt(value => value + 1)
-      setFlow(undefined)
-      setSaved(true)
+      setFlow(afterReversal || undefined)
+      setSaved(!afterReversal)
     }} /></EntrySurface>
   if (flow && !modalEntry) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
 
@@ -1373,7 +1416,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}/>}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}
+        onPersonEdit={editPersonEntry} onPersonDelete={deleteEntry}/>}
       {page === 'reports' && <>
         <LedgerReports entries={effectiveEntries} language={language} day={asOf}
           categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>
@@ -1387,9 +1431,13 @@ export default function DailyLedger({ store, language, preview = false, web = fa
           {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
         </section>}
       </>}
-      {page === 'history' && <History entries={entries} language={language} linkedCashCorrections={!web || store.linkedCashCorrections === true} onAction={start}/>}
+      {page === 'history' && (historyPersonId ?
+        <HouseholdPanel screen="people" entries={entries} day={asOf} language={language} onAction={start}
+          onGroup={setBillGroup} onPersonEdit={editPersonEntry} onPersonDelete={deleteEntry} historyPersonId={historyPersonId} onBackToHistory={() => setHistoryPersonId(undefined)}/> :
+        <History entries={entries} language={language} linkedCashCorrections={!web || store.linkedCashCorrections === true}
+          onAction={start} onPerson={setHistoryPersonId} onDelete={deleteEntry}/>)}
     </div>
-    <LedgerNavigation page={page} language={language} onSelect={setPage} inactive={modalEntry}/>
+    <LedgerNavigation page={page} language={language} onSelect={next => { setHistoryPersonId(undefined); setPage(next) }} inactive={modalEntry}/>
     {entrySurface}
   </div>
 }

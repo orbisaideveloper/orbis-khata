@@ -162,6 +162,8 @@
 }
 
 .daily-v3 {
+  min-block-size: 100dvh;
+  grid-template-rows: minmax(auto, 1fr) auto;
   padding-block-end: env(safe-area-inset-bottom);
 }
 
@@ -268,6 +270,7 @@
   z-index: 0;
   isolation: isolate;
   display: grid;
+  align-content: start;
   min-width: 0;
   gap: 1rem;
 }
@@ -279,6 +282,7 @@
 @container daily (min-width: 64rem) {
   .daily-v3 {
     grid-template-columns: 12rem minmax(0, 1fr);
+    grid-template-rows: auto;
     padding-block-end: 1rem;
     align-items: start;
   }
@@ -927,7 +931,7 @@
 
 .daily-people-balances {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: .65rem;
   margin-block: .75rem;
 }
@@ -942,9 +946,10 @@
   border-radius: .45rem;
 }
 .daily-people-summary strong {
-  font-size: clamp(1.15rem, 5vw, 1.6rem);
+  font-size: clamp(1rem, 3.8vw, 1.6rem);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-x: auto;
 }
 .daily-people-balances .daily-people-summary {
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
@@ -1036,9 +1041,8 @@
   .daily-history-description .daily-entry-details[open] dl > div { display: inline-flex; gap: .25rem; }
   .daily-history-scroll .daily-ledger-table td:last-child button { color: #bd5b13; }
 }
-.daily-home-summaries { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr); gap: .4rem; align-items: stretch; }
+.daily-home-summaries { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 10rem),1fr)); gap: .4rem; align-items: stretch; }
 .daily-home-summaries:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
-.daily-home-summaries:not(:has(.daily-savings-overview)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .daily-home-summaries .daily-bill-overview { order: -1; background: linear-gradient(150deg,#fff,#ffefd9 48%,#fff); }
 .daily-home-summaries .daily-savings-overview { background: linear-gradient(150deg,#fff,#e2f4dc 48%,#fff); }
 .daily-home-summaries > section.daily-home-card { padding: .5rem; display: grid; align-content: start; gap: .35rem; }

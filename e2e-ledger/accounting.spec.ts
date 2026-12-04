@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 
 // Local-only fallback for restricted browser hosts. CI always uses HTTP.
 async function openPreview(page: Page) {
@@ -68,6 +69,17 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹650.00')
   await fits(page)
   await page.screenshot({ path: info.outputPath('history.png'), fullPage: true })
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download transaction history' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/)
+  const file = await download.path()
+  const contents = unzipSync(readFileSync(file))
+  const cells = strFromU8(contents['xl/worksheets/sheet1.xml'])
+  for (const expected of ['E2E income', 'E2E expense', '₹500.00', '₹300.00', 'Closing balance: ₹2,250.00']) {
+    expect(cells).toContain(expected)
+  }
   const nav = page.locator('.daily-tab-bar')
   await expect(nav).toHaveCSS('position', 'sticky')
   // Exercise the long history at the bottom of the mobile viewport, not just its initial scroll position.
@@ -107,17 +119,13 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await page.getByRole('button', { name: /All transactions/ }).click()
   const expense = page.getByRole('row', { name: /E2E expense/ })
   await expense.getByRole('button', { name: 'Reverse entry' }).click()
-  await expect(page.getByRole('group', { name: 'Cancel this transaction?' })).toBeVisible()
-  await page.getByRole('button', { name: 'No, keep transaction' }).click()
+  const confirmation = page.getByRole('dialog', { name: 'Cancel this transaction?' })
+  await expect(confirmation).toContainText('E2E expense')
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(expense).toBeVisible()
   await expense.getByRole('button', { name: 'Reverse entry' }).click()
-  await page.getByRole('button', { name: 'Yes, cancel transaction' }).click()
-  const reversal = page.locator('.daily-form')
-  await expect(reversal).toBeVisible()
-  await reversal.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(reversal).toHaveCount(0)
-  // The history page can be restored by the form or reached via Home.
-  if (await totals.count() === 0) await page.getByRole('button', { name: /All transactions/ }).click()
+  await confirmation.getByRole('button', { name: 'Confirm Delete', exact: true }).click()
+  await expect(confirmation).toHaveCount(0)
   await expect(expense).toHaveCount(0)
   await expect(totals.locator('div').filter({ has: page.getByText('Closing balance', { exact: true }) }).locator('dd')).toHaveText('₹2,550.00')
   await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹350.00')
@@ -128,4 +136,32 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await expect(balance).toHaveText('₹2,550.00')
   await fits(page)
   expect(errors).toEqual([])
+})
+
+test('party statement: linked edit, large amount and confirmed deletion', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  await page.getByRole('button', { name: 'Sample A', exact: true }).first().click()
+  const lent = page.getByRole('row', { name: /Lent/ })
+  await lent.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByLabel('Amount', { exact: true }).fill('259140')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(lent).toContainText('₹2,59,140.00')
+  await page.getByRole('navigation').getByRole('button', { name: 'People', exact: true }).click()
+  const summary = page.locator('.daily-people-summary strong').filter({ hasText: '₹2,59,140.00' })
+  await expect(summary).toBeVisible()
+  expect(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await fits(page)
+  await page.getByRole('button', { name: /Sample A/ }).click()
+  await lent.getByRole('button', { name: 'Delete', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cancel this transaction?' })
+  await expect(dialog.getByText(/Sample A.*₹2,59,140.00/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(lent).toBeVisible()
+  await lent.getByRole('button', { name: 'Delete', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Confirm Delete', exact: true }).click()
+  await expect(lent).toHaveCount(0)
+  await fits(page)
 })

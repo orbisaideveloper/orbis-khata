@@ -368,6 +368,85 @@ it('returns to the same payment after dismissing or creating a bill', async () =
   expect(entries.map(({ command }) => command.kind)).toEqual(['billPay', 'bill'])
 })
 
+it('opens the correct same-named party from the transaction description or amount', async () => {
+  const day = today()
+  const base = { version: 1 as const, date: day, note: '' }
+  const first = post({ ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha', phone: '9876543210' })
+  const second = post({ ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha', phone: '9876543211' })
+  const loan = post({ ...base, id: crypto.randomUUID(), kind: 'lend', personId: second.command.id,
+    wallet: 'cash', amountMinor: '25914000', note: 'Unique loan note' })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([loan, second, first])
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  for (const target of ['Asha', '₹2,59,140.00']) {
+    const row = screen.getByRole('row', { name: /Asha/ })
+    expect(within(row).queryByText('Unique loan note', { exact: true, selector: '.daily-history-description > span' })).toBeNull()
+    fireEvent.click(within(row).getByRole('button', { name: target }))
+    expect(await screen.findByRole('heading', { name: 'Asha' })).toBeVisible()
+    expect(screen.getByText(/9876543211/)).toBeVisible()
+    expect(screen.queryByText(/9876543210/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
+  }
+})
+
+it('cancels a party delete without writing, then confirms a single authoritative reversal', async () => {
+  const day = today()
+  const base = { version: 1 as const, date: day, note: '' }
+  const person = post({ ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha' })
+  const loan = post({ ...base, id: crypto.randomUUID(), kind: 'lend', personId: person.command.id,
+    wallet: 'cash', amountMinor: '25914000' })
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([loan, person])
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => post(command, loan))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Asha' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  const dialog = screen.getByRole('dialog', { name: 'Cancel this transaction?' })
+  expect(within(dialog).getByText(/Asha.*₹2,59,140.00/)).toBeVisible()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner, expect.objectContaining({
+    kind: 'reversal', originalId: loan.command.id,
+  }))
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to history' }))
+  expect(screen.queryByRole('button', { name: 'Asha' })).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
+  expect(screen.getAllByRole('button', { name: 'Asha' })).toHaveLength(2)
+})
+
+it('edits a backdated party entry via the same reversal and replacement journal', async () => {
+  const base = { version: 1 as const, date: '2026-01-05', note: '' }
+  const person = post({ ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha' })
+  const loan = post({ ...base, id: crypto.randomUUID(), kind: 'lend', personId: person.command.id,
+    wallet: 'cash', amountMinor: '10000' })
+  const journal = [loan, person]
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(journal)
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
+    const original = command.kind === 'reversal' ? journal.find(row => row.command.id === command.originalId) : undefined
+    const entry = postHousehold(command, journal, today(), original)
+    journal.unshift(entry)
+    return entry
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Asha' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByLabelText('Amount')).toHaveValue('100.00')
+  expect(screen.getByLabelText('Date')).toHaveValue(base.date)
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '140' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved on this phone')
+  expect(journal.map(row => row.command.kind)).toEqual(['lend', 'reversal', 'lend', 'person'])
+  expect(journal[0].command).toMatchObject({ correctionOf: loan.command.id, amountMinor: '14000', date: base.date })
+  expect(journal[1].command).toMatchObject({ originalId: loan.command.id, date: base.date })
+  expect(screen.getByText('Closing balance').parentElement).toHaveTextContent('₹140.00')
+})
+
 it('records existing dues without an account selector and sets or clears bank savings', async () => {
   const day = today()
   const person = post({ version: 1, id: crypto.randomUUID(), kind: 'person', date: day, note: '', name: 'Asha' })
@@ -448,16 +527,19 @@ it('requires deliberate review and confirmation before cancelling a history tran
   fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
   const row = screen.getByRole('row', { name: /Confirm before cancellation/ })
   fireEvent.click(within(row).getByRole('button', { name: 'Reverse entry' }))
-  expect(screen.getByRole('group', { name: 'Cancel this transaction?' })).toBeVisible()
+  expect(screen.getByRole('dialog', { name: 'Cancel this transaction?' })).toBeVisible()
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'No, keep transaction' }))
-  expect(screen.queryByRole('group', { name: 'Cancel this transaction?' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog', { name: 'Cancel this transaction?' })).not.toBeInTheDocument()
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
   fireEvent.click(within(row).getByRole('button', { name: 'Reverse entry' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel transaction' }))
-  expect(screen.getByRole('heading', { name: 'Reverse entry' })).toBeVisible()
   expect(screen.getByText('A compensating entry will be recorded. The original stays in history.')).toBeVisible()
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner, expect.objectContaining({
+    kind: 'reversal', originalId: receipt.command.id,
+  }))
 })
 
 it('guides a backdated cash correction through cancellation and a linked replacement', async () => {

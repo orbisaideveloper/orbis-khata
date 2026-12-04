@@ -17,7 +17,7 @@ export type HouseholdFlow =
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void; onPersonEdit?: (command: Command) => void; onPersonDelete?: (command: Command) => void; historyPersonId?: string; onBackToHistory?: () => void }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -147,7 +147,7 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
   </div>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup }: Props) {
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, onPersonEdit, onPersonDelete, historyPersonId, onBackToHistory }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
@@ -170,18 +170,19 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const totalPaid = currentBills.reduce((sum, row) => sum + row.paid, 0n)
   const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
   if (screen === 'people') {
-    const person = persons.find(row => row.id === selectedPerson)
+    const person = persons.find(row => row.id === (historyPersonId ?? selectedPerson))
     if (person) return <section className="daily-panel daily-person-page">
       <div className="daily-print-person">
         <div className="daily-statement-title">
-          <button type="button" className="daily-person-back daily-print-hide" aria-label={t('peopleTab')}
-          onClick={() => setSelectedPerson(undefined)}><ArrowLeft size={18} aria-hidden="true"/></button>
+          <button type="button" className="daily-person-back daily-print-hide" aria-label={t(historyPersonId ? 'returnToHistory' : 'peopleTab')}
+          onClick={onBackToHistory ?? (() => setSelectedPerson(undefined))}><ArrowLeft size={18} aria-hidden="true"/></button>
           <h1>{person.name}</h1>
         </div>
         {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
         {person.address && <p>{t('personAddress')} · {person.address}</p>}
         {person.note && <p>{person.note}</p>}
         <PersonStatementActions language={language} name={person.name} through={day} entries={entries}
+          onEdit={onPersonEdit} onDelete={onPersonDelete}
           loanIds={loans.filter(row => row.command.personId === person.id).map(row => row.command.id)}/>
       </div>
     </section>
