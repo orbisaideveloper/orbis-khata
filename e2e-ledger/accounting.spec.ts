@@ -69,6 +69,7 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await fits(page)
   await page.screenshot({ path: info.outputPath('history.png'), fullPage: true })
   const nav = page.locator('.daily-tab-bar')
+  await expect(nav).toHaveCSS('position', 'sticky')
   // Exercise the long history at the bottom of the mobile viewport, not just its initial scroll position.
   if (info.project.name === 'mobile') await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(nav.getByRole('button', { name: 'Budget', exact: true })).toBeInViewport()

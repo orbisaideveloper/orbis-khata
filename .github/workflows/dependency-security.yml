@@ -1,0 +1,58 @@
+name: Dependency security
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-security.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Audit locked production dependencies
+        run: |
+          set -o pipefail
+          npm audit --omit=dev | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Dependency PR compatibility
+        if: github.event_name == 'pull_request'
+        run: |
+          npm ci --no-fund
+          node scripts/audit-advisory-gate.mjs
+          npm run typecheck
+          npm test -- src/daily-ledger src/billing
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test --config playwright.ledger.config.ts
+  notify:
+    needs: audit
+    if: failure() && github.event_name == 'schedule' && needs.audit.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Notify maintainers of the failed scheduled audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Production dependency audit requires review"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="The scheduled audit failed. Advisory names, severity and links, or the registry failure, are in the [run summary]($run_url)."
+          issue=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -z "$issue" ]; then
+            gh issue create --title "$title" --body "$body"
+          else
+            gh issue comment "$issue" --body "$body"
+          fi

@@ -11,6 +11,6 @@ export default defineConfig({
     { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
   ],
-  webServer: process.env.KHATA_LEDGER_INLINE_FIXTURE === '1' ? undefined : { command: 'node node_modules/vite/bin/vite.js --config vite.daily-ledger-preview.config.ts --host 127.0.0.1 --port 4191 --strictPort',
+  webServer: process.env.KHATA_LEDGER_INLINE_FIXTURE === '1' ? undefined : { command: 'npm run build:daily-ledger-preview && npm run preview:daily-ledger -- --port 4191 --strictPort',
     url: 'http://127.0.0.1:4191', reuseExistingServer: false, timeout: 60_000 },
 })

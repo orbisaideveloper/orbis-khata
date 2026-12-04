@@ -546,15 +546,34 @@ it('saves optional person phone and address without changing the money journal',
   expect(entries[0]?.postings).toEqual([])
 })
 
+function storeOpening(stored: Entry[], input: Parameters<typeof saveNativePersonOpening>[1]) {
+  const person = post(input.person)
+  const due = postHousehold({ version: 1, id: input.due.id, kind: input.due.kind,
+    date: person.command.date, note: '', personId: person.command.id, amountMinor: input.due.amountMinor },
+  [person], person.command.date)
+  stored.push(due, person)
+  return person
+}
+
+async function submitOpening() {
+  render(<DailyLedger owner={owner} language="en"/>)
+  await openAddPersonForm()
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
+  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+}
+
+async function retryUnconfirmedSave() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  await screen.findByRole('button', { name: 'Try again' })
+  expect(screen.queryByText('Saved on this phone')).not.toBeInTheDocument()
+}
+
 it('refreshes the Android ledger to show both entries of an atomic opening immediately', async () => {
   const stored: Entry[] = []
   vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
   vi.mocked(saveNativePersonOpening).mockImplementation(async (_owner, input) => {
-    const person = post(input.person)
-    const due = postHousehold({ version: 1, id: input.due.id, kind: input.due.kind,
-      date: person.command.date, note: '', personId: person.command.id, amountMinor: input.due.amountMinor },
-    [person], person.command.date)
-    stored.push(due, person)
+    const person = storeOpening(stored, input)
     return person
   })
   render(<DailyLedger owner={owner} language="en"/>)
@@ -574,11 +593,7 @@ it('replays the same atomic person and opening due after an ambiguous save', asy
   vi.mocked(readNativeDailyLedger).mockResolvedValue([])
   const save = vi.mocked(saveNativePersonOpening)
   save.mockRejectedValueOnce(new Error('connection lost')).mockImplementation(async (_owner, input) => post(input.person))
-  render(<DailyLedger owner={owner} language="en"/>)
-  await openAddPersonForm()
-  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
-  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await submitOpening()
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
   await screen.findByText('Saved on this phone')
   expect(save).toHaveBeenCalledTimes(2)
@@ -612,18 +627,10 @@ it('confirms an atomic opening after a lost response only when both exact operat
   vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
   const save = vi.mocked(saveNativePersonOpening)
   save.mockImplementation(async (_owner, input) => {
-    const person = post(input.person)
-    const due = postHousehold({ version: 1, id: input.due.id, kind: input.due.kind,
-      date: person.command.date, note: '', personId: person.command.id, amountMinor: input.due.amountMinor },
-    [person], person.command.date)
-    stored.push(due, person)
+    storeOpening(stored, input)
     throw new Error('response lost after commit')
   })
-  render(<DailyLedger owner={owner} language="en"/>)
-  await openAddPersonForm()
-  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
-  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await submitOpening()
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   expect(save).toHaveBeenCalledOnce()
@@ -638,14 +645,8 @@ it('does not confirm an incomplete atomic opening and retries with identical IDs
     stored.push(post(input.person))
     throw new Error('unconfirmed')
   }).mockRejectedValue(new Error('unconfirmed'))
-  render(<DailyLedger owner={owner} language="en"/>)
-  await openAddPersonForm()
-  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
-  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-  await screen.findByRole('button', { name: 'Try again' })
-  expect(screen.queryByText('Saved on this phone')).not.toBeInTheDocument()
+  await submitOpening()
+  await retryUnconfirmedSave()
   expect(save).toHaveBeenCalledTimes(2)
   expect(save.mock.calls[0]).toEqual(save.mock.calls[1])
   expect(stored).toHaveLength(1)
@@ -675,9 +676,7 @@ it.each([true, false])('reconciles a lost categorized receipt only with the matc
     expect(await screen.findByText('Saved on this phone')).toBeVisible()
     expect(save).toHaveBeenCalledOnce()
   } else {
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    await screen.findByRole('button', { name: 'Try again' })
-    expect(screen.queryByText('Saved on this phone')).not.toBeInTheDocument()
+    await retryUnconfirmedSave()
     expect(save).toHaveBeenCalledTimes(2)
     expect(save.mock.calls[0]).toEqual(save.mock.calls[1])
   }
