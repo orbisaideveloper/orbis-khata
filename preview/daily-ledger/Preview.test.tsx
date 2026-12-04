@@ -40,10 +40,18 @@ it('updates the sample wallet without changing the total and keeps writes out of
   expect(screen.getByText('Sample transfer only')).toBeVisible()
   const history = screen.getByRole('region', { name: 'Transaction history' })
   fireEvent.click(within(history).getByRole('button', { name: 'Reverse entry' }))
-  // Cancellation now requires a separate review confirmation before opening the reversal form.
-  fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel transaction' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  // Deletion is reviewed and committed once; closing the review leaves the entry intact.
+  const confirmation = screen.getByRole('dialog', { name: 'Cancel this transaction?' })
+  expect(confirmation).toHaveTextContent('Sample transfer only')
+  fireEvent.click(within(confirmation).getByRole('button', { name: /^Cancel$/ }))
+  expect(screen.queryByRole('dialog', { name: 'Cancel this transaction?' })).not.toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /Sample transfer only/ })).toBeVisible()
+  fireEvent.click(within(history).getByRole('button', { name: 'Reverse entry' }))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Cancel this transaction?' })).getByRole('button', { name: 'Confirm Delete' }))
   expect(await screen.findByText('Sample entry added for this session')).toBeVisible()
+  expect(screen.queryByRole('row', { name: /Sample transfer only/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
+  expect(screen.getByRole('row', { name: /Sample transfer only/ })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: /^Home$/ }))
   expect(screen.getByText('₹2,050.00', { selector: '.daily-balance' })).toHaveClass('daily-balance')
   view.unmount()
@@ -64,16 +72,20 @@ it('shows sample household debt and records a partial bill payment only in the m
   fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
   const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
   expect(within(statement).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
-    'Date', 'Description', 'Received', 'Paid', 'Running balance',
+    'Date', 'Description', 'Received', 'Paid', 'Running balance', 'Edit / Delete',
   ])
   const borrowed = within(statement).getByRole('row', { name: /Borrowed/ })
   const lent = within(statement).getByRole('row', { name: /Lent/ })
-  expect(within(borrowed).getAllByRole('cell').slice(1).map(cell => cell.textContent)).toEqual([
+  expect(within(borrowed).getAllByRole('cell').slice(1, 5).map(cell => cell.textContent)).toEqual([
     'Borrowed', '₹150.00', '—', '−₹150.00',
   ])
-  expect(within(lent).getAllByRole('cell').slice(1).map(cell => cell.textContent)).toEqual([
+  expect(within(lent).getAllByRole('cell').slice(1, 5).map(cell => cell.textContent)).toEqual([
     'Lent', '—', '₹150.00', '₹0.00',
   ])
+  for (const row of [borrowed, lent]) {
+    expect(within(row).getByRole('button', { name: 'Edit' })).toBeEnabled()
+    expect(within(row).getByRole('button', { name: 'Delete' })).toBeEnabled()
+  }
   fireEvent.click(screen.getByRole('button', { name: /^Bills$/ }))
   fireEvent.click(screen.getByRole('button', { name: /^Electricity/ }))
   expect(screen.getByText('Unpaid · Outstanding · ₹850.00')).toBeVisible()

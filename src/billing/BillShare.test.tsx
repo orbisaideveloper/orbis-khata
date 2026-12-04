@@ -1,13 +1,15 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BillShare } from './BillShare'
 import { Capacitor } from '@capacitor/core'
+const print = vi.hoisted(() => vi.fn())
+vi.mock('./bill-print', () => ({ printBill: print }))
 const create = vi.hoisted(() => vi.fn())
 const nativeShare = vi.hoisted(() => vi.fn().mockResolvedValue({}))
 vi.mock('./bill-pdf', () => ({ createBillPdf: create }))
 vi.mock('@capacitor/share', () => ({ Share: { share: nativeShare } }))
 vi.mock('@capacitor/filesystem', () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: vi.fn().mockResolvedValue({ uri: 'file:///cache/shares/bill.pdf' }) } }))
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); create.mockReset() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); create.mockReset(); print.mockReset() })
 function mount() { return render(<section className="bill-review"><article className="bill-sheet">Bill</article><BillShare language="en" name="Shop-1"/></section>) }
 it('prepares a PDF only on request, then shares the file through the device chooser', async () => {
   const file = new File(['PDF'], 'Shop-1.pdf', { type: 'application/pdf' }), share = vi.fn().mockResolvedValue(undefined)
@@ -53,4 +55,19 @@ it('offers one native file chooser without relying on browser download support',
   await waitFor(() => expect(nativeShare).toHaveBeenCalledWith({ title: 'Shop-1', files: ['file:///cache/shares/bill.pdf'] }))
   expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Share bill' })).not.toBeInTheDocument()
+})
+
+it('prints only the selected invoice sheets and reports a retryable native print error', async () => {
+  print.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce(undefined)
+  render(<><article className="bill-sheet">Unrelated invoice</article><section className="bill-review"><article className="bill-sheet">Selected invoice</article><BillShare language="en" name="Selected-1" printLabel="Print bill"/></section></>)
+  const button=screen.getByRole('button',{name:'Print bill'})
+  fireEvent.click(button)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Retry')
+  expect(print.mock.calls[0][0]).toHaveLength(1)
+  expect(print.mock.calls[0][0][0]).toHaveTextContent('Selected invoice')
+  expect(print.mock.calls[0][1]).toBe('Selected-1')
+  fireEvent.click(button)
+  await waitFor(()=>expect(print).toHaveBeenCalledTimes(2))
+  await waitFor(()=>expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  expect(create).not.toHaveBeenCalled()
 })

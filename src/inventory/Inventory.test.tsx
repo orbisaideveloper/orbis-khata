@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Inventory } from './Inventory'
 import type { InventoryReport } from './model'
+const printDocument=vi.hoisted(()=>vi.fn().mockResolvedValue(undefined))
+vi.mock('../native/ledger-print',()=>({printLedgerHtml:printDocument}))
 const api=vi.hoisted(()=>({inventoryReport:vi.fn(),postInventory:vi.fn()}))
 vi.mock('./api',()=>api)
 vi.mock('../accounting/api',()=>({requestKhata:vi.fn(),report:vi.fn(),expenseReport:vi.fn(),rejected:(error:{code?:string})=>error.code==='P0001'}))
@@ -61,7 +63,7 @@ it('transfers reviewed quantities between godowns and lets the user remove extra
 it('filters actual stock, paginates history and previews and prints the selected bill',async()=>{
  const doc={id:'66666666-6666-4666-8666-666666666666',company,kind:'sale' as const,date:'2026-10-20',code:'',name:'',unit:'',party,reference:'SALE-001',note:'Paid',lines:[{item,warehouse,to:null,quantity:'1250000',rate:'12345'}],total:'15431',reversed:true,party_name:'Party'}
  api.inventoryReport.mockResolvedValue({...report,documents:[doc],count:51})
- const print=vi.spyOn(window,'print').mockImplementation(()=>{})
+ printDocument.mockResolvedValue(undefined)
  mount();await screen.findByText('M1')
  fireEvent.change(screen.getByLabelText('Find item by code or name'),{target:{value:'missing'}})
  expect(screen.queryByText('M1')).toBeNull()
@@ -72,7 +74,17 @@ it('filters actual stock, paginates history and previews and prints the selected
  const preview=screen.getByRole('region',{name:'Itemized bill'})
  expect(within(preview).getByText('Party')).toBeInTheDocument()
  expect(within(preview).getByText('Total: ₹154.31')).toBeInTheDocument()
- fireEvent.click(within(preview).getByRole('button',{name:'Print bill'}));expect(print).toHaveBeenCalledOnce()
+ fireEvent.click(within(preview).getByRole('button',{name:'Print'}))
+ await waitFor(()=>expect(printDocument).toHaveBeenCalledOnce())
+ const [title,html]=printDocument.mock.calls[0]
+ expect(title).toContain('SALE-001')
+ const printed=new DOMParser().parseFromString(html,'text/html')
+ expect(printed.querySelector('h1')?.textContent).toBe(title)
+ expect(printed.querySelector('tbody')?.textContent).toContain('M1 · Milk (litre)')
+ expect(printed.querySelector('tbody')?.textContent).toContain('₹154.31')
+ expect(printed.body.textContent).toContain('Party')
+ expect(printed.body.textContent).not.toContain('View bill')
+ expect(printed.querySelector('button')).toBeNull()
  fireEvent.click(within(preview).getByRole('button',{name:'Close bill'}));expect(screen.queryByRole('region',{name:'Itemized bill'})).toBeNull()
  fireEvent.click(screen.getByRole('button',{name:'Next'}));await waitFor(()=>expect(api.inventoryReport).toHaveBeenLastCalledWith(company,'2026-10-01','2026-10-25',50))
  fireEvent.click(await screen.findByRole('button',{name:'Previous'}));await waitFor(()=>expect(api.inventoryReport).toHaveBeenLastCalledWith(company,'2026-10-01','2026-10-25',0))

@@ -5,7 +5,9 @@ import {BookServicesContext,type BookServices} from '../books-services';
 import {TutorialContext} from '../tutorial';
 vi.mock('./RecordDetail',()=>({RecordDetail:({id,onClose,onChanged}:{id:string;onClose:()=>void;onChanged:()=>void})=><div>Bill detail {id}<button onClick={onClose}>Close detail</button><button onClick={onChanged}>Change bill</button></div>}));
 vi.mock('./ExpenseRecordDetail',()=>({ExpenseRecordDetail:({id,onClose}:{id:string;onClose:()=>void})=><div>Expense detail {id}<button onClick={onClose}>Close detail</button></div>}));
-afterEach(cleanup);
+const exported=vi.hoisted(()=>vi.fn().mockResolvedValue(undefined));
+vi.mock('./ledger-export',()=>({exportLedger:exported}));
+afterEach(()=>{cleanup();exported.mockClear();});
 const day='2026-10-29';
 const entry={id:'s',kind:'sale',effective_date:day,party_name:'Buyer',party_id:'p',reference:'1',amount_minor:'2000',reversed:false,debit_account:'receivable',credit_account:'sales'};
 const trade={entries:[entry,{...entry,id:'r',kind:'receipt',debit_account:'cash',credit_account:'receivable',amount_minor:'500'}],parties:[],balances:{},ledger_balances:{},count:2};
@@ -26,4 +28,14 @@ it('drills summary cards into exact bill/payment filters and returns with Back w
  fireEvent.click(screen.getByRole('button',{name:'Summary / profit'}));fireEvent.click(screen.getByRole('button',{name:'Money received'}));expect(screen.getByLabelText('Show')).toHaveValue('in');
  fireEvent.click(screen.getByRole('button',{name:'Summary / profit'}));fireEvent.click(screen.getByRole('button',{name:'Money paid'}));expect(screen.getByLabelText('Show')).toHaveValue('out');
  fireEvent.click(screen.getByRole('button',{name:'Summary / profit'}));expect(screen.getByText(/Unknown costs have not yet been deducted/)).toBeVisible();
+});
+
+it('exports only the selected report and reconciles its displayed filters and totals',async()=>{
+ mount();await screen.findByText('Net profit / loss');
+ const print=async(expected:unknown)=>{const action=screen.getByRole('button',{name:'Print'});fireEvent.click(action);await waitFor(()=>expect(exported).toHaveBeenLastCalledWith(expected,'print'));await waitFor(()=>expect(action).toBeEnabled());};
+ await print(expect.objectContaining({name:'Business reports',from:day,to:day,rows:expect.arrayContaining([['Sales','₹20.00'],['Expenses','₹2.00']]),totals:['Profit incomplete']}));
+ fireEvent.click(screen.getByRole('button',{name:'Bill register'}));fireEvent.change(screen.getByLabelText('Type'),{target:{value:'expense'}});
+ await print(expect.objectContaining({name:'Business reports · Bill register',rows:[[day,'Rent owner','E1','Expenses','₹2.00']],totals:['Total','₹2.00']}));
+ fireEvent.click(screen.getByRole('button',{name:'Money in / out'}));fireEvent.change(screen.getByLabelText('Show'),{target:{value:'out'}});
+ await print(expect.objectContaining({name:'Business reports · Money in / out',rows:[[day,'Rent owner','E1','Bank','—','₹2.00']],totals:['In: ₹0.00','Out: ₹2.00']}));
 });
