@@ -929,14 +929,8 @@ export function InvoicePage({
           key={phase + template}
           language={language}
           name={companyName + "-" + billNumber}
+          printLabel={d.print}
         />
-        <button
-          className="bill-print-button"
-          type="button"
-          onClick={() => window.print()}
-        >
-          {d.print}
-        </button>
         {grandTotal < 0n && (
           <p>
             {t.creditBalance}: {money(-grandTotal)}

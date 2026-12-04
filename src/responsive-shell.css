@@ -181,12 +181,10 @@
     padding: clamp(24px, 5vw, 56px);
   }
 
-  .welcome .top,
-  .welcome .actions {
-    grid-column: 1 / -1;
-  }
+  .welcome .top { grid-column: 1 / -1; }
 
   .welcome .actions {
+    grid-column: 1 / -1;
     width: min(100%, 440px);
     justify-self: center;
   }
@@ -362,6 +360,9 @@ body .phone[data-view="daily"][data-theme] {
 }
 
 .phone[data-view="daily"] > .daily-scene {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
   background: #fff;
   container: daily / inline-size;
   padding: max(.75rem, env(safe-area-inset-top)) max(clamp(.75rem, 3vw, 3rem), env(safe-area-inset-right))

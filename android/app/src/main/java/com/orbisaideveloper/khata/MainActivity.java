@@ -19,6 +19,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbisKhataKeyBridge.class);
         registerPlugin(OrbisKhataOfflineBridge.class);
         registerPlugin(OrbisDriveBridge.class);
+        registerPlugin(OrbisGoogleIdentity.class);
+        registerPlugin(OrbisLedgerPrint.class);
         super.onCreate(savedInstanceState);
         playUpdates = new PlayUpdates(this, registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(), result -> {

@@ -104,6 +104,10 @@ jobs:
       - name: Build and verify owner signed bundle
         if: github.event_name == 'workflow_dispatch' && inputs.signed_release
         env:
+          VITE_ORBIS_CUSTOMER_API_URL: ${{ vars.VITE_ORBIS_CUSTOMER_API_URL }}
+          VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL }}
+          VITE_KHATA_GOOGLE_SIGN_IN: ${{ vars.VITE_KHATA_GOOGLE_SIGN_IN }}
+          VITE_KHATA_DAILY_LEDGER: ${{ vars.VITE_KHATA_DAILY_LEDGER }}
           KHATA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.KHATA_UPLOAD_KEYSTORE_BASE64 }}
           KHATA_UPLOAD_STORE_PASSWORD: ${{ secrets.KHATA_UPLOAD_STORE_PASSWORD }}
           KHATA_UPLOAD_KEY_ALIAS: ${{ secrets.KHATA_UPLOAD_KEY_ALIAS }}
@@ -111,6 +115,7 @@ jobs:
           KHATA_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
           KHATA_ANDROID_VERSION_NAME: ${{ inputs.version_name }}
         run: |
+          test -n "$VITE_ORBIS_CUSTOMER_API_URL" && test -n "$VITE_KHATA_DATA_URL"
           test -n "$KHATA_UPLOAD_KEYSTORE_BASE64"
           python3 scripts/khata.py test android-release
       - name: Inspect native symbols in verified signed AAB

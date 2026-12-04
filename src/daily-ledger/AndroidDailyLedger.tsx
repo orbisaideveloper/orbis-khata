@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Language } from '../i18n'
-import { readNativeCategoryMaster, saveNativeCategoryMaster, readNativeCategoryAssignments, saveNativeCategorizedLedger, readNativeDailyLedger, saveNativeDailyLedger, saveNativePersonOpening } from '../native-local/runtime'
+import { readNativeCategoryMaster, saveNativeCategoryMaster, readNativeCategoryAssignments, saveNativeCategorizedLedger, readNativeDailyLedger, saveNativeDailyLedger, saveNativePartyCorrection, saveNativePersonOpening } from '../native-local/runtime'
 import AndroidLedgerDrive from './AndroidLedgerDrive'
 import AndroidLedgerLocalBackup from './AndroidLedgerLocalBackup'
 import { dailyLedgerEnabled } from './availability'
@@ -15,10 +15,12 @@ export default function AndroidDailyLedger({ owner, language }: Readonly<{ owner
   const backup = dailyLedgerEnabled() && import.meta.env.VITE_KHATA_DAILY_LEDGER_DRIVE === 'staging'
   const store = useMemo<LedgerStore>(() => ({
     atomicPersonOpening: true,
+    atomicTransactionCorrection: true,
     categoryAssignments: () => readNativeCategoryAssignments(owner),
     saveCategorized: (command, categoryId) => saveNativeCategorizedLedger(owner, command, categoryId),
     categoryMaster: { list: () => readNativeCategoryMaster(owner),
       save: change => saveNativeCategoryMaster(owner, change) },
+    savePartyCorrection: input => saveNativePartyCorrection(owner, input),
     savePersonOpening: input => saveNativePersonOpening(owner, input),
     list: () => readNativeDailyLedger(owner),
     save: command => saveNativeDailyLedger(owner, command),

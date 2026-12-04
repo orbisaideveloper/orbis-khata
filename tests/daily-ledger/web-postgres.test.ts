@@ -252,7 +252,42 @@ it.skipIf(!fixtureUrl)('keeps legacy journal available until the category migrat
   const categoryResponse = await call('owner', { action: 'categoryList' })
   const { records } = (await categoryResponse.json()).data
   expect(records.find((record: { id: string }) => record.id === id)).toMatchObject({ id, revision: 3 })
+  expect(web.atomicTransactionCorrection).toBe(true)
+  const reversal = { version: 1, id: crypto.randomUUID(), date: when, kind: 'reversal', originalId: saved.id, note: '' } as const
+  const replacement = { ...saved, id: crypto.randomUUID(), correctionOf: saved.id, amountMinor: '325',
+    categoryLabel: records.find((record: { id: string }) => record.id === id).name }
+  const correct = { action: 'savePartyCorrection', reversal, replacement, categoryId: id }
+  await expect(call('owner', { ...correct, categoryId: crypto.randomUUID() })).resolves.toHaveProperty('status', 422)
+  expect((await web.list()).some(entry => entry.command.id === reversal.id)).toBe(false)
+  const attempts = await Promise.all([call('owner', correct), call('owner', correct)])
+  expect(attempts.map(response => response.status)).toEqual([200, 200])
+  expect((await web.list()).filter(entry => [reversal.id, replacement.id].includes(entry.command.id))).toHaveLength(2)
+  expect(await web.categoryAssignments?.()).toContainEqual({ operationId: replacement.id, categoryId: id })
   const unauthorizedTag = { ...save, command: { ...saved, id: crypto.randomUUID() } }
   await expect(call('other', unauthorizedTag)).resolves.toHaveProperty('status', 422)
   expect((await session('other').list()).some(entry => entry.command.id === unauthorizedTag.command.id)).toBe(false)
+})
+
+it.skipIf(!fixtureUrl)('keeps party correction atomic, retry-safe and owner-scoped in PostgreSQL', async () => {
+  const web = session('owner')
+  const person = { version: 1, id: crypto.randomUUID(), kind: 'person', name: 'Correction fixture', date: when, note: '' } as const
+  const original = { ...person, id: crypto.randomUUID(), kind: 'openingReceivable', personId: person.id, amountMinor: '4000' } as const
+  const { name: _name, ...originalCommand } = original
+  await web.save(person)
+  await web.save(originalCommand)
+  await web.list()
+  const reversal = { version: 1, id: crypto.randomUUID(), kind: 'reversal', originalId: original.id, date: when, note: '' } as const
+  const replacement = { ...originalCommand, id: crypto.randomUUID(), correctionOf: original.id, amountMinor: '7600' }
+  const pair = { reversal, replacement }
+  const before = await web.list()
+  await expect(session('other').list()).resolves.toEqual(expect.not.arrayContaining([expect.objectContaining({ command: originalCommand })]))
+  await expect(call('other', { action: 'savePartyCorrection', ...pair })).resolves.toHaveProperty('status', 422)
+  await expect(web.savePartyCorrection!({ reversal, replacement: { ...replacement, personId: crypto.randomUUID() } })).rejects.toThrow()
+  expect(await web.list()).toEqual(before)
+  const [first, retry] = await Promise.all([web.savePartyCorrection!(pair), web.savePartyCorrection!(pair)])
+  expect(first).toEqual(retry)
+  const ids = (await web.list()).map(row => row.command.id)
+  expect(ids.filter(id => id === reversal.id || id === replacement.id)).toHaveLength(2)
+  await expect(web.savePartyCorrection!({ ...pair, replacement: { ...replacement, amountMinor: '7700' } })).rejects.toThrow()
+  expect((await web.list()).find(row => row.command.id === replacement.id)?.command).toEqual(replacement)
 })

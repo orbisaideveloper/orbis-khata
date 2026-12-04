@@ -1,3 +1,4 @@
+import { LedgerDocumentActions } from '../daily-ledger/LedgerDocumentActions';
 import {StockWorkspace} from './StockWorkspace';
 import {StockTable} from './StockTable';
 import {LedgerExplorer} from '../accounting/LedgerExplorer';
@@ -153,6 +154,20 @@ export function Inventory({ userId, company, companyName, language, from, to, ve
                 return <div key={`${signature}:${occurrence}`}><strong>{itemName(line.item)}</strong><span>{locationName(line.warehouse)}{line.to && <> → {locationName(line.to)}</>}</span><span>{t.quantity}: {displayQuantity(line.quantity)}</span>{['purchase', 'sale'].includes(command.kind) && <span>{t.rate}: {money(line.rate)} · {money(lineTotal(line))}</span>}</div>;
             })}</div>;
     }
+    const inventoryDocument = (record: NonNullable<typeof bill>) => {
+        const priced = record.kind === 'sale' || record.kind === 'purchase';
+        const location = inLanguage(language, 'গুদাম', 'गोदाम', 'Warehouse');
+        return {
+            name: [companyName, t[record.kind], record.reference || record.id, record.party_name].filter(Boolean).join(' · '),
+            from: record.date, to: record.date,
+            headings: [t.name, location, t.quantity, ...(priced ? [t.rate, t.total] : [])],
+            rows: record.lines.map(line => [
+                itemName(line.item), [locationName(line.warehouse), line.to ? locationName(line.to) : ''].filter(Boolean).join(' → '),
+                displayQuantity(line.quantity), ...(priced ? [money(line.rate), money(lineTotal(line))] : []),
+            ]),
+            totals: [...(priced ? [t.total, money(record.total)] : []), record.note, ...(record.reversed ? [t.reversed] : [])].filter(Boolean),
+        };
+    };
     const master = kind === 'item' || kind === 'warehouse', invoice = kind === 'purchase' || kind === 'sale';
     const actions: InventoryKind[] = ['item', 'warehouse', 'purchase', 'sale', 'opening', 'transfer'];
     const demo = import.meta.env.DEV && import.meta.env.VITE_KHATA_DEMO === 'true';
@@ -216,6 +231,6 @@ export function Inventory({ userId, company, companyName, language, from, to, ve
    </div><div hidden={panel !== 'history'}><h3>{t.history} ({data.count})</h3>{data.documents.map(doc => <article className="inventory-stock" key={doc.id}><strong>{t[doc.kind]} · {doc.date} · {doc.reference}</strong>{doc.reversed && <span>{t.reversed}</span>}<button type="button" onClick={() => setBill(doc)}>{t.view}</button></article>)}
    <div className="books-buttons"><button type="button" disabled={!offset} onClick={() => setOffset(n => Math.max(0, n - 50))}>{t.previous}</button><span>{Math.floor(offset / 50) + 1}</span><button type="button" disabled={offset + 50 >= data.count} onClick={() => setOffset(n => n + 50)}>{t.next}</button></div>
   </div></>}
-  {bill && <section className="inventory-print" aria-label={t.invoice}><h2>{companyName}</h2><h3>{t[bill.kind]}</h3><p>{bill.reference} · {bill.date}</p><p>{bill.party_name}</p>{renderLines(bill)}{['sale', 'purchase'].includes(bill.kind) && <strong>{t.total}: {money(bill.total)}</strong>}<p>{bill.note}</p><small>ID: {bill.id}</small>{bill.reversed && <p>{t.reversed}</p>}<div className="books-buttons"><button type="button" onClick={() => window.print()}>{t.print}</button><button type="button" onClick={() => setBill(null)}>{t.close}</button></div></section>}
+  {bill && <section className="inventory-print" aria-label={t.invoice}><h2>{companyName}</h2><h3>{t[bill.kind]}</h3><p>{bill.reference} · {bill.date}</p><p>{bill.party_name}</p>{renderLines(bill)}{['sale', 'purchase'].includes(bill.kind) && <strong>{t.total}: {money(bill.total)}</strong>}<p>{bill.note}</p><small>ID: {bill.id}</small>{bill.reversed && <p>{t.reversed}</p>}<LedgerDocumentActions language={language} document={() => inventoryDocument(bill)}/><div className="books-buttons"><button type="button" onClick={() => setBill(null)}>{t.close}</button></div></section>}
  </section>;
 }

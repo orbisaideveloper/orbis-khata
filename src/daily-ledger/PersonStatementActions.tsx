@@ -2,7 +2,7 @@ import { Download, Printer, Share2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Language } from '../i18n'
 import { displayAmount, label } from './copy'
-import type { Entry } from './journal'
+import type { Command, Entry } from './journal'
 import { effectiveLedgerEntries, ledgerRows } from './ledger-rows'
 
 function statementRows(entries: readonly Entry[], through: string, loanIds: readonly string[], language: Language) {
@@ -20,19 +20,21 @@ function statementRows(entries: readonly Entry[], through: string, loanIds: read
     for (const posting of byId.get(command.id)?.postings ?? []) {
       if (posting.account === 'receivable' || posting.account === 'payable') balance += BigInt(posting.delta)
     }
-    return { id: command.id, cells: [
+    return { id: command.id, command, cells: [
       command.date, [t(command.kind), command.note].filter(Boolean).join(' · '),
       credit ? amount(credit) : '—', debit ? amount(debit) : '—', amount(balance),
     ] }
   })
 }
 
-export function PersonStatementActions({ language, name, through, entries, loanIds }: Readonly<{
+export function PersonStatementActions({ language, name, through, entries, loanIds, onEdit, onDelete }: Readonly<{
   language: Language
   name: string
   through: string
   entries: readonly Entry[]
   loanIds: readonly string[]
+  onEdit?: (command: Command) => void
+  onDelete?: (command: Command) => void
 }>) {
   const busyRef = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -40,8 +42,12 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const headings = [t('date'), t('descriptionColumn'), t('personReceivedColumn'), t('personPaidColumn'), t('runningColumn')]
   const rows = statementRows(entries, through, loanIds, language)
+  const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
+  const settled = new Set(entries.flatMap(({ command }) => command.kind === 'loanRepay' && !reversed.has(command.id) ? [command.obligationId] : []))
+  const corrected = new Set(entries.flatMap(({ command }) => 'correctionOf' in command && command.correctionOf ? [command.correctionOf] : []))
+  const showActions = Boolean(onEdit || onDelete)
 
-  async function save(kind: 'pdf' | 'share') {
+  async function save(kind: 'pdf' | 'share' | 'print') {
     if (busyRef.current || !rows.length) return
     busyRef.current = true
     setBusy(true)
@@ -64,12 +70,16 @@ export function PersonStatementActions({ language, name, through, entries, loanI
     </div>}
     <section className="daily-person-table-wrap" aria-label={t('printPersonHistory')}>
       <table className="daily-person-print-table" aria-label={t('printPersonHistory')}>
-        <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
-        <tbody>{rows.map(({ id, cells: [date, description, received, paid, running] }) => <tr key={id}>
+        <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}{showActions && <th scope="col" className="daily-print-hide">{t('editColumn')} / {t('deleteEntry')}</th>}</tr></thead>
+        <tbody>{rows.map(({ id, command, cells: [date, description, received, paid, running] }) => <tr key={id}>
           <td><time dateTime={date}>{date}</time></td><td>{description}</td>
           <td data-label={headings[2]} data-empty={received === '—'}>{received}</td>
           <td data-label={headings[3]} data-empty={paid === '—'}>{paid}</td>
           <td data-label={headings[4]}>{running}</td>
+          {showActions && <td className="daily-print-hide">
+            {onEdit && <button type="button" disabled={settled.has(id) || corrected.has(id)} onClick={() => onEdit(command)}>{t('editColumn')}</button>}
+            {onDelete && <button type="button" disabled={settled.has(id)} onClick={() => onDelete(command)}>{t('deleteEntry')}</button>}
+          </td>}
         </tr>)}</tbody>
       </table>
     </section>
@@ -84,7 +94,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
         <Download size={18} aria-hidden="true"/>
       </button>
       <button type="button" aria-label={t('statementPrint')} title={t('statementPrint')}
-        disabled={!rows.length} onClick={() => window.print()}>
+        disabled={!rows.length || busy} onClick={() => { void save('print') }}>
         <Printer size={18} aria-hidden="true"/>
       </button>
       {failed && <p role="alert">{t('statementError')}</p>}

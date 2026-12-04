@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
 
 // Local-only fallback for restricted browser hosts. CI always uses HTTP.
 async function openPreview(page: Page) {
@@ -68,6 +69,28 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹650.00')
   await fits(page)
   await page.screenshot({ path: info.outputPath('history.png'), fullPage: true })
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download transaction history' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/)
+  const file = await download.path()
+  const contents = unzipSync(readFileSync(file))
+  const cells = strFromU8(contents['xl/worksheets/sheet1.xml'])
+  for (const expected of ['E2E income', 'E2E expense', '₹500.00', '₹300.00', 'Closing balance: ₹2,250.00']) {
+    expect(cells).toContain(expected)
+  }
+  const search = page.getByRole('searchbox')
+  await search.fill('E2E expense')
+  const [filtered] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download transaction history' }).click(),
+  ])
+  const filteredCells = strFromU8(unzipSync(readFileSync(await filtered.path()))['xl/worksheets/sheet1.xml'])
+  expect(filteredCells).toContain('Filtered row totals')
+  expect(filteredCells).toContain('Debit: ₹300.00')
+  expect(filteredCells).not.toContain('E2E income')
+  await search.clear()
   const nav = page.locator('.daily-tab-bar')
   await expect(nav).toHaveCSS('position', 'sticky')
   // Exercise the long history at the bottom of the mobile viewport, not just its initial scroll position.
@@ -107,17 +130,13 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await page.getByRole('button', { name: /All transactions/ }).click()
   const expense = page.getByRole('row', { name: /E2E expense/ })
   await expense.getByRole('button', { name: 'Reverse entry' }).click()
-  await expect(page.getByRole('group', { name: 'Cancel this transaction?' })).toBeVisible()
-  await page.getByRole('button', { name: 'No, keep transaction' }).click()
+  const confirmation = page.getByRole('dialog', { name: 'Cancel this transaction?' })
+  await expect(confirmation).toContainText('E2E expense')
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(expense).toBeVisible()
   await expense.getByRole('button', { name: 'Reverse entry' }).click()
-  await page.getByRole('button', { name: 'Yes, cancel transaction' }).click()
-  const reversal = page.locator('.daily-form')
-  await expect(reversal).toBeVisible()
-  await reversal.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(reversal).toHaveCount(0)
-  // The history page can be restored by the form or reached via Home.
-  if (await totals.count() === 0) await page.getByRole('button', { name: /All transactions/ }).click()
+  await confirmation.getByRole('button', { name: 'Confirm Delete', exact: true }).click()
+  await expect(confirmation).toHaveCount(0)
   await expect(expense).toHaveCount(0)
   await expect(totals.locator('div').filter({ has: page.getByText('Closing balance', { exact: true }) }).locator('dd')).toHaveText('₹2,550.00')
   await expect(totals.locator('div').filter({ has: page.getByText('Total expense', { exact: true }) }).locator('dd')).toHaveText('₹350.00')
@@ -128,4 +147,133 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await expect(balance).toHaveText('₹2,550.00')
   await fits(page)
   expect(errors).toEqual([])
+})
+
+test('party statement: linked edit, large amount and confirmed deletion', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  await page.getByRole('button', { name: 'Sample A', exact: true }).first().click()
+  const lent = page.getByRole('row', { name: /Lent/ })
+  await lent.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(lent).toContainText('₹150.00')
+  await lent.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Amount', { exact: true }).fill('259140')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(lent).toContainText('₹2,59,140.00')
+  await page.getByRole('navigation').getByRole('button', { name: 'People', exact: true }).click()
+  const summary = page.locator('.daily-people-summary strong').filter({ hasText: '₹2,59,140.00' })
+  await expect(summary).toBeVisible()
+  expect(await summary.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  await fits(page)
+  await page.getByRole('button', { name: /Sample A/ }).click()
+  await lent.getByRole('button', { name: 'Delete', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cancel this transaction?' })
+  await expect(dialog.getByText(/Sample A.*₹2,59,140.00/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(lent).toBeVisible()
+  await lent.getByRole('button', { name: 'Delete', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Confirm Delete', exact: true }).click()
+  await expect(lent).toHaveCount(0)
+  await fits(page)
+})
+
+test('persistent navigation remains usable when the mobile viewport resizes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'mobile keyboard and landscape viewport simulation')
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const search = page.getByRole('searchbox')
+  await search.fill('no such transaction')
+  await page.setViewportSize({ width: 393, height: 520 })
+  await fits(page)
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('button', { name: 'People' })).toBeInViewport()
+  await nav.getByRole('button', { name: 'People' }).click()
+  await page.setViewportSize({ width: 760, height: 393 })
+  await fits(page)
+  await nav.getByRole('button', { name: 'Bills' }).click()
+  await expect(nav.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('History opens simple Edit without a write and budget exports the calculated month', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await entry(page, 'Money paid', '125', 'Atomic receipt fixture')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const transaction = page.getByRole('row').filter({ hasText: 'Atomic receipt fixture' })
+  await transaction.getByRole('button', { name: 'Edit', exact: true }).click()
+  const form = page.locator('.daily-form')
+  await expect(form.locator('input[name=amount]')).toHaveValue('125.00')
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(transaction).toContainText('₹125.00')
+  await transaction.getByRole('button', { name: 'Edit', exact: true }).click()
+  await form.locator('input[name=amount]').fill('225')
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(transaction).toContainText('₹225.00')
+  await expect(transaction).toHaveCount(1)
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Budget' }).click()
+  const budget = page.locator('.daily-budget-dashboard')
+  const downloadEvent = page.waitForEvent('download')
+  await budget.getByRole('button', { name: 'Download statement' }).click()
+  const download = await downloadEvent
+  const cells = strFromU8(unzipSync(readFileSync(await download.path()))['xl/worksheets/sheet1.xml'])
+  expect(cells).toContain('₹575.00')
+  expect(cells).not.toContain('Atomic receipt fixture')
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }))
+  const pdfEvent = page.waitForEvent('download')
+  await budget.getByRole('button', { name: 'Share statement' }).click()
+  const pdf = await pdfEvent
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/i)
+  const bytes = readFileSync(await pdf.path())
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(bytes.length).toBeGreaterThan(1024)
+  await fits(page)
+})
+
+test('selected History print excludes unrelated rows and preserves totals', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await entry(page, 'Money received', '275', 'Print only this')
+  await entry(page, 'Money paid', '25', 'Excluded from print')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  await page.getByRole('searchbox').fill('Print only this')
+  await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!.get!
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      configurable: true,
+      get() {
+        const frame = original.call(this) as Window | null
+        if (frame) frame.print = () => {
+          document.body.dataset.printProof = frame.document.body.textContent ?? ''
+        }
+        return frame
+      },
+    })
+  })
+  await page.getByRole('button', { name: 'Print ledger' }).click()
+  await expect.poll(() => page.locator('body').getAttribute('data-print-proof')).toContain('Print only this')
+  const printed = await page.locator('body').getAttribute('data-print-proof')
+  expect(printed).not.toContain('Excluded from print')
+  expect(printed).toContain('₹275.00')
+  expect(printed).toContain('₹2,300.00')
+})
+
+test('Daily Ledger navigation fits all locales and both theme settings', async ({ page }) => {
+  await openPreview(page)
+  const preferences = page.locator('.ledger-preview-preferences select')
+  const navigation = page.getByRole('navigation')
+  for (const language of ['bn', 'hi', 'en']) {
+    await preferences.first().selectOption(language)
+    for (const theme of ['light', 'dark']) {
+      await preferences.nth(1).selectOption(theme)
+      for (const button of await navigation.getByRole('button').all()) {
+        await button.click()
+        await expect(button).toHaveAttribute('aria-current', 'page')
+        await fits(page)
+      }
+    }
+  }
 })

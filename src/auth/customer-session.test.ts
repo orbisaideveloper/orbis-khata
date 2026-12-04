@@ -107,3 +107,17 @@ describe('shared central customer session', () => {
     await expect(fixture([new Response('private remote text', { status: 503 })]).client.authenticate('login', { identifier: 'a@b.co', password: 'p' })).rejects.toMatchObject({ code: 'CUSTOMER_SERVICE_UNAVAILABLE' })
   })
 })
+
+it('requests explicit linking with the verified central bearer and refuses an identity switch', async () => {
+  const challenge = { clientId: '123-fixture.apps.googleusercontent.com', nonce: 'A'.repeat(43), nonceDigest: 'a'.repeat(64) }
+  const unexpectedIdentity = { ...customer, orbisIdentityId: '22222222-2222-7222-8222-222222222222' }
+  const { client, fetchImpl, saved } = fixture([response, challenge, { ...response, customer: unexpectedIdentity }])
+  await client.authenticate('login', { identifier: 'fixture@example.test', password: 'fixture' })
+  expect(await client.googleChallenge(true)).toEqual(challenge)
+  const input = { nonce: challenge.nonce, idToken: 'fixture-google-token' }
+  await expect(client.authenticateGoogle(input, true)).rejects.toMatchObject({ code: 'CUSTOMER_IDENTITY_MISMATCH' })
+  expect(client.snapshot()?.customer).toEqual(customer)
+  expect(fetchImpl.mock.calls[1][1].headers.authorization).toBe('Bearer access')
+  expect(fetchImpl.mock.calls[2][1].headers.authorization).toBe('Bearer access')
+  expect([...saved.values()].join()).not.toContain(input.idToken)
+})

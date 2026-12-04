@@ -1,3 +1,4 @@
+import { applyPartyCorrection, partyCorrectionCommands } from './party-correction.ts'
 import { personOpeningCommands, type PersonOpening } from './person-opening.ts'
 import { type CategoryChange, type CategoryRecord } from './category-master.ts'
 import { GatewayRejection } from '../accounting/gateway-admission.ts'
@@ -78,6 +79,11 @@ async function appendCommand(journal: LockedJournal, command: Command, currentDa
   return journal.append(entry, digest)
 }
 
+async function validateAsyncCorrection<T>(result: Promise<T>): Promise<T> {
+  try { return await result }
+  catch (error) { return validate(() => { throw error }) }
+}
+
 async function save(db: DailyLedgerDatabase, owner: string, input: unknown, currentDay: string) {
   const command = commandFromJson(input)
   return db.write(owner, journal => appendCommand(journal, command, currentDay))
@@ -131,31 +137,28 @@ async function saveCategoryChange(db: DailyLedgerDatabase, owner: string, input:
   }
 }
 
-async function saveCategorizedCommand(db: DailyLedgerDatabase, owner: string,
-  input: Record<string, unknown>, businessDay: () => string) {
-  const command = commandFromJson(input.command)
-  const categoryId = input.categoryId as string
+async function appendCategorized(journal: LockedJournal, command: Command, categoryId: string, day: string) {
   if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
     throw new GatewayRejection(400, 'DAILY_CATEGORY_REFERENCE_INVALID')
   }
-  return db.write(owner, async journal => {
-    if (!journal.category || !journal.tagCategory || !journal.findCategoryAssignment) {
-      throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
-    }
-    const prior = await journal.find(command.id)
-    if (prior) {
-      const existingTag = await journal.findCategoryAssignment(command.id)
-      if (existingTag !== categoryId) throw new GatewayRejection(409, 'DAILY_CATEGORY_REFERENCE_CONFLICT')
-      return appendCommand(journal, command, businessDay())
-    }
-    const category = await journal.category(categoryId)
-    if (!category || category.retired || command.categoryLabel !== category.name) {
-      throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
-    }
-    const receipt = await appendCommand(journal, command, businessDay())
-    await journal.tagCategory(command.id, categoryId)
-    return receipt
-  })
+  if (!journal.category || !journal.tagCategory || !journal.findCategoryAssignment) {
+    throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
+  }
+  const prior = await journal.find(command.id)
+  if (prior) {
+    const existingTag = await journal.findCategoryAssignment(command.id)
+    if (existingTag !== categoryId) throw new GatewayRejection(409, 'DAILY_CATEGORY_REFERENCE_CONFLICT')
+    return { ...await appendCommand(journal, command, day), categoryId }
+  }
+  const category = await journal.category(categoryId)
+  const preservedRetired = category?.retired && command.correctionOf &&
+    await journal.findCategoryAssignment(command.correctionOf) === categoryId
+  if (!category || (category.retired && !preservedRetired) || command.categoryLabel !== category.name) {
+    throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
+  }
+  const receipt = await appendCommand(journal, command, day)
+  await journal.tagCategory(command.id, categoryId)
+  return { ...receipt, categoryId }
 }
 
 async function readProtectedAudit(db: DailyLedgerDatabase, principal: DailyLedgerPrincipal,
@@ -175,7 +178,7 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
   const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const,
+  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const,
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 
@@ -196,7 +199,21 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
     return { version: 1 as const, records: await db.categoryList(owner) }
   }
   if (input.action === 'categorySave') return saveCategoryChange(db, owner, input)
-  if (input.action === 'saveCategorized') return saveCategorizedCommand(db, owner, input, businessDay)
+  if (input.action === 'savePartyCorrection') {
+    const categoryId = input.categoryId as string | undefined
+    const pair = validate(() => partyCorrectionCommands({
+      reversal: commandFromJson(input.reversal), replacement: commandFromJson(input.replacement), categoryId,
+    }))
+    const day = businessDay()
+    return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
+      async id => (await journal.find(id))?.entry, command => categoryId && command.kind !== 'reversal'
+        ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day))))
+  }
+  if (input.action === 'saveCategorized') {
+    const command = commandFromJson(input.command)
+    const day = businessDay()
+    return db.write(owner, journal => appendCategorized(journal, command, input.categoryId as string, day))
+  }
   if (input.action === 'savePersonOpening') {
     const person = commandFromJson(input.person)
     if (person.kind !== 'person') throw new GatewayRejection(400, 'DAILY_COMMAND_INVALID')

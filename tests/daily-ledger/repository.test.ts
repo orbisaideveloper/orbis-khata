@@ -793,3 +793,53 @@ it('atomically binds a stable category ID to an income while preserving v1 journ
   await target.restoreBackup(archive, key)
   expect(await target.list()).toHaveLength(1)
 })
+
+it('rolls back an invalid party correction and preserves the exact pair across reopen and retry', async () => {
+  directory = mkdtempSync(join(tmpdir(), 'khata-party-correction-'))
+  const path = join(directory, 'fixture.sqlite')
+  const ledger = await openDailyLedger(sqlite(path), codec, owner, noop)
+  const party = { ...base, kind: 'person', id: crypto.randomUUID(), name: 'Correction fixture' } as const
+  const original = { ...base, kind: 'openingReceivable', id: crypto.randomUUID(), personId: party.id, amountMinor: '2400' } as const
+  await ledger.save(party)
+  await ledger.save(original)
+  const before = await ledger.list()
+  const undo = reversal(original.id)
+  const replacement = { ...original, id: crypto.randomUUID(), amountMinor: '7600', correctionOf: original.id }
+  await expect(ledger.savePartyCorrection({ reversal: undo, replacement: {
+    ...replacement, personId: crypto.randomUUID(),
+  } })).rejects.toThrow()
+  expect(await ledger.list()).toEqual(before)
+  const result = await ledger.savePartyCorrection({ reversal: undo, replacement })
+  raw?.close()
+  const reopened = await openDailyLedger(sqlite(path), codec, owner, noop)
+  expect(await reopened.savePartyCorrection({ reversal: undo, replacement })).toEqual(result)
+  const history = await reopened.list()
+  expect(history.filter(row => [undo.id, replacement.id].includes(row.command.id))).toHaveLength(2)
+  const household = householdView(history, date)
+  expect(household.loans.filter(row => !row.reversed).map(row => row.command.amountMinor)).toEqual(['7600'])
+})
+
+it('rolls back a cash correction when the replacement category cannot be recorded', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  const categories = await openNativeCategoryMaster(db, owner, noop)
+  const categoryId = crypto.randomUUID()
+  const categoryLabel = 'Fixture groceries'
+  await categories.save({ id: categoryId, name: categoryLabel, parentId: null, expectedRevision: 0, retire: false })
+  await ledger.save(cash)
+  const expense = { ...base, id: crypto.randomUUID(), kind: 'expense', wallet: 'cash', amountMinor: '1000', categoryLabel } as const
+  await ledger.saveCategorized(expense, categoryId)
+  const undo = reversal(expense.id)
+  const replacement = { ...expense, id: crypto.randomUUID(), correctionOf: expense.id, amountMinor: '2500' }
+  const before = await ledger.list()
+  await expect(ledger.savePartyCorrection({ reversal: undo, replacement, categoryId: crypto.randomUUID() }))
+    .rejects.toThrow('DAILY_CATEGORY_REFERENCE_INVALID')
+  expect(await ledger.list()).toEqual(before)
+  const correction = { reversal: undo, replacement, categoryId }
+  const result = await ledger.savePartyCorrection(correction)
+  expect(await ledger.savePartyCorrection(correction)).toEqual(result)
+  expect(await ledger.listCategoryAssignments()).toContainEqual({ operationId: replacement.id, categoryId })
+  const projection = summarize(await ledger.list(), date)
+  expect(projection.balance.cash).toBe(7500n)
+  expect(projection.month.expense).toBe(2500n)
+})

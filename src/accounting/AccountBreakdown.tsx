@@ -8,6 +8,7 @@ export type AccountRow = {
     name: string;
     kind: string;
     balance: string;
+    opening?: string;
     entry_ids: string[];
 };
 export function AccountBreakdown({ company, language, kind, from, to, onSelect }: Readonly<{
@@ -21,15 +22,21 @@ export function AccountBreakdown({ company, language, kind, from, to, onSelect }
     const { request } = useWorkspaceSettings(company), [rows, setRows] = useState<AccountRow[]>([]), [selected, setSelected] = useState(''), [failed, setFailed] = useState(false);
     useEffect(() => {
         let alive = true;
-        void request<unknown>('workspace', { company, action: 'accounts', from, to }).then(value => {
-            if (alive && Array.isArray(value)) {
-                setRows(value.filter(row => kind==='liquidity'||row.kind === kind));
-                setFailed(false);
-            }
+        const start = new Date(from + 'T00:00:00Z');
+        start.setUTCDate(start.getUTCDate() - 1);
+        const before = start.toISOString().slice(0, 10);
+        const load = (startDate: string, endDate: string) =>
+            request<AccountRow[]>('workspace', { company, action: 'accounts', from: startDate, to: endDate });
+        const opening = before < '0001-01-01' ? Promise.resolve(null) : load(before, before).catch(() => undefined);
+        void Promise.all([load(from, to), opening]).then(([closingRows, openingRows]) => {
+            if (!alive || !Array.isArray(closingRows)) return;
+            const prior = new Map(Array.isArray(openingRows) ? openingRows.map(row => [row.id, row.balance]) : []);
+            setRows(closingRows.filter(row => kind === 'liquidity' || row.kind === kind).map(row => ({
+                ...row, opening: openingRows === null ? '0' : prior.get(row.id),
+            })));
+            setFailed(false);
         }, () => {
-            if (alive) {
-                setFailed(true);
-            }
+            if (alive) setFailed(true);
         });
         return () => { alive = false; };
     }, [company, kind, from, to, request]);

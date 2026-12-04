@@ -1,3 +1,4 @@
+import { applyPartyCorrection, partyCorrectionCommands } from '../../src/daily-ledger/party-correction'
 import { postHousehold } from '../../src/daily-ledger/household'
 import { normalize, post, type Command, type Entry } from '../../src/daily-ledger/journal'
 import type { LedgerStore } from '../../src/daily-ledger/ledger-store'
@@ -32,7 +33,18 @@ export function createSampleStore(date: string): LedgerStore {
   for (const fixture of sample) entries.set(fixture.id, postHousehold(normalize(fixture), ordered(), date))
 
 
-  return {
+  const store: LedgerStore = {
+    atomicTransactionCorrection: true,
+    async savePartyCorrection(input) {
+      const before = new Map(entries)
+      try {
+        return await applyPartyCorrection(partyCorrectionCommands(input), async id => entries.get(id), store.save)
+      } catch (error) {
+        entries.clear()
+        for (const [id, row] of before) entries.set(id, row)
+        throw error
+      }
+    },
     async list() {
       return structuredClone(ordered())
     },
@@ -49,4 +61,5 @@ export function createSampleStore(date: string): LedgerStore {
       return structuredClone(entry)
     },
   }
+  return store
 }

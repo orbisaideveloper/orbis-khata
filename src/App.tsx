@@ -40,6 +40,7 @@ import { useNativeCompanySync } from './native-local/company-sync';
 import { CompanySyncPreview } from './native-local/CompanySyncPreview';
 import { useForegroundDriveAutoBackup } from './native-local/auto-drive-backup';
 import { DriveBackupPanel } from './native-local/DriveBackupPanel';
+import { GoogleAccountButton } from './auth/GoogleAccountButton';
 import { AccountForm } from './auth/AccountForm';
 import { accountCopy } from './auth/copy';
 import { CompanyGate } from './auth/CompanyGate';
@@ -331,6 +332,7 @@ function App() {
         {renderBar('workspace', 'choose', 'settings')}
         <div className="account-settings">
           <CommonAccountProfile key={account.session!.user.id} userId={account.session!.user.id} displayId={account.session?.user.user_metadata?.orbis_display_id} language={language}/>
+          <GoogleAccountButton key={'google-link:' + sessionId} language={language} linking/>
           {androidLocalFirst() && sessionId &&
             <CompanySyncPreview key={sessionId} actor={sessionId} language={language}/>}
           <PrivacyLinks language={language} detailed/>

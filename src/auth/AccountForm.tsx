@@ -3,6 +3,7 @@ import './account-password.css'
 import React, { useId, useRef, useState } from 'react'
 import { useTutorial } from '../tutorial'
 import type { Language } from '../i18n'
+import { GoogleAccountButton } from './GoogleAccountButton'
 import { authClient } from './client'
 import { accountCopy, accountError } from './copy'
 import { inLanguage } from '../localize'
@@ -113,6 +114,7 @@ export function AccountForm({ language, recovery = false, recoveryLinkFailed = f
         <button className="gradient" type="submit">{busy ? t.waiting : title}</button>
       </fieldset>
     </form>
+    {mode === 'login' && <GoogleAccountButton language={language}/>}
     {!authClient && <p role="alert">{t.config}</p>}
     {message && <output aria-live="polite" className="status-message">{message}</output>}
     {mode !== 'reset' && <div className="options">
