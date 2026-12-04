@@ -197,6 +197,34 @@ test('persistent navigation remains usable when the mobile viewport resizes', as
   await expect(nav.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-current', 'page')
 })
 
+test('History opens simple Edit without a write and budget exports the calculated month', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await entry(page, 'Money paid', '125', 'Atomic receipt fixture')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const transaction = page.getByRole('row').filter({ hasText: 'Atomic receipt fixture' })
+  await transaction.getByRole('button', { name: 'Edit', exact: true }).click()
+  const form = page.locator('.daily-form')
+  await expect(form.locator('input[name=amount]')).toHaveValue('125.00')
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(transaction).toContainText('₹125.00')
+  await transaction.getByRole('button', { name: 'Edit', exact: true }).click()
+  await form.locator('input[name=amount]').fill('225')
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(transaction).toContainText('₹225.00')
+  await expect(transaction).toHaveCount(1)
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Budget' }).click()
+  const budget = page.locator('.daily-budget-dashboard')
+  const downloadEvent = page.waitForEvent('download')
+  await budget.getByRole('button', { name: 'Download statement' }).click()
+  const download = await downloadEvent
+  const cells = strFromU8(unzipSync(readFileSync(await download.path()))['xl/worksheets/sheet1.xml'])
+  expect(cells).toContain('₹575.00')
+  expect(cells).not.toContain('Atomic receipt fixture')
+  await fits(page)
+})
+
 test('selected History print excludes unrelated rows and preserves totals', async ({ page }) => {
   await openPreview(page)
   await page.locator('.ledger-preview-preferences select').first().selectOption('en')

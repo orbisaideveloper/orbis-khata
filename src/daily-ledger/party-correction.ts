@@ -11,7 +11,7 @@ export function partyCorrectionCommands(input: PartyCorrection) {
   const reversal = normalize(input.reversal)
   const replacement = normalize(input.replacement)
   if (reversal.kind !== 'reversal' ||
-      !supportsTransactionCorrection(replacement) ||
+      !('correctionOf' in replacement) || !supportsTransactionCorrection(replacement) ||
       (input.categoryId !== undefined && ((!validId(input.categoryId)) || (replacement.kind !== 'income' && replacement.kind !== 'expense'))) ||
       replacement.correctionOf !== reversal.originalId || new Set([reversal.id, replacement.id, reversal.originalId]).size !== 3) {
     throw new Error('DAILY_CORRECTION_INVALID')

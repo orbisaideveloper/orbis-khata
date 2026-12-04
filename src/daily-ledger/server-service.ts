@@ -151,7 +151,9 @@ async function appendCategorized(journal: LockedJournal, command: Command, categ
     return { ...await appendCommand(journal, command, day), categoryId }
   }
   const category = await journal.category(categoryId)
-  if (!category || category.retired || command.categoryLabel !== category.name) {
+  const preservedRetired = category?.retired && command.correctionOf &&
+    await journal.findCategoryAssignment(command.correctionOf) === categoryId
+  if (!category || (category.retired && !preservedRetired) || command.categoryLabel !== category.name) {
     throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
   }
   const receipt = await appendCommand(journal, command, day)

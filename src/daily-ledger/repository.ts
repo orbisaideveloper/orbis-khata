@@ -183,7 +183,10 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     }
     const category = await db.get<CategoryRow>(`SELECT id,parentId,name,revision,retired
       FROM daily_category_master_v1 WHERE owner=? AND id=?`, [owner, categoryId])
-    if (!category || category.retired || command.categoryLabel !== category.name) {
+    const preservedRetired = category?.retired && command.correctionOf && await db.get<{ id: string }>(
+      'SELECT categoryId AS id FROM daily_category_assignment_v1 WHERE owner=? AND operationId=? AND categoryId=?',
+      [owner, command.correctionOf, categoryId])
+    if (!category || (category.retired && !preservedRetired) || command.categoryLabel !== category.name) {
       throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
     }
     const entry = await saveLocked(command)

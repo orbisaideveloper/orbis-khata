@@ -169,15 +169,16 @@ function BillPaymentPicker({ rows, language, billType, billId, onType, onBill }:
   </>
 }
 
-function CustomCategoryFields({ language, categoryLabels, categoryRecords, addCategory, onToggle, defaultLabel }: Readonly<{
-  language: Language; categoryLabels: readonly string[]; categoryRecords: readonly CategoryRecord[]; addCategory: boolean; onToggle: () => void; defaultLabel?: string
+function CustomCategoryFields({ language, categoryLabels, categoryRecords, addCategory, onToggle, defaultLabel, defaultId }: Readonly<{
+  language: Language; categoryLabels: readonly string[]; categoryRecords: readonly CategoryRecord[]; addCategory: boolean; onToggle: () => void; defaultLabel?: string; defaultId?: string
 }>) {
   const t = text(language)
-  const activeRecords = categoryRecords.filter(row => !row.retired)
+  const activeRecords = categoryRecords.filter(row => !row.retired || row.id === defaultId)
   return <div className="daily-category-fields">
     {activeRecords.length > 0 && !addCategory && <label>{t('customCategory')}
-      <select name="categoryMasterId" defaultValue="">
+      <select name="categoryMasterId" defaultValue={defaultId || (defaultLabel ? "legacy" : "")}>
         <option value="">{t('noCategory')}</option>
+        {defaultLabel && !defaultId && <option value="legacy">{defaultLabel}</option>}
         {activeRecords.map(row => <option key={row.id} value={row.id}>
           {row.parentId ? categoryRecords.find(parent => parent.id === row.parentId)?.name + ' › ' : ''}{row.name}
         </option>)}
@@ -440,9 +441,10 @@ function PersonOpeningFields({ t }: Readonly<{ t: (key: LedgerKey) => string }>)
 }
 
 function matchingCategoryRecord(form: FormData, records: readonly CategoryRecord[] | undefined,
-  store: LedgerStore, selectedFlow: Flow | undefined) {
+  store: LedgerStore, selectedFlow: Flow | undefined, defaultCategoryId?: string) {
   const categoryId = field(form, 'categoryMasterId')
-  const categoryRecord = records?.find(row => row.id === categoryId && !row.retired)
+  if (categoryId === 'legacy') return undefined
+  const categoryRecord = records?.find(row => row.id === categoryId && (!row.retired || row.id === defaultCategoryId))
   if (categoryId && (!categoryRecord || !store.saveCategorized ||
       (selectedFlow?.kind !== 'income' && selectedFlow?.kind !== 'expense'))) {
     throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
@@ -463,8 +465,8 @@ function EntryNoteFields({ t, kind, isNewRecharge, noteLabel, categorized, note 
   return <label>{t(title)}<input name="note" defaultValue={note} maxLength={240} required={noteLabel !== 'note'} /></label>
 }
 
-function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, onRelatedSaved }: Props & Readonly<{
-  onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
+function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, defaultCategoryId, onRelatedSaved }: Props & Readonly<{
+  defaultCategoryId?: string; onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
@@ -504,7 +506,8 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       const selectedFlow: Flow | undefined = pickBill && !loanMode
         ? { kind: 'billPay', obligationId: billId }
         : paymentFlow
-      const categoryRecord = matchingCategoryRecord(form, categoryRecords, store, selectedFlow)
+      const categoryRecord = matchingCategoryRecord(form, categoryRecords, store, selectedFlow, defaultCategoryId)
+      if (field(form, 'categoryMasterId') === 'legacy' && defaults.categoryLabel) form.set('savedCategoryLabel', defaults.categoryLabel)
       if (categoryRecord) {
         // Category label is an immutable display snapshot; the stable ID lives in a sidecar table.
         form.set('categoryLabel', categoryRecord.name)
@@ -605,7 +608,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
         </select></label>}
       </>}
       {categorized && <CustomCategoryFields language={language} categoryLabels={categoryLabels} categoryRecords={categoryRecords ?? []}
-        defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
+        defaultId={defaultCategoryId} defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {deletedCommand ? <input type="hidden" name="date" value={entryDate}/> :
@@ -910,6 +913,18 @@ function BudgetPanel({ initialMonth, entries, language, category, onCategory, on
     </div>
     <div className="daily-budget-list">{rows.map(row =>
       <BudgetCategoryButton key={row.key} row={row} language={language} onSelect={onCategory}/>)}</div>
+    <LedgerDocumentActions language={language} empty={!rows.length} document={() => {
+      const from = yearly ? year + '-01-01' : month + '-01'
+      const to = yearly ? (year === currentMonth.slice(0, 4) ? currentDay : year + '-12-31') : day
+      const amount = (value: bigint) => displayAmount(value, language)
+      return {
+        name: t('budget'), from, to,
+        headings: [t('category'), t('budget'), t('expense'), t('remaining')],
+        rows: rows.map(row => [row.name || t(row.category), row.limit === undefined ? '—' : amount(row.limit),
+          amount(row.actual), row.limit === undefined ? '—' : amount(row.limit - row.actual)]),
+        totals: [t('budget'), amount(total), t('expense'), amount(spent), t('remaining'), amount(total - spent)],
+      }
+    }}/>
     <BudgetDetails row={selected} day={day} entries={entries} language={language}
       months={months} editable={editable} onClose={() => onCategory(undefined)} onPlan={onPlan} onSpend={onSpend}
       onMonth={period => { setMonth(period); setYearly(false) }}/>
@@ -943,6 +958,22 @@ function BudgetDetails({ row, day, entries, language, months, editable, onClose,
       <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>
       {months.length > 0 ? <BudgetMonthBreakdown months={months} category={row.key} language={language} onSelect={onMonth}/>
         : <BudgetEntries entries={entries} day={day} row={row} language={language}/>}
+      <LedgerDocumentActions language={language} document={() => {
+        const amount = (value: bigint) => displayAmount(value, language)
+        const yearly = months.length > 0
+        return {
+          name: t('budget') + ' · ' + title,
+          from: yearly ? months[0].month + '-01' : day.slice(0, 7) + '-01',
+          to: yearly ? (months[0].month.slice(0, 4) === today().slice(0, 4) ? today() : months[0].month.slice(0, 4) + '-12-31') : day,
+          headings: yearly ? [t('date'), t('budget'), t('expense')] : [t('date'), t('descriptionColumn'), t('expense')],
+          rows: yearly ? months.map(({ month, rows }) => {
+            const selected = rows.find(item => item.key === row.key)
+            return [month, selected?.limit === undefined ? '—' : amount(selected.limit), selected ? amount(selected.actual) : '—']
+          }) : budgetTransactions(entries, day, row.key).map(item => [item.command.date,
+            item.command.note || (item.billType ? t(item.billType) : item.name || title), amount(item.amount)]),
+          totals: [t('budget'), row.limit === undefined ? '—' : amount(row.limit), t('expense'), amount(row.actual)],
+        }
+      }}/>
       {editable && <button type="button" className="daily-primary" onClick={() => onPlan(row)}>{t('plan')} · {title}</button>}
       {editable && <button type="button" onClick={() => onSpend(row)}>{t('expense')} · {title}</button>}
     </>}
@@ -1351,6 +1382,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   }
   const entrySurface = flow && <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind} store={store} web={web} flow={flow} language={language} entries={entries}
     categoryRecords={store.saveCategorized ? categoryRecords : []}
+    defaultCategoryId={'correctionOf' in flow ? categoryAssignments.find(link => link.operationId === flow.correctionOf)?.categoryId : undefined}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...entries.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(entries, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
     onRelatedSaved={entry => setEntries(prior => Array.isArray(prior)

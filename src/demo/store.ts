@@ -566,7 +566,9 @@ function demoAccountBalances(company: string, settings: WorkspaceSettings, to: s
             (paymentLinks[entry.reverses_id ?? entry.id]?.account ?? account.kind) === account.id);
         const balance = matched.filter(entry => entry.effective_date <= to).reduce((sum, entry) =>
             sum + BigInt(entry.amount_minor) * (entry.debit_account === account.kind ? 1n : -1n), 0n);
-        return { ...account, entry_ids: matched.map(entry => entry.id), balance: String(balance) };
+        const expenseBalance = account.id === account.kind
+            ? BigInt(expenseReport(company, '0001-01-01', to, 0).balances[account.kind]?.closing ?? '0') : 0n;
+        return { ...account, entry_ids: matched.map(entry => entry.id), balance: String(balance + expenseBalance) };
     });
 }
 function demoRecordDetail(company: string, id: unknown) {
