@@ -252,6 +252,17 @@ it.skipIf(!fixtureUrl)('keeps legacy journal available until the category migrat
   const categoryResponse = await call('owner', { action: 'categoryList' })
   const { records } = (await categoryResponse.json()).data
   expect(records.find((record: { id: string }) => record.id === id)).toMatchObject({ id, revision: 3 })
+  expect(web.atomicTransactionCorrection).toBe(true)
+  const reversal = { version: 1, id: crypto.randomUUID(), date: when, kind: 'reversal', originalId: saved.id, note: '' } as const
+  const replacement = { ...saved, id: crypto.randomUUID(), correctionOf: saved.id, amountMinor: '325',
+    categoryLabel: records.find((record: { id: string }) => record.id === id).name }
+  const correct = { action: 'savePartyCorrection', reversal, replacement, categoryId: id }
+  await expect(call('owner', { ...correct, categoryId: crypto.randomUUID() })).resolves.toHaveProperty('status', 422)
+  expect((await web.list()).some(entry => entry.command.id === reversal.id)).toBe(false)
+  const attempts = await Promise.all([call('owner', correct), call('owner', correct)])
+  expect(attempts.map(response => response.status)).toEqual([200, 200])
+  expect((await web.list()).filter(entry => [reversal.id, replacement.id].includes(entry.command.id))).toHaveLength(2)
+  expect(await web.categoryAssignments?.()).toContainEqual({ operationId: replacement.id, categoryId: id })
   const unauthorizedTag = { ...save, command: { ...saved, id: crypto.randomUUID() } }
   await expect(call('other', unauthorizedTag)).resolves.toHaveProperty('status', 422)
   expect((await session('other').list()).some(entry => entry.command.id === unauthorizedTag.command.id)).toBe(false)

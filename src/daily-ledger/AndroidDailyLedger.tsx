@@ -15,6 +15,7 @@ export default function AndroidDailyLedger({ owner, language }: Readonly<{ owner
   const backup = dailyLedgerEnabled() && import.meta.env.VITE_KHATA_DAILY_LEDGER_DRIVE === 'staging'
   const store = useMemo<LedgerStore>(() => ({
     atomicPersonOpening: true,
+    atomicTransactionCorrection: true,
     categoryAssignments: () => readNativeCategoryAssignments(owner),
     saveCategorized: (command, categoryId) => saveNativeCategorizedLedger(owner, command, categoryId),
     categoryMaster: { list: () => readNativeCategoryMaster(owner),

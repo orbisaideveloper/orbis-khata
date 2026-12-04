@@ -37,7 +37,7 @@ function LedgerNavigation({ page, language, onSelect, inactive = false }: Readon
   </nav>
 }
 
-type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; correctionDate?: string; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicPartyEdit?: true }
+type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicEdit?: true }
 type Props = Readonly<{
   store: LedgerStore
   language: Language
@@ -478,7 +478,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   const [addCategory, setAddCategory] = useState(false)
   const [loanMode, setLoanMode] = useState(false)
   const [loanFlow, setLoanFlow] = useState<Flow>()
-  const [entryDate, setEntryDate] = useState(() => flow.kind === 'reversal' ? flow.correctionDate ?? today() : defaults.date ?? today())
+  const [entryDate, setEntryDate] = useState(() => defaults.date ?? today())
   const [relatedKind, setRelatedKind] = useState<'person' | 'bill'>()
   const [addedPersonId, setAddedPersonId] = useState('')
   const household = householdView(entries, today())
@@ -511,12 +511,12 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
         form.delete('savedCategoryLabel')
       }
       const command = pending?.command ?? prepareEntry(selectedFlow, wallet, form, singleRecharge ? remainder : undefined)
-      const original = !pending && flow.atomicPartyEdit && 'correctionOf' in command
+      const original = !pending && flow.atomicEdit && 'correctionOf' in command
         ? entries.find(row => row.command.id === command.correctionOf)?.command : undefined
-      if (!pending && flow.atomicPartyEdit && (!original || !store.savePartyCorrection)) throw new Error('DAILY_CORRECTION_INVALID')
+      if (!pending && flow.atomicEdit && (!original || !store.savePartyCorrection)) throw new Error('DAILY_CORRECTION_INVALID')
       input = pending ?? { command, opening: personOpeningInput(store, command, form),
         ...(categoryRecord && { categoryId: categoryRecord.id }),
-        ...(original && { correction: { replacement: command, reversal: {
+        ...(original && { correction: { replacement: command, ...(categoryRecord && { categoryId: categoryRecord.id }), reversal: {
           version: 1, id: crypto.randomUUID(), kind: 'reversal', originalId: original.id, date: original.date, note: '',
         } } }) }
     }
@@ -553,7 +553,6 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       {deletedCommand && <p>{[t(deletedCommand.kind), deletedPerson,
         'amountMinor' in deletedCommand && displayAmount(BigInt(deletedCommand.amountMinor), language),
         deletedCommand.date, deletedCommand.note].filter(Boolean).join(' · ')}</p>}
-      {flow.kind === 'reversal' && flow.correctionDate && <p>{t('editHistoryHelp')}</p>}
       {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
         <input name="budgetName" maxLength={80} required />
       </label>}
@@ -611,7 +610,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
       {deletedCommand ? <input type="hidden" name="date" value={entryDate}/> :
       flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
-        <label>{t('date')}<input name="date" type="date" value={entryDate} max={today()} required onChange={event => {
+        <label>{t('date')}<input name="date" type="date" value={entryDate} min={flow.atomicEdit ? defaults.date : undefined} max={today()} required onChange={event => {
           setEntryDate(event.currentTarget.value)
           setAddedPersonId('')
           setLoanFlow(undefined)
@@ -641,20 +640,20 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   </>
 }
 
-function historyCorrection(command: Command, linkedCashCorrections: boolean): Flow | undefined {
+function historyCorrection(command: Command, fullCorrectionSupport: boolean): Flow | undefined {
   const correctionOf = command.id
   switch (command.kind) {
-    case 'opening': return { kind: command.kind, correctionOf, wallet: command.wallet }
+    case 'opening': return fullCorrectionSupport ? { kind: command.kind, correctionOf, wallet: command.wallet } : undefined
     case 'income':
     case 'expense':
     case 'transfer':
-      return linkedCashCorrections ? { kind: command.kind, correctionOf } : undefined
+      return fullCorrectionSupport ? { kind: command.kind, correctionOf } : undefined
     case 'borrow':
     case 'lend':
     case 'openingReceivable':
     case 'openingPayable': return { kind: command.kind, correctionOf, personId: command.personId }
-    case 'loanRepay':
-    case 'billPay': return { kind: command.kind, correctionOf, obligationId: command.obligationId }
+    case 'billPay': return fullCorrectionSupport ? { kind: command.kind, correctionOf, obligationId: command.obligationId } : undefined
+    case 'loanRepay': return { kind: command.kind, correctionOf, obligationId: command.obligationId }
     default: return undefined
   }
 }
@@ -685,15 +684,14 @@ function isAuditEntry(command: Command, reversed: ReadonlySet<string>) {
   return command.kind === 'reversal' || reversed.has(command.id) || ('correctionOf' in command && Boolean(command.correctionOf))
 }
 
-function History({ entries, language, linkedCashCorrections, onAction, onPerson, onDelete, onPersonEdit }: Readonly<{
-  entries: readonly Entry[]; language: Language; linkedCashCorrections: boolean; onAction: (flow: Flow) => void; onPerson: (id: string) => void; onDelete: (command: Command) => void; onPersonEdit?: (command: Command) => void
+function History({ entries, language, atomicTransactionCorrection, onPerson, onDelete, onEdit }: Readonly<{
+  entries: readonly Entry[]; language: Language; atomicTransactionCorrection: boolean; onPerson: (id: string) => void; onDelete: (command: Command) => void; onEdit?: (command: Command) => void
 }>) {
   const t = text(language)
   const [query, setQuery] = useState('')
   const [from, setFrom] = useState('')
   const [through, setThrough] = useState('')
   const [auditOnly, setAuditOnly] = useState(false)
-  const [notice, setNotice] = useState(false)
   const [visible, setVisible] = useState(20)
   const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   // Normal history and its opening/closing totals must use the same effective transactions.
@@ -728,15 +726,10 @@ function History({ entries, language, linkedCashCorrections, onAction, onPerson,
   const linked = new Set(entries.flatMap(({ command }) => command.kind === 'loanRepay' && !reversed.has(command.id) ? [command.obligationId] : []))
   const money = (value: bigint) => displayAmount(value, language)
   const dates = new Intl.DateTimeFormat(locale[language], { dateStyle: 'medium', timeZone: 'UTC' })
-  function edit(command: Command) {
-    const next = historyCorrection(command, linkedCashCorrections)
-    if (!next || corrected.has(command.id) || linked.has(command.id)) { setNotice(true); return }
-    if (reversed.has(command.id)) onAction(next)
-    else if (references(command).personId) {
-      if (onPersonEdit) onPersonEdit(command)
-      else setNotice(true)
-    }
-    else onAction({ kind: 'reversal', originalId: command.id, correctionDate: command.date })
+  function canEdit(command: Command) {
+    return Boolean(onEdit && !reversed.has(command.id) && !corrected.has(command.id) && !linked.has(command.id) &&
+      historyCorrection(command, atomicTransactionCorrection) &&
+      (atomicTransactionCorrection || references(command).personId))
   }
   const historyDocument = () => ({
     name: t('history'), from: from || period.rows[0].command.date, to: through || period.rows.at(-1)!.command.date,
@@ -769,7 +762,6 @@ function History({ entries, language, linkedCashCorrections, onAction, onPerson,
       <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
       <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20) }}/><span>{t('auditOnly')}</span></label>
     </div>
-    {notice && <output>{t('editHistoryHelp')}</output>}
     {!rows.length && <p>{t('empty')}</p>}
     <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
@@ -786,7 +778,7 @@ function History({ entries, language, linkedCashCorrections, onAction, onPerson,
           <summary>{money(balance)}</summary>
           <span>{money(opening)} + {money(credit)} − {money(debit)} = {money(balance)}</span>
         </details></td>
-        <td><button type="button" aria-label={t('editColumn')} onClick={() => edit(command)}><Pencil size={16} aria-hidden="true"/></button></td>
+        <td><button type="button" aria-label={t('editColumn')} disabled={!canEdit(command)} onClick={() => onEdit?.(command)}><Pencil size={16} aria-hidden="true"/></button></td>
         <td><button type="button" aria-label={t('reversal')} disabled={command.kind === 'reversal' || reversed.has(command.id) || linked.has(command.id)}
           onClick={() => onDelete(command)}><Trash2 size={16} aria-hidden="true"/></button></td>
       </tr>)}</tbody>
@@ -1350,9 +1342,9 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
   const modalEntry = flow?.kind === 'income' || flow?.kind === 'expense' || (flow?.kind === 'reversal' && Boolean(flow.confirmDelete))
-  const editPersonEntry = (command: Command) => {
-    const next = historyCorrection(command, false)
-    if (next && store.savePartyCorrection) start({ ...next, atomicPartyEdit: true })
+  const editEntry = (command: Command) => {
+    const next = historyCorrection(command, store.atomicTransactionCorrection === true)
+    if (next && store.savePartyCorrection) start({ ...next, atomicEdit: true })
   }
   const deleteEntry = (command: Command) => {
     start({ kind: 'reversal', originalId: command.id, confirmDelete: true })
@@ -1366,8 +1358,8 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory) => {
       const next = [entry, ...entries.filter(row => row.command.id !== entry.command.id)]
       next.sort((a, b) => b.command.date.localeCompare(a.command.date))
-      if (!flow.atomicPartyEdit) setEntries(next)
-      if (web || refreshStoredHistory || flow.atomicPartyEdit) setAttempt(value => value + 1)
+      if (!flow.atomicEdit) setEntries(next)
+      if (web || refreshStoredHistory || flow.atomicEdit) setAttempt(value => value + 1)
       setFlow(undefined)
       setSaved(true)
     }} /></EntrySurface>
@@ -1428,7 +1420,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
       {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}
-        onPersonEdit={store.savePartyCorrection ? editPersonEntry : undefined} onPersonDelete={deleteEntry}/>}
+        onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry}/>}
       {page === 'reports' && <>
         <LedgerReports entries={effectiveEntries} language={language} day={asOf}
           categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>
@@ -1444,9 +1436,9 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </>}
       {page === 'history' && (historyPersonId ?
         <HouseholdPanel screen="people" entries={entries} day={asOf} language={language} onAction={start}
-          onGroup={setBillGroup} onPersonEdit={store.savePartyCorrection ? editPersonEntry : undefined} onPersonDelete={deleteEntry} historyPersonId={historyPersonId} onBackToHistory={() => setHistoryPersonId(undefined)}/> :
-        <History entries={entries} language={language} linkedCashCorrections={!web || store.linkedCashCorrections === true}
-          onAction={start} onPerson={setHistoryPersonId} onDelete={deleteEntry} onPersonEdit={store.savePartyCorrection ? editPersonEntry : undefined}/>)}
+          onGroup={setBillGroup} onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry} historyPersonId={historyPersonId} onBackToHistory={() => setHistoryPersonId(undefined)}/> :
+        <History entries={entries} language={language} atomicTransactionCorrection={store.atomicTransactionCorrection === true}
+          onPerson={setHistoryPersonId} onDelete={deleteEntry} onEdit={store.savePartyCorrection ? editEntry : undefined}/>)}
     </div>
     <LedgerNavigation page={page} language={language} onSelect={next => { setHistoryPersonId(undefined); setPage(next) }} inactive={modalEntry}/>
     {entrySurface}

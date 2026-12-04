@@ -170,35 +170,36 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     return entry
   }
 
+  async function saveCategorizedLocked(command: Command, categoryId: string) {
+    if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
+      throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+    }
+    const existing = await find(command.id)
+    const assignment = await db.get<{ categoryId: string }>(`SELECT categoryId
+      FROM daily_category_assignment_v1 WHERE owner=? AND operationId=?`, [owner, command.id])
+    if (existing) {
+      if (assignment?.categoryId !== categoryId) throw new Error('DAILY_CATEGORY_REFERENCE_CONFLICT')
+      return saveLocked(command)
+    }
+    const category = await db.get<CategoryRow>(`SELECT id,parentId,name,revision,retired
+      FROM daily_category_master_v1 WHERE owner=? AND id=?`, [owner, categoryId])
+    if (!category || category.retired || command.categoryLabel !== category.name) {
+      throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+    }
+    const entry = await saveLocked(command)
+    const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
+      VALUES (?,?,?)`, [owner, command.id, categoryId])
+    if (tagged.changes !== 1) throw new Error('DAILY_CATEGORY_REFERENCE_NOT_DURABLE')
+    guard()
+    return entry
+  }
+
   return {
     list,
     listCategoryAssignments: readCategoryAssignments,
     saveCategorized(input: Command, categoryId: string) {
       guard()
-      const command = normalize(input)
-      if ((command.kind !== 'income' && command.kind !== 'expense') || !validId(categoryId)) {
-        throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
-      }
-      return db.transaction(async () => {
-        const existing = await find(command.id)
-        const assignment = await db.get<{ categoryId: string }>(`SELECT categoryId
-          FROM daily_category_assignment_v1 WHERE owner=? AND operationId=?`, [owner, command.id])
-        if (existing) {
-          if (assignment?.categoryId !== categoryId) throw new Error('DAILY_CATEGORY_REFERENCE_CONFLICT')
-          return saveLocked(command)
-        }
-        const category = await db.get<CategoryRow>(`SELECT id,parentId,name,revision,retired
-          FROM daily_category_master_v1 WHERE owner=? AND id=?`, [owner, categoryId])
-        if (!category || category.retired || command.categoryLabel !== category.name) {
-          throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
-        }
-        const entry = await saveLocked(command)
-        const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
-          VALUES (?,?,?)`, [owner, command.id, categoryId])
-        if (tagged.changes !== 1) throw new Error('DAILY_CATEGORY_REFERENCE_NOT_DURABLE')
-        guard()
-        return entry
-      })
+      return db.transaction(() => saveCategorizedLocked(normalize(input), categoryId))
     },
     async exportBackup(key: Uint8Array<ArrayBuffer>) {
       const snapshot = await db.transaction(async () => ({ rows: await readBackupRows(),
@@ -281,7 +282,8 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
       return db.transaction(() => applyPartyCorrection(pair, async id => {
         const row = await find(id)
         return row ? read(row) : undefined
-      }, saveLocked))
+      }, command => input.categoryId && command.kind !== 'reversal'
+        ? saveCategorizedLocked(command, input.categoryId) : saveLocked(command)))
     },
     savePersonOpening(input: PersonOpening) {
       guard()

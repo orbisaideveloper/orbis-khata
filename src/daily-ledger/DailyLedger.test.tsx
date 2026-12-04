@@ -486,7 +486,7 @@ it('records existing dues without an account selector and sets or clears bank sa
   expect(screen.getAllByText('₹8,000.00').length).toBeGreaterThan(0)
 })
 
-it('reopens a reversed opening entry with its original references for correction', async () => {
+it('keeps a cancelled opening transaction read-only in the audit view', async () => {
   const header = { version: 1, date: today(), note: '' } as const
   const opening = post({ ...header, id: crypto.randomUUID(), kind: 'opening', wallet: 'bank',
     amountMinor: '24000', note: 'Opening statement' })
@@ -498,8 +498,7 @@ it('reopens a reversed opening entry with its original references for correction
   fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
   const original = screen.getByRole('row', { name: /Opening statement/ })
   expect(within(original).getByRole('button', { name: 'Reverse entry' })).toBeDisabled()
-  fireEvent.click(within(original).getByRole('button', { name: 'Edit' }))
-  expect(screen.getByLabelText('Amount')).toHaveValue('240.00')
+  expect(within(original).getByRole('button', { name: 'Edit' })).toBeDisabled()
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
 })
 
@@ -546,33 +545,37 @@ it('requires deliberate review and confirmation before cancelling a history tran
   }))
 })
 
-it('guides a backdated cash correction through cancellation and a linked replacement', async () => {
+it('edits a backdated cash transaction in one atomic save and reconciles a lost response', async () => {
   const original = post({ version: 1, id: crypto.randomUUID(), date: '2026-11-03',
     kind: 'expense', wallet: 'bank', category: 'food', categoryLabel: 'Groceries', note: 'Market', amountMinor: '10000' })
   const entries = [original]
   vi.mocked(readNativeDailyLedger).mockResolvedValue(entries)
-  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
-    const result = postHousehold(command, entries, today(), command.kind === 'reversal' ? original : undefined)
-    entries.unshift(result)
-    return result
+  vi.mocked(saveNativePartyCorrection).mockImplementation(async (_owner, { reversal, replacement }) => {
+    const cancelled = postHousehold(reversal, entries, today(), original)
+    const updated = postHousehold(replacement, [cancelled, ...entries], today())
+    entries.unshift(updated, cancelled)
+    throw new Error('response interrupted')
   })
   render(<DailyLedger owner={owner} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
-  const originalRow = () => screen.getByRole('row', { name: /Market/ })
-  fireEvent.click(within(originalRow()).getByRole('button', { name: 'Edit' }))
+  const edit = () => fireEvent.click(within(screen.getByRole('row', { name: /Market/ })).getByRole('button', { name: 'Edit' }))
+  edit()
   expect(screen.getByLabelText('Date')).toHaveValue('2026-11-03')
-  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  await screen.findByText('Saved on this phone')
-  expect(screen.queryByRole('row', { name: /Market/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Only cancellations and corrections' }))
-  fireEvent.click(within(originalRow()).getByRole('button', { name: 'Edit' }))
   expect(screen.getByLabelText('Amount')).toHaveValue('100.00')
   expect(screen.getByLabelText('Custom category')).toHaveValue('Groceries')
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: 'bad' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByRole('alert')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(saveNativePartyCorrection).not.toHaveBeenCalled()
+  expect(entries).toEqual([original])
+  edit()
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '75' } })
-  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-03' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  expect(saveNativePartyCorrection).toHaveBeenCalledOnce()
+  expect(entries).toHaveLength(3)
   expect(entries[0].command).toMatchObject({ kind: 'expense', correctionOf: original.command.id,
     amountMinor: '7500', category: 'food', categoryLabel: 'Groceries', wallet: 'bank' })
 })

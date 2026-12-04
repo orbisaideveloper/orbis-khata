@@ -34,6 +34,7 @@ export function createSampleStore(date: string): LedgerStore {
 
 
   const store: LedgerStore = {
+    atomicTransactionCorrection: true,
     async savePartyCorrection(input) {
       const before = new Map(entries)
       try {
