@@ -196,3 +196,48 @@ test('persistent navigation remains usable when the mobile viewport resizes', as
   await nav.getByRole('button', { name: 'Bills' }).click()
   await expect(nav.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-current', 'page')
 })
+
+test('selected History print excludes unrelated rows and preserves totals', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await entry(page, 'Money received', '275', 'Print only this')
+  await entry(page, 'Money paid', '25', 'Excluded from print')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  await page.getByRole('searchbox').fill('Print only this')
+  await page.evaluate(() => {
+    const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!.get!
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+      configurable: true,
+      get() {
+        const frame = original.call(this) as Window | null
+        if (frame) frame.print = () => {
+          document.body.dataset.printProof = frame.document.body.textContent ?? ''
+        }
+        return frame
+      },
+    })
+  })
+  await page.getByRole('button', { name: 'Print ledger' }).click()
+  await expect.poll(() => page.locator('body').getAttribute('data-print-proof')).toContain('Print only this')
+  const printed = await page.locator('body').getAttribute('data-print-proof')
+  expect(printed).not.toContain('Excluded from print')
+  expect(printed).toContain('₹275.00')
+  expect(printed).toContain('₹2,300.00')
+})
+
+test('Daily Ledger navigation fits all locales and both theme settings', async ({ page }) => {
+  await openPreview(page)
+  const preferences = page.locator('.ledger-preview-preferences select')
+  const navigation = page.getByRole('navigation')
+  for (const language of ['bn', 'hi', 'en']) {
+    await preferences.first().selectOption(language)
+    for (const theme of ['light', 'dark']) {
+      await preferences.nth(1).selectOption(theme)
+      for (const button of await navigation.getByRole('button').all()) {
+        await button.click()
+        await expect(button).toHaveAttribute('aria-current', 'page')
+        await fits(page)
+      }
+    }
+  }
+})

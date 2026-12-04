@@ -47,7 +47,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   const corrected = new Set(entries.flatMap(({ command }) => 'correctionOf' in command && command.correctionOf ? [command.correctionOf] : []))
   const showActions = Boolean(onEdit || onDelete)
 
-  async function save(kind: 'pdf' | 'share') {
+  async function save(kind: 'pdf' | 'share' | 'print') {
     if (busyRef.current || !rows.length) return
     busyRef.current = true
     setBusy(true)
@@ -94,7 +94,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
         <Download size={18} aria-hidden="true"/>
       </button>
       <button type="button" aria-label={t('statementPrint')} title={t('statementPrint')}
-        disabled={!rows.length} onClick={() => window.print()}>
+        disabled={!rows.length || busy} onClick={() => { void save('print') }}>
         <Printer size={18} aria-hidden="true"/>
       </button>
       {failed && <p role="alert">{t('statementError')}</p>}

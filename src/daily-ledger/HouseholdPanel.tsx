@@ -38,6 +38,11 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
   const visible = [...payments, ...reversals].filter(row => (!from || row.date >= from) && (!through || row.date <= through) &&
     [row.note, row.date, row.id, label(language, row.kind)].join(' ').toLocaleLowerCase(locale[language]).includes(needle))
     .sort((a, b) => b.date.localeCompare(a.date))
+  const t = (key: Parameters<typeof label>[1]) => label(language, key)
+  const amounts = new Map(payments.flatMap(row => 'amountMinor' in row ? [[row.id, BigInt(row.amountMinor)] as const] : []))
+  const filtered = visible.map(row => ({
+    row, amount: row.kind === 'reversal' ? -(amounts.get(row.originalId) ?? 0n) : amounts.get(row.id) ?? 0n,
+  }))
   return <>
     <div className="daily-ledger-filters daily-ledger-controls">
       <label>{label(language, 'search')}<input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}/></label>
@@ -49,6 +54,12 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
     <button type="button" disabled={!visible.length} onClick={() => downloadDailyLedgerCsv(settlementExport(visible, id))}>
       {label(language, 'exportSettlements')}
     </button>
+    <LedgerDocumentActions language={language} empty={!visible.length} document={() => ({
+      name: t('exportSettlements'), from: from || filtered.at(-1)!.row.date, to: through || filtered[0].row.date,
+      headings: [t('showDate'), t('descriptionColumn'), t('amount')],
+      rows: filtered.map(({ row, amount }) => [row.date, [t(row.kind), row.note].filter(Boolean).join(' · '), displayAmount(amount, language)]),
+      totals: [t('filteredTotals') + ': ' + displayAmount(filtered.reduce((sum, row) => sum + row.amount, 0n), language)],
+    })}/>
     {!visible.length && <p>{label(language, 'empty')}</p>}
     <ul className="daily-history">{visible.map(row =>
     <li key={row.id}>

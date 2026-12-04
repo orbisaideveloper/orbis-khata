@@ -65,7 +65,20 @@ async function ledgerPdf(data: LedgerExport) {
         wrapper.remove();
     }
 }
-export async function exportLedger(data: LedgerExport, kind: 'pdf' | 'xlsx' | 'share') {
+async function printLedger(data: LedgerExport) {
+    const { printLedgerHtml } = await import('../native/ledger-print')
+    const opening = data.opening === undefined ? '' : ' · Opening ' + xml(data.opening)
+    const row = (cells: string[], tag: 'th' | 'td') => '<tr>' + cells.map(cell =>
+        '<' + tag + '>' + xml(cell) + '</' + tag + '>').join('') + '</tr>'
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>' + xml(data.name) +
+        '</title><style>body{font:14px sans-serif}table{border-collapse:collapse;width:100%}thead{display:table-header-group}tr{break-inside:avoid}td,th{padding:6px;border-bottom:1px solid #bbb;text-align:start;overflow-wrap:anywhere}</style></head><body><h1>' +
+        xml(data.name) + '</h1><p>' + xml(data.from + ' — ' + data.to) + opening +
+        '</p><table><thead>' + row(data.headings, 'th') + '</thead><tbody>' + data.rows.map(cells => row(cells, 'td')).join('') +
+        '</tbody></table><p>' + xml(data.totals.join(' · ')) + '</p></body></html>'
+    await printLedgerHtml(data.name, html)
+}
+export async function exportLedger(data: LedgerExport, kind: 'pdf' | 'xlsx' | 'share' | 'print') {
+    if (kind === 'print') return printLedger(data)
     const name = data.name.replace(/[^\p{L}\p{M}\p{N}._-]/gu, '-').slice(0, 80) || 'ledger';
     const file = kind === 'xlsx' ? new File([ledgerWorkbook(data) as Uint8Array<ArrayBuffer>], name + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : await ledgerPdf(data);
     if (isNativeApp() || (kind === 'share' && canShareFile(file))) {

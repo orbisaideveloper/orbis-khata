@@ -14,7 +14,7 @@ export function LedgerDocumentActions({ language, document, empty = false, downl
   const locked = useRef(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  async function save(kind: 'xlsx' | 'share') {
+  async function save(kind: 'xlsx' | 'share' | 'print') {
     if (locked.current || empty) return
     locked.current = true
     setBusy(true)
@@ -32,7 +32,7 @@ export function LedgerDocumentActions({ language, document, empty = false, downl
     <button type="button" disabled={empty || busy} aria-label={label(language, 'statementShare')}
       title={label(language, 'statementShare')} onClick={() => { void save('share') }}><Share2 size={18} aria-hidden="true"/></button>
     <button type="button" aria-label={label(language, printLabel)} title={label(language, printLabel)}
-      onClick={() => window.print()}><Printer size={18} aria-hidden="true"/></button>
+      disabled={empty || busy} onClick={() => { void save('print') }}><Printer size={18} aria-hidden="true"/></button>
     {failed && <p role="alert">{label(language, 'statementError')}</p>}
   </footer>
 }
