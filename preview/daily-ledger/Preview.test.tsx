@@ -122,8 +122,15 @@ it('lets the sample-only preview select 31 during February and issue the bill on
 it('shows the same category spending on the dashboard and in the annual budget report', async () => {
   render(<Preview />)
   fireEvent.change(screen.getByLabelText('ভাষা'), { target: { value: 'en' } })
-  fireEvent.click(await screen.findByRole('button', { name: /Food.*350[.]00/ }))
+  const home = await screen.findByRole('button', { name: 'Monthly budget' })
+  const summary = home.closest('section')!
+  expect(within(summary).getByText('Spent', { selector: 'dt' }).nextElementSibling).toHaveTextContent('₹350.00')
+  expect(screen.queryByRole('button', { name: 'Add category' })).not.toBeInTheDocument()
+  fireEvent.click(home)
   expect(screen.getByRole('heading', { name: 'Monthly budget' })).toBeVisible()
+  const category = screen.getByRole('button', { name: /^Food$/ })
+  expect(category).toHaveTextContent('₹350.00')
+  expect(screen.getAllByRole('button', { name: 'Add category' })).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: 'Reports' }))
   fireEvent.click(screen.getByRole('button', { name: 'Year' }))
   expect(screen.getByRole('combobox', { name: 'Year' })).toBeVisible()

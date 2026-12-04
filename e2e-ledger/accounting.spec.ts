@@ -52,6 +52,9 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await page.locator('.ledger-preview-preferences select').first().selectOption('en')
   const balance = page.locator('.daily-balance')
   await expect(balance).toHaveText('₹2,050.00')
+  await expect(page.locator('.daily-home-budget')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Add category', exact: true })).toHaveCount(0)
+  await expect(page.locator('.daily-home-category-grid')).toHaveCount(0)
   await fits(page)
   await page.screenshot({ path: info.outputPath('home.png'), fullPage: true })
   await entry(page, 'Money received', '500', 'E2E income')
@@ -70,7 +73,29 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   if (info.project.name === 'mobile') await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(nav.getByRole('button', { name: 'Budget', exact: true })).toBeInViewport()
   for (const name of ['Budget', 'Bills', 'People', 'Reports', 'Home']) {
-    await nav.getByRole('button', { name, exact: true }).click()
+    const tab = nav.getByRole('button', { name, exact: true })
+    await tab.click({ trial: true })
+    await tab.click()
+    if (name === 'Budget') {
+      await expect(page.locator('.daily-budget-dashboard')).toHaveCount(1)
+      await expect(page.getByRole('button', { name: 'Add category', exact: true })).toHaveCount(1)
+      const food = page.locator('.daily-budget-list').getByRole('button', { name: 'Food', exact: true })
+      // Updating a plan twice must replace its displayed limit, not sum the revisions.
+      for (const plan of ['500', '750']) {
+        await expect(food).toHaveCount(1)
+        await food.click()
+        await page.getByRole('button', { name: 'Set budget · Food' }).click()
+        const form = page.locator('.daily-form')
+        await form.locator('input[name=amount]').fill(plan)
+        await form.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(form).toHaveCount(0)
+        await expect(food).toContainText(`₹350.00 / ₹${plan}.00`)
+        const details = page.getByRole('dialog', { name: 'Food' })
+        await expect(details).toBeVisible()
+        await details.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await expect(details).not.toBeVisible()
+      }
+    }
     await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
     await fits(page)
     await page.screenshot({ path: info.outputPath(`${name.toLowerCase()}-screen.png`), fullPage: true })

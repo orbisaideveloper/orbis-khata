@@ -606,3 +606,80 @@ it('saves stable category identity as a sidecar without changing the journal ver
     expect.objectContaining({ kind: 'expense', amountMinor: '350', categoryLabel: 'Food', version: 1 }), categoryId)
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
 })
+
+it('confirms an atomic opening after a lost response only when both exact operations are stored', async () => {
+  const stored: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
+  const save = vi.mocked(saveNativePersonOpening)
+  save.mockImplementation(async (_owner, input) => {
+    const person = post(input.person)
+    const due = postHousehold({ version: 1, id: input.due.id, kind: input.due.kind,
+      date: person.command.date, note: '', personId: person.command.id, amountMinor: input.due.amountMinor },
+    [person], person.command.date)
+    stored.push(due, person)
+    throw new Error('response lost after commit')
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  await openAddPersonForm()
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
+  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  expect(save).toHaveBeenCalledOnce()
+  expect(stored).toHaveLength(2)
+})
+
+it('does not confirm an incomplete atomic opening and retries with identical IDs', async () => {
+  const stored: Entry[] = []
+  vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
+  const save = vi.mocked(saveNativePersonOpening)
+  save.mockImplementationOnce(async (_owner, input) => {
+    stored.push(post(input.person))
+    throw new Error('unconfirmed')
+  }).mockRejectedValue(new Error('unconfirmed'))
+  render(<DailyLedger owner={owner} language="en"/>)
+  await openAddPersonForm()
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Asha' } })
+  fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  await screen.findByRole('button', { name: 'Try again' })
+  expect(screen.queryByText('Saved on this phone')).not.toBeInTheDocument()
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(save.mock.calls[0]).toEqual(save.mock.calls[1])
+  expect(stored).toHaveLength(1)
+})
+
+it.each([true, false])('reconciles a lost categorized receipt only with the matching sidecar (%s)', async linked => {
+  const categoryId = crypto.randomUUID()
+  const stored: Entry[] = []
+  vi.mocked(readNativeCategoryMaster).mockResolvedValue([
+    { id: categoryId, parentId: null, name: 'Food', revision: 1, retired: false },
+  ])
+  vi.mocked(readNativeDailyLedger).mockImplementation(async () => [...stored])
+  vi.mocked(readNativeCategoryAssignments).mockImplementation(async () => stored.map(row => ({
+    operationId: row.command.id, categoryId: linked ? categoryId : owner,
+  })))
+  const save = vi.mocked(saveNativeCategorizedLedger)
+  save.mockImplementation(async (_owner, command) => {
+    if (!stored.some(row => row.command.id === command.id)) stored.push(post(command))
+    throw new Error('response lost after commit')
+  })
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Money paid' }))
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Custom category' }), { target: { value: categoryId } })
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '3.50' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  if (linked) {
+    expect(await screen.findByText('Saved on this phone')).toBeVisible()
+    expect(save).toHaveBeenCalledOnce()
+  } else {
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.queryByText('Saved on this phone')).not.toBeInTheDocument()
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save.mock.calls[0]).toEqual(save.mock.calls[1])
+  }
+  expect(stored).toHaveLength(1)
+})

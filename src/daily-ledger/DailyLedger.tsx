@@ -375,15 +375,43 @@ async function saveWithReceipt(store: LedgerStore, command: Command, retrying: b
   }
 }
 
-async function saveEntryInput(store: LedgerStore, input: { command: Command; opening?: PersonOpening; categoryId?: string }, retrying: boolean): Promise<{ receipt?: Entry; issue?: LedgerKey }> {
-  if (input.categoryId) {
-    if (!store.saveCategorized) return { issue: 'saveFailed' }
-    try { return { receipt: await store.saveCategorized(input.command, input.categoryId) } }
-    catch { return { issue: 'saveFailed' } }
+type EntryInput = { command: Command; opening?: PersonOpening; categoryId?: string }
+
+async function reconcileEntryInput(store: LedgerStore, input: EntryInput): Promise<Entry | undefined> {
+  try {
+    const entries = await store.list()
+    const matches = (command: Command) => entries.find(row => row.command.id === command.id &&
+      JSON.stringify(normalize(row.command)) === JSON.stringify(normalize(command)))
+    const receipt = matches(input.command)
+    if (!receipt) return undefined
+    if (input.opening && !personOpeningCommands(input.opening).every(matches)) return undefined
+    if (input.categoryId) {
+      const links = await store.categoryAssignments?.()
+      if (!links?.some(link => link.operationId === input.command.id && link.categoryId === input.categoryId)) return undefined
+    }
+    return receipt
+  } catch {
+    // Keep the original operation pending if its entire stored state cannot be verified.
+    return undefined
   }
-  if (!input.opening) return saveWithReceipt(store, input.command, retrying)
-  try { return { receipt: await savePersonWithOpening(store, input.opening) } }
-  catch (error) {
+}
+
+async function saveEntryInput(store: LedgerStore, input: EntryInput, retrying: boolean): Promise<{ receipt?: Entry; issue?: LedgerKey }> {
+  if (!input.categoryId && !input.opening) return saveWithReceipt(store, input.command, retrying)
+  if (retrying) {
+    const receipt = await reconcileEntryInput(store, input)
+    if (receipt) return { receipt }
+  }
+  try {
+    if (input.categoryId) {
+      if (!store.saveCategorized) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
+      return { receipt: await store.saveCategorized(input.command, input.categoryId) }
+    }
+    if (!input.opening) throw new Error('DAILY_WEB_RESPONSE_INVALID')
+    return { receipt: await savePersonWithOpening(store, input.opening) }
+  } catch (error) {
+    const receipt = await reconcileEntryInput(store, input)
+    if (receipt) return { receipt }
     const issue = error instanceof Error && Object.hasOwn(editableErrors, error.message) ? editableErrors[error.message] : undefined
     return { issue }
   }
@@ -1326,15 +1354,6 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       <HomeObligations entries={effectiveEntries} day={homeDay} language={language} navigate={setPage}/>
       {openingBalances && <BankSavings entries={effectiveEntries} day={homeDay} language={language} onSet={() => start({ kind: 'bankSavings' })}/>}
       </div>
-      <section className="daily-category-section">
-        <div className="daily-section-heading"><h2>{t('budgetCategories')}</h2>
-          {homeDay.slice(0, 7) === asOf.slice(0, 7) && <button type="button" onClick={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}><Plus size={16}/> {t('addCategory')}</button>}
-        </div>
-        <div className="daily-home-category-grid">{budgetRows.map(row =>
-          <button type="button" key={row.key} onClick={() => { setBudgetCategory(row.key); setPage('budget') }}>
-            {budgetIcon(row)}<span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong>
-          </button>)}</div>
-      </section>
       <HomeRecent entries={effectiveEntries} day={homeDay} language={language} onOpen={() => setPage('history')}/>
       <button type="button" className="daily-home-card daily-transfer-shortcut" onClick={() => start({ kind: 'transfer' })}><HomeIcon><ArrowLeftRight/></HomeIcon>{t('transfer')}</button>
           <details className="daily-home-card daily-opening-panel">

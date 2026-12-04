@@ -162,7 +162,7 @@
 }
 
 .daily-v3 {
-  padding-block-end: calc(6rem + env(safe-area-inset-bottom));
+  padding-block-end: env(safe-area-inset-bottom);
 }
 
 .daily-v3 h1,
@@ -171,7 +171,7 @@
 }
 
 .daily-tab-bar {
-  position: fixed;
+  position: sticky;
   z-index: 5;
   inset-inline: 0;
   bottom: max(.5rem, env(safe-area-inset-bottom));
@@ -263,7 +263,9 @@
 }
 
 .daily-v3-content {
-  /* Keep animated panels below the persistent navigation, even while scrolling. */
+  /* Explicit sibling stacking: sticky navigation stays in normal layout flow. */
+  position: relative;
+  z-index: 0;
   isolation: isolate;
   display: grid;
   min-width: 0;
@@ -791,11 +793,6 @@
 .daily-hero-amounts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .daily-hero-amounts dt { font-size: .85rem; }
 .daily-home-budget progress { accent-color: var(--daily-saffron); }
-.daily-home-category-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; }
-.daily-home-category-grid button { display: grid; justify-items: start; align-content: start; gap: .2rem; padding: .6rem; text-align: start; }
-.daily-home-category-grid svg { color: var(--kh-brand); width: 18px; }
-.daily-home-category-grid strong { font-variant-numeric: tabular-nums; }
-.daily-category-section h2 { font-size: 1.05rem; }
 
 .daily-ledger:lang(bn) { font-family: "Noto Sans Bengali", system-ui, sans-serif; }
 .daily-ledger:lang(hi) { font-family: "Noto Sans Devanagari", system-ui, sans-serif; }
@@ -1052,7 +1049,7 @@
 .daily-home-summaries .daily-home-icon { inline-size: 24px; }
 .daily-home-summaries h2 { font-size: clamp(.7rem,2.8vw,1rem); margin: 0; display: grid; gap: .25rem; }
 .daily-home-summaries .daily-home-primary { color: var(--kh-brand); background: transparent; border: 0; box-shadow: none; font-size: .72rem; line-height: 1.25; padding: .25rem 0; min-inline-size: 0; overflow-wrap: anywhere; }
-.daily-home-category-grid button:hover, .daily-party-list .daily-party-row:hover { background: var(--daily-sky); }
+.daily-party-list .daily-party-row:hover { background: var(--daily-sky); }
 .daily-home-month { display: grid; gap: 0; font-size: .7rem; min-inline-size: 0; }
 .daily-home-month input { width: 100%; max-width: 14rem; min-width: 0; min-height: 30px; padding: 0; font-family: inherit; font-size: .9rem; font-weight: 650; line-height: 1.2; background: transparent; color: inherit; border: 0; }
 .daily-home-heading-name { grid-column: 1 / -1; grid-row: 1; }
