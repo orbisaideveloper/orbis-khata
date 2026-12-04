@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OverviewDetails } from './OverviewDetails';
 import { BookServicesContext, type BookServices } from '../books-services';
 import type { Report } from './model';
+import { strFromU8, unzipSync } from 'fflate';
+import { exportLedger, ledgerWorkbook } from './ledger-export';
 import type { ExpenseReport } from './expense-model';
 vi.mock('./LedgerExplorer', () => ({ LedgerExplorer: ({ initialSelection, onBack }: {
         initialSelection?: {
@@ -10,7 +12,11 @@ vi.mock('./LedgerExplorer', () => ({ LedgerExplorer: ({ initialSelection, onBack
         };
         onBack?: () => void;
     }) => <section><h3>Ledger: {initialSelection?.name}</h3><button type="button" onClick={onBack}>Back to list</button></section> }));
-afterEach(cleanup);
+vi.mock('./ledger-export', async importOriginal => ({
+    ...await importOriginal<typeof import('./ledger-export')>(),
+    exportLedger: vi.fn().mockResolvedValue(undefined),
+}));
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const report: Report = { balances: { cash: { opening: '1000', movement: '100', closing: '1100' } }, ledger_balances: {}, parties: [
         { id: 'a', name: 'Customer A', kind: 'customer', receivable: '1000', payable: '0' },
         { id: 'b', name: 'Customer B', kind: 'customer', receivable: '2000', payable: '0' },
@@ -66,4 +72,35 @@ it('fails closed when a later page fails, then retries instead of showing an inc
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText(/No entries for this period/)).toBeInTheDocument();
     expect(request.mock.calls.filter(([operation]) => operation === 'report')).toHaveLength(2);
+});
+
+it('exports account balances and explicitly reconciles a historical journal adjustment', async () => {
+    const voucher = (id: string, party_name: string, amount_minor: string) => ({
+        id, party_id: id, party_name, amount_minor, kind: 'receipt' as const, effective_date: '2026-10-10',
+        debit_account: 'cash' as const, credit_account: 'receivable' as const, reference: id, note: '', reversed: false,
+    });
+    const result = { ...report, entries: [voucher('r1', 'Selected receipt', '2500'), voucher('r2', 'Other account receipt', '9000')], count: 2 };
+    const request = vi.fn(async (operation, input) => {
+        if (operation === 'report') return result;
+        if (operation === 'expense-report') return expenses;
+        if (input.action === 'accounts') return [{
+            id: 'register', kind: 'cash', name: 'Register', entry_ids: ['r1'],
+            balance: input.to === '2026-09-30' ? '10000' : '11000',
+        }];
+        return null;
+    });
+    mount('cash', request, result);
+    fireEvent.click(await screen.findByRole('button', { name: /Register/ }));
+    expect(await screen.findByText('Journal change minus listed transactions')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
+    await waitFor(() => expect(exportLedger).toHaveBeenCalledOnce());
+    const [document, kind] = vi.mocked(exportLedger).mock.calls[0];
+    expect(kind).toBe('xlsx');
+    const sheet = strFromU8(unzipSync(ledgerWorkbook(document))['xl/worksheets/sheet1.xml']);
+    for (const expected of ['Register', '2026-10-01', '2026-10-26', 'Selected receipt', '₹100.00', '₹110.00',
+        'Balance change according to journal · ₹10.00', 'Net of listed transactions · ₹25.00',
+        'Journal change minus listed transactions · −₹15.00']) {
+        expect(sheet).toContain(expected);
+    }
+    expect(sheet).not.toContain('Other account receipt');
 });

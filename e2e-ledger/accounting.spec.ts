@@ -222,6 +222,14 @@ test('History opens simple Edit without a write and budget exports the calculate
   const cells = strFromU8(unzipSync(readFileSync(await download.path()))['xl/worksheets/sheet1.xml'])
   expect(cells).toContain('₹575.00')
   expect(cells).not.toContain('Atomic receipt fixture')
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }))
+  const pdfEvent = page.waitForEvent('download')
+  await budget.getByRole('button', { name: 'Share statement' }).click()
+  const pdf = await pdfEvent
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/i)
+  const bytes = readFileSync(await pdf.path())
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(bytes.length).toBeGreaterThan(1024)
   await fits(page)
 })
 
