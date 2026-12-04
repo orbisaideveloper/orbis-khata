@@ -1,3 +1,4 @@
+import { applyPartyCorrection, partyCorrectionCommands } from './party-correction.ts'
 import { personOpeningCommands, type PersonOpening } from './person-opening.ts'
 import { type CategoryChange, type CategoryRecord } from './category-master.ts'
 import { GatewayRejection } from '../accounting/gateway-admission.ts'
@@ -76,6 +77,11 @@ async function appendCommand(journal: LockedJournal, command: Command, currentDa
     ? postHousehold(command, history, currentDay, original)
     : post(command, original))
   return journal.append(entry, digest)
+}
+
+async function validateAsyncCorrection<T>(result: Promise<T>): Promise<T> {
+  try { return await result }
+  catch (error) { return validate(() => { throw error }) }
 }
 
 async function save(db: DailyLedgerDatabase, owner: string, input: unknown, currentDay: string) {
@@ -175,7 +181,7 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
   const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const,
+  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const,
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 
@@ -196,6 +202,14 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
     return { version: 1 as const, records: await db.categoryList(owner) }
   }
   if (input.action === 'categorySave') return saveCategoryChange(db, owner, input)
+  if (input.action === 'savePartyCorrection') {
+    const pair = validate(() => partyCorrectionCommands({
+      reversal: commandFromJson(input.reversal), replacement: commandFromJson(input.replacement),
+    }))
+    const day = businessDay()
+    return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
+      async id => (await journal.find(id))?.entry, command => appendCommand(journal, command, day))))
+  }
   if (input.action === 'saveCategorized') return saveCategorizedCommand(db, owner, input, businessDay)
   if (input.action === 'savePersonOpening') {
     const person = commandFromJson(input.person)

@@ -793,3 +793,28 @@ it('atomically binds a stable category ID to an income while preserving v1 journ
   await target.restoreBackup(archive, key)
   expect(await target.list()).toHaveLength(1)
 })
+
+it('rolls back an invalid party correction and preserves the exact pair across reopen and retry', async () => {
+  directory = mkdtempSync(join(tmpdir(), 'khata-party-correction-'))
+  const path = join(directory, 'fixture.sqlite')
+  const ledger = await openDailyLedger(sqlite(path), codec, owner, noop)
+  const party = { ...base, kind: 'person', id: crypto.randomUUID(), name: 'Correction fixture' } as const
+  const original = { ...base, kind: 'openingReceivable', id: crypto.randomUUID(), personId: party.id, amountMinor: '2400' } as const
+  await ledger.save(party)
+  await ledger.save(original)
+  const before = await ledger.list()
+  const undo = reversal(original.id)
+  const replacement = { ...original, id: crypto.randomUUID(), amountMinor: '7600', correctionOf: original.id }
+  await expect(ledger.savePartyCorrection({ reversal: undo, replacement: {
+    ...replacement, personId: crypto.randomUUID(),
+  } })).rejects.toThrow()
+  expect(await ledger.list()).toEqual(before)
+  const result = await ledger.savePartyCorrection({ reversal: undo, replacement })
+  raw?.close()
+  const reopened = await openDailyLedger(sqlite(path), codec, owner, noop)
+  expect(await reopened.savePartyCorrection({ reversal: undo, replacement })).toEqual(result)
+  const history = await reopened.list()
+  expect(history.filter(row => [undo.id, replacement.id].includes(row.command.id))).toHaveLength(2)
+  const household = householdView(history, date)
+  expect(household.loans.filter(row => !row.reversed).map(row => row.command.amountMinor)).toEqual(['7600'])
+})

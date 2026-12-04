@@ -113,6 +113,29 @@ export function createCustomerSessionClient(options: {
       current = null
       return save(next, expected)
     },
+    async googleChallenge(linking: boolean) {
+      const token = linking ? await this.accessToken() : null
+      if (linking && !token) throw new CustomerSessionError('CUSTOMER_LOGIN_REQUIRED')
+      const value = await call('google/challenge', {}, token ?? undefined)
+      if (!value || typeof value !== 'object' || !('nonce' in value) || typeof value.nonce !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/u.test(value.nonce) || !('nonceDigest' in value) || typeof value.nonceDigest !== 'string' ||
+          !/^[a-f0-9]{64}$/u.test(value.nonceDigest) || !('clientId' in value) || typeof value.clientId !== 'string' ||
+          !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/u.test(value.clientId)) {
+        throw new CustomerSessionError('CUSTOMER_RESPONSE_INVALID')
+      }
+      return { nonce: value.nonce, nonceDigest: value.nonceDigest, clientId: value.clientId }
+    },
+    async authenticateGoogle(input: { nonce: string; idToken: string }, linking: boolean) {
+      const before = revision
+      const token = linking ? await this.accessToken() : null
+      if (linking && !token) throw new CustomerSessionError('CUSTOMER_LOGIN_REQUIRED')
+      if (before !== revision) throw new CustomerSessionError('CUSTOMER_OPERATION_CANCELLED')
+      const expected = ++revision
+      const next = session(await call('google', input, token ?? undefined), now())
+      if (revision !== expected) throw new CustomerSessionError('CUSTOMER_OPERATION_CANCELLED')
+      if (!linking) current = null
+      return save(next, expected)
+    },
     async requestRecovery(email: string, redirectTo: string) {
       await call('recover', { email, redirectTo })
     },

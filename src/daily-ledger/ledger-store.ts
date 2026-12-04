@@ -1,3 +1,4 @@
+import type { PartyCorrection } from './party-correction'
 import type { PersonOpening } from './person-opening'
 import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
 import type { Command, Entry } from './journal'
@@ -15,6 +16,7 @@ export interface LedgerStore {
   readonly categoryMaster?: CategoryStore
   readonly categoryAssignments?: () => Promise<readonly CategoryAssignment[]>
   saveCategorized?(command: Command, categoryId: string): Promise<Entry>
+  savePartyCorrection?(input: PartyCorrection): Promise<Entry>
   savePersonOpening?(input: PersonOpening): Promise<Entry>
   save(command: Command): Promise<Entry>
 }

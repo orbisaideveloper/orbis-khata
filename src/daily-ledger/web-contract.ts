@@ -11,7 +11,7 @@ export type AuditPage = Readonly<{ records: readonly AuditEvent[]; nextCursor: s
 export type CategoryPage = Readonly<{ version: 1; records: readonly CategoryRecord[] }>
 
 export type Receipt = Readonly<{ revision: string; digest: string; entry: Entry; categoryId?: string }>
-export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; categoryMaster?: true; categorySchemaAvailable?: boolean }>
+export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; categoryMaster?: true; categorySchemaAvailable?: boolean }>
 
 export function validRevision(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,18})$/u.test(value) &&
@@ -27,6 +27,9 @@ function openingDueInput(value: unknown) {
 
 export function dailyWebInput(input: Record<string, unknown>) {
   switch (input.action) {
+    case 'savePartyCorrection':
+      return Object.keys(input).length === 3 && [input.reversal, input.replacement].every(command =>
+        !!command && typeof command === 'object' && !Array.isArray(command))
     case 'saveCategorized':
       return Object.keys(input).length === 3 && typeof input.categoryId === 'string' &&
         !!input.command && typeof input.command === 'object' && !Array.isArray(input.command)

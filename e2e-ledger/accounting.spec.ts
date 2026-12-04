@@ -80,6 +80,17 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   for (const expected of ['E2E income', 'E2E expense', '₹500.00', '₹300.00', 'Closing balance: ₹2,250.00']) {
     expect(cells).toContain(expected)
   }
+  const search = page.getByRole('searchbox')
+  await search.fill('E2E expense')
+  const [filtered] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download transaction history' }).click(),
+  ])
+  const filteredCells = strFromU8(unzipSync(readFileSync(await filtered.path()))['xl/worksheets/sheet1.xml'])
+  expect(filteredCells).toContain('Filtered row totals')
+  expect(filteredCells).toContain('Debit: ₹300.00')
+  expect(filteredCells).not.toContain('E2E income')
+  await search.clear()
   const nav = page.locator('.daily-tab-bar')
   await expect(nav).toHaveCSS('position', 'sticky')
   // Exercise the long history at the bottom of the mobile viewport, not just its initial scroll position.
@@ -145,7 +156,9 @@ test('party statement: linked edit, large amount and confirmed deletion', async 
   await page.getByRole('button', { name: 'Sample A', exact: true }).first().click()
   const lent = page.getByRole('row', { name: /Lent/ })
   await lent.getByRole('button', { name: 'Edit', exact: true }).click()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(lent).toContainText('₹150.00')
+  await lent.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel('Amount', { exact: true }).fill('259140')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(lent).toContainText('₹2,59,140.00')
@@ -164,4 +177,22 @@ test('party statement: linked edit, large amount and confirmed deletion', async 
   await dialog.getByRole('button', { name: 'Confirm Delete', exact: true }).click()
   await expect(lent).toHaveCount(0)
   await fits(page)
+})
+
+test('persistent navigation remains usable when the mobile viewport resizes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'mobile keyboard and landscape viewport simulation')
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const search = page.getByRole('searchbox')
+  await search.fill('no such transaction')
+  await page.setViewportSize({ width: 393, height: 520 })
+  await fits(page)
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('button', { name: 'People' })).toBeInViewport()
+  await nav.getByRole('button', { name: 'People' }).click()
+  await page.setViewportSize({ width: 760, height: 393 })
+  await fits(page)
+  await nav.getByRole('button', { name: 'Bills' }).click()
+  await expect(nav.getByRole('button', { name: 'Bills' })).toHaveAttribute('aria-current', 'page')
 })

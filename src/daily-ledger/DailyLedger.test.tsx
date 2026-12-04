@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { readNativeCategoryMaster, readNativeDailyLedger, saveNativeDailyLedger, saveNativePersonOpening, saveNativeCategorizedLedger, readNativeCategoryAssignments } from '../native-local/runtime'
+import { readNativeCategoryMaster, readNativeDailyLedger, saveNativeDailyLedger, saveNativePartyCorrection, saveNativePersonOpening, saveNativeCategorizedLedger, readNativeCategoryAssignments } from '../native-local/runtime'
 import { resolveKhataView } from '../navigation-policy'
 import DailyLedger from './AndroidDailyLedger'
 import { displayAmount } from './copy'
@@ -12,7 +12,7 @@ import { today } from '../accounting/model'
 
 vi.mock('../native-local/runtime', () => ({
   readNativeCategoryMaster: vi.fn(), saveNativeCategoryMaster: vi.fn(), saveNativeCategorizedLedger: vi.fn(), readNativeCategoryAssignments: vi.fn(),
-  readNativeDailyLedger: vi.fn(), saveNativeDailyLedger: vi.fn(), saveNativePersonOpening: vi.fn(),
+  readNativeDailyLedger: vi.fn(), saveNativeDailyLedger: vi.fn(), saveNativePartyCorrection: vi.fn(), saveNativePersonOpening: vi.fn(),
 }))
 vi.mock('../native/share-file', async importOriginal => ({ ...await importOriginal<typeof import('../native/share-file')>(), shareFile: vi.fn() }))
 const owner = '11111111-1111-7111-8111-111111111111'
@@ -418,25 +418,29 @@ it('cancels a party delete without writing, then confirms a single authoritative
   expect(screen.getAllByRole('button', { name: 'Asha' })).toHaveLength(2)
 })
 
-it('edits a backdated party entry via the same reversal and replacement journal', async () => {
+it('edits a backdated party entry and reconciles the atomic pair after a lost response', async () => {
   const base = { version: 1 as const, date: '2026-01-05', note: '' }
   const person = post({ ...base, id: crypto.randomUUID(), kind: 'person', name: 'Asha' })
   const loan = post({ ...base, id: crypto.randomUUID(), kind: 'lend', personId: person.command.id,
     wallet: 'cash', amountMinor: '10000' })
   const journal = [loan, person]
   vi.mocked(readNativeDailyLedger).mockResolvedValue(journal)
-  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => {
-    const original = command.kind === 'reversal' ? journal.find(row => row.command.id === command.originalId) : undefined
-    const entry = postHousehold(command, journal, today(), original)
-    journal.unshift(entry)
-    return entry
+  vi.mocked(saveNativePartyCorrection).mockImplementation(async (_owner, { reversal, replacement }) => {
+    const reversed = postHousehold(reversal, journal, today(), loan)
+    const entry = postHousehold(replacement, [reversed, ...journal], today())
+    journal.unshift(entry, reversed)
+    throw new Error('response interrupted after commit')
   })
   render(<DailyLedger owner={owner} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /All transactions/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Asha' }))
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByLabelText('Amount')).toHaveValue('100.00')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(journal).toEqual([loan, person])
+  expect(saveNativePartyCorrection).not.toHaveBeenCalled()
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
   expect(screen.getByLabelText('Date')).toHaveValue(base.date)
   fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '140' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))

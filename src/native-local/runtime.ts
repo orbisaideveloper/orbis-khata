@@ -1,3 +1,4 @@
+import type { PartyCorrection } from '../daily-ledger/party-correction'
 import type { PersonOpening } from '../daily-ledger/person-opening'
 import { openNativeCategoryMaster } from '../daily-ledger/native-category-master'
 import type { CategoryChange } from '../daily-ledger/category-master'
@@ -276,6 +277,8 @@ export const saveNativeCategorizedLedger = (owner: string, input: Command, categ
 
 export const readNativeDailyLedger = (owner: string) => withPersonalLedger(owner, ledger => ledger.list())
 export const saveNativeDailyLedger = (owner: string, input: Command) => withPersonalLedger(owner, ledger => ledger.save(input))
+export const saveNativePartyCorrection = (owner: string, input: PartyCorrection) =>
+  withPersonalLedger(owner, ledger => ledger.savePartyCorrection(input))
 export const saveNativePersonOpening = (owner: string, input: PersonOpening) =>
   withPersonalLedger(owner, ledger => ledger.savePersonOpening(input))
 export const exportNativeDailyLedgerBackup = (owner: string, key: Uint8Array<ArrayBuffer>) =>

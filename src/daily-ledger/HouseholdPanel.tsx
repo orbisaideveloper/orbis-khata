@@ -1,3 +1,4 @@
+import { LedgerDocumentActions } from './LedgerDocumentActions'
 import { PersonStatementActions } from './PersonStatementActions'
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { downloadDailyLedgerCsv, settlementExport } from './settlement-export'
@@ -246,7 +247,13 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
             aria-label={t(billType) + ' · ' + t('paid')}/>}
           {!reversed && <p>{t('paid')} · {amount(paid)} / {amount(total)}</p>}
           <p>{t(status)}{!reversed && ' · ' + t('outstanding') + ' · ' + amount(total - paid)}</p>
-          {printable && <button type="button" className="daily-print-hide" onClick={() => window.print()}>{t('printBillStatement')}</button>}
+          {printable && <LedgerDocumentActions language={language} printLabel="printBillStatement" document={() => ({
+            name: [t(billType), reference].filter(Boolean).join(' · '),
+            from: command.date, to: day, headings: [t('showDate'), t('paid')],
+            rows: activePayments.map(payment => [payment.date, amount(BigInt(payment.amountMinor))]),
+            totals: [t('amount') + ': ' + amount(total), t('paid') + ': ' + amount(paid),
+              t('outstanding') + ': ' + amount(total - paid)],
+          })}/>}
           {printable && <table className="daily-bill-print-payments" aria-label={t('billPayments')}>
             <thead><tr><th>{t('showDate')}</th><th>{t('paid')}</th></tr></thead>
             <tbody>{activePayments.map(payment => <tr key={payment.id}>

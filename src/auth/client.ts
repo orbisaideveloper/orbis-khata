@@ -89,6 +89,15 @@ export function createCentralAccount(options: Parameters<typeof createCustomerSe
         listeners.add(callback)
         return { data: { subscription: { unsubscribe: () => { listeners.delete(callback) } } } }
       },
+      async authenticateGoogle(input: { nonce: string; idToken: string }, linking: boolean) {
+        const expected = ++revision
+        const next = wrap(await central.authenticateGoogle(input, linking))
+        if (expected !== revision) throw new CentralAccountError('CENTRAL_ACCOUNT_UNAVAILABLE')
+        recovering = false
+        recoveryHash = null
+        invalidRecoveryLink = false
+        publish('SIGNED_IN', next)
+      },
       signInWithPassword(input: { email: string; password: string }) { return login('login', input.email, input.password) },
       signUp(input: { email: string; password: string; options: { data: { first_name: string; last_name: string; contact_phone: string } } }) {
         return login('signup', input.email, input.password, [input.options.data.first_name, input.options.data.last_name].filter(Boolean).join(' '))

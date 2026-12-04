@@ -1,3 +1,4 @@
+import { applyPartyCorrection, partyCorrectionCommands, type PartyCorrection } from './party-correction'
 import { categoryAssignmentSchema, categoryMasterSchema } from './native-category-master'
 import { type CategoryAssignment, type CategoryRecord } from './category-master'
 import { personOpeningCommands, type PersonOpening } from './person-opening'
@@ -273,6 +274,14 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     save(input: Command) {
       guard()
       return db.transaction(() => saveLocked(normalize(input)))
+    },
+    savePartyCorrection(input: PartyCorrection) {
+      guard()
+      const pair = partyCorrectionCommands(input)
+      return db.transaction(() => applyPartyCorrection(pair, async id => {
+        const row = await find(id)
+        return row ? read(row) : undefined
+      }, saveLocked))
     },
     savePersonOpening(input: PersonOpening) {
       guard()
