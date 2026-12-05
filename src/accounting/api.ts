@@ -99,14 +99,15 @@ let liveClient:ReturnType<typeof createKhataDataClient>|undefined;
 let liveUrl='';
 function invalidateKhataReads(){liveClient?.invalidate();}
 if(typeof window!=='undefined'){window.addEventListener('khata-refresh',invalidateKhataReads);}
-export async function requestKhata<T>(operation: string, input: unknown): Promise<T> {
+export async function requestKhata<T>(operation: string, input: unknown, expectedActor?: string): Promise<T> {
     if (androidLocalFirst()) {
         // Android local-first never silently falls back to a remote financial POST.
-        return (await import('../native-local/runtime')).nativeLocalRequest<T>(operation, input);
+        return (await import('../native-local/runtime')).nativeLocalRequest<T>(operation, input, expectedActor);
     }
     if (import.meta.env.DEV && import.meta.env.VITE_KHATA_DEMO === 'true') {
         return (await import('../demo/store')).demoRequest<T>(operation, input);
     }
+    if (expectedActor !== undefined) return (await accountGateway(expectedActor))<T>(operation, input);
     return requestRemoteKhata<T>(operation, input);
 }
 
@@ -138,6 +139,21 @@ export async function requestOnlineDailyLedger<T>(actor: string, input: unknown)
             /^DAILY_[A-Z_]{1,64}$/u.test(error.code)) throw new Error(error.code);
         throw error;
     }
+}
+
+/**
+ * Sync v2 always uses a fresh authenticated Central online session, including
+ * on Android. The normal accounting requestKhata() intentionally resolves to
+ * device-local SQLCipher on Android and must never be used for v2 transport.
+ * This boundary does not enroll a device or authorize a server write by itself.
+ */
+export async function requestOnlineLotterySync<T>(actor: string, input: unknown): Promise<T> {
+    const action = input && typeof input === 'object' && !Array.isArray(input) && 'action' in input
+        ? input.action : undefined;
+    if (typeof action !== 'string' || ![
+        'pair-device', 'payment', 'feed', 'snapshot', 'snapshot-part', 'recover-group',
+    ].includes(action)) throw new Error('SYNC_ACTION_UNSUPPORTED');
+    return (await accountGateway(actor))<T>('lottery-sync', input);
 }
 
 export async function requestOnlineCustomerView<T>(actor: string, command: ShareCommand): Promise<T> {

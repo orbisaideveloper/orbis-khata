@@ -1,6 +1,9 @@
 {
   "entry": [
     "supabase/functions/orbis-khata-data/index.ts",
+    "scripts/verify-sync-v2-*.mjs",
+    "scripts/fixtures/sync-v2-deno/*.mjs",
+    "tests/sync-v2/phase2b-*.test.mjs",
     "supabase/functions/orbis-lottery-ticket/index.ts",
     "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts",
     "public/legal.css",
@@ -18,6 +21,10 @@
       "playwright.ledger.config.ts",
       "playwright.google.config.ts"
     ]
+  },
+  "ignoreBinaries": ["openssl"],
+  "ignoreIssues": {
+    "scripts/sync-v2-original-deno-postgres-shim.mjs": ["exports"]
   },
   "ignoreDependencies": [
     "npm"
