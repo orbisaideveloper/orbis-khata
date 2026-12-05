@@ -60,6 +60,13 @@ export const gatewayOperationCoverage = {
 } as const satisfies Record<KhataOperation['operation'], Route>
 
 // Scope extension only. Daily Ledger retains its existing transport and capability checks.
+export const companySyncActionCoverage = {
+  feed: 'read',
+  'recover-group': 'read',
+  snapshot: 'read',
+  'post-voucher': 'write',
+} as const satisfies Record<string, 'read' | 'write'>
+
 export const dailyLedgerActionCoverage = {
   savePartyCorrection: 'write',
   saveCategorized: 'write',

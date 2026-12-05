@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  gatewayOperationCoverage, dailyLedgerActionCoverage, workspaceActionCoverage, lotteryReadCoverage,
+  gatewayOperationCoverage, companySyncActionCoverage, dailyLedgerActionCoverage, workspaceActionCoverage, lotteryReadCoverage,
   lotteryWriteCoverage, expenseProfileActionCoverage, inventoryKindCoverage,
   customerRelayActionCoverage, lotteryPartySharingCoverage,
   familyContracts, policyDecisionRegister, liveBackendFunctionCoverage, liveBackendTriggerCoverage, liveAuthenticatedExecutableFunctions, liveScheduledJobCoverage, frozenPhase2AContract, gatewayDirectTableWrites,
@@ -16,6 +16,16 @@ const verify = (actual: string[], registered: Record<string, unknown>) => {
 }
 
 describe('Phase 2A exhaustive source-backed writer coverage', () => {
+  it('registers each guarded company Sync action and its single writer', () => {
+    const source = readSource('src/accounting/server-gateway.ts')
+    const validation = source.split('function companySyncInput(')[1]?.split(/\n(?:export )?function /u)[0] ?? ''
+    expect(validation).not.toBe('')
+    const actions = [...validation.matchAll(/input\.action\s*===\s*'([^']+)'/gu)].map(match => match[1])
+    verify(actions, companySyncActionCoverage)
+    expect(Object.entries(companySyncActionCoverage).filter(([, mode]) => mode === 'write'))
+      .toEqual([['post-voucher', 'write']])
+  })
+
   it('covers every typed public gateway operation, including separate read-only transports', () => {
     const source = readSource('src/accounting/server-gateway.ts')
     const body = source.match(/type Operation = ([^;]+);/u)?.[1]
