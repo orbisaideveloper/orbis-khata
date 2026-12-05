@@ -93,11 +93,21 @@ function lotterySyncInput(input: Record<string, unknown>) {
         keys(input, ['action', 'credential', 'organization', 'epoch', 'registration', 'after', 'head', 'limit']);
 }
 function companySyncInput(input: Record<string, unknown>) {
-    if (!keys(input,['action','credential','company','epoch','registration','cursor','limit','item','offset']) ||
-        typeof input.credential!=='string' || !/^[0-9a-f]{64}$/u.test(input.credential) ||
-        !id(input.company) || typeof input.epoch!=='string' || !/^[\w-]{1,128}$/u.test(input.epoch) ||
-        typeof input.registration!=='string' || !/^[\w-]{1,128}$/u.test(input.registration) ||
-        !syncSequence(input.cursor)) return false;
+    if (typeof input.credential!=='string' || !/^[0-9a-f]{64}$/u.test(input.credential)) return false;
+    if (input.action==='post-voucher') return keys(input,['action','credential','command']) && object(input.command);
+    if (!id(input.company) || typeof input.epoch!=='string' || !/^[\w-]{1,128}$/u.test(input.epoch) ||
+        typeof input.registration!=='string' || !/^[\w-]{1,128}$/u.test(input.registration)) return false;
+    if (input.action==='snapshot') {
+        return keys(input,['action','credential','company','epoch','registration','head','afterModel','afterKey','limit']) &&
+            Number.isInteger(input.limit) && Number(input.limit)>=1 && Number(input.limit)<=100 &&
+            (input.head===null || syncSequence(input.head)) &&
+            ((input.afterModel===null && input.afterKey===null) ||
+             (syncSequence(input.head) &&
+              typeof input.afterModel==='string' && /^khata_[a-z_]{1,114}$/u.test(input.afterModel) &&
+              typeof input.afterKey==='string' && input.afterKey.length>0 && input.afterKey.length<=512 &&
+              !input.afterKey.includes('\u0000')));
+    }
+    if (!syncSequence(input.cursor)) return false;
     if (input.action==='feed') return keys(input,['action','credential','company','epoch','registration','cursor','limit']) &&
         Number.isInteger(input.limit) && Number(input.limit)>=1 && Number(input.limit)<=500;
     return input.action==='recover-group' &&

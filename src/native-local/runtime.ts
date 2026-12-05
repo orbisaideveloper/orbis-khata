@@ -24,7 +24,7 @@ import { openVerifiedAndroidSqlcipher } from '../local-db/native-cipher-gate'
 import { createLocalSqliteRepository, ensureLocalSchema, type SqlitePort } from '../local-db/sqlite-repository'
 import { createAndroidHardwareRecordCodec } from '../offline-integration/android-hardware-codec'
 import { isLotteryRead, lotteryInput, type LotteryInput } from '../lottery/protocol'
-import { createLocalFeedCodec, openSqliteLocalFeedStorage, withSqliteLocalFeedTransaction } from '../sync-v2/local-feed-storage'
+import { createLocalFeedCodec, openSqliteLocalFeedStorage, readExistingSqliteFeedCell, withSqliteLocalFeedTransaction } from '../sync-v2/local-feed-storage'
 import { createDevicePairing } from '../sync-v2/device-pairing'
 import { bootstrapLotteryProjection, createLotterySnapshotReader, lotteryLocalRow } from '../sync-v2/lottery-local-projection'
 import { validateLotteryTransferState } from '../lottery/domain-store'
@@ -446,6 +446,11 @@ export function syncNativeLottery(actor: string, payload: unknown) {
     const scope = assertActive()
     if (scope.actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const current = await readState(scope.db, actor)
+    // The legacy export replaces the entire Lottery projection. It cannot safely
+    // coexist with an enrolled organization's typed outbox, even while paused.
+    if (await readExistingSqliteFeedCell(scope.db, nativeLotteryOrganizationsKey(actor))) {
+      throw new Error('SYNC_LOTTERY_LEGACY_PULL_UNAVAILABLE')
+    }
     const staged = await stageLotteryPull(current, actor, payload)
     if (staged.changed && document.querySelector('.lottery-module')) throw new Error('LOTTERY_SYNC_EDITOR_OPEN')
     if (staged.snapshot !== current) await saveImportedSnapshot(scope, staged.snapshot)
@@ -719,7 +724,7 @@ export function syncNativeLotteryV2Pending(actor: string): Promise<{ organizatio
     if (sc.actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const storage = await openSqliteLocalFeedStorage(sc.db)
     const cryptoCodec = createLocalFeedCodec(codec)
-    const key = `sync-v2-native-payment:${actor}:organizations`
+    const key = nativeLotteryOrganizationsKey(actor)
     const marker = await storage.read(key)
     if (!marker) return {organizations:0,pending:0}
     const organizations = JSON.parse(await cryptoCodec.open(marker, key)) as unknown
@@ -768,7 +773,7 @@ async function installNativeLotterySnapshot(
   installed.workspaceEvents['android-lottery:state'] = { payload: '', result: combined }
   const organization = binding.scope.id
   const id = nativeLotteryBindingKey(actor, organization)
-  const indexId = `sync-v2-native-payment:${actor}:organizations`
+  const indexId = nativeLotteryOrganizationsKey(actor)
   const cryptoCodec = createLocalFeedCodec(codec)
   const context = nativeLotteryPaymentContext(sc.db, codec, actor, binding)
   // Native Ledger, grouped-feed cursor and encrypted proof share one SQLCipher
@@ -822,11 +827,16 @@ export function enrollNativeLotteryV2(actor: string, ticket: string): Promise<{ 
   })
 }
 
-async function rejectEnrolledLegacyLotteryWriter(input: LotteryInput, actor: string) {
+function nativeLotteryOrganizationsKey(actor: string): string {
+  return `sync-v2-native-payment:${actor}:organizations`
+}
+
+async function hasNativeLotteryBinding(input: LotteryInput, actor: string): Promise<boolean> {
   const organization = input.payload.organizationId
-  if (typeof organization !== 'string' || !idPattern.test(organization)) return
-  const store = await openSqliteLocalFeedStorage(assertActive().db)
-  if (await store.read(nativeLotteryBindingKey(actor, organization))) throw new Error('SYNC_V2_WRITER_UNSUPPORTED')
+  if (typeof organization !== 'string' || !idPattern.test(organization)) return false
+  const scope = assertActive()
+  if (scope.actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+  return Boolean(await readExistingSqliteFeedCell(scope.db, nativeLotteryBindingKey(actor, organization)))
 }
 
 async function saveNativeV2LotteryPayment(input: LotteryInput, actor: string) {
@@ -856,15 +866,16 @@ async function nativeLotteryRequest<T>(input: LotteryInput): Promise<T> {
       return output as T
     })
   }
-  // Never bypass typed v2 commands for an enrolled organization.
-  if (SYNC_V2_PAYMENT_ENABLED && input.method !== 'recordPayment') {
-    await rejectEnrolledLegacyLotteryWriter(input, actor)
-  }
-  if (SYNC_V2_PAYMENT_ENABLED && input.method === 'recordPayment') {
+  // A stopped transport must leave enrolled payments in the same durable queue.
+  // Never turn a paused payment into a second, legacy posting pathway.
+  if (input.method === 'recordPayment' &&
+      (SYNC_V2_PAYMENT_ENABLED || await ordered(() => hasNativeLotteryBinding(input, actor)))) {
     return saveNativeV2LotteryPayment(input, actor) as Promise<T>
   }
-  // The legacy receipt and Lottery state live in the encrypted local snapshot.
-  return commit(async () => await deviceLottery(input, actor) as T)
+  return commit(async () => {
+    if (await hasNativeLotteryBinding(input, actor)) throw new Error('SYNC_V2_WRITER_UNSUPPORTED')
+    return await deviceLottery(input, actor) as T
+  })
 }
 
 export async function nativeLocalRequest<T>(operation:string,input:unknown,expectedActor?:string):Promise<T> {

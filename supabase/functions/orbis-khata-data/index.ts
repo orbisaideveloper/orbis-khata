@@ -59,7 +59,7 @@ const handler = createKhataGateway({ origins: (env('KHATA_ORIGINS') || 'https://
                 result: await work((statement, params = []) => tx.unsafe(statement, params)),
             }));
             return result;
-        }),
+        }, env('KHATA_COMPANY_SYNC_V2_VOUCHER_WRITE') === 'enabled'),
     } : {}),
     ...(env('KHATA_LOTTERY_SYNC_V2') === 'enabled' ? {
         lotterySync: createLotterySyncHandler(async work => {

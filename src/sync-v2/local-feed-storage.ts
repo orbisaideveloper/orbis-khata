@@ -45,6 +45,12 @@ function sqliteCells(db: SqlitePort, assertOpen: () => void): LocalFeedStorage {
   }
 }
 
+/** An unenrolled legacy device can check for a v2 binding without creating a table. */
+export async function readExistingSqliteFeedCell(db: SqlitePort, id: string): Promise<string | null> {
+  const table = await db.get<{ id: string }>("SELECT name AS id FROM sqlite_master WHERE type='table' AND name='sync_v2_feed_cells'")
+  return table ? sqliteCells(db, () => {}).read(id) : null
+}
+
 /** Use the same verified, serialized SQLCipher connection as the local runtime. */
 export async function openSqliteLocalFeedStorage(db: SqlitePort): Promise<LocalFeedStorage> {
   await db.run(TABLE)

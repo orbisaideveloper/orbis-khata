@@ -1,7 +1,7 @@
 import { createCentralVerifier } from '../accounting/server-gateway.ts'
 import type { Scope } from './command.ts'
 import { createPostgresVoucherTransaction } from './postgres-voucher.ts'
-import { createVoucherSyncGateway } from './voucher-gateway.ts'
+import { acceptVerifiedVoucher } from './voucher-gateway.ts'
 
 export async function proofDigest(deviceCredential: string): Promise<string> {
   if (!/^[a-f0-9]{64}$/u.test(deviceCredential)) throw new Error('SYNC_DEVICE_PROOF_INVALID')
@@ -9,20 +9,28 @@ export async function proofDigest(deviceCredential: string): Promise<string> {
   return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('')
 }
 
-/** Compose the Central session verifier and possession-bound DB authority.
- * The endpoint must obtain the device credential separately from the command.
- */
+export function createDeviceVoucherWriter(begin: Parameters<typeof createPostgresVoucherTransaction>[0]) {
+  return async (actor: string, deviceCredential: string, input: unknown) => {
+    const digest = await proofDigest(deviceCredential)
+    const transaction = createPostgresVoucherTransaction(begin, async (query, verifiedActor, registration, scope) => {
+      await query('select sync_v2.assert_trusted_device($1::uuid,$2,$3,$4,$5,$6,true)',
+        [verifiedActor, registration, digest, scope.kind, scope.id, scope.epoch])
+    })
+    return acceptVerifiedVoucher(actor, input, transaction)
+  }
+}
+
+/** The verifier supplies the actor before any command can open a transaction. */
 export function createTrustedVoucherGateway(
-  central: Parameters<typeof createVoucherSyncGateway>[0],
+  central: Parameters<typeof createCentralVerifier>[0],
   begin: Parameters<typeof createPostgresVoucherTransaction>[0],
 ) {
+  const verify = createCentralVerifier(central)
+  const write = createDeviceVoucherWriter(begin)
   return async (token: string, deviceCredential: string, input: unknown) => {
-    const digest = await proofDigest(deviceCredential)
-    const transaction = createPostgresVoucherTransaction(begin, async (query, actor, registration, scope) => {
-      await query('select sync_v2.assert_trusted_device($1::uuid,$2,$3,$4,$5,$6,true)',
-        [actor, registration, digest, scope.kind, scope.id, scope.epoch])
-    })
-    return createVoucherSyncGateway(central, transaction)(token, input)
+    const principal = await verify(token)
+    if (!principal) throw new Error('SYNC_SESSION_DENIED')
+    return write(principal.orbisIdentityId, deviceCredential, input)
   }
 }
 

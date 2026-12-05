@@ -23,7 +23,11 @@ const bootstrap = [
 
 export function disposableDatabase() {
   const url = new URL(process.env.KHATA_SYNC_V2_TEST_URL ?? 'http://missing');
-  assert.equal(url.href, 'postgres://postgres@127.0.0.1:5432/khata_sync_v2_test', 'DISPOSABLE_NATIVE_TEST_URL_REQUIRED');
+  // The local harness can use trust; the CI service uses a password.
+  // Accept no other host, user, database or connection options.
+  assert(url.protocol==='postgres:' && url.username==='postgres' &&
+    url.host==='127.0.0.1:5432' && url.pathname==='/khata_sync_v2_test' &&
+    !url.search && !url.hash, 'DISPOSABLE_NATIVE_TEST_URL_REQUIRED');
   return {url, sql: postgres(url.href, { max: 8, connection: { statement_timeout: 15000, lock_timeout: 5000 } })};
 }
 

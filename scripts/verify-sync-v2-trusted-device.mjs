@@ -177,11 +177,17 @@ try{
     [legacyId,offlineCommand.entityId]);
   assert.equal((await sql`select count(*)::int as n from sync_v2.receipt`)[0].n,5);
   assert.equal((await sql`select sum(amount_minor)::text as total from public.khata_vouchers`)[0].total,'750');
+  const queuedBeforeRotation=command('second');
   const rotatedCredential=credential();
   const newDigest=createHash('sha256').update(rotatedCredential).digest('hex');
   await sql`update sync_v2.registered_device set credential_sha256=${newDigest}
     where actor=${actor} and registration='second' and revoked_at is null`;
-  await assert.rejects(send('owner',second,command('second')),/SYNC_TRUSTED_DEVICE_DENIED/);
+  await assert.rejects(send('owner',second,queuedBeforeRotation),/SYNC_TRUSTED_DEVICE_DENIED/);
+  const [blocked]=await sql`select
+    (select count(*)::int from public.khata_vouchers where id=${queuedBeforeRotation.entityId}) as vouchers,
+    (select count(*)::int from sync_v2.receipt where operation_id=${queuedBeforeRotation.operationId}) as receipts`;
+  assert.deepEqual(blocked,{vouchers:0,receipts:0});
+  assert.equal((await read('owner',rotatedCredential,'second',scope,'0',10)).next,'6');
   await assert.rejects(read('owner',second,'second',scope,'0',1),/SYNC_TRUSTED_DEVICE_DENIED/);
   const rotatedCommand=command('second');
   const rotatedReceipt=await send('owner',rotatedCredential,rotatedCommand);

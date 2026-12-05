@@ -10,6 +10,9 @@ on:
       - "scripts/run-phase2b-business-cron-docker.sh"
       - "scripts/verify-sync-v2-*.mjs"
       - "tests/sync-v2/phase2b-final-*.test.mjs"
+      - "src/accounting/server-gateway.ts"
+      - "src/sync-v2/*voucher*.ts"
+      - "supabase/functions/orbis-khata-data/**"
       - "supabase/review-candidates/**"
 permissions:
   contents: read
@@ -92,7 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         # Fresh disposable PostgreSQL 17 for each existing source runner.
-        fixture: [server-catalog, snapshot, trusted-device, legacy-locks, settlement, company-fence, rollout]
+        fixture: [server-catalog, snapshot, trusted-device, legacy-locks, settlement, company-fence, rollout, combined-writers]
     services:
       postgres:
         image: postgres:17
@@ -263,7 +266,13 @@ jobs:
           echo "sha=$GITHUB_SHA result=$RESULT" > quality-reports/phase2b/original-module-provenance.txt
           sha256sum scripts/verify-sync-v2-original-deno-entrypoint.mjs \
             scripts/sync-v2-original-deno-postgres-shim.mjs \
+            src/accounting/server-gateway.ts \
+            src/sync-v2/trusted-voucher-gateway.ts \
+            src/sync-v2/voucher-gateway.ts \
             supabase/functions/orbis-khata-data/index.ts \
+            supabase/functions/orbis-khata-data/company-sync.ts \
+            supabase/review-candidates/20261125_private_company_financial_capture.review.sql \
+            supabase/review-candidates/20261126_private_company_historical_snapshot.review.sql \
             > quality-reports/phase2b/original-module-hashes.txt
           echo 'independent_review=NOT_DONE; fixture uses synthetic DB and Central' >> quality-reports/phase2b/original-module-provenance.txt
       - uses: actions/upload-artifact@v5

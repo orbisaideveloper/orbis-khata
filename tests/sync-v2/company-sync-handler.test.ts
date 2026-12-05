@@ -28,6 +28,13 @@ describe('default-off private company sync handler',()=>{
     query.mockRejectedValueOnce(new Error('SYNC_FEED_GROUP_TOO_LARGE'))
     await expect(handler(principal,{action:'feed',...input})).rejects.toMatchObject({status:409,code:'SYNC_FEED_GROUP_TOO_LARGE'})
   })
+  it('keeps voucher posting disabled on existing read-only deployments',async()=>{
+    const begin=vi.fn()
+    const handler=createCompanySyncHandler(begin)
+    await expect(handler(principal,{action:'post-voucher',credential,command:{}}))
+      .rejects.toMatchObject({status:404,code:'KHATA_OPERATION_UNAVAILABLE'})
+    expect(begin).not.toHaveBeenCalled()
+  })
   it('calls bounded group-recovery function, never the ordinary financial writer',async()=>{
     const query=vi.fn().mockResolvedValue([{result:{transfer:'0:510',items:510}}])
     const begin=<T>(fn:(q:SyncQuery)=>Promise<T>):Promise<T>=>fn(query)

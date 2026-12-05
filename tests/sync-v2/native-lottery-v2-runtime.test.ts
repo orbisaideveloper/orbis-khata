@@ -106,14 +106,29 @@ it('uses real Android save with central pairing, inbound snapshot, typed local c
     }
     throw Error('unexpected action '+req.action)
   })
-  const runtime=await import('../../src/native-local/runtime')
+  let runtime=await import('../../src/native-local/runtime')
   await runtime.enrollVerifiedCentralIdentity(actor, display)
   await expect(runtime.enrollNativeLotteryV2(actor,'a'.repeat(64))).resolves.toMatchObject({organization,registration:'device-a'})
+  vi.stubEnv('VITE_KHATA_SYNC_V2_LOTTERY_PAYMENT', 'disabled')
+  vi.resetModules()
+  runtime = await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, display)
   const operationId=crypto.randomUUID()
   const input={method:'recordPayment',operationId,payload:{organizationId:organization,partyId,occurredAt:'2026-11-25',direction:'RECEIPT',totalAmountPaise:'2500',methodSplit:{cashPaise:'2500'}}}
   const result=await runtime.nativeLocalRequest<{payment:{id:string}}>('lottery',input,actor)
   expect(result.payment.id).toMatch(/^[a-f0-9-]{36}$/u)
   expect(fixture.lastCommand).toBeUndefined()
+  await expect(runtime.syncNativeLotteryV2Pending(actor)).resolves.toEqual({ organizations: 0, pending: 0 })
+  await expect(runtime.syncNativeLottery(actor, { version: 1, actor, state: {} }))
+    .rejects.toThrow('SYNC_LOTTERY_LEGACY_PULL_UNAVAILABLE')
+  await expect(runtime.nativeLocalRequest('lottery', {
+    method: 'createParty', operationId: crypto.randomUUID(),
+    payload: { organizationId: organization, name: 'Paused writer', partyType: 'CUSTOMER' },
+  }, actor)).rejects.toThrow('SYNC_V2_WRITER_UNSUPPORTED')
+  vi.stubEnv('VITE_KHATA_SYNC_V2_LOTTERY_PAYMENT', 'enabled')
+  vi.resetModules()
+  runtime = await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, display)
   await expect(runtime.syncNativeLotteryV2Pending(actor)).resolves.toEqual({organizations:1,pending:1})
   expect((fixture.lastCommand as {entityId:string}).entityId).toBe(result.payment.id)
   const workspace=await runtime.nativeLocalRequest<any>('lottery',{method:'getWorkspace',payload:{organizationId:organization}},actor)

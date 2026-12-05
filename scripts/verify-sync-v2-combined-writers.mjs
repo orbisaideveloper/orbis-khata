@@ -201,7 +201,12 @@ try {
   const payment={organizationId:org,partyId:seller.id,occurredAt:date,direction:'RECEIPT',
     totalAmountPaise:'5000',methodSplit:{cashPaise:'2000',bankPaise:'2000',pwtPaise:'1000'}};
   const paymentOp=randomUUID();
+  const operationFeed=async(id)=>sql`select actor_id,kind,scope_id,epoch,first_sequence::text,last_sequence::text
+    from sync_v2.lottery_operation_feed where owner_id=${owner} and operation_id=${id}`;
   await assert.rejects(lottery('recordPayment',payment,paymentOp,true),/COMBINED_LOTTERY_ABORT/);
+  assert.equal((await operationFeed(paymentOp)).length,0);
+  assert.equal((await sql`select operation_id from public.khata_lottery_operations
+    where owner_id=${owner} and operation_id=${paymentOp}`).length,0);
   const [received]=await Promise.all([
     lottery('recordPayment',payment,paymentOp),auth(tx=>workspace(tx,{action:'correct',id:randomUUID(),
       type:'voucher',target:invoice,reason:'Combined routed reversal',replacement:null})),
@@ -319,6 +324,30 @@ try {
   for(const row of lotteryRows)(reconstructed[row.collection]??=[]).push(JSON.parse(row.value));
   const result=await runLottery(reconstructed,{method:'getWorkspace',payload:{organizationId:org}},actor,clock);
   assert.deepEqual(result.result.summary,(await lottery('getWorkspace',{organizationId:org})).summary);
+  const restoredSale=result.result.sales.find(row=>row.id===sale.sale.id);
+  assert.equal(restoredSale.outstandingPaise,'71080');
+  const restoredStockist=result.result.stockistEntries.find(row=>row.id===posted.id);
+  assert.equal(restoredStockist.purchaseQuantity,'120');
+  assert.equal(restoredStockist.commissionPaise,'3000');
+  const restoredPayment=result.result.payments.find(row=>row.id===received.payment.id);
+  assert.equal(restoredPayment.totalAmountPaise,'5000');
+  for(const [method,amount] of Object.entries(payment.methodSplit)){
+    assert.equal(restoredPayment.methodSplit[method],amount);
+  }
+  for(const operation of [paymentOp,correctionId]){
+    const matched=await operationFeed(operation);
+    assert.equal(matched.length,1,'ONE_LOTTERY_RECEIPT_FEED_RANGE_PER_OPERATION');
+    const receipt=matched[0];
+    assert.equal(receipt.actor_id,actor);
+    assert.equal(receipt.kind,'lottery-organization');
+    assert.equal(receipt.scope_id,org);
+    const {first_sequence:first,last_sequence:last}=receipt;
+    const events=await sql`select seq::text,operation_id from sync_v2.event
+      where actor_id=${actor} and kind=${receipt.kind} and scope_id=${org} and epoch=${receipt.epoch}
+      and seq between ${first}::bigint and ${last}::bigint order by seq`;
+    assert.equal(BigInt(events.length),BigInt(last)-BigInt(first)+1n);
+    assert(events.every(event=>event.operation_id===operation));
+  }
   const effectsBeforeReplay=await sql`select kind,scope_id,head::text from sync_v2.scope where actor_id=${actor} order by kind,scope_id`;
   await Promise.all([
     auth(tx=>legacy(tx,id)), send('fixture',credential,voucher), auth(tx=>workspace(tx,command)),

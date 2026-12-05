@@ -33,6 +33,7 @@ vi.mock('../local-db/native-cipher-gate', () => ({
   openVerifiedAndroidSqlcipher: async () => ({
     all: async () => [],
     get: async (sql: string, params: string[]) => {
+      if (sql.includes("FROM sqlite_master")) return null
       if (sql.includes('count(*) AS total FROM personal_ledger_outbox_v1')) return { total: 0 }
       if (sql.includes('FROM local_outbox')) {
         const state = fixture.outbox.get(params.join(':'))

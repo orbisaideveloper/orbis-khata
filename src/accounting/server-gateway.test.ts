@@ -150,6 +150,19 @@ describe('default-off company Sync v2 read-only ingress',()=>{
       expect(khataOperation(envelope('company-sync',cleaned))).toBeNull()
     }
   })
+  it('accepts only a bounded company snapshot with a complete same-revision cursor',()=>{
+    const snapshot={action:'snapshot',company,epoch:'epoch-1',registration:'phone-1',
+      credential:valid.credential,head:null,afterModel:null,afterKey:null,limit:100}
+    const continuation={...snapshot, head:'17', afterModel:'khata_vouchers', afterKey:JSON.stringify([uuid])}
+    for(const input of [snapshot,continuation]) {
+      expect(khataOperation(envelope('company-sync',input))).not.toBeNull()
+    }
+    for(const input of [{...snapshot,limit:101},{...snapshot,owner:uuid},
+      {...continuation,head:null},{...continuation,afterKey:null},
+      {...continuation,afterKey:'x'.repeat(513)},{...continuation,head:'-1'}]) {
+      expect(khataOperation(envelope('company-sync',input))).toBeNull()
+    }
+  })
   it('returns 404 without the flag and never calls legacy accounting execute',async()=>{
     const {handle,execute,verify}=gateway()
     expect((await handle(request(envelope('company-sync',valid)))).status).toBe(404)

@@ -130,6 +130,15 @@ try {
     evidence.concurrent_v1_v2_writers=true;
     await Promise.all([session(owner,tx=>legacy(tx)),session(owner,tx=>newV2(tx))]);
     assert.deepEqual(await current(),after,'REPLAY_CHANGED_LEDGER_FEED_OR_REVISION');
+    // Each legacy entry point sees duplicate delivery from independent sessions.
+    await Promise.all([
+      session(owner,tx=>legacy(tx)),session(owner,tx=>legacy(tx)),
+      session(owner,tx=>newV2(tx)),session(owner,tx=>newV2(tx)),
+    ]);
+    assert.deepEqual(await current(),after,'CONCURRENT_SAME_ID_REPLAY_CHANGED_COMMITTED_STATE');
+    const replayIds=await sql`select id,amount_minor::text as amount from public.khata_vouchers
+      where id in (${first},${second}) order by id`;
+    assert.deepEqual(replayIds,inserted,'CONCURRENT_REPLAY_CHANGED_ORIGINAL_VOUCHERS');
     await session(owner,tx=>legacy(tx,aborted),true);
     assert.deepEqual(await current(),after,'ROLLBACK_CHANGED_LEDGER_FEED_OR_REVISION');
     await assert.rejects(session(other,tx=>legacy(tx,randomUUID())),/COMPANY_NOT_ACCESSIBLE/);

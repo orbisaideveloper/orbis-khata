@@ -139,6 +139,21 @@ try {
   }finally{interruptedLocal.storage.close();}
   const resumed=await snapshot({limit,bytes:budget,head:interrupted.highWater});
   assert.deepEqual(resumed,interrupted,'INTERRUPTED_PAGE_RESTART_CHANGED_IMAGE');
+  assert.equal(resumed.done,false,'FIXTURE_MUST_REQUIRE_MULTIPLE_PAGES');
+  const continuation={limit,bytes:budget,head:resumed.highWater,
+    afterModel:resumed.nextModel,afterKey:resumed.nextKey};
+  const nextPage=await snapshot(continuation);
+  const resumedLocal=await open();
+  try{
+    assert.equal(await resumedLocal.feed.cursor(),null,'PARTIAL_RESTORE_PUBLISHED_CURSOR');
+    assert.deepEqual(await snapshot(continuation),nextPage,'RETRY_OF_SECOND_PAGE_CHANGED_RESULT');
+  }finally{resumedLocal.storage.close();}
+  await db`update sync_v2.registered_device set expires_at=now()-interval '1 second'
+    where actor=${actor} and registration=${registration}`;
+  await assert.rejects(snapshot(continuation),/SYNC_TRUSTED_DEVICE_DENIED/);
+  await db`update sync_v2.registered_device set expires_at=now()+interval '1 day'
+    where actor=${actor} and registration=${registration}`;
+  assert.deepEqual(await snapshot(continuation),nextPage,'AUTHORIZED_RESUME_CHANGED_SNAPSHOT');
   const restored=new Map(), keys=new Set(), projection=[];
   let current=resumed, pages=0, decodedChars=0, cash=0;
   for(;;){
