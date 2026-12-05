@@ -1,0 +1,62 @@
+[
+  {
+    "id": "DB-01",
+    "title": "persists and reopens across sessions, isolates owners, and handles concurrent retries without duplicating postings",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-02",
+    "title": "denies inactive authority and spoofed input while leaving persisted rows untouched",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-03",
+    "title": "pins paginated reads to a committed revision even while the owner writes",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-04",
+    "title": "allows verified test accounts to save and reopen independent journals without a subscription grant",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-05",
+    "title": "isolates opening dues and requires a reader that understands them",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-06",
+    "title": "advertises cash correction support and checks owner and uniqueness in PostgreSQL",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-07",
+    "title": "keeps atomic openings scoped and idempotent across web sessions",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-08",
+    "title": "rolls back the person when PostgreSQL rejects the opening command",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-09",
+    "title": "keeps legacy journal available until the category migration and then preserves stable tags",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-10",
+    "title": "keeps party correction atomic, retry-safe and owner-scoped in PostgreSQL",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-11",
+    "title": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-12",
+    "title": "reconciles seeded receipts, payments, transfers, retries and month boundaries against SQL",
+    "evidence": "database-evidence.json"
+  }
+]

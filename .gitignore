@@ -38,3 +38,7 @@ keystore.properties
 *.p12
 *.p12.gpg
 *.pfx
+
+# Local Full Web acceptance reports
+web-e2e-reports/
+web-db-reports/

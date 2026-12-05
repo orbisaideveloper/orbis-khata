@@ -1,0 +1,718 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "central-account-01",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "same signup source on mobile/desktop; session reload and gateway ownership",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "same signup source on mobile/desktop; session reload and gateway ownership",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-02",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "login and logout clear private workspace and stored central session",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "login and logout clear private workspace and stored central session",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-03",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "expired server session cannot reopen the financial workspace",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "expired server session cannot reopen the financial workspace",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-04",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "an expiring stored session refreshes without changing the central identity",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "an expiring stored session refreshes without changing the central identity",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-05",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "recovery link is cleaned; verified password reset uses the same central API",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "recovery link is cleaned; verified password reset uses the same central API",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-06",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "shared profile save and reload preserve the central ID",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "shared profile save and reload preserve the central ID",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-bill-advance-01",
+      "suite": "central",
+      "module": "business-billing",
+      "file": "bill-advance.spec.ts",
+      "spec": "e2e-central/bill-advance.spec.ts",
+      "title": "negative stock and excess bill receipt remain valid, with compact company/modules and precise errors",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "negative stock and excess bill receipt remain valid, with compact company/modules and precise errors",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-bill-share-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "bill-share.spec.ts",
+      "spec": "e2e-central/bill-share.spec.ts",
+      "title": "bill settings stay collapsed and export the selected Bengali invoice as a PDF",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "bill settings stay collapsed and export the selected Bengali invoice as a PDF",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-business-reports-01",
+      "suite": "central",
+      "module": "business-reports",
+      "file": "business-reports.spec.ts",
+      "spec": "e2e-central/business-reports.spec.ts",
+      "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-customer-statement-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "customer-statement.spec.ts",
+      "spec": "e2e-central/customer-statement.spec.ts",
+      "title": "shared statement refresh, navigation and layout (en)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "shared statement refresh, navigation and layout (en)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-customer-statement-02",
+      "suite": "central",
+      "module": "documents",
+      "file": "customer-statement.spec.ts",
+      "spec": "e2e-central/customer-statement.spec.ts",
+      "title": "shared statement refresh, navigation and layout (bn)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "shared statement refresh, navigation and layout (bn)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-customer-statement-03",
+      "suite": "central",
+      "module": "documents",
+      "file": "customer-statement.spec.ts",
+      "spec": "e2e-central/customer-statement.spec.ts",
+      "title": "shared statement refresh, navigation and layout (hi)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "shared statement refresh, navigation and layout (hi)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-dashboard-details-01",
+      "suite": "central",
+      "module": "dashboard",
+      "file": "dashboard-details.spec.ts",
+      "spec": "e2e-central/dashboard-details.spec.ts",
+      "title": "expense previews, report drill-down and shared module navigation (en)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "expense previews, report drill-down and shared module navigation (en)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-dashboard-details-02",
+      "suite": "central",
+      "module": "dashboard",
+      "file": "dashboard-details.spec.ts",
+      "spec": "e2e-central/dashboard-details.spec.ts",
+      "title": "expense previews, report drill-down and shared module navigation (bn)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "expense previews, report drill-down and shared module navigation (bn)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-dashboard-details-03",
+      "suite": "central",
+      "module": "dashboard",
+      "file": "dashboard-details.spec.ts",
+      "spec": "e2e-central/dashboard-details.spec.ts",
+      "title": "expense previews, report drill-down and shared module navigation (hi)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "expense previews, report drill-down and shared module navigation (hi)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-results-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "compact PDF links and ticket checks stay isolated from accounts",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "compact PDF links and ticket checks stay isolated from accounts",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-masters-01",
+      "suite": "central",
+      "module": "masters",
+      "file": "masters.spec.ts",
+      "spec": "e2e-central/masters.spec.ts",
+      "title": "cloud masters survive reload and require two delete confirmations",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "cloud masters survive reload and require two delete confirmations",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-optional-expenses-01",
+      "suite": "central",
+      "module": "expenses",
+      "file": "optional-expenses.spec.ts",
+      "spec": "e2e-central/optional-expenses.spec.ts",
+      "title": "one-row optional expense schedule and real payments (en)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "one-row optional expense schedule and real payments (en)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-optional-expenses-02",
+      "suite": "central",
+      "module": "expenses",
+      "file": "optional-expenses.spec.ts",
+      "spec": "e2e-central/optional-expenses.spec.ts",
+      "title": "one-row optional expense schedule and real payments (bn)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "one-row optional expense schedule and real payments (bn)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-optional-expenses-03",
+      "suite": "central",
+      "module": "expenses",
+      "file": "optional-expenses.spec.ts",
+      "spec": "e2e-central/optional-expenses.spec.ts",
+      "title": "one-row optional expense schedule and real payments (hi)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "one-row optional expense schedule and real payments (hi)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-overview-01",
+      "suite": "central",
+      "module": "dashboard",
+      "file": "overview.spec.ts",
+      "spec": "e2e-central/overview.spec.ts",
+      "title": "summary cards open due lists and scoped ledgers while the independent Ledger remains available",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "summary cards open due lists and scoped ledgers while the independent Ledger remains available",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-privacy-01",
+      "suite": "central",
+      "module": "privacy",
+      "file": "privacy.spec.ts",
+      "spec": "e2e-central/privacy.spec.ts",
+      "title": "public policy and deletion paths work without login or data collection",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "public policy and deletion paths work without login or data collection",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-production-01",
+      "suite": "central",
+      "module": "dairy-production",
+      "file": "production.spec.ts",
+      "spec": "e2e-central/production.spec.ts",
+      "title": "company production mode routes purchases and receives own milk without duplicate posting",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "company production mode routes purchases and receives own milk without duplicate posting",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-profit-reconciliation-01",
+      "suite": "central",
+      "module": "business-reports",
+      "file": "profit-reconciliation.spec.ts",
+      "spec": "e2e-central/profit-reconciliation.spec.ts",
+      "title": "profit stays visible and reconciles batch output on refresh (bn)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "profit stays visible and reconciles batch output on refresh (bn)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-profit-reconciliation-02",
+      "suite": "central",
+      "module": "business-reports",
+      "file": "profit-reconciliation.spec.ts",
+      "spec": "e2e-central/profit-reconciliation.spec.ts",
+      "title": "profit stays visible and reconciles batch output on refresh (en)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "profit stays visible and reconciles batch output on refresh (en)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-profit-reconciliation-03",
+      "suite": "central",
+      "module": "business-reports",
+      "file": "profit-reconciliation.spec.ts",
+      "spec": "e2e-central/profit-reconciliation.spec.ts",
+      "title": "profit stays visible and reconciles batch output on refresh (hi)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "profit stays visible and reconciles batch output on refresh (hi)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-pwa-01",
+      "suite": "central",
+      "module": "offline-shell",
+      "file": "pwa.spec.ts",
+      "spec": "e2e-central/pwa.spec.ts",
+      "title": "installed shell reopens offline without caching identity or financial data",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "installed shell reopens offline without caching identity or financial data",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-statement-relay-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "statement-relay.spec.ts",
+      "spec": "e2e-central/statement-relay.spec.ts",
+      "title": "statement is durably saved before ACK and survives reload when relay is unavailable",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "statement is durably saved before ACK and survives reload when relay is unavailable",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-stock-transfer-01",
+      "suite": "central",
+      "module": "inventory",
+      "file": "stock-transfer.spec.ts",
+      "spec": "e2e-central/stock-transfer.spec.ts",
+      "title": "stock values, direct input, optional godown and payment preview (en)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "stock values, direct input, optional godown and payment preview (en)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-stock-transfer-02",
+      "suite": "central",
+      "module": "inventory",
+      "file": "stock-transfer.spec.ts",
+      "spec": "e2e-central/stock-transfer.spec.ts",
+      "title": "stock values, direct input, optional godown and payment preview (bn)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "stock values, direct input, optional godown and payment preview (bn)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-stock-transfer-03",
+      "suite": "central",
+      "module": "inventory",
+      "file": "stock-transfer.spec.ts",
+      "spec": "e2e-central/stock-transfer.spec.ts",
+      "title": "stock values, direct input, optional godown and payment preview (hi)",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "stock values, direct input, optional godown and payment preview (hi)",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "synthetic ledger: exact balance and responsive navigation",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "synthetic ledger: exact balance and responsive navigation",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-02",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "party statement: linked edit, large amount and confirmed deletion",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "party statement: linked edit, large amount and confirmed deletion",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-03",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "persistent navigation remains usable when the mobile viewport resizes",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "persistent navigation remains usable when the mobile viewport resizes",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate",
+      "notApplicable": {
+        "tablet": "Keyboard-height resize and landscape use the mobile fixture.",
+        "desktop": "Keyboard-height resize and landscape use the mobile fixture."
+      }
+    },
+    {
+      "id": "ledger-accounting-04",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "History opens simple Edit without a write and budget exports the calculated month",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "History opens simple Edit without a write and budget exports the calculated month",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-05",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "selected History print excludes unrelated rows and preserves totals",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "selected History print excludes unrelated rows and preserves totals",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-06",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "Daily Ledger navigation fits all locales and both theme settings",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "Daily Ledger navigation fits all locales and both theme settings",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "ledger-accounting-07",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "History date boundaries and empty periods preserve the correct opening balance",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "History date boundaries and empty periods preserve the correct opening balance",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "smoke-smoke-01",
+      "suite": "smoke",
+      "module": "guest",
+      "file": "smoke.spec.ts",
+      "spec": "e2e/smoke.spec.ts",
+      "title": "mobile approved UI shell: Bengali welcome through Khata and back",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "mobile approved UI shell: Bengali welcome through Khata and back",
+      "profiles": [
+        "chromium-mobile"
+      ],
+      "evidence": "smoke.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "smoke-smoke-02",
+      "suite": "smoke",
+      "module": "guest",
+      "file": "smoke.spec.ts",
+      "spec": "e2e/smoke.spec.ts",
+      "title": "English language persists but guest navigation does not",
+      "preconditions": "Local sample app with no customer accounts",
+      "expected": "English language persists but guest navigation does not",
+      "profiles": [
+        "chromium-mobile"
+      ],
+      "evidence": "smoke.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "google-account-01",
+      "suite": "google",
+      "module": "google",
+      "file": "account.spec.ts",
+      "spec": "e2e-google/account.spec.ts",
+      "title": "Google signup exchanges the current nonce and persists the central account on reload",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Google signup exchanges the current nonce and persists the central account on reload",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "google.json",
+      "dependency": "Managed Google verification is separate"
+    },
+    {
+      "id": "google-account-02",
+      "suite": "google",
+      "module": "google",
+      "file": "account.spec.ts",
+      "spec": "e2e-google/account.spec.ts",
+      "title": "same-email collision remains signed out and retry obtains a fresh challenge",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "same-email collision remains signed out and retry obtains a fresh challenge",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "google.json",
+      "dependency": "Managed Google verification is separate"
+    },
+    {
+      "id": "google-account-03",
+      "suite": "google",
+      "module": "google",
+      "file": "account.spec.ts",
+      "spec": "e2e-google/account.spec.ts",
+      "title": "explicit account linking sends a bearer token and retains the signed-in identity",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "explicit account linking sends a bearer token and retains the signed-in identity",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "google.json",
+      "dependency": "Managed Google verification is separate"
+    }
+  ]
+}

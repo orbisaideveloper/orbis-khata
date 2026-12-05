@@ -277,3 +277,28 @@ test('Daily Ledger navigation fits all locales and both theme settings', async (
     }
   }
 })
+
+test('History date boundaries and empty periods preserve the correct opening balance', async ({ page }) => {
+  await openPreview(page)
+  await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+  await page.getByRole('button', { name: 'Money received', exact: true }).click()
+  const form = page.locator('.daily-form')
+  await form.locator('input[name=amount]').fill('12.34')
+  await form.locator('input[name=note]').fill('Year boundary receipt')
+  await form.locator('input[name=date]').fill('2025-12-31')
+  await form.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(form).toHaveCount(0)
+  await page.getByRole('button', { name: /All transactions/ }).click()
+  const filters = page.locator('.daily-ledger-filters input[type=date]')
+  await filters.first().fill('2025-12-31')
+  await filters.nth(1).fill('2025-12-31')
+  const row = page.getByRole('row', { name: /Year boundary receipt/ })
+  await expect(row).toContainText('₹12.34')
+  await expect(page.getByRole('button', { name: 'Download transaction history' })).toBeEnabled()
+  await filters.nth(1).fill('2026-01-01')
+  await filters.first().fill('2026-01-01')
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download transaction history' })).toBeDisabled()
+  const opening = page.locator('.daily-ledger-totals').locator('div').filter({ has: page.getByText('Opening balance', { exact: true }) }).locator('dd')
+  await expect(opening).toHaveText('₹12.34')
+})

@@ -2,30 +2,18 @@ name: Khata Full Web E2E
 on:
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'supabase/**'
-      - 'e2e/**'
-      - 'knip.json'
-      - 'preview/**'
-      - 'e2e-central/**'
-      - 'e2e-ledger/**'
-      - 'playwright*.config.ts'
-      - 'package*.json'
-      - 'vite*.config.ts'
-      - '.github/workflows/full-web-e2e.yml'
   workflow_dispatch:
   schedule:
     - cron: '30 20 * * *'
 permissions:
   contents: read
 concurrency:
-  group: khata-full-web-e2e-${{ github.ref }}
+  group: khata-full-web-e2e-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   isolated-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
     env:
       KHATA_LEDGER_INLINE_FIXTURE: '0'
     steps:
@@ -35,29 +23,121 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-fund
+      - run: node --test scripts/web-e2e/*.test.mjs && node scripts/web-e2e/check-register.mjs && node scripts/web-e2e/inventory.mjs
       - run: npx playwright install --with-deps chromium
-      - name: Existing central browser suite (mock API, not live)
+      - name: Execute every registered browser suite
         run: |
           set -o pipefail
           mkdir -p web-e2e-reports
-          PLAYWRIGHT_JSON_OUTPUT_FILE=web-e2e-reports/central.json npm run test:e2e -- --reporter=list,json 2>&1 | tee web-e2e-reports/central.txt
-      - name: Daily Ledger synthetic browser accounting and display
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          mkdir -p web-e2e-reports
-          PLAYWRIGHT_JSON_OUTPUT_FILE=web-e2e-reports/ledger.json npx playwright test --config playwright.ledger.config.ts --reporter=list,html,json 2>&1 | tee web-e2e-reports/ledger.txt
-      - name: Report status
+          failed=0
+          for name in central ledger smoke google; do
+            cfg="playwright.$name.config.ts"
+            if [[ "$name" == smoke ]]; then cfg=playwright.config.ts; fi
+            PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/$name" PLAYWRIGHT_HTML_OPEN=never \
+              PLAYWRIGHT_JSON_OUTPUT_FILE="web-e2e-reports/$name.json" \
+              npx playwright test --config "$cfg" --reporter=list,html,json 2>&1 | tee "web-e2e-reports/$name.txt" || failed=1
+          done
+          exit "$failed"
+      - name: Reconcile registered and executed cases
         if: always()
         run: |
-          printf '## Isolated browser E2E\nCommit: `%s`\nStatus: %s\nUTC: %s\n\nLive authenticated acceptance: NOT RUN; no production writes.\n' "$GITHUB_SHA" '${{ job.status }}' "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p web-e2e-reports
+          node scripts/web-e2e/evidence.mjs web-e2e-reports > web-e2e-reports/evidence.json
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: khata-full-web-e2e-${{ github.run_id }}
+          name: khata-browser-evidence
+          path: web-e2e-reports/
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: khata-browser-diagnostics
           path: |
-            web-e2e-reports/
             playwright-report/
             test-results/
           retention-days: 14
           if-no-files-found: warn
+
+  isolated-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: khata_test
+          POSTGRES_PASSWORD: disposable-fixture-only
+          POSTGRES_DB: khata_daily_ledger_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U khata_test -d khata_daily_ledger_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      KHATA_DAILY_LEDGER_TEST_URL: postgres://khata_test:disposable-fixture-only@127.0.0.1:5432/khata_daily_ledger_test
+      KHATA_WEB_BACKEND_BROWSER: '1'
+      KHATA_E2E_DB_EVIDENCE_FILE: web-db-reports/reconciliation.jsonl
+      KHATA_ACCOUNTING_SEED: '20261205'
+      KHATA_NIGHTLY_ACCOUNTING: ${{ github.event_name == 'schedule' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Select the reproducible nightly seed
+        if: github.event_name == 'schedule'
+        run: echo "KHATA_ACCOUNTING_SEED=$(TZ=Asia/Kolkata date +%Y%m%d)" >> "$GITHUB_ENV"
+      - name: Test browser, gateway, RLS and independent reconciliation
+        run: |
+          set -o pipefail
+          mkdir -p web-db-reports
+          npx vitest run --maxWorkers=1 tests/daily-ledger/web-postgres.test.ts --reporter=default --reporter=json --outputFile.json=web-db-reports/database.json 2>&1 | tee web-db-reports/integration.txt
+          node scripts/web-e2e/database-evidence.mjs web-db-reports
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: khata-database-evidence
+          path: web-db-reports/
+          retention-days: 14
+
+  final-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    needs: [isolated-browser, isolated-database]
+    if: always() && !cancelled()
+    env:
+      BROWSER_RESULT: ${{ needs.isolated-browser.result }}
+      DATABASE_RESULT: ${{ needs.isolated-database.result }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          name: khata-browser-evidence
+          path: evidence/browser
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          name: khata-database-evidence
+          path: evidence/database
+      - run: node scripts/web-e2e/result.mjs
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: khata-web-e2e-manifest
+          path: manifest/
+          retention-days: 30
+      - name: Archive sanitized manifest to Drive and verify readback
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && vars.KHATA_E2E_DRIVE_ARCHIVE == 'enabled'
+        env:
+          KHATA_E2E_DRIVE_ACCESS_TOKEN: ${{ secrets.KHATA_E2E_DRIVE_ACCESS_TOKEN }}
+        run: |
+          set -o pipefail
+          node scripts/web-e2e/drive-report.mjs manifest/manifest.json | tee -a "$GITHUB_STEP_SUMMARY"

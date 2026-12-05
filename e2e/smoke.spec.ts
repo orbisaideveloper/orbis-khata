@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('mobile approved UI shell: Bengali welcome through Khata and back', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /আপনার ব্যবসা/ })).toBeVisible()
-  await expect(page.locator('.welcome .orb svg')).toHaveCount(1)
+  await expect(page.locator('.welcome .orb img.orbis-logo')).toHaveCount(1)
   await expect(page.locator('.paper .balance')).toHaveText('—')
   await page.getByRole('button', { name: /শুরু করুন/ }).click()
   await expect(page.getByRole('button', { name: /বাস্তব লগইন/ })).toBeDisabled()
@@ -13,7 +13,7 @@ test('mobile approved UI shell: Bengali welcome through Khata and back', async (
   await expect(page.getByText('ফার্মিং', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /খাতাবই.*খুলুন/ }).click()
   await expect(page.getByRole('heading', { name: 'খাতাবই' })).toBeVisible()
-  await expect(page.locator('.metric strong')).toHaveCount(4)
+  await expect(page.locator('.metric strong')).toHaveText(['—', '—', '—', '—'])
   await expect(page.getByRole('button', { name: 'বিক্রি' })).toBeDisabled()
   await page.getByRole('button', { name: 'আপনার মডিউল বেছে নিন' }).click()
   await page.getByRole('button', { name: 'ওয়েলকামে ফিরুন' }).click()

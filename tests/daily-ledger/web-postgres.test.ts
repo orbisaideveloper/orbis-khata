@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFile } from 'node:fs/promises'
+import { appendFile, readFile } from 'node:fs/promises'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import postgres from 'postgres'
 import { createCentralVerifier, createKhataGateway } from '../../src/accounting/server-gateway'
@@ -11,6 +11,9 @@ import type { Page } from '../../src/daily-ledger/web-contract'
 
 const fixtureUrl = process.env.KHATA_DAILY_LEDGER_TEST_URL
 const owner = '018d0000-0000-7000-8000-000000000101'
+const browserOwner = '018d0000-0000-7000-8000-000000000103'
+const browserOther = '018d0000-0000-7000-8000-000000000104'
+const randomizedOwner = '018d0000-0000-7000-8000-000000000105'
 const other = '018d0000-0000-7000-8000-000000000102'
 const when = '2026-11-28'
 const grant = { version: 'orbis.daily-ledger.web.v1', tier: 'Plus', active: true, certified: true, capability: 'webLedger' }
@@ -18,6 +21,11 @@ const grant = { version: 'orbis.daily-ledger.web.v1', tier: 'Plus', active: true
 function command(slot: number, amountMinor = '1000'): Command {
   return { version: 1, id: '018d0000-0000-7000-8000-' + String(slot).padStart(12, '0'),
     kind: 'income', wallet: 'cash', amountMinor, date: when, note: '' }
+}
+
+function recordEvidence(kind: string, result: object) {
+  const path = process.env.KHATA_E2E_DB_EVIDENCE_FILE
+  if (path) return appendFile(path, JSON.stringify({ kind, ...result }) + '\n')
 }
 
 let admin: ReturnType<typeof postgres> | undefined
@@ -49,7 +57,8 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const actor = token === 'Bearer other' ? other : owner
+      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner }
+      const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
         orbisIdentityId: actor, displayId: 'ORB-U-23456789',
@@ -57,7 +66,7 @@ beforeAll(async () => {
     },
   })
   handler = createKhataGateway({
-    origins: ['https://khata.example'], verify, admit: async () => ({ allowed: true, retryAfter: 0 }),
+    origins: ['https://khata.example', 'http://127.0.0.1:4194'], verify, admit: async () => ({ allowed: true, retryAfter: 0 }),
     execute: (principal, operation) => executeDailyLedgerWeb(database, principal, operation.input, () => when),
   })
 })
@@ -291,3 +300,119 @@ it.skipIf(!fixtureUrl)('keeps party correction atomic, retry-safe and owner-scop
   await expect(web.savePartyCorrection!({ ...pair, replacement: { ...replacement, amountMinor: '7700' } })).rejects.toThrow()
   expect((await web.list()).find(row => row.command.id === replacement.id)?.command).toEqual(replacement)
 })
+
+it.skipIf(process.env.KHATA_WEB_BACKEND_BROWSER !== '1')('saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL', async () => {
+  if (!admin) throw new Error('The browser gateway requires a fresh loopback PostgreSQL fixture')
+  const { chromium, expect: browserExpect } = await import('@playwright/test')
+  const { createServer } = await import('vite')
+  const react = (await import('@vitejs/plugin-react')).default
+  const origin = 'http://127.0.0.1:4194'
+  const server = await createServer({ configFile: false, envDir: false, publicDir: false,
+    server: { host: '127.0.0.1', port: 4194, strictPort: true },
+    plugins: [react(), { name: 'isolated-ledger-http', configureServer(app) {
+      app.middlewares.use('/__khata_e2e/ledger', (req, res) => {
+        void (async () => {
+          if (req.method !== 'POST' || req.headers.origin !== origin) {
+            res.writeHead(403).end()
+            return
+          }
+          const chunks: Buffer[] = []
+          for await (const chunk of req) chunks.push(Buffer.from(chunk))
+          const response = await handler(new Request(origin + '/__khata_e2e/ledger', {
+            method: 'POST', body: Buffer.concat(chunks), headers: {
+              origin, 'content-type': req.headers['content-type'] ?? '', authorization: req.headers.authorization ?? '',
+            },
+          }))
+          res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text())
+        })().catch(() => { if (!res.headersSent) res.writeHead(500); res.end() })
+      })
+    } }],
+  })
+  await server.listen()
+  try {
+    const browser = await chromium.launch(process.env.KHATA_CHROMIUM_EXECUTABLE
+      ? { executablePath: process.env.KHATA_CHROMIUM_EXECUTABLE } : {})
+    try {
+      const page = await browser.newPage()
+      const open = (actor: string) => page.goto(origin + '/tests/daily-ledger/browser-fixture/?actor=' + actor)
+      await open('browser-owner')
+      await page.getByRole('button', { name: 'Money received' }).click()
+      await page.locator('input[name="amount"]').fill('75.23')
+      await page.locator('input[name="date"]').fill(when)
+      await page.locator('input[name="note"]').fill('Isolated receipt')
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await page.getByRole('button', { name: /All transactions/ }).click()
+      const row = page.getByRole('row', { name: /Isolated receipt/ })
+      await browserExpect(row).toContainText('₹75.23')
+      await row.getByRole('button', { name: 'Edit', exact: true }).click()
+      await page.locator('input[name="amount"]').fill('99.01')
+      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await browserExpect(row).toContainText('₹99.01')
+      await page.reload()
+      await page.getByRole('button', { name: /All transactions/ }).click()
+      await browserExpect(row).toContainText('₹99.01')
+      await open('browser-other')
+      await page.getByRole('button', { name: /All transactions/ }).click()
+      await browserExpect(row).toHaveCount(0)
+      await open('signed-out')
+      await browserExpect(page.getByRole('alert')).toBeVisible()
+      const result = await admin`SELECT account, sum(amount_minor)::text AS total
+        FROM orbis_daily_ledger.postings WHERE owner_id = ${browserOwner} GROUP BY account ORDER BY account`
+      expect(result).toEqual([{ account: 'cash', total: '9901' }, { account: 'income', total: '-9901' }])
+      const [audit] = await admin`SELECT count(*)::int AS events, count(reverses_operation_id)::int AS reversals
+        FROM orbis_daily_ledger.commands WHERE owner_id = ${browserOwner}`
+      expect(audit).toEqual({ events: 3, reversals: 1 })
+      await recordEvidence('browser-database', { expected: { cash: '9901', events: 3 }, actual: { cash: result[0].total, events: audit.events } })
+    } finally { await browser.close() }
+  } finally { await server.close() }
+}, 45_000)
+
+it.skipIf(!fixtureUrl)('reconciles seeded receipts, payments, transfers, retries and month boundaries against SQL', async () => {
+  const fc = await import('fast-check')
+  const seed = Number(process.env.KHATA_ACCOUNTING_SEED ?? '20261205')
+  const size = process.env.KHATA_NIGHTLY_ACCOUNTING === '1' ? 96 : 24
+  if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) throw new Error('Invalid KHATA_ACCOUNTING_SEED')
+  await recordEvidence('seed-started', { seed, size })
+  const generated = fc.sample(fc.record({
+    kind: fc.constantFrom('income', 'expense', 'transfer'), wallet: fc.constantFrom('cash', 'bank'),
+    cents: fc.integer({ min: 1, max: 99999999 }), date: fc.constantFrom('2025-12-31', '2026-01-01', '2026-11-28'),
+  }), { seed, numRuns: size })
+  const request = session('randomized')
+  const expected = { cash: 0n, bank: 0n, income: 0n, expense: 0n }
+  const expectedCashByDate = new Map<string, bigint>()
+  for (const [index, row] of generated.entries()) {
+    const amount = BigInt(row.cents)
+    const alternate = row.wallet === 'cash' ? 'bank' : 'cash'
+    const header = { version: 1 as const, id: command(5000 + index).id, date: row.date, note: '', amountMinor: amount.toString() }
+    let cashChange = 0n
+    if (row.kind === 'transfer') {
+      cashChange = row.wallet === 'cash' ? -amount : amount
+      expected[row.wallet] -= amount
+      expected[alternate] += amount
+      await request.save({ ...header, kind: row.kind, from: row.wallet, to: alternate })
+    } else {
+      const sign = row.kind === 'income' ? 1n : -1n
+      if (row.wallet === 'cash') cashChange = sign * amount
+      expected[row.wallet] += sign * amount
+      expected[row.kind] -= sign * amount
+      // Deliver the same command twice with stable IDs. It contributes exactly once.
+      const operation = { ...header, kind: row.kind, wallet: row.wallet } as const
+      const [first, retry] = await Promise.all([request.save(operation), request.save(operation)])
+      expect(retry).toEqual(first)
+    }
+    expectedCashByDate.set(row.date, (expectedCashByDate.get(row.date) ?? 0n) + cashChange)
+  }
+  const actualRows = await admin!`SELECT account, sum(amount_minor)::text AS total
+    FROM orbis_daily_ledger.postings WHERE owner_id = ${randomizedOwner} GROUP BY account`
+  const actual = Object.fromEntries(actualRows.map(row => [row.account, row.total]))
+  const totals = Object.fromEntries(Object.entries(expected).map(([account, amount]) => [account, amount.toString()]))
+  const cashByDate = await admin!`SELECT c.effective_date::text AS day, sum(p.amount_minor)::text AS total
+    FROM orbis_daily_ledger.postings p JOIN orbis_daily_ledger.commands c USING (owner_id, operation_id)
+    WHERE p.owner_id = ${randomizedOwner} AND p.account = 'cash' GROUP BY c.effective_date`
+  const periodActual = Object.fromEntries(cashByDate.map(row => [row.day, row.total]))
+  const periodExpected = Object.fromEntries([...expectedCashByDate].map(([day, amount]) => [day, amount.toString()]))
+  await recordEvidence('seeded-accounting', { seed, size, expected: totals, actual, periodExpected, periodActual })
+  for (const [account, total] of Object.entries(totals)) expect(actual[account] ?? '0').toBe(total)
+  for (const [day, total] of Object.entries(periodExpected)) expect(periodActual[day] ?? '0').toBe(total)
+  expect(await session('randomized').list()).toHaveLength(size)
+}, 35_000)

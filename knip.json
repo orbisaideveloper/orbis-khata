@@ -6,6 +6,7 @@
     "public/legal.css",
     "preview/daily-ledger/service-worker.js",
     "tests/local-db/pwa-vault-browser-test.cjs",
+    "tests/daily-ledger/browser-fixture/main.tsx",
     "tests/offline-integration/pwa-atomic-browser-test.cjs",
     "supabase/functions/orbis-lottery-collector/index.ts",
     "supabase/functions/orbis-lottery-live/index.ts"
@@ -14,7 +15,8 @@
     "config": [
       "playwright.config.ts",
       "playwright.central.config.ts",
-      "playwright.ledger.config.ts"
+      "playwright.ledger.config.ts",
+      "playwright.google.config.ts"
     ]
   },
   "ignoreDependencies": [

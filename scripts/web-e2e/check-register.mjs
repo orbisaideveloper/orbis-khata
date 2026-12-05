@@ -1,0 +1,24 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { suites } from './evidence.mjs'
+
+const read = name => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'))
+const { scenarios } = read('acceptance.json')
+const { features } = read('features.json')
+const database = read('database-cases.json')
+const ids = [...scenarios, ...database].map(row => row.id)
+if (new Set(ids).size !== ids.length || new Set(features.map(row => row.id)).size !== features.length) {
+  throw new Error('Duplicate IDs in acceptance maps')
+}
+for (const item of scenarios) {
+  if (!Object.hasOwn(suites, item.suite) || !existsSync(item.spec) || !item.title ||
+      !item.profiles.length || new Set(item.profiles).size !== item.profiles.length) {
+    throw new Error('Invalid browser mapping for ' + item.id)
+  }
+}
+for (const feature of features) {
+  if (!existsSync(feature.source) || !feature.positive.length || !feature.blocker ||
+      [...feature.positive, ...feature.negative, ...feature.boundary].some(id => !ids.includes(id))) {
+    throw new Error('Invalid feature mapping for ' + feature.id)
+  }
+}
+console.log('Validated %d browser scenario IDs, %d database IDs and %d feature groups', scenarios.length, database.length, features.length)
