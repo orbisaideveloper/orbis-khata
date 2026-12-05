@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CompanySyncConflict } from '../sync/company-transfer'
 import { CompanySyncPreview } from './CompanySyncPreview'
 
-const { cloud, local, owner, readExport, importCompany, syncCompany } = vi.hoisted(() => ({ cloud: vi.fn(), local: vi.fn(), owner: vi.fn(), readExport: vi.fn(), importCompany: vi.fn(), syncCompany: vi.fn() }))
+const { cloud, local, owner, readExport, importCompany, syncCompany, enroll, drain } = vi.hoisted(() => ({ cloud: vi.fn(), local: vi.fn(), owner: vi.fn(), readExport: vi.fn(), importCompany: vi.fn(), syncCompany: vi.fn(), enroll: vi.fn(), drain: vi.fn() }))
 vi.mock('../accounting/api', () => ({ readOnlineCompanies: cloud, readOnlineCompanyExport: readExport }))
-vi.mock('./runtime', () => ({ readNativeCompaniesForComparison: local, nativeLocalActor: owner, importNativeCompany: importCompany, syncNativeCompany: syncCompany }))
+vi.mock('./runtime', () => ({ readNativeCompaniesForComparison: local, nativeLocalActor: owner, importNativeCompany: importCompany, syncNativeCompany: syncCompany, enrollNativeLotteryV2: enroll, syncNativeLotteryV2Pending: drain }))
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -13,7 +13,10 @@ beforeEach(() => {
   local.mockResolvedValue([{ id: 'local-1', name: 'Phone store' }])
   owner.mockReturnValue('actor')
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
 
 function compare() {
   render(<CompanySyncPreview actor="actor" language="en" />)
@@ -83,4 +86,34 @@ it('shows a safe reason for a blocked sync', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
   expect(await screen.findByText(/PENDING_LOCAL_OUTBOX/u)).toBeVisible()
   expect(screen.getByText(/No changes were saved/u)).toBeVisible()
+})
+
+
+it('keeps the secure controls off by default and exposes legacy pull', () => {
+  vi.stubEnv('VITE_KHATA_SYNC_V2_LOTTERY_PAYMENT', '')
+  render(<CompanySyncPreview actor="actor" language="en" />)
+  expect(screen.getByRole('button', { name: 'Sync Lottery from web' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Run secure sync' })).not.toBeInTheDocument()
+})
+
+it('enrolls only from a valid ticket and invokes the secure queue for the current actor', async () => {
+  vi.stubEnv('VITE_KHATA_SYNC_V2_LOTTERY_PAYMENT', 'enabled')
+  enroll.mockResolvedValue({ organization: 'fixture-org' })
+  drain.mockResolvedValue({ organizations: 1, pending: 1 })
+  render(<CompanySyncPreview actor="actor" language="en" />)
+  const ticket = screen.getByLabelText('Secure device pairing ticket')
+  const enrollment = screen.getByRole('button', { name: 'Enroll sync device' })
+  expect(enrollment).toBeDisabled()
+  fireEvent.change(ticket, { target: { value: 'x'.repeat(64) } })
+  fireEvent.click(enrollment)
+  expect(screen.getByText('Invalid pairing ticket.')).toBeVisible()
+  expect(enroll).not.toHaveBeenCalled()
+  fireEvent.change(ticket, { target: { value: 'a'.repeat(64) } })
+  fireEvent.click(enrollment)
+  expect(await screen.findByText(/Secure Lottery sync device enrolled/)).toBeVisible()
+  expect(ticket).toHaveValue('')
+  expect(enroll).toHaveBeenCalledWith('actor', 'a'.repeat(64))
+  fireEvent.click(screen.getByRole('button', { name: 'Run secure sync' }))
+  expect(await screen.findByText(/Secure Lottery synchronization completed/)).toBeVisible()
+  expect(drain).toHaveBeenCalledWith('actor')
 })

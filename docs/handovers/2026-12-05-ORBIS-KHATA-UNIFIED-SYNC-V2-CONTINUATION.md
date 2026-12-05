@@ -63,3 +63,7 @@ The company action inventory now tracks snapshot, feed, group recovery and vouch
 | 13 | `scripts/verify-sync-v2-trusted-device.mjs` | Historical snapshot and device-authority assertions retained, with additional archived committed changes already recovered in a7ca858. |
 | 13 | `scripts/sync-v2-disposable-db-fixture.mjs` | Current disposable PG harness keeps original fixture isolation and recovered mixed writer checks, including exact reconciliation and actor validation. |
 | 13 | `scripts/verify-sync-v2-combined-writers.mjs` | Current disposable PG harness keeps original fixture isolation and recovered mixed writer checks, including exact reconciliation and actor validation. |
+
+### Web acceptance follow-up
+
+The first integration run on `55ab182` passed isolated database acceptance and flagged three newly inventoried native controls before the browser suite ran. Refreshed the inventory from 807 to 810 candidates. Native UI tests now cover the default-off legacy control, malformed pairing ticket rejection, enrollment and secure queue processing. The browser register remains at 44 scenario IDs and 12 database IDs. The follow-up changes only tests, acceptance metadata and this handover. [First Web run](https://github.com/orbisaideveloper/orbis-khata/actions/runs/47523382425) · [Server simulator](https://github.com/orbisaideveloper/orbis-khata/actions/runs/47523381568) · [Final five](https://github.com/orbisaideveloper/orbis-khata/actions/runs/47523381575)
