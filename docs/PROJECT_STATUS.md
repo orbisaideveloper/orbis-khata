@@ -1,3 +1,7 @@
+## 2026-12-06 — V18 strict Sonar repair candidate
+
+Five strict Sonar findings on Quality #336 addressed with scoped behavior-preserving refactors. See [repair handover](handovers/2026-12-06-ORBIS-KHATA-V18-STRICT-SONAR-REPAIR.md) for exact local evidence, browser/dependency limitations and pending hosted certification. No migration or release change.
+
 ## 2026-12-06 — V18 settings and Android recovery candidate
 
 One flat workspace menu opens dedicated settings pages, including centralized Android

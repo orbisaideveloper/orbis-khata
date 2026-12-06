@@ -20,7 +20,9 @@ export function isSettingsView(view: unknown): view is SettingsView {
 }
 
 export function settingsLabel(view: SettingsView, language: Language) {
-  return pages[view][language === 'bn' ? 0 : language === 'hi' ? 1 : 2]
+  if (language === 'bn') return pages[view][0]
+  if (language === 'hi') return pages[view][1]
+  return pages[view][2]
 }
 
 export function settingsIcon(view: SettingsView) {

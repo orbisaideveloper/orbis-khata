@@ -22,11 +22,9 @@ export default function AndroidDailyLedger({ owner, language }: Readonly<{ owner
     list: () => readNativeDailyLedger(owner),
     save: command => saveNativeDailyLedger(owner, command),
   }), [owner])
-  return <>
-    <DailyLedger key={owner} store={store} language={language} separateBackup={backup}
+  return <DailyLedger key={owner} store={store} language={language} separateBackup={backup}
       shareMonthlyReport={async (entries, day) => {
         try { await shareFile(monthlyReport(entries, day), label(language, 'monthlyReport')) }
         catch (error) { if (!shareCancelled(error)) throw error }
       }} />
-  </>
 }

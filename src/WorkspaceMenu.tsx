@@ -42,10 +42,10 @@ export function WorkspaceMenu({ language, tutorial, onTutorial, onProfile, onLog
     <summary aria-label={t.menu}>{<span className="workspace-menu-lines" aria-hidden="true"/>}</summary>
     <div className="workspace-menu-panel">
       {signedIn && appMenu && onSettings && <>
-        {settingsViews.map(page => <button type="button" key={page} onClick={() => { if (menu.current) menu.current.open = false; onSettings(page); }}>
+        {settingsViews.map(page => <button type="button" key={page} onClick={() => { if (menu.current) { menu.current.open = false; } onSettings(page); }}>
           <span aria-hidden="true">{settingsIcon(page)}</span>{settingsLabel(page, language)}
         </button>)}
-        <button type="button" onClick={() => { if (menu.current) menu.current.open = false; onLogout(); }}><span aria-hidden="true">↪</span>{t.logout}</button>
+        <button type="button" onClick={() => { if (menu.current) { menu.current.open = false; } onLogout(); }}><span aria-hidden="true">↪</span>{t.logout}</button>
         <small className="workspace-version">{inLanguage(language,'ভার্সন','वर्ज़न','Version')}: {releaseVersion()}</small>
       </>}
       {!appMenu && <>

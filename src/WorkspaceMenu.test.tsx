@@ -58,3 +58,30 @@ it('shows Android release metadata and distinguishes web builds',()=>{
  expect(screen.getByText('Version: Web · local')).toBeInTheDocument()
  view.unmount();native.mockRestore();vi.unstubAllEnvs()
 })
+
+
+it.each([
+  ['bn', 'ব্যাকআপ ও রিস্টোর', 'লগআউট'],
+  ['hi', 'बैकअप और बहाली', 'लॉग आउट'],
+  ['en', 'Backup & Restore', 'Log out'],
+] as const)('closes the flat settings menu and dispatches each action in %s', (language, backup, signOut) => {
+  const settings = vi.fn()
+  const logout = vi.fn()
+  const view = render(<WorkspaceMenu language={language} signedIn appMenu tutorial={false}
+    onTutorial={vi.fn()} onProfile={vi.fn()} onSettings={settings} onLogout={logout}/>)
+  try {
+    const details = view.container.querySelector('details')!
+    details.open = true
+    fireEvent.click(screen.getByRole('button', { name: backup }))
+    expect(settings).toHaveBeenCalledExactlyOnceWith('drive-backup')
+    expect(details).not.toHaveAttribute('open')
+    expect(logout).not.toHaveBeenCalled()
+    details.open = true
+    fireEvent.click(screen.getByRole('button', { name: signOut }))
+    expect(logout).toHaveBeenCalledOnce()
+    expect(details).not.toHaveAttribute('open')
+    expect(settings).toHaveBeenCalledTimes(1)
+  } finally {
+    view.unmount()
+  }
+})

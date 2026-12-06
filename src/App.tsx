@@ -171,6 +171,13 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
     </section>;
 }
 
+function useAppBackgroundServices(sessionId: string | null, signedIn: boolean) {
+    const syncConflict = useNativeCompanySync(androidLocalFirst() ? sessionId : null);
+    useStatementRelay(signedIn ? sessionId : null);
+    useForegroundDriveAutoBackup(androidLocalFirst() && signedIn ? sessionId : null);
+    return syncConflict;
+}
+
 function App() {
     // Remember only owner-scoped UI location; financial data stays service-owned.
     const account = useAccount();
@@ -191,12 +198,10 @@ function App() {
     useEffect(() => {
         window.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
     }, [view, booksPage]);
-    const syncConflict = useNativeCompanySync(androidLocalFirst() ? sessionId : null);
     const signedIn = Boolean(account.session);
     const dailyWebEntry = canOpenDailyLedgerWeb(account);
     const dailyEntry = dailyLedgerEnabled() || dailyWebEntry;
-    useStatementRelay(signedIn ? sessionId : null);
-    useForegroundDriveAutoBackup(androidLocalFirst() && signedIn ? sessionId : null);
+    const syncConflict = useAppBackgroundServices(sessionId, signedIn);
     const [logoutError, setLogoutError] = useState(false);
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];

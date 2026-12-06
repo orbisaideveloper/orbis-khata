@@ -1,18 +1,20 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "41592c851df5d979fc79b99cee015f36eb783a95",
-      "behavior": "Keep the Daily Ledger Drive history and restore within authenticated Backup & Restore",
+      "blob": "3772b1cfcf975dc2ddd3e324117261857aad230f",
+      "behavior": "Extract the existing owner-scoped background-service hooks without altering scheduling or authentication.",
       "scenarios": [
         "central-account-08"
       ],
       "tests": [
         "src/App.settings.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/auth/AppSession.test.tsx",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/customer-view/relay/foreground.test.tsx",
+        "src/native-local/company-sync.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+      "syncReason": "Same hook order, authenticated actor arguments, backup and relay behavior; no new writer, archive format or sync activation."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
@@ -114,18 +116,21 @@
       ]
     },
     "src/WorkspaceMenu.tsx": {
-      "blob": "f1437bd2edbd06c976c329b8fc6d62cf99a4cd54",
-      "behavior": "Single ordered main settings list with actual version footer and accessible closure",
+      "blob": "b5ffb2c496ba4b0822bea44a720f0ea58d410fb0",
+      "behavior": "Close the menu conditionally and invoke the selected settings or logout action unconditionally.",
       "scenarios": [
         "central-account-08",
         "central-lottery-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+      "syncReason": "Menu handler braces only; no persistence, identity or financial writer changes.",
+      "tests": [
+        "src/WorkspaceMenu.test.tsx"
+      ]
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "ac22c8e0d0333d17af208588620c1fd85849d4f1",
-      "behavior": "Expose the existing separate archive notice while keeping backup controls outside native Home",
+      "blob": "8c5644d0dd04077889471f292c4bcda302c6e57b",
+      "behavior": "Return the sole ledger element without a redundant fragment; preserve owner-scoped store and Home without backup controls.",
       "scenarios": [
         "central-account-08"
       ],
@@ -133,8 +138,8 @@
         "src/daily-ledger/AndroidDailyLedger.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing owner-scoped Daily Ledger test verifies signed-in store and absence of backup controls."
+      "syncReason": "No archive, native writer, store, operation, receipt or sync change.",
+      "reuse": "Existing native ledger tests verify owner-scoped reads/writes, owner switching, report sharing and absence of backup controls; fragment removal preserves the sole child."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "364ac0bee83753d39324f09e584750cc1804edad",
@@ -193,13 +198,16 @@
       "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "src/settings-routes.ts": {
-      "blob": "a93988cb893c6b57d836abbe3751aa0c91b2edd3",
-      "behavior": "Shared order and localized settings names",
+      "blob": "f901ac1d93aa43155c136efaf9af042f2e4d79db",
+      "behavior": "Resolve the three existing localized settings labels through explicit branches.",
       "scenarios": [
         "central-account-08"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+      "syncReason": "Localized presentation only; no identity, financial or synchronization changes.",
+      "tests": [
+        "src/WorkspaceMenu.test.tsx"
+      ]
     },
     "src/native-local/backup-set.ts": {
       "blob": "82f61cd09b7abe4e4384f349c04859eea8235dda",

@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { useNativeCompanySync } from './native-local/company-sync'
+import { useForegroundDriveAutoBackup } from './native-local/auto-drive-backup'
+import { useStatementRelay } from './customer-view/relay/foreground'
 
 const owner = '11111111-1111-7111-8111-111111111111'
 
@@ -41,6 +44,9 @@ it('places Android recovery under the authenticated backup destination and leave
   window.addEventListener('khata-refresh', refreshed, { once: true })
   try {
     render(<App />)
+    expect(useNativeCompanySync).toHaveBeenLastCalledWith(owner)
+    expect(useStatementRelay).toHaveBeenLastCalledWith(owner)
+    expect(useForegroundDriveAutoBackup).toHaveBeenLastCalledWith(owner)
     fireEvent.click(screen.getByText(/Daily accounts|Daily Ledger/i))
     await screen.findByText('Daily Ledger Home')
     expect(screen.queryByRole('button', { name: /recovery for|daily drive for/i })).toBeNull()
