@@ -2,6 +2,7 @@
 import postgres from 'postgres'
 import { readFile, readdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { verifyRelayLimit } from './web-e2e/relay-limit-cases.mjs'
 const value=process.env.KHATA_CONCURRENCY_DATABASE_URL
 if(!value) throw new Error('DISPOSABLE_DATABASE_REQUIRED')
 const url=new URL(value)
@@ -37,5 +38,10 @@ try {
  assert.equal(await rpc(recipient,{action:'pull',id}),null)
  await Promise.all([rpc(owner,{action:'publish',id,base:1,patch}),...Array.from({length:16},()=>rpc(recipient,{action:'ack',id,revision:1}))])
  assert.equal((await rpc(recipient,{action:'pull',id})).revision,2)
+ const migration=await sql.reserve()
+ try { await migration.unsafe(await readFile('supabase/migrations/20261206123000_customer_sharing_free_limit.sql','utf8')) }
+ finally { migration.release() }
+ await verifyRelayLimit(command=>rpc(owner,command),scope,'ORB-U-ABCDEFGH')
+ console.log('PASS native PostgreSQL recipient limit: concurrent 20th/21st reservation')
  console.log('PASS native PostgreSQL statement relay: 32 publishers, 32 receivers, duplicate ACKs and late ACK/new publication race')
 } finally {await sql.end({timeout:5})}

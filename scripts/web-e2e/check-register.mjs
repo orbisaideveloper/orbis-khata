@@ -7,7 +7,7 @@ const { features } = read('features.json')
 const khata = read('khata-database-cases.json')
 const database = [...read('database-cases.json'), ...khata]
 for (const item of khata) {
-  if (!item.title || !existsSync(item.spec) || item.evidence !== 'khata-production.json') {
+  if (!item.title || !existsSync(item.spec) || !['khata-production.json','relay-policy.json'].includes(item.evidence)) {
     throw new Error('Invalid Khata database registration for ' + item.id)
   }
 }

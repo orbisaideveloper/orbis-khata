@@ -5,14 +5,25 @@ export function useStatementRelay(actor: string|null) {
   useEffect(()=>{
     if(!actor) return
     let active=true
+    let running=false
+    let queued=false
     const wake=()=>{
-      if(document.visibilityState==='hidden' || !navigator.onLine) return
-      void syncStatements(actor,()=>active).then(()=>{if(active)window.dispatchEvent(new Event('khata-statements-received'))},()=>{if(active)window.dispatchEvent(new Event('khata-statements-received'))})
+      if(!active || document.visibilityState==='hidden' || !navigator.onLine) return
+      if(running) { queued=true;return }
+      running=true
+      const finished=()=>{
+        running=false
+        if(!active)return
+        window.dispatchEvent(new Event('khata-statements-received'))
+        if(queued) { queued=false;wake() }
+      }
+      void syncStatements(actor,()=>active).then(finished,finished)
     }
     wake()
     const timer=window.setInterval(wake,60000)
     window.addEventListener('online',wake)
+    window.addEventListener('khata-refresh',wake)
     document.addEventListener('visibilitychange',wake)
-    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake)}
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener('online',wake);window.removeEventListener('khata-refresh',wake);document.removeEventListener('visibilitychange',wake)}
   },[actor])
 }

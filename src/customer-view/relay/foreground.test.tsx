@@ -23,3 +23,22 @@ it('does no background or signed-out network work and tolerates connection failu
  vi.mocked(syncStatements).mockRejectedValue(new Error('offline'))
  renderHook(()=>useStatementRelay('actor'));await waitFor(()=>expect(syncStatements).toHaveBeenCalledOnce())
 })
+
+
+it('coalesces refreshes during an exchange and reconciles the new source after it settles', async () => {
+ const empty={version:1 as const,links:{}}
+ let complete!: () => void
+ const first=new Promise<typeof empty>(resolve=>{complete=()=>resolve(empty)})
+ vi.mocked(syncStatements).mockReturnValueOnce(first).mockResolvedValue(empty)
+ const hook=renderHook(()=>useStatementRelay('actor'))
+ act(()=>{
+  window.dispatchEvent(new Event('khata-refresh'))
+  window.dispatchEvent(new Event('khata-refresh'))
+ })
+ expect(syncStatements).toHaveBeenCalledOnce()
+ await act(async()=>{ complete();await first })
+ expect(syncStatements).toHaveBeenCalledTimes(2)
+ hook.unmount()
+ window.dispatchEvent(new Event('khata-refresh'))
+ expect(syncStatements).toHaveBeenCalledTimes(2)
+})

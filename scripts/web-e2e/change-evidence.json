@@ -1,3 +1,77 @@
 {
-  "files": {}
+  "files": {
+    "src/App.tsx": {
+      "blob": "917507f556d87aaf6f7fe0981a3335923131729d",
+      "scenarios": [
+        "central-account-06",
+        "central-production-01"
+      ],
+      "behavior": "Account settings header order and device font root attribute",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "src/profile/CommonAccountProfile.tsx": {
+      "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
+      "scenarios": [
+        "central-account-06"
+      ],
+      "behavior": "Profile summary uses verified account values and a local display initial",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "src/profile/account-settings.css": {
+      "blob": "36c5e1ce29c3c0c342bead6d0d275d563d3db5fa",
+      "scenarios": [
+        "central-account-06"
+      ],
+      "behavior": "Header and menu viewport geometry on mobile and desktop",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "src/appearance.css": {
+      "blob": "31ed853978cbb4dcae988591e0460dd7652a2797",
+      "scenarios": [
+        "central-production-01"
+      ],
+      "behavior": "Scoped font stack and multilingual preview",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "src/theme.tsx": {
+      "blob": "eeeb5246f647e6b0d1ef3c543dfe97ba16f2ed4d",
+      "scenarios": [
+        "central-production-01"
+      ],
+      "behavior": "Independent theme and font choices through the existing Appearance control",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "src/font-preference.ts": {
+      "blob": "e773a7328e8a8532b87ff96c4c28b1136b08542d",
+      "scenarios": [
+        "central-production-01"
+      ],
+      "behavior": "Font choice persists in device browser storage after reload",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; no financial writer or identity contract"
+    },
+    "supabase/migrations/20261206123000_customer_sharing_free_limit.sql": {
+      "blob": "62b33b3047d4b84586830fcca38b0d7a825eacb1",
+      "scenarios": [
+        "DB-RELAY-01"
+      ],
+      "behavior": "Owner-level recipient cap reserves pending and accepted relationships",
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Separate statement permissions only; no financial writer or feed"
+    },
+    "src/customer-view/relay/foreground.ts": {
+      "blob": "4c89093fe1668d811cd9480f313b7307ff31d5eb",
+      "tests": [
+        "src/customer-view/relay/foreground.test.tsx"
+      ],
+      "behavior": "Wake foreground delivery on Khata refresh and reconcile once after an overlapping exchange",
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Customer View projection delivery only; no owner commands, operation IDs, receipts or unified feed writes"
+    }
+  }
 }

@@ -30,6 +30,7 @@ import './App.css';
 import './responsive-shell.css';
 import './profile/account-settings.css';
 import './appearance.css';
+import { useFontPreference } from './font-preference';
 import { PwaStatus } from './PwaStatus';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
@@ -171,6 +172,7 @@ function App() {
     const theme=useTheme();
     const {page:booksPage,open:openBooks,back:backBooks,home:homeBooks}=useBooksTrail();
     const [production,setProduction]=useState(false);
+    const fontPreference = useFontPreference();
     const [appearance,setAppearance]=useState(false);
     const mainHome=()=>{setAppearance(false);navigate('workspace');};
     const showAppearance=()=>{setAppearance(true);navigate('workspace');};
@@ -195,7 +197,16 @@ function App() {
             event.currentTarget.closest('details')?.removeAttribute('open');
             navigate('drive-backup');
         }}>{backupLabel}</button>} production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} tutorial={tutorial} onTutorial={enabled => { setTutorial(enabled); saveTutorial(enabled); }} onProfile={() => navigate('profile')} onLogout={() => { void logout(); }}/>;
-    const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => (<header className="bar"><button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button><span className="pill">{t(pillKey)}</span>{signedIn ? menu() : languagePicker(true)}</header>);
+    const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => {
+        const back = <button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button>;
+        const options = signedIn ? menu() : languagePicker(true);
+        if (view === 'profile') {
+            return <header className="bar account-settings-bar">{options}
+                <h1>{inLanguage(language, 'অ্যাকাউন্ট ও সেটিংস', 'अकाउंट और सेटिंग्स', 'Account & Settings')}</h1>
+                {back}</header>;
+        }
+        return <header className="bar">{back}<span className="pill">{t(pillKey)}</span>{options}</header>;
+    };
     const renderBrand = (subKey: TextKey) => (<div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{t(subKey)}</small></span></div>);
     useEffect(() => {
         document.documentElement.lang = language;
@@ -261,7 +272,7 @@ function App() {
     if (accountScreen) {
         return accountScreen;
     }
-    return (<BooksNavigation.Provider value={navigation}><TutorialContext.Provider value={tutorial}><main className={shellClass} data-theme={theme} data-view={view} data-android-local={androidLocalFirst() || undefined} onFocusCapture={selectNumeric} onClickCapture={selectNumeric}><PwaStatus language={language}/>
+    return (<BooksNavigation.Provider value={navigation}><TutorialContext.Provider value={tutorial}><main className={shellClass} data-theme={theme} data-font={fontPreference} data-view={view} data-android-local={androidLocalFirst() || undefined} onFocusCapture={selectNumeric} onClickCapture={selectNumeric}><PwaStatus language={language}/>
       {syncConflict && <output className="books-hint sync-conflict">{syncConflict} · {inLanguage(language, 'ফোনে আলাদা পরিবর্তন আছে। সিঙ্ক থেমেছে।', 'फ़ोन पर अलग बदलाव हैं। सिंक रुका है।', 'Local changes detected. Sync paused.')}</output>}
       {logoutError && <p role="alert">{accountCopy[language].error}</p>}
       {view === 'welcome' && (<section className="scene welcome active" aria-label={t('h1a')}>

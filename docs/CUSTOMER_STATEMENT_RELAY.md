@@ -28,7 +28,7 @@ accepts in Customer view. This grants read-only access, never financial posting.
   it for a fresh reset. Original financial tables, operation histories and backups
   are not deleted. PostgreSQL reuses deleted space; its allocated file size does
   not have to shrink immediately after an ACK.
-- Current protective bounds: 100 links per owner/recipient, 5,000 projected rows
+- Free sharing reserves up to 20 distinct recipient ORBIS IDs per owner across companies and modules. Pending and accepted links reserve slots; revoking the last active link releases a slot. Existing over-limit relationships remain readable and revocable. The previous 100-row transport guard still applies independently. Other bounds include 5,000 projected rows
   per party, 750 KB serialized patch, 16 MB outstanding mailbox data per owner.
   Oversized/ambiguous projections fail explicitly, never truncate balances.
 - Foreground/reconnect/visibility and 60-second foreground polling share one
@@ -47,7 +47,7 @@ accepts in Customer view. This grants read-only access, never financial posting.
 
 1. Review local diff and approve push. Full CI, Sonar and Android candidate follow.
 2. Separately approve/apply `20261121182053_customer_statement_relay.sql` to Khata.
-3. Deploy updated `orbis-khata-data`; no new token or provider secret required.
+3. Separately apply `20261206123000_customer_sharing_free_limit.sql` after the relay migration. Review pre-existing owners above the limit without altering their data. The quota change needs no Edge contract or secret change. Deploy the original relay-compatible `orbis-khata-data` where required for the relay.
 4. Deploy web assets and install a new Android candidate. Existing installed APK
    cannot acquire native UI changes from a web deploy alone.
 5. Test two synthetic identities: invite/accept, initial receipt, offline reopen,

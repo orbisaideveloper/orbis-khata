@@ -26,3 +26,64 @@
 .phone[data-theme=smart] .workspace-header .brand,.phone[data-theme=smart] .workspace-header .brand small{color:#fff}
 .phone[data-theme=smart] .welcome-panel{padding:16px;color:#193454}
 .phone[data-theme=smart] .welcome-panel strong{color:#193454}
+
+[data-font="lottery-classic"] {
+  --khata-preferred-font: ui-monospace, "Courier New", "Noto Sans Bengali", "Noto Sans Devanagari", monospace;
+}
+
+[data-font="khata-classic"] {
+  --khata-preferred-font: Georgia, "Noto Serif Bengali", "Noto Serif Devanagari", "Noto Sans Bengali", "Noto Sans Devanagari", serif;
+}
+
+.phone[data-font],
+.phone[data-font] :is(.scene, .books, .lottery-module, .daily-ledger, button, input, select, textarea),
+.font-preview[data-font] {
+  font-family: var(--khata-preferred-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-settings {
+  margin-block-start: 18px;
+  padding-block-start: 14px;
+  border-top: 1px solid #d9dde1;
+}
+
+.phone .font-settings fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.font-settings legend {
+  font-weight: 700;
+}
+
+.font-settings-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.font-settings-option small {
+  text-align: end;
+  color: #52606d;
+}
+
+.font-preview {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+  border: 1px solid #d9dde1;
+  border-radius: 12px;
+}
+
+.font-preview strong,
+.font-preview b {
+  font-size: clamp(19px, 4vw, 27px);
+}

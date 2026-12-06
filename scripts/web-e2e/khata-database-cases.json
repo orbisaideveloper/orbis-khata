@@ -10,5 +10,11 @@
     "title": "Year-end unpaid sale, next-period partial receipt, stable replay and reversal",
     "spec": "scripts/web-e2e/khata-settlement.mjs",
     "evidence": "khata-production.json"
+  },
+  {
+    "id": "DB-RELAY-01",
+    "title": "Customer relay consent, expiry, ACK ordering and 20 distinct recipient reservations",
+    "spec": "scripts/verify-statement-relay.mjs",
+    "evidence": "relay-policy.json"
   }
 ]

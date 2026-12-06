@@ -73,3 +73,67 @@
 .privacy-account a:not(:hover):not(:focus-visible) {
   text-decoration: none;
 }
+
+.profile-page .account-settings-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  padding-block-end: 14px;
+  border-bottom: 1px solid #d9dde1;
+}
+
+.account-settings-bar h1 {
+  margin: 0;
+  font-size: clamp(17px, 4vw, 23px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.profile-page .account-settings-bar > .workspace-menu > summary,
+.profile-page .account-settings-bar > .back {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #171a1e;
+  background: transparent;
+  border-color: transparent;
+}
+
+.profile-page .account-settings-bar .workspace-menu-panel {
+  width: min(270px, calc(100vw - 44px));
+  inset-inline: 0 auto;
+  max-height: min(62dvh, 480px);
+  overflow-y: auto;
+}
+
+.account-settings > .account-profile {
+  border: 0;
+  border-bottom: 1px solid #d9dde1;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+.account-profile-summary:has(.account-profile-avatar) {
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.account-profile-summary > :not(.account-profile-avatar) {
+  grid-column: 2;
+}
+
+.account-profile-avatar {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  margin-block: auto;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #171a1e;
+  background: #f0f1f2;
+}

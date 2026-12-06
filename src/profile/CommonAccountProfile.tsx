@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { inLanguage } from '../localize'
 import { authClient } from '../auth/client'
 import { requestAccountProfile, type AccountProfile, type ProfileResult } from './common-profile'
 const translations={
@@ -42,7 +43,9 @@ function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?
   {!result&&displayId&&<p>{displayId}</p>}
   {result&&<>
    <div className="account-profile-summary">
-    <strong>{result.profile.name}</strong>
+    <span className="account-profile-avatar" aria-hidden="true">{Array.from(result.profile.name.trim())[0]?.toLocaleUpperCase(language)}</span>
+    <strong>{inLanguage(language, 'আপনার প্রোফাইল', 'आपकी प्रोफ़ाइल', 'Your Profile')}</strong>
+    <span>{result.profile.name}</span>
     <span>{result.contact.email}</span>
     <span>{result.customer.displayId}</span>
    </div>

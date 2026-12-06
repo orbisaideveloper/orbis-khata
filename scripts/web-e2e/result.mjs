@@ -21,14 +21,16 @@ const changedScope = existsSync(changedScopeFile) ? JSON.parse(readFileSync(chan
 const changePassed = GITHUB_EVENT_NAME === 'schedule' || (changedScope?.sha === GITHUB_SHA &&
   /^[a-f0-9]{40}$/u.test(changedScope?.base ?? '') && Array.isArray(changedScope?.errors) &&
   changedScope.errors.length === 0)
-const passed = changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
+const relayFile = 'evidence/database/relay-policy.json'
+const relay = existsSync(relayFile) ? JSON.parse(readFileSync(relayFile, 'utf8')) : null
+const passed = relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {
   repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, branch: GITHUB_REF_NAME,
   runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT, trigger: GITHUB_EVENT_NAME, runUrl,
   timeIST: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Kolkata' }).format(),
   gates: { registeredBrowser: BROWSER_RESULT, isolatedPostgreSQL: DATABASE_RESULT },
-  changedScope, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
+  changedScope, relay, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
 }
 const browserFile = 'evidence/browser/evidence.json'
 if (existsSync(browserFile)) {

@@ -125,6 +125,14 @@ jobs:
           mkdir -p web-db-reports
           createdb khata_e2e_production_test
           node scripts/verify-production.mjs 2>&1 | tee web-db-reports/khata-production.txt
+      - name: Verify Customer View policy and relay protocol
+        if: success() || failure()
+        env:
+          KHATA_RELAY_EVIDENCE_FILE: web-db-reports/relay-policy.json
+        run: |
+          set -o pipefail
+          mkdir -p web-db-reports
+          node scripts/verify-statement-relay.mjs 2>&1 | tee web-db-reports/relay-policy.txt
       - name: Test browser, gateway, RLS and independent reconciliation
         if: success() || failure()
         run: |

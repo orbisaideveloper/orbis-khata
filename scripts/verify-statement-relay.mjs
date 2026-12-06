@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { verifyRelayLimit } from './web-e2e/relay-limit-cases.mjs'
 const db=new PGlite()
 const owner='11111111-1111-7111-8111-111111111111',viewer='22222222-2222-7222-8222-222222222222',other='33333333-3333-7333-8333-333333333333'
 const id='44444444-4444-4444-8444-444444444444'
@@ -22,6 +23,7 @@ try {
   await db.query("select set_config('orbis.khata.gateway_verified','v1',false),set_config('orbis.khata.identity',$1,false),set_config('request.jwt.claim.sub',$1,false),set_config('orbis.khata.display_id',$2,false)",[actor,display])
  }
  const rpc=async command=>(await db.query('select orbis_khata.statement_relay_v1($1) as r',[command])).rows[0].r
+ await db.exec(await readFile('supabase/migrations/20261206123000_customer_sharing_free_limit.sql','utf8'))
  await as(viewer,'ORB-U-ABCDEFGH')
  assert.equal((await rpc({action:'list'})).find(row=>row.id===legacy).module,'lottery')
  await rpc({action:'accept',id:legacy})
@@ -65,5 +67,12 @@ try {
   await assert.rejects(db.query('select * from orbis_khata.statement_mailbox'),/permission denied/)
   await db.exec('reset role')
  }
+ await as(owner,'ORB-U-23456789')
+ await rpc({action:'invite',id:crypto.randomUUID(),scope,recipient:'ORB-U-ABCDEFGH'})
+ await verifyRelayLimit(rpc,scope,'ORB-U-ABCDEFGH')
+ if(process.env.KHATA_RELAY_EVIDENCE_FILE) {
+  await writeFile(process.env.KHATA_RELAY_EVIDENCE_FILE,JSON.stringify({id:'DB-RELAY-01',passed:true})+'\n')
+ }
+ console.log('PASS DB-RELAY-01: 19/20/21 recipient limit, retry, same recipient different scope and released reservation')
  console.log('PASS statement relay: exact recipient, consent, scope, CAS, pending backpressure, save/ACK boundary, replay, stale ACK, resync, expiry, revoke, RLS')
 } finally {await db.close()}
