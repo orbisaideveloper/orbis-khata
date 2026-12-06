@@ -15,6 +15,7 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
   const [copy, setCopy] = useState<Awaited<ReturnType<typeof import('./runtime').openNativeFinancialBackupCopy>>>()
   const [selected, setSelected] = useState<string[]>([])
   const [versions, setVersions] = useState<{ email: string; files: DriveBackupVersion[] }>()
+  const [authorizedEmail, setAuthorizedEmail] = useState<string>()
   const [confirmEmail, setConfirmEmail] = useState<string>()
   const [key, setKey] = useState('')
   const [legacySelection, setLegacySelection] = useState<{ version: DriveBackupVersion; email: string }>()
@@ -59,6 +60,7 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     const emailHint = linked?.email || preferred
     const drive = emailHint ? await connectBackupDrive(actor, emailHint) : await connectBackupDrive(actor)
     const email = await drive.accountEmail()
+    setAuthorizedEmail(email)
     return { linked, drive, email }
   }
 
@@ -92,7 +94,8 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     if (!linked) await link({ email, key: code })
     await local.saveNativeDriveRecoveryKey(actor, code)
     await drive.upload(await local.exportNativeFinancialBackup(secret))
-    recordVerifiedDriveBackup(actor)
+    const verifiedAt = Date.now()
+    recordVerifiedDriveBackup(actor, verifiedAt, verifiedAt, email)
     setPreview(undefined)
     setVersions(undefined)
     setConfirmEmail(undefined)
@@ -166,19 +169,33 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     setMessage(t('হিসাব ফিরেছে। খাতায় ফিরে দেখুন।', 'खाते वापस आ गए। खाता खोलकर देखें।', 'Accounts restored. Open Khata to review them.'))
     window.dispatchEvent(new Event('khata-refresh'))
   }
-  return <section className="privacy-links">
-    <h2>{t('Google Drive ব্যাকআপ', 'Google Drive बैकअप', 'Google Drive backup')}</h2>
-    <p>{t('প্রথমবার Google অ্যাকাউন্ট বেছে নিন। পরে একই অ্যাকাউন্ট ব্যবহার হবে।', 'पहली बार Google खाता चुनें। बाद में वही खाता इस्तेमाल होगा।', 'Choose a Google account the first time. The app will reuse that account.')}</p>
+  const accountEmail = authorizedEmail || autoBackup.verifiedEmail
+  const verifiedAt = autoBackup.verifiedEmail && autoBackup.verifiedEmail !== accountEmail ? 0 : autoBackup.verifiedAt
+  const backupDate = verifiedAt > 0 ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(verifiedAt)
+    : t('যাচাইকৃত ব্যাকআপ নেই', 'कोई सत्यापित बैकअप नहीं', 'No verified backup')
+  return <section className="settings-drive">
+    <h2 className="drive-brand">
+      <svg width="23" height="20" viewBox="0 0 24 21" aria-hidden="true">
+        <path fill="#34a853" d="M0 15 8.5 0h7L7 15 3.5 21z"/>
+        <path fill="#fbbc04" d="M8.5 0h7L24 15h-7z"/>
+        <path fill="#4285f4" d="M3.5 21 7 15h17l-3.5 6z"/>
+      </svg>
+      Google Drive
+    </h2>
+    <p>{accountEmail || t('Drive অ্যাকাউন্ট যাচাই হয়নি', 'Drive अकाउंट सत्यापित नहीं है', 'Drive account not verified')}</p>
+    {accountEmail && <p>{authorizedEmail ? t('Drive অনুমতি যাচাই হয়েছে', 'Drive अनुमति सत्यापित', 'Drive authorization verified')
+      : t('শেষ যাচাইকৃত Drive অ্যাকাউন্ট', 'अंतिम सत्यापित Drive अकाउंट', 'Last verified Drive account')}</p>}
+    <p>{t('শেষ সফল ব্যাকআপ', 'आखिरी सफल बैकअप', 'Last successful backup')} · {backupDate}</p>
+    <p>{t('খাতা ও লটারি · দৈনিক হিসাবের কপি আলাদা', 'खाता और लॉटरी · दैनिक हिसाब की कॉपी अलग है', 'Khata and Lottery · Daily Ledger backup is separate')}</p>
     <fieldset disabled={busy}>
-      <label>
+      <label className="settings-auto-backup">
+        {t('অটো ব্যাকআপ', 'ऑटो बैकअप', 'Automatic backup')}
         <input type="checkbox" checked={autoBackup.on} onChange={event => autoBackup.toggle(event.target.checked)}/>
-        {t('অটো ব্যাকআপ · দুপুর ১২টা ও রাত ১২টা', 'ऑटो बैकअप · दोपहर 12 बजे और रात 12 बजे', 'Auto backup · noon and midnight')}
       </label>
       {autoBackup.on && <p>{t('নির্ধারিত সময় মিস হলে অ্যাপ খোলা ও ইন্টারনেট চালু হলেই ব্যাকআপের চেষ্টা হবে।', 'समय छूटने पर ऐप खुला और इंटरनेट चालू होने पर बैकअप की कोशिश होगी।', 'If a scheduled time is missed, backup will retry when the app is open and online.')}</p>}
       {autoBackup.on && autoBackup.issue && <output>{autoBackup.issue === 'BACKUP_NEEDS_RECOVERY_LINK'
         ? t('অটো ব্যাকআপের জন্য আগের ব্যাকআপ দেখে অ্যাকাউন্টের সংযোগ নিশ্চিত করুন।', 'ऑटो बैकअप के लिए पुराने बैकअप का पूर्वावलोकन करके खाता जोड़ें।', 'Preview your existing backup and confirm its recovery link to enable automatic uploads.')
         : t('অটো ব্যাকআপ অপেক্ষায় আছে। অনলাইনে সাইন ইন ও Google Drive সংযোগ পরীক্ষা করুন। আবার চেষ্টা হবে।', 'ऑटो बैकअप रुका है। ऑनलाइन साइन इन और Google Drive कनेक्शन जाँचें। फिर कोशिश होगी।', 'Automatic backup is waiting. Check online sign-in and Google Drive access. It will retry.')}</output>}
-      {autoBackup.verifiedAt > 0 && <p>{t('শেষ সফল ব্যাকআপ', 'आखिरी सफल बैकअप', 'Last verified backup')} · {new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(autoBackup.verifiedAt)}</p>}
       {legacyKeyNeeded && <label className="field">
         {t('পুরোনো রিকভারি চাবি', 'पुरानी रिकवरी कुंजी', 'Previous recovery key')}
         <input className="input" type="password" value={key} onChange={event => setKey(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64}/>
@@ -188,8 +205,8 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
         <button type="button" onClick={() => void run(() => withDriveBackupUpload(backup))}>{t('নিশ্চিত করে ব্যাকআপ নিন', 'पुष्टि करके बैकअप लें', 'Confirm and back up')}</button>
         <button type="button" onClick={() => setConfirmEmail(undefined)}>{t('বাতিল', 'रद्द करें', 'Cancel')}</button>
       </div> : <button type="button" onClick={() => void run(() => withDriveBackupUpload(backup))}>{t('ব্যাকআপ নিন', 'बैकअप लें', 'Back up now')}</button>}
-      <button type="button" onClick={() => { setConfirmEmail(undefined); setPreview(undefined); void run(() => inspect(legacySelection?.version, legacySelection?.email)) }}>{t('ব্যাকআপ দেখুন', 'बैकअप देखें', 'Preview Backup')}</button>
-      <button type="button" onClick={() => { setPreview(undefined); void run(history) }}>{t('ব্যাকআপ ইতিহাস', 'बैकअप इतिहास', 'Backup History')}</button>
+      <button type="button" onClick={() => { setConfirmEmail(undefined); setPreview(undefined); void run(() => inspect(legacySelection?.version, legacySelection?.email)) }}>{t('ব্যাকআপ দেখুন', 'बैकअप देखें', 'Restore backup')}</button>
+      <button type="button" onClick={() => { setPreview(undefined); void run(history) }}>{t('ব্যাকআপ ইতিহাস', 'बैकअप इतिहास', 'Backup history')}</button>
       {versions && <div>
         <p>{versions.email}</p>
         {versions.files.length === 0 ? <p>{t('কোনো ব্যাকআপ পাওয়া যায়নি।', 'कोई बैकअप नहीं मिला।', 'No backup found.')}</p> :

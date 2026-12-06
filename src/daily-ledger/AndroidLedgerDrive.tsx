@@ -144,7 +144,7 @@ export default function AndroidLedgerDrive({ owner, language, onRestored }: Read
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   return <details className="daily-panel">
     <summary>{t('দৈনিক হিসাব · Google Drive ব্যাকআপ', 'दैनिक हिसाब · Google Drive बैकअप', 'Daily Ledger · Google Drive backup')}</summary>
-    <p>{t('শুধু দৈনিক হিসাব খোলা ও অনলাইনে থাকলে দুপুর ১২টা ও রাত ১২টার ব্যাকআপের চেষ্টা হবে।', 'दैनिक हिसाब खुला और ऑनलाइन होने पर ही दोपहर और रात 12 बजे के बैकअप का प्रयास होगा।', 'Noon and midnight backups are attempted only while Daily Ledger is open and online.')}</p>
+    <p>{t('দৈনিক হিসাব বা ব্যাকআপ পেজ খোলা ও অনলাইনে থাকলে দুপুর ১২টা ও রাত ১২টার ব্যাকআপের চেষ্টা হবে।', 'दैनिक हिसाब या बैकअप पेज खुला और ऑनलाइन होने पर दोपहर और रात 12 बजे के बैकअप का प्रयास होगा।', 'Noon and midnight backups are attempted while Daily Ledger or Backup & Restore is open and online.')}</p>
     <output>{progress ? progressText[progress] : claims[state.status]}</output>
     {state.verifiedAt > 0 && <p>{t('এই ডিভাইসে সর্বশেষ যাচাইকৃত ব্যাকআপ', 'इस डिवाइस पर आखिरी सत्यापित बैकअप', 'Last verified backup on this device')} · {date.format(state.verifiedAt)}</p>}
     <fieldset disabled={busy}>

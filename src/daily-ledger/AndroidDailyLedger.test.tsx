@@ -67,9 +67,9 @@ it('routes every native ledger and category operation through the signed-in owne
   expect(screen.queryByText('Drive backup')).not.toBeInTheDocument()
 })
 
-it('refreshes owner-scoped local state after restore without borrowing another owner\'s store', () => {
+it('reopens the ledger using the current owner store without borrowing another owner’s records', () => {
   const view = render(<AndroidDailyLedger owner={owner} language="en" />)
-  fireEvent.click(screen.getByRole('button', { name: 'Restore completed' }))
+  expect(screen.queryByRole('button', { name: 'Restore completed' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Read ledger' }))
   expect(native.readNativeDailyLedger).toHaveBeenLastCalledWith(owner)
   view.rerender(<AndroidDailyLedger owner={otherOwner} language="en" />)
@@ -92,12 +92,11 @@ it('shares a CSV with exact values and ignores only user-cancelled sharing', asy
 })
 
 
-it('keeps the Drive recovery path owner-scoped when explicitly enabled', () => {
+it('keeps backup controls out of Daily Ledger Home even when Drive staging is enabled', () => {
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_DRIVE', 'staging')
   mocks.driveEnabled.mockReturnValueOnce(true)
   render(<AndroidDailyLedger owner={owner} language="en" />)
-  expect(screen.getByRole('button', { name: 'Drive restore completed' })).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Drive restore completed' }))
+  expect(screen.queryByRole('button', { name: 'Drive restore completed' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Read ledger' }))
   expect(native.readNativeDailyLedger).toHaveBeenLastCalledWith(owner)
 })

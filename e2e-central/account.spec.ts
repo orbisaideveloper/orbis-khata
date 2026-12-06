@@ -186,27 +186,15 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await backend(page);
     await login(page);
     await page.getByLabel('More options', { exact: true }).click();
-    await page.getByRole('button', { name: 'Account & profile', exact: true }).click();
+    await page.getByRole('button', { name: 'Account & Profile', exact: true }).click();
     const profile = page.getByRole('region', { name: 'Common account profile', exact: true });
-    const heading = page.getByRole('heading', { name: 'Account & Settings', exact: true });
-    const bar = page.locator('.account-settings-bar');
-    const menu = bar.getByLabel('More options', { exact: true });
-    const back = bar.getByRole('button', { name: /choose/i });
+    const heading = page.getByRole('heading', { name: 'Account & Profile', exact: true });
     await expect(heading).toBeVisible();
     await expect(profile.getByText('Your Profile', { exact: true })).toBeVisible();
     await expect(profile.getByText('customer@example.test', { exact: true })).toBeVisible();
-    expect((await menu.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x);
-    expect((await back.boundingBox())!.x).toBeGreaterThan((await heading.boundingBox())!.x);
-    await menu.click();
-    const bounds = (await bar.locator('.workspace-menu-panel').boundingBox())!;
-    expect(bounds.x).toBeGreaterThanOrEqual(0);
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
-    await menu.click();
+    await expect(page.getByLabel('More options', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', {name:'Privacy and account deletion',exact:true})).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('account-settings.png'), fullPage: true });
-    const privacy = page.getByRole('region', {name:'Privacy and account deletion',exact:true});
-    await expect(privacy.getByRole('link',{name:'Request account/data deletion'})).toHaveAttribute('href','https://orbis-khata.onrender.com/delete-account.html');
-    await expect(privacy.getByRole('link',{name:'Compose deletion request'})).toHaveAttribute('href',/^mailto:orbisaideveloper@gmail.com/);
-    await expect(privacy).toContainText('Opening email does not submit or complete deletion');
 
     await profile.getByText('Edit profile', { exact: true }).click();
     await profile.getByLabel('Name', { exact: true }).fill('Updated customer');
@@ -215,7 +203,7 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await expect(profile.getByText('Profile saved to your central account.')).toBeVisible();
     await page.reload();
     await page.getByLabel('More options', { exact: true }).click();
-    await page.getByRole('button', { name: 'Account & profile', exact: true }).click();
+    await page.getByRole('button', { name: 'Account & Profile', exact: true }).click();
     await expect(profile.getByText('Updated customer', { exact: true })).toBeVisible();
     await profile.getByText('Edit profile', { exact: true }).click();
     await expect(profile.getByLabel('Name', { exact: true })).toHaveValue('Updated customer');
@@ -229,6 +217,7 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await backend(page);
     await login(page);
     await page.getByLabel('More options', { exact: true }).click();
+    await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
     await page.getByRole('checkbox', { name: /Show tutorial hints/i }).check();
     const guide = page.locator('.guided-tutorial');
     const open = guide.getByText('Help & Tutorials', { exact: true });
@@ -246,4 +235,46 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await guide.getByRole('button', { name: 'Next' }).click();
     await guide.getByRole('button', { name: 'Finish' }).click();
     await expect(guide.getByRole('button', { name: 'Replay tutorial' })).toBeVisible();
+});
+
+test('main menu has one ordered route per settings page', async ({ page }) => {
+    await backend(page);
+    await login(page);
+    const menu = page.getByLabel('More options', { exact: true });
+    const names = ['Account & Profile', 'Switch account', 'Security & sign-in', 'Backup & Restore',
+        'Synchronization', 'Appearance', 'About ORBIS', 'Help & Tutorials', 'Log out'];
+    await menu.click();
+    const panel = page.locator('.workspace-app-menu .workspace-menu-panel');
+    const bounds = (await panel.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+    await expect(panel.getByRole('button')).toHaveCount(names.length);
+    for (const [index, name] of names.entries()) {
+        await expect(panel.getByRole('button').nth(index)).toHaveAccessibleName(name);
+    }
+    const version = panel.locator(':scope > :last-child');
+    await expect(version).toHaveText(/^Version: /);
+    await expect(version).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: test.info().outputPath('v18-main-menu.png') });
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    for (const name of names.slice(1, -1)) {
+        await menu.click();
+        await panel.getByRole('button', { name, exact: true }).click();
+        await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+        await expect(menu).toHaveCount(0);
+        if (name === 'Backup & Restore') {
+            await expect(page.getByText('Encrypted Drive backup is available in the Android app.')).toBeVisible();
+            await page.screenshot({ path: test.info().outputPath('v18-backup-web.png') });
+        }
+        if (name === 'About ORBIS') {
+            const privacy = page.getByRole('region', { name: 'Privacy and account deletion', exact: true });
+            await expect(privacy.getByRole('link', { name: 'Request account/data deletion' })).toHaveAttribute('href', 'https://orbis-khata.onrender.com/delete-account.html');
+            await expect(privacy.getByRole('link', { name: 'Compose deletion request' })).toHaveAttribute('href', /^mailto:orbisaideveloper@gmail.com/);
+            await expect(privacy).toContainText('Opening email does not submit or complete deletion');
+        }
+        await fits(page);
+        await page.getByRole('button', { name: 'Back', exact: true }).click();
+        await expect(menu).toBeVisible();
+    }
 });

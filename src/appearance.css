@@ -89,24 +89,6 @@
 }
 
 
-.appearance-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-block-end: 10px;
-  border-bottom: 1px solid #d9dde1;
-}
-
-.appearance-title h2 {
-  margin: 0;
-  font-size: clamp(17px, 4vw, 23px);
-}
-
-.appearance-panel {
-  min-width: 0;
-}
-
-
 .guided-tutorial {
   margin: 8px 12px;
   padding: 8px 12px;
@@ -131,4 +113,92 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+:root {
+  --orbis-ui-font: system-ui, "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif;
+}
+
+[data-font="orbis-modern"] {
+  --khata-preferred-font: var(--orbis-ui-font);
+}
+
+.phone[data-font] .settings-page, .phone[data-font] .settings-page :is(button, input, select, textarea),
+.phone[data-font] .workspace-menu-panel :is(button, input, select, textarea) {
+  font-family: var(--orbis-ui-font);
+}
+
+.workspace-menu-panel {
+  font-family: var(--orbis-ui-font);
+}
+
+.settings-page {
+  font-family: var(--orbis-ui-font);
+  line-height: 1.5;
+}
+
+.settings-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 4px;
+}
+
+.settings-header h1 {
+  font-size: 1.25rem;
+  margin: 0;
+  text-align: center;
+}
+
+.settings-header .back {
+  width: 44px;
+  min-height: 44px;
+}
+
+.workspace-app-menu .workspace-menu-panel > button {
+  min-height: 44px;
+  padding-block: 8px;
+  border-bottom: 1px solid #e4e8ed;
+  border-radius: 0;
+}
+
+.workspace-app-menu .workspace-menu-panel > button > span {
+  flex: 0 0 1.25em;
+  text-align: center;
+  font-variant-emoji: text;
+}
+
+.settings-backup-advanced {
+  margin-top: 16px;
+}
+
+.settings-backup-advanced summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+
+.settings-drive .drive-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-drive .settings-auto-backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-drive .settings-auto-backup input {
+  width: 22px;
+  height: 22px;
+}
+
+.settings-page .settings-drive fieldset > button {
+  min-height: 44px;
+  border-radius: 0;
+  text-align: start;
+  background: transparent;
+  color: inherit;
 }

@@ -22,7 +22,8 @@ function enabled(actor: string) {
   return localStorage.getItem(pref(actor, 'auto')) === 'on'
 }
 
-export function recordVerifiedDriveBackup(actor: string, time = Date.now(), slot = time) {
+export function recordVerifiedDriveBackup(actor: string, time = Date.now(), slot = time, email?: string) {
+  if (email) localStorage.setItem(pref(actor, 'verified-email'), email)
   localStorage.removeItem(pref(actor, 'issue'))
   localStorage.setItem(pref(actor, 'verified-at'), String(time))
   localStorage.setItem(pref(actor, 'completed-slot'), String(slot))
@@ -30,10 +31,15 @@ export function recordVerifiedDriveBackup(actor: string, time = Date.now(), slot
 }
 
 export function useDriveAutoBackupSetting(actor: string) {
-  const read = () => ({ on: enabled(actor), verifiedAt: Number(localStorage.getItem(pref(actor, 'verified-at'))), issue: localStorage.getItem(pref(actor, 'issue')) })
-  const [state, setState] = useState(read)
+  const read = (owner: string) => {
+    const time = Number(localStorage.getItem(pref(owner, 'verified-at')))
+    return { on: enabled(owner), verifiedAt: Number.isFinite(time) ? time : 0,
+      verifiedEmail: localStorage.getItem(pref(owner, 'verified-email')),
+      issue: localStorage.getItem(pref(owner, 'issue')) }
+  }
+  const [state, setState] = useState(() => read(actor))
   useEffect(() => {
-    const refresh = () => setState({ on: enabled(actor), verifiedAt: Number(localStorage.getItem(pref(actor, 'verified-at'))), issue: localStorage.getItem(pref(actor, 'issue')) })
+    const refresh = () => setState(read(actor))
     window.addEventListener(changed, refresh)
     return () => window.removeEventListener(changed, refresh)
   }, [actor])
@@ -73,7 +79,7 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
           const recovery = await requestDriveRecovery(actor)
           if (!isAccountRecovery(recovery)) throw new Error('BACKUP_NEEDS_RECOVERY_LINK')
           const drive = await connectBackupDrive(actor, recovery.email, true)
-          await drive.accountEmail()
+          const email = await drive.accountEmail()
           const runtime = await import('./runtime')
           if (!available() || runtime.nativeLocalActor() !== actor) return
           const secret = recoveryKeyBytes(recovery.key)
@@ -82,7 +88,7 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
           const archive = await runtime.exportNativeFinancialBackup(secret)
           if (!available() || runtime.nativeLocalActor() !== actor) return
           await drive.upload(archive)
-          recordVerifiedDriveBackup(actor, Date.now(), slot)
+          recordVerifiedDriveBackup(actor, Date.now(), slot, email)
         })
       } catch (error) {
         retryAt = Date.now() + 5 * 60_000

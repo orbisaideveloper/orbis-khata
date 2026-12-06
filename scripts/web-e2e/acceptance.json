@@ -744,6 +744,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-08",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "main menu has one ordered route per settings page",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Version footer, menu order, Escape, private profile separation and canonical settings routes with back and overflow checks",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
     }
   ]
 }

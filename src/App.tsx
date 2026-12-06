@@ -33,6 +33,10 @@ import './appearance.css';
 import { useFontPreference } from './font-preference';
 import { PwaStatus } from './PwaStatus';
 import { WorkspaceMenu } from './WorkspaceMenu';
+import { isSettingsView, releaseVersion, settingsLabel, type SettingsView } from './settings-routes';
+const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedgerLocalBackup'));
+const AndroidLedgerDrive = lazy(() => import('./daily-ledger/AndroidLedgerDrive'));
+const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { isGuideView, TutorialGuide } from './TutorialGuide';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
 import { authClient } from './auth/client';
@@ -174,9 +178,13 @@ function App() {
     const {page:booksPage,open:openBooks,back:backBooks,home:homeBooks}=useBooksTrail();
     const [production,setProduction]=useState(false);
     const fontPreference = useFontPreference();
-    const [appearance,setAppearance]=useState(false);
-    const mainHome=()=>{setAppearance(false);navigate('workspace');};
-    const showAppearance=()=>{setAppearance(true);navigate('workspace');};
+    const [guideView, setGuideView] = useState<Parameters<typeof TutorialGuide>[0]['view']>('workspace');
+    const mainHome = () => navigate('workspace');
+    const openSettings = (page: SettingsView) => {
+        if (page === 'help') setGuideView(isGuideView(view) ? view : 'workspace');
+        navigate(page);
+    };
+    const showAppearance = () => openSettings('appearance');
     const [tutorial, setTutorial] = useState(readTutorial);
     const { sessionId, view, setView } = useAccountView(account);
     const [language, setLanguage] = useState<Language>(readLanguage);
@@ -192,21 +200,12 @@ function App() {
     const [logoutError, setLogoutError] = useState(false);
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];
-    const backupLabel = inLanguage(language, 'Google Drive ব্যাকআপ', 'Google Drive बैकअप', 'Google Drive backup');
     const menuLanguage = () => <label className="module-language"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker(true)}</label>;
-    const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} enhanced actions={view!=='khata' && signedIn && androidLocalFirst() && <button type="button" onClick={event => {
-            event.currentTarget.closest('details')?.removeAttribute('open');
-            navigate('drive-backup');
-        }}>{backupLabel}</button>} production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} tutorial={tutorial} onTutorial={enabled => { setTutorial(enabled); saveTutorial(enabled); }} onProfile={() => navigate('profile')} onLogout={() => { void logout(); }}/>;
+    const setHints = (enabled: boolean) => { setTutorial(enabled); saveTutorial(enabled); };
+    const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} onSettings={openSettings} enhanced production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} tutorial={tutorial} onTutorial={setHints} onProfile={() => openSettings('profile')} onLogout={() => { void logout(); }}/>;
     const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => {
         const back = <button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button>;
-        const options = signedIn ? menu() : languagePicker(true);
-        if (view === 'profile') {
-            return <header className="bar account-settings-bar">{options}
-                <h1>{inLanguage(language, 'অ্যাকাউন্ট ও সেটিংস', 'अकाउंट और सेटिंग्स', 'Account & Settings')}</h1>
-                {back}</header>;
-        }
-        return <header className="bar">{back}<span className="pill">{t(pillKey)}</span>{options}</header>;
+        return <header className="bar">{back}<span className="pill">{t(pillKey)}</span>{signedIn ? menu() : languagePicker(true)}</header>;
     };
     const renderBrand = (subKey: TextKey) => (<div className="brand"><span className="orb"><OrbisLogo /></span><span>ORBIS<small>{t(subKey)}</small></span></div>);
     useEffect(() => {
@@ -322,40 +321,58 @@ function App() {
           <header className="bar workspace-header"><div className="workspace-header-menu">{signedIn && menu()}</div>{renderBrand('workBrand')}{languagePicker(true)}</header>
           <div className="workspace-title"><p className="orbis-account-id">{account.session?.user.user_metadata?.orbis_display_id}</p><span className="eyebrow l">{t('workBadge')}</span><WorkspaceGreeting key={sessionId??'guest'} userId={sessionId} language={language}/><p className="subtitle">{t('choose')}</p></div>
           <div className="welcome-panel"><strong>{t('panel')}</strong>{tutorial && <p>{t('panelDesc')}</p>}</div>
-          {appearance && <div className="appearance-panel">
-            <header className="appearance-title"><button type="button" className="back" onClick={() => setAppearance(false)}
-              aria-label={inLanguage(language, 'ডিজাইন থেকে ফিরুন', 'दिखावट से वापस', 'Back from Appearance')}>←</button>
-              <h2>{inLanguage(language, 'ডিজাইন', 'दिखावट', 'Appearance')}</h2></header>
-            <Themes language={language}/>
-          </div>}
           <WorkspaceCards key={sessionId ?? 'guest'} owner={sessionId} language={language} onOpen={navigate} dailyWebEntry={dailyWebEntry}/>
           {!signedIn && <button type="button" className="exit" onClick={backToWelcome}>{t('exit')}</button>}
 
         </section>)}
 
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
-      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={<>{menuLanguage()}<Themes language={language}/></>} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>navigate('profile')} onLogout={()=>void logout()}/>}/>
+      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
         owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={menuLanguage()}/>}
 
-      {view === 'drive-backup' && sessionId && androidLocalFirst() && <section className="scene light-scene active profile-page" aria-label={backupLabel}>
-        {renderBar('khata', 'choose', 'settings')}
-        {dailyLedgerEnabled() && <p className="connection-notice">{dailyLabel(language, 'backup')}</p>}
-        <DriveBackupPanel key={sessionId} actor={sessionId} language={language}/>
-      </section>}
-
-      {view === 'profile' && signedIn && <section className="scene light-scene active profile-page" aria-label={t('settings')}>
-        {renderBar('workspace', 'choose', 'settings')}
-        <div className="account-settings">
-          <CommonAccountProfile key={account.session!.user.id} userId={account.session!.user.id} displayId={account.session?.user.user_metadata?.orbis_display_id} language={language}/>
+      {signedIn && sessionId && isSettingsView(view) && <section className="scene light-scene active profile-page settings-page" aria-labelledby="settings-title">
+        <header className="settings-header">
+          <button type="button" className="back" aria-label={inLanguage(language, 'ফিরুন', 'वापस', 'Back')} onClick={() => window.history.back()}>←</button>
+          <h1 id="settings-title">{settingsLabel(view, language)}</h1>
+        </header>
+        {view === 'profile' && <div className="account-settings">
+          <CommonAccountProfile key={sessionId} userId={sessionId} displayId={account.session?.user.user_metadata?.orbis_display_id} language={language}/>
           <GoogleAccountButton key={'google-link:' + sessionId} language={language} linking/>
-          {androidLocalFirst() && sessionId &&
-            <CompanySyncPreview key={sessionId} actor={sessionId} language={language}/>}
+        </div>}
+        {view === 'security' && <p>{accountCopy[language].lockInfo}</p>}
+        {view === 'switch-account' && <div>
+          <p>{inLanguage(language, 'অন্য অ্যাকাউন্টে ঢোকার আগে এই অ্যাকাউন্ট থেকে বের হন।', 'दूसरे अकाउंट में जाने से पहले इस अकाउंट से साइन आउट करें।', 'Sign out of this account before signing in to another one.')}</p>
+          <button type="button" onClick={() => void logout()}>{inLanguage(language, 'লগআউট', 'लॉग आउट', 'Log out')}</button>
+        </div>}
+        {view === 'synchronization' && <>
+          <p>{inLanguage(language, 'Unified Sync v2 বন্ধ আছে।', 'Unified Sync v2 बंद है।', 'Unified Sync v2 is off.')}</p>
+          {androidLocalFirst() && <CompanySyncPreview key={sessionId} actor={sessionId} language={language}/>}
+        </>}
+        {view === 'drive-backup' && (androidLocalFirst() ? <>
+          <DriveBackupPanel key={sessionId} actor={sessionId} language={language}/>
+          <details className="settings-backup-advanced">
+            <summary>{inLanguage(language, 'দৈনিক হিসাবের লোকাল ফাইল থেকে রিকভারি', 'दैनिक हिसाब की स्थानीय फ़ाइल से रिकवरी', 'Daily Ledger local file recovery')}</summary>
+            <Suspense fallback={null}><AndroidLedgerLocalBackup key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>
+          </details>
+        </> : <p>{inLanguage(language, 'এনক্রিপ্টেড Drive ব্যাকআপ Android অ্যাপে পাওয়া যায়।', 'एन्क्रिप्टेड Drive बैकअप Android ऐप में उपलब्ध है।', 'Encrypted Drive backup is available in the Android app.')}</p>)}
+        {view === 'appearance' && <Themes language={language}/>}
+        {view === 'about' && <div className="account-settings">
+          <p>ORBIS Khata Boi · {releaseVersion()}</p>
           <PrivacyLinks language={language} detailed/>
-        </div>
-        {tutorial && <p className="books-hint">{accountCopy[language].lock} — {accountCopy[language].lockInfo}</p>}
+        </div>}
+        {view === 'help' && <>
+          <label><input type="checkbox" checked={tutorial} onChange={event => setHints(event.target.checked)}/>
+            {inLanguage(language, 'ব্যবহারের নির্দেশনা দেখান', 'इस्तेमाल के संकेत दिखाएँ', 'Show tutorial hints')}
+          </label>
+          <TutorialGuide key={guideView} language={language} view={guideView}/>
+        </>}
       </section>}
+      {signedIn && sessionId && androidLocalFirst() && (view === 'drive-backup' || view === 'daily') && dailyLedgerEnabled() && import.meta.env.VITE_KHATA_DAILY_LEDGER_DRIVE === 'staging' &&
+        <div hidden={view !== 'drive-backup'} className="settings-backup-advanced">
+          <Suspense fallback={null}><AndroidLedgerDrive key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>
+        </div>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>
           {signedIn ? <header className="kh-app-header"><div className="kh-header-menu">{menu()}</div><button className="kh-brand" type="button" aria-label={language==='bn'?'হোম':'Home'} onClick={homeBooks}><span className="kh-logo"><OrbisLogo /></span><span><small>ORBIS</small><strong>{t('khata')}</strong></span></button><div className="kh-header-actions"><button type="button" className="kh-profile-button" onClick={homeBooks} aria-label={{bn:'ফিরুন',hi:'वापस',en:'Back'}[language]}>←</button></div></header> : renderBar('workspace', 'choose', 'khata')}

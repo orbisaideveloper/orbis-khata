@@ -203,6 +203,8 @@ it('previews and restores an authenticated backup once without overwriting exist
   await runtime.enrollVerifiedCentralIdentity(actor, displayId)
   const snapshot = emptyDeviceLocalSnapshot()
   snapshot.companies.push({ id: 'demo-company', name: 'Demo' })
+  const lotteryState = { organizations: [{ id: 'lottery-shop', name: 'Lottery shop' }] }
+  snapshot.workspaceEvents['android-lottery:state'] = { payload: '', result: lotteryState }
   const key = generateFinancialBackupKey()
   const archive = await encryptFinancialBackup(actor, snapshot, key)
   await expect(runtime.previewNativeFinancialBackup(archive, actor, key)).resolves.toEqual({ companies: 1, entries: 0 })
@@ -210,6 +212,7 @@ it('previews and restores an authenticated backup once without overwriting exist
   expect(fixture.state.companies).toEqual([])
   await runtime.restoreNativeFinancialBackup(archive, actor, key)
   expect(fixture.state.companies).toEqual(snapshot.companies)
+  expect(fixture.state.workspaceEvents['android-lottery:state'].result).toEqual(lotteryState)
   const exported = await runtime.exportNativeFinancialBackup(key)
   await expect(inspectFinancialBackup(exported, actor, key)).resolves.toEqual(snapshot)
   await expect(runtime.restoreNativeFinancialBackup(archive, actor, key)).resolves.toBeUndefined()

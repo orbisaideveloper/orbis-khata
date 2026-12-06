@@ -88,7 +88,7 @@ test('explicit account linking sends a bearer token and retains the signed-in id
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible()
   await page.getByLabel('More options', { exact: true }).click()
-  await page.getByRole('button', { name: 'Account & profile', exact: true }).click()
+  await page.getByRole('button', { name: 'Account & Profile', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Fixture Google chooser' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Link Google account', exact: true }).click()
   await page.getByRole('button', { name: 'Fixture Google chooser' }).click()

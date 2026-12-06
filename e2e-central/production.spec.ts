@@ -41,9 +41,9 @@ test('company production mode routes purchases and receives own milk without dup
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('production.png'),fullPage:true});
  await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Enable production mode').uncheck();await page.getByRole('button',{name:'Save settings',exact:true}).click();await expect(page.getByRole('button',{name:'Production',exact:true})).toHaveCount(0);expect(docs).toHaveLength(3);
  await page.getByLabel('More options').click();await page.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();
- await page.getByLabel('More options').click();await page.getByRole('button',{name:'Themes',exact:true}).click();await page.getByRole('button',{name:'New · blue',exact:true}).click();
+ await page.getByLabel('More options').click();await page.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'New · blue',exact:true}).click();
  const appearance=page.getByRole('heading',{name:'Appearance',exact:true});
- const back=page.getByRole('button',{name:'Back from Appearance'});
+ const back=page.getByRole('button',{name:'Back',exact:true});
  await expect(appearance).toBeVisible();
  expect((await back.boundingBox())!.x).toBeLessThan((await appearance.boundingBox())!.x);
  const mono=page.getByRole('radio',{name:/Lottery Classic/});
@@ -53,10 +53,17 @@ test('company production mode routes purchases and receives own milk without dup
  await expect(page.locator('.font-preview')).toContainText('মোট হিসাব');
  await expect(page.locator('.font-preview')).toContainText('कुल शेष');
  await page.screenshot({path:test.info().outputPath('font-preview.png'),fullPage:true});await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');await page.screenshot({path:test.info().outputPath('new-blue-home.png'),fullPage:true});
- await page.reload();await page.getByLabel('More options').click();await page.getByRole('button',{name:'Themes',exact:true}).click();await expect(page.getByRole('button',{name:'New · blue'})).toHaveAttribute('aria-pressed','true');
+ await page.reload();await page.getByLabel('More options').click();await page.getByRole('button',{name:'Appearance',exact:true}).click();await expect(page.getByRole('button',{name:'New · blue'})).toHaveAttribute('aria-pressed','true');
  await expect(mono).toBeChecked();
  await page.getByRole('radio',{name:/Khata Classic/}).check();
  await expect(page.locator('main.phone')).toHaveAttribute('data-font','khata-classic');
+ const modern=page.getByRole('radio',{name:/ORBIS Modern.*Sans Serif/});
+ await modern.check();
+ await expect(page.locator('main.phone')).toHaveAttribute('data-font','orbis-modern');
+ await expect(page.locator('.font-preview')).toHaveCSS('font-family',/system-ui/);
+ await page.screenshot({path:test.info().outputPath('v18-modern-font.png'),fullPage:true});
+ await page.reload();await page.getByLabel('More options').click();await page.getByRole('button',{name:'Appearance',exact:true}).click();
+ await expect(modern).toBeChecked();
  await expect(page.getByRole('button',{name:'New · blue'})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'Glass · green'}).click();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','glass');await back.click();await expect(appearance).not.toBeVisible();expect(saves).toBe(2);
 
 });

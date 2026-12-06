@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-type FontPreference = 'lottery-classic' | 'khata-classic'
+type FontPreference = 'lottery-classic' | 'khata-classic' | 'orbis-modern'
 const storageKey = 'orbis.khata.font.v1'
 const changeEvent = 'khata-font'
 let current: FontPreference | undefined
@@ -9,7 +9,7 @@ function readFont(): FontPreference | undefined {
   if (current) return current
   try {
     const saved = localStorage.getItem(storageKey)
-    if (saved === 'lottery-classic' || saved === 'khata-classic') return saved
+    if (saved === 'lottery-classic' || saved === 'khata-classic' || saved === 'orbis-modern') return saved
   } catch {
     // Storage can be unavailable in a restricted browsing context.
   }

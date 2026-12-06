@@ -1,14 +1,24 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "0061bad6802388fc3010dc20d75028e34254fa58",
-      "behavior": "Workspace guidance and Appearance back control",
+      "blob": "870755b99b1809e8c465d2abbeb7de036c5fe605",
+      "behavior": "Canonical signed-in settings pages, native recovery placement and account-only profile",
       "scenarios": [
+        "central-account-08",
+        "central-production-01",
+        "central-account-06",
         "central-account-07",
-        "central-production-01"
+        "central-lottery-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
+      "tests": [
+        "src/daily-ledger/AndroidDailyLedger.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/App.settings.test.tsx"
+      ]
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
@@ -29,32 +39,32 @@
       "syncReason": "Presentation only; no financial writer or identity contract"
     },
     "src/appearance.css": {
-      "blob": "d7ce6f56ac277e0b378e9d605b9e33c830ba4a9a",
-      "behavior": "Appearance header positioning and guidance layout",
+      "blob": "c91892e04a34a6d3adb8123ca07a7f4c0ee6efa8",
+      "behavior": "Shared sans settings chrome and aligned independent font options",
       "scenarios": [
-        "central-account-07",
+        "central-account-08",
         "central-production-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "src/theme.tsx": {
-      "blob": "063314aedebf4e028352af84979b1bd2f1ebe278",
-      "behavior": "Read-only FontSettings props",
+      "blob": "d077c3812c97b6b4feb71fcb8e2d3d8b8e88fb02",
+      "behavior": "Offer a third font independently from theme and preserve presets",
       "scenarios": [
         "central-production-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "src/font-preference.ts": {
-      "blob": "e773a7328e8a8532b87ff96c4c28b1136b08542d",
+      "blob": "799edebfbca740741dbfe1d6cdbad3960449b400",
+      "behavior": "ORBIS Modern choice persists across reload without replacing prior choices",
       "scenarios": [
         "central-production-01"
       ],
-      "behavior": "Font choice persists in device browser storage after reload",
       "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "supabase/migrations/20261206123000_customer_sharing_free_limit.sql": {
       "blob": "62b33b3047d4b84586830fcca38b0d7a825eacb1",
@@ -108,6 +118,84 @@
       "tests": [
         "src/auth/GoogleAccountButton.test.tsx"
       ]
+    },
+    "src/WorkspaceMenu.tsx": {
+      "blob": "f1437bd2edbd06c976c329b8fc6d62cf99a4cd54",
+      "behavior": "Single ordered main settings list with actual version footer and accessible closure",
+      "scenarios": [
+        "central-account-08",
+        "central-lottery-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+    },
+    "src/daily-ledger/AndroidDailyLedger.tsx": {
+      "blob": "a5718741bb95bfd3d4550245560702239cdaa159",
+      "behavior": "Daily Ledger home renders owner data without recovery controls",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
+      "tests": [
+        "src/daily-ledger/AndroidDailyLedger.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
+      ]
+    },
+    "src/daily-ledger/AndroidLedgerDrive.tsx": {
+      "blob": "ca14e5478a0ce30e23b7ed0082ef9f9b6aadf2c0",
+      "behavior": "Reflect the separate staging scheduler while the ledger or its backup destination is open",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
+      "tests": [
+        "src/daily-ledger/AndroidDailyLedger.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
+      ]
+    },
+    "src/native-local/DriveBackupPanel.tsx": {
+      "blob": "c02364646f04abd7a4e1b66c35ddee381b16dc67",
+      "behavior": "Show actual Drive authorization, update last successful time only on verified upload, and retain guarded recovery",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
+      "tests": [
+        "src/native-local/DriveBackupPanel.test.tsx"
+      ]
+    },
+    "src/native-local/auto-drive-backup.ts": {
+      "blob": "c1aa9adf1911e176f8553c4c5916d79e540994b3",
+      "behavior": "Record last verified owner-specific address only after validated Drive upload",
+      "scenarios": [],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
+      "tests": [
+        "src/native-local/DriveBackupPanel.test.tsx"
+      ]
+    },
+    "src/navigation-policy.ts": {
+      "blob": "ac22714c38d17625b2703e63d8be5ef046dee51e",
+      "behavior": "Canonical account settings resolve only for authenticated users",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+    },
+    "src/settings-routes.ts": {
+      "blob": "a93988cb893c6b57d836abbe3751aa0c91b2edd3",
+      "behavior": "Shared order and localized settings names",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     }
   }
 }

@@ -22,6 +22,7 @@ function FontSettings({ language }: Readonly<{ language: Language }>) {
    {([
     ['lottery-classic', 'Lottery Classic', 'Monospace'],
     ['khata-classic', 'Khata Classic', 'Georgia / Serif'],
+    ['orbis-modern', 'ORBIS Modern', 'Sans Serif'],
    ] as const).map(([value, label, type]) => <label key={value} className="font-settings-option">
     <input name={group} type="radio" checked={font === value} onChange={() => chooseFont(value)}/>
     <span>{label}</span><small>{type}</small>

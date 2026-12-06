@@ -1,3 +1,10 @@
+## 2026-12-06 — V18 settings and Android recovery candidate
+
+One flat workspace menu opens dedicated settings pages, including centralized Android
+backup/recovery and a third font. The prior archive formats and separate Daily Ledger
+Drive staging gate are preserved. The [V18 handover](handovers/2026-12-06-ORBIS-KHATA-V18.md)
+records verification, open release gates and exact backup coverage.
+
 ## 2026-12-04 — Full Web E2E candidate
 
 Dedicated main/manual/nightly isolated browser workflow, central mock suite and three
