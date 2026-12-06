@@ -10,7 +10,8 @@ if (new Set(ids).size !== ids.length || new Set(features.map(row => row.id)).siz
   throw new Error('Duplicate IDs in acceptance maps')
 }
 for (const item of scenarios) {
-  if (!Object.hasOwn(suites, item.suite) || !existsSync(item.spec) || !item.title ||
+  if (!Object.hasOwn(suites, item.suite) || !existsSync(item.spec) || item.evidence !== item.suite + '.json' ||
+      !item.id.startsWith(item.suite + '-') || !item.title ||
       !item.profiles.length || new Set(item.profiles).size !== item.profiles.length) {
     throw new Error('Invalid browser mapping for ' + item.id)
   }

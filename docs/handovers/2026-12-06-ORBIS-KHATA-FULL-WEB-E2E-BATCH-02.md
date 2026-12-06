@@ -31,3 +31,7 @@ Verified the input archive manifest and the previous Batch 01 nested manifest. C
 | P14 Certification | BLOCKED pending all applicable acceptance and release-candidate review |
 
 Sync v2 impact **NONE**. Changes touch test infrastructure and acceptance records. Sync branch `170fa66e9260914226e54773903165edbafa0219` stays paused. No deployment, production migration or activation. Next batch should expand individual Khata controls and reuse the disposable backend to cover partial settlement and backdated reversal, then move to Lottery PWD and history pagination. Exact outstanding control keys are in `scripts/web-e2e/control-register.json`.
+
+### Evidence registration correction
+
+The first [branch run](https://github.com/orbisaideveloper/orbis-khata/actions/runs/47602425707) passed the browser execution step and the database job, then failed browser result reconciliation. The new guest test ID had been copied with Google suite metadata. Reproduced the missing/extra case using the current smoke JSON and historical JSON for preserved suites. Corrected the guest suite, spec, project and evidence fields. The check now rejects a suite/ID namespace mismatch and incorrect evidence filename. Full hosted CI was dispatched again at the corrected SHA.

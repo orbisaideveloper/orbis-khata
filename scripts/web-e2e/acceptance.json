@@ -716,19 +716,18 @@
     },
     {
       "id": "smoke-smoke-03",
-      "suite": "google",
-      "module": "google",
-      "file": "account.spec.ts",
-      "spec": "e2e-google/account.spec.ts",
+      "suite": "smoke",
+      "module": "guest",
+      "file": "smoke.spec.ts",
+      "spec": "e2e/smoke.spec.ts",
       "title": "guest welcome and sign-in remain keyboard accessible",
-      "preconditions": "Synthetic browser protocol fixture",
+      "preconditions": "Guest build with no authentication provider",
       "expected": "Tab and Enter navigate the guest shell; disabled credential fields are not editable",
       "profiles": [
-        "central-mobile",
-        "central-desktop"
+        "chromium-mobile"
       ],
-      "evidence": "google.json",
-      "dependency": "Managed Google verification is separate"
+      "evidence": "smoke.json",
+      "dependency": "Hosted production acceptance is separate"
     }
   ]
 }
