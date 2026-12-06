@@ -779,6 +779,12 @@
     "src/theme.tsx#1f9d49ff99f4ce25": {"occurrences":1,"kind":"unmapped"}
   },
   "mapped": {
+    "src/App.tsx#0a8e6631a8a2aa1c": ["central-production-01"],
+    "src/TutorialGuide.tsx#6fb43e2430eaeb10": ["central-account-07"],
+    "src/TutorialGuide.tsx#7ac163ff4964aa7d": ["central-account-07"],
+    "src/TutorialGuide.tsx#a411ca7f9f8d9cc9": ["central-account-07"],
+    "src/TutorialGuide.tsx#a7f81c9bb14124de": ["central-account-07"],
+    "src/TutorialGuide.tsx#e51c837da85619fa": ["central-account-07"],
     "src/theme.tsx#c54669d20b71d78d": ["central-production-01"],
     "src/App.tsx#115c35964343bc68": ["smoke-smoke-02","smoke-smoke-03"],
     "src/App.tsx#32768e1888ffca03": ["smoke-smoke-01","smoke-smoke-02","smoke-smoke-03"],

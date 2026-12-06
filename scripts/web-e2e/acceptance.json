@@ -728,6 +728,22 @@
       ],
       "evidence": "smoke.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-07",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "workspace help supports keyboard guidance, skip and replay",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Keyboard opens guidance; Next, Back, Skip, Finish and Replay respect current step",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
     }
   ]
 }

@@ -1,14 +1,14 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "917507f556d87aaf6f7fe0981a3335923131729d",
+      "blob": "0061bad6802388fc3010dc20d75028e34254fa58",
+      "behavior": "Workspace guidance and Appearance back control",
       "scenarios": [
-        "central-account-06",
+        "central-account-07",
         "central-production-01"
       ],
-      "behavior": "Account settings header order and device font root attribute",
       "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
@@ -29,22 +29,23 @@
       "syncReason": "Presentation only; no financial writer or identity contract"
     },
     "src/appearance.css": {
-      "blob": "31ed853978cbb4dcae988591e0460dd7652a2797",
+      "blob": "d7ce6f56ac277e0b378e9d605b9e33c830ba4a9a",
+      "behavior": "Appearance header positioning and guidance layout",
       "scenarios": [
+        "central-account-07",
         "central-production-01"
       ],
-      "behavior": "Scoped font stack and multilingual preview",
       "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
     },
     "src/theme.tsx": {
-      "blob": "eeeb5246f647e6b0d1ef3c543dfe97ba16f2ed4d",
+      "blob": "063314aedebf4e028352af84979b1bd2f1ebe278",
+      "behavior": "Read-only FontSettings props",
       "scenarios": [
         "central-production-01"
       ],
-      "behavior": "Independent theme and font choices through the existing Appearance control",
       "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
     },
     "src/font-preference.ts": {
       "blob": "e773a7328e8a8532b87ff96c4c28b1136b08542d",
@@ -72,6 +73,41 @@
       "behavior": "Wake foreground delivery on Khata refresh and reconcile once after an overlapping exchange",
       "syncImpact": "COMPATIBLE",
       "syncReason": "Customer View projection delivery only; no owner commands, operation IDs, receipts or unified feed writes"
+    },
+    "src/TutorialGuide.tsx": {
+      "blob": "950dc4fb3d35da83f1a5463b4f10a086825c3d52",
+      "behavior": "Localized non-blocking browser guidance controls",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
+    },
+    "src/auth/GoogleAccountButton.tsx": {
+      "blob": "ffbb7cc8e42bc2eac936157646183e0ef85f9e94",
+      "behavior": "Google layout and visual separator preserve canonical authentication flow",
+      "scenarios": [
+        "google-account-01",
+        "google-account-02",
+        "google-account-03"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change",
+      "tests": [
+        "src/auth/GoogleAccountButton.test.tsx"
+      ]
+    },
+    "src/auth/account-password.css": {
+      "blob": "79cbfc83518749dd86627e4a2085563285471826",
+      "behavior": "Google/password alignment and native Google G presentation",
+      "scenarios": [
+        "google-account-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and guided navigation only; no identity or financial writer change",
+      "tests": [
+        "src/auth/GoogleAccountButton.test.tsx"
+      ]
     }
   }
 }

@@ -7,7 +7,7 @@ import { authClient } from './client'
 
 interface IdentityServices {
   initialize(input: { client_id: string; nonce: string; callback: (response: { credential?: string }) => void }): void
-  renderButton(target: HTMLElement, options: { theme: 'outline'; text: 'continue_with' }): void
+  renderButton(target: HTMLElement, options: { theme: 'outline'; text: 'continue_with'; width?: number }): void
 }
 
 function identityServices() {
@@ -64,7 +64,7 @@ function GoogleButton({ language, linking }: Readonly<{ language: Language; link
             .catch(() => { if (mounted) setStatus('failed') })
             .finally(() => { saving.current = false; if (mounted) setBusy(false) })
         } })
-        google.renderButton(target, { theme: 'outline', text: 'continue_with' })
+        google.renderButton(target, { theme: 'outline', text: 'continue_with', width: Math.min(400, Math.floor(target.clientWidth)) || 400 })
       } catch { if (mounted) setStatus('failed') }
     })()
     return () => { mounted = false; target?.replaceChildren() }
@@ -87,8 +87,9 @@ function GoogleButton({ language, linking }: Readonly<{ language: Language; link
   const action = linking
     ? inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক করুন', 'Google खाता लिंक करें', 'Link Google account')
     : inLanguage(language, 'Google দিয়ে চালিয়ে যান', 'Google से जारी रखें', 'Continue with Google')
-  return <div aria-busy={busy}>
-    {native && <button type="button" disabled={busy} onClick={() => { void chooseNative() }}>{action}</button>}
+  return <div className={linking ? undefined : 'google-login'} aria-busy={busy}>
+    {!linking && <div className="divider">{inLanguage(language, 'অথবা', 'या', 'OR')}</div>}
+    {native && <button className={linking ? undefined : 'google-login-button'} type="button" disabled={busy} onClick={() => { void chooseNative() }}>{action}</button>}
     {!native && linking && !active && <button type="button" onClick={() => { setStatus(undefined); setActive(true) }}>{action}</button>}
     {!native && active && <div ref={button}/>}
     {status === 'linked' && <p><output>{inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক হয়েছে।', 'Google खाता लिंक हो गया।', 'Google account linked.')}</output></p>}

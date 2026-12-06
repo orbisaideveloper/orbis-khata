@@ -13,7 +13,7 @@ function themeLabel(value:Theme,language:Language){
 export function Themes({language}:Readonly<{language:Language}>){const theme=useTheme();return <section className="books-card theme-settings"><h2>{inLanguage(language,'থিমস','थीम','Themes')}</h2><p>{inLanguage(language,'আপনার পছন্দের রং বেছে নিন।','अपना पसंदीदा रंग चुनें।','Choose your preferred appearance.')}</p>{(['glass','blue','smart']as const).map(value=><button type="button" aria-pressed={theme===value} key={value} onClick={()=>choose(value)}>{themeLabel(value,language)}</button>)}<FontSettings language={language}/></section>;}
 
 
-function FontSettings({ language }: { language: Language }) {
+function FontSettings({ language }: Readonly<{ language: Language }>) {
  const group = useId();
  const font = useFontPreference();
  return <div className="font-settings">

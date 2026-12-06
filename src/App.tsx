@@ -33,6 +33,7 @@ import './appearance.css';
 import { useFontPreference } from './font-preference';
 import { PwaStatus } from './PwaStatus';
 import { WorkspaceMenu } from './WorkspaceMenu';
+import { isGuideView, TutorialGuide } from './TutorialGuide';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
 import { authClient } from './auth/client';
 import { useAccount } from './auth/useAccount';
@@ -321,7 +322,12 @@ function App() {
           <header className="bar workspace-header"><div className="workspace-header-menu">{signedIn && menu()}</div>{renderBrand('workBrand')}{languagePicker(true)}</header>
           <div className="workspace-title"><p className="orbis-account-id">{account.session?.user.user_metadata?.orbis_display_id}</p><span className="eyebrow l">{t('workBadge')}</span><WorkspaceGreeting key={sessionId??'guest'} userId={sessionId} language={language}/><p className="subtitle">{t('choose')}</p></div>
           <div className="welcome-panel"><strong>{t('panel')}</strong>{tutorial && <p>{t('panelDesc')}</p>}</div>
-          {appearance&&<Themes language={language}/>}
+          {appearance && <div className="appearance-panel">
+            <header className="appearance-title"><button type="button" className="back" onClick={() => setAppearance(false)}
+              aria-label={inLanguage(language, 'ডিজাইন থেকে ফিরুন', 'दिखावट से वापस', 'Back from Appearance')}>←</button>
+              <h2>{inLanguage(language, 'ডিজাইন', 'दिखावट', 'Appearance')}</h2></header>
+            <Themes language={language}/>
+          </div>}
           <WorkspaceCards key={sessionId ?? 'guest'} owner={sessionId} language={language} onOpen={navigate} dailyWebEntry={dailyWebEntry}/>
           {!signedIn && <button type="button" className="exit" onClick={backToWelcome}>{t('exit')}</button>}
 
@@ -365,6 +371,7 @@ function App() {
           {tutorial && <p className="screen-foot">{t('noFake')}</p>}
           </CompanyGate>
         </section>)}
+      {tutorial && isGuideView(view) && <TutorialGuide key={view} view={view} language={language}/>}
     </main></TutorialContext.Provider></BooksNavigation.Provider>);
 }
 export default App;

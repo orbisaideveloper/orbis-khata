@@ -87,3 +87,48 @@
 .font-preview b {
   font-size: clamp(19px, 4vw, 27px);
 }
+
+
+.appearance-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-end: 10px;
+  border-bottom: 1px solid #d9dde1;
+}
+
+.appearance-title h2 {
+  margin: 0;
+  font-size: clamp(17px, 4vw, 23px);
+}
+
+.appearance-panel {
+  min-width: 0;
+}
+
+
+.guided-tutorial {
+  margin: 8px 12px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #172a43;
+  border: 1px solid #d9dde1;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.guided-tutorial summary {
+  cursor: pointer;
+  min-height: 35px;
+}
+
+.guided-tutorial p {
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid #2456a5;
+}
+
+.guided-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

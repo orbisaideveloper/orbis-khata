@@ -223,3 +223,27 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible();
     await fits(page);
 });
+
+
+test('workspace help supports keyboard guidance, skip and replay', async ({ page }) => {
+    await backend(page);
+    await login(page);
+    await page.getByLabel('More options', { exact: true }).click();
+    await page.getByRole('checkbox', { name: /Show tutorial hints/i }).check();
+    const guide = page.locator('.guided-tutorial');
+    const open = guide.getByText('Help & Tutorials', { exact: true });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await expect(guide).toContainText('Open the module you want to use.');
+    await expect(guide.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+    await page.screenshot({ path: test.info().outputPath('workspace-tutorial.png'), fullPage: true });
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await expect(guide).toContainText('Return to Main home');
+    await guide.getByRole('button', { name: 'Back', exact: true }).click();
+    await guide.getByRole('button', { name: 'Skip' }).click();
+    await guide.getByRole('button', { name: 'Replay tutorial' }).click();
+    await expect(guide).toContainText('Open the module you want to use.');
+    await guide.getByRole('button', { name: 'Next' }).click();
+    await guide.getByRole('button', { name: 'Finish' }).click();
+    await expect(guide.getByRole('button', { name: 'Replay tutorial' })).toBeVisible();
+});

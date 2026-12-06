@@ -14,7 +14,7 @@ async function fixture(page: Page, collision = false) {
     contentType: 'application/javascript',
     body: `window.google={accounts:{id:{
       initialize(options){this.proof=options},
-      renderButton(target){const button=document.createElement('button');button.textContent='Fixture Google chooser';button.dataset.challenge=this.proof.nonce;
+      renderButton(target, options){const button=document.createElement('button');button.textContent='Fixture Google chooser';button.dataset.challenge=this.proof.nonce;button.style.width=options.width+'px';
         button.onclick=()=>this.proof.callback({credential:'fixture-token:'+this.proof.nonce});target.replaceChildren(button)}
     }}}`,
   }))
@@ -47,6 +47,10 @@ test('Google signup exchanges the current nonce and persists the central account
   const calls = await fixture(page)
   const chooser = page.getByRole('button', { name: 'Fixture Google chooser' })
   await expect(chooser).toBeVisible()
+  await expect(page.getByText('OR', { exact: true })).toBeVisible()
+  const passwordButton=page.getByRole('button',{name:'Log in',exact:true})
+  expect(Math.abs((await chooser.boundingBox())!.width-(await passwordButton.boundingBox())!.width)).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: test.info().outputPath('google-provider-fixture.png'), fullPage: true })
   const issued = calls.filter(call => call.action === 'challenge').length
   await chooser.click()
   await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible()

@@ -42,6 +42,10 @@ test('company production mode routes purchases and receives own milk without dup
  await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Settings',exact:true}).click();await page.getByLabel('Enable production mode').uncheck();await page.getByRole('button',{name:'Save settings',exact:true}).click();await expect(page.getByRole('button',{name:'Production',exact:true})).toHaveCount(0);expect(docs).toHaveLength(3);
  await page.getByLabel('More options').click();await page.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();
  await page.getByLabel('More options').click();await page.getByRole('button',{name:'Themes',exact:true}).click();await page.getByRole('button',{name:'New · blue',exact:true}).click();
+ const appearance=page.getByRole('heading',{name:'Appearance',exact:true});
+ const back=page.getByRole('button',{name:'Back from Appearance'});
+ await expect(appearance).toBeVisible();
+ expect((await back.boundingBox())!.x).toBeLessThan((await appearance.boundingBox())!.x);
  const mono=page.getByRole('radio',{name:/Lottery Classic/});
  await mono.check();
  await expect(page.locator('main.phone')).toHaveAttribute('data-font','lottery-classic');
@@ -53,6 +57,6 @@ test('company production mode routes purchases and receives own milk without dup
  await expect(mono).toBeChecked();
  await page.getByRole('radio',{name:/Khata Classic/}).check();
  await expect(page.locator('main.phone')).toHaveAttribute('data-font','khata-classic');
- await expect(page.getByRole('button',{name:'New · blue'})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'Glass · green'}).click();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','glass');expect(saves).toBe(2);
+ await expect(page.getByRole('button',{name:'New · blue'})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'Glass · green'}).click();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','glass');await back.click();await expect(appearance).not.toBeVisible();expect(saves).toBe(2);
 
 });

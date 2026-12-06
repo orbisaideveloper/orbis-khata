@@ -67,7 +67,7 @@ it('loads Web identity services and submits the server-bound proof exactly once'
   expect(identity.initialize).toHaveBeenCalledWith({ client_id: challenge.clientId, nonce: challenge.nonceDigest, callback: expect.any(Function) })
   const [target, options] = identity.renderButton.mock.calls[0]
   expect(target).toBeInstanceOf(HTMLElement)
-  expect(options).toEqual({ theme: 'outline', text: 'continue_with' })
+  expect(options).toEqual({ theme: 'outline', text: 'continue_with', width: 400 })
   await submit()
   expect(mocked.authenticate).not.toHaveBeenCalled()
   await submit('fixture-web-token')
