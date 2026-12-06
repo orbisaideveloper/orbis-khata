@@ -1,0 +1,14 @@
+[
+  {
+    "id": "DB-KHATA-01",
+    "title": "Routed purchase, production stock, retry and linked reversal",
+    "spec": "scripts/verify-production.mjs",
+    "evidence": "khata-production.json"
+  },
+  {
+    "id": "DB-KHATA-02",
+    "title": "Year-end unpaid sale, next-period partial receipt, stable replay and reversal",
+    "spec": "scripts/web-e2e/khata-settlement.mjs",
+    "evidence": "khata-production.json"
+  }
+]

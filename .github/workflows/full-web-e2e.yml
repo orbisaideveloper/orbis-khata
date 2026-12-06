@@ -2,6 +2,8 @@ name: Khata Full Web E2E
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '30 20 * * *'
@@ -18,12 +20,32 @@ jobs:
       KHATA_LEDGER_INLINE_FIXTURE: '0'
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --no-fund
       - run: node --test scripts/web-e2e/*.test.mjs && node scripts/web-e2e/check-register.mjs && node scripts/web-e2e/inventory.mjs
+      - name: Enforce Test-with-Change and run mapped component tests
+        if: github.event_name != 'schedule'
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          KHATA_CHANGE_EVIDENCE_FILE: web-e2e-reports/change-scope.json
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            base="$PUSH_BEFORE"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base="$PR_BASE"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            base="$(git rev-parse HEAD^)"
+          else
+            base="$(git merge-base origin/main HEAD)"
+          fi
+          node scripts/web-e2e/test-with-change.mjs "$base" --run-tests
       - run: npx playwright install --with-deps chromium
       - name: Execute every registered browser suite
         run: |

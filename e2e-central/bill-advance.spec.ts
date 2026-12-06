@@ -33,7 +33,12 @@ test('negative stock and excess bill receipt remain valid, with compact company/
  await page.getByRole('button',{name:'Sale',exact:true}).click();
  await expect(page.getByLabel('Bill number',{exact:true})).toHaveValue('8');
  await page.getByRole('button',{name:'Review bill',exact:true}).click();await expect(page.getByRole('alert')).toHaveText('Choose a party.');
- await page.getByRole('combobox',{name:'Party',exact:true}).selectOption(party.id);await page.getByLabel('Item name 1',{exact:true}).selectOption(item.id);await page.getByLabel('Quantity 1',{exact:true}).fill('45.5');await page.getByLabel('Less / discount',{exact:true}).fill('2.5');await page.getByLabel('Received now',{exact:true}).fill('3000');
+ await page.getByRole('combobox',{name:'Party',exact:true}).selectOption(party.id);await page.getByLabel('Item name 1',{exact:true}).selectOption(item.id);await page.getByLabel('Quantity 1',{exact:true}).fill('45.5');await page.getByLabel('Less / discount',{exact:true}).fill('2.5');const received=page.getByLabel('Received now',{exact:true});
+ await expect(page.locator('.bill-payment')).toContainText('₹2,500.00');
+ await received.fill('1250');
+ await expect(page.locator('.bill-payment')).toContainText('₹1,250.00');
+ expect(saves).toBe(0);
+ await received.fill('3000');
  await expect(page.locator('.bill-stock')).toContainText('-229 litre');await expect(page.getByText(/Stock will become negative/)).toHaveCount(0);await expect(page.locator('.bill-payment')).toContainText('−₹500.00');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:test.info().outputPath('negative-stock-advance.png'),fullPage:true});

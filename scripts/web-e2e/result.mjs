@@ -10,14 +10,25 @@ const productionPassed = production?.id === 'DB-KHATA-01' &&
   ['cash', 'payable'].every(account => typeof production.expected[account] === 'string' &&
     production.expected[account] === production.posted?.[account] && production.reversed?.[account] === '0') &&
   production.stockMinor === '500000000'
-const passed = productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
+const settlement = production?.settlement
+const settlementPassed = settlement?.id === 'DB-KHATA-02' && settlement.persistedVouchers === 3 &&
+  settlement.saleDate === '2025-12-31' && settlement.receiptDate === '2026-01-02' &&
+  settlement.yearEnd?.cash === '0' && settlement.yearEnd?.receivable === '37035' &&
+  settlement.partial?.cash === '13700' && settlement.partial?.receivable === '23335' &&
+  settlement.reversed?.cash === '0' && settlement.reversed?.receivable === '37035'
+const changedScopeFile = 'evidence/browser/change-scope.json'
+const changedScope = existsSync(changedScopeFile) ? JSON.parse(readFileSync(changedScopeFile, 'utf8')) : null
+const changePassed = GITHUB_EVENT_NAME === 'schedule' || (changedScope?.sha === GITHUB_SHA &&
+  /^[a-f0-9]{40}$/u.test(changedScope?.base ?? '') && Array.isArray(changedScope?.errors) &&
+  changedScope.errors.length === 0)
+const passed = changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {
   repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, branch: GITHUB_REF_NAME,
   runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT, trigger: GITHUB_EVENT_NAME, runUrl,
   timeIST: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Kolkata' }).format(),
   gates: { registeredBrowser: BROWSER_RESULT, isolatedPostgreSQL: DATABASE_RESULT },
-  browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
+  changedScope, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
 }
 const browserFile = 'evidence/browser/evidence.json'
 if (existsSync(browserFile)) {
@@ -32,7 +43,7 @@ mkdirSync('manifest', { recursive: true })
 writeFileSync('manifest/manifest.json', JSON.stringify(report, null, 2) + '\n')
 const blocks = ['## Khata Full Web E2E', '', `- SHA: \`${GITHUB_SHA}\``, `- Run: ${runUrl}`,
   `- Time: ${report.timeIST}`, `- Status: ${report.certification}`, `- Browser: ${BROWSER_RESULT}`,
-  `- Disposable PostgreSQL: ${DATABASE_RESULT}`, `- Khata production reconciliation: ${productionPassed ? 'pass' : 'failed or missing'}`, `- Seed: ${report.accountingSeed}`,
+  `- Disposable PostgreSQL: ${DATABASE_RESULT}`, `- Khata production reconciliation: ${productionPassed ? 'pass' : 'failed or missing'}`, `- Settlement: ${settlementPassed ? 'pass' : 'failed or missing'}`, `- Seed: ${report.accountingSeed}`,
   '- Managed Google, live financial writes and physical Android were outside this run.']
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, blocks.join('\n') + '\n', { flag: 'a' })
 if (!passed) {

@@ -4,7 +4,13 @@ import { suites } from './evidence.mjs'
 const read = name => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'))
 const { scenarios } = read('acceptance.json')
 const { features } = read('features.json')
-const database = read('database-cases.json')
+const khata = read('khata-database-cases.json')
+const database = [...read('database-cases.json'), ...khata]
+for (const item of khata) {
+  if (!item.title || !existsSync(item.spec) || item.evidence !== 'khata-production.json') {
+    throw new Error('Invalid Khata database registration for ' + item.id)
+  }
+}
 const ids = [...scenarios, ...database].map(row => row.id)
 if (new Set(ids).size !== ids.length || new Set(features.map(row => row.id)).size !== features.length) {
   throw new Error('Duplicate IDs in acceptance maps')

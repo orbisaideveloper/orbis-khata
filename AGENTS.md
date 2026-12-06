@@ -81,6 +81,12 @@ Android/Termux ARM64 restrictions:
 
 Any long run must remain interruptible and write a timestamped report to the device Downloads folder. Keep the prompt responsive with periodic status updates.
 
+### Permanent Test-with-Change
+
+Every authorized product change carries its tests and evidence mapping in the same review. No separate testing command from the owner is needed. Add a regression for a fix, interaction and responsive assertions for UI, independent integer-money and persisted SQL checks for accounting, contract and negative authorization checks for API changes, and integrity and compatibility checks for offline, backup, native and sync work.
+
+Register changed product paths and exact blob IDs in `scripts/web-e2e/change-evidence.json` and map new controls in the existing control register. Reuse executable tests only with a precise rationale naming the assertions. A docs-only or test-only change does not alter product behavior. Exact refactors still require mapped executed evidence. Record the Sync v2 impact and rationale, keep its rollout paused, and report physical or externally blocked acceptance separately. The existing Full Web CI runs the scope gate, mapped component tests and the browser and database evidence checks before merge. See [the E2E runbook](docs/PLAYWRIGHT_WEB_E2E.md).
+
 ## 7. Work Mode and Chat Mode economy
 
 - Use either Chat Mode or Work Mode when the actual available tools support the selected execution Setup. Mode name does not authorize setup changes.

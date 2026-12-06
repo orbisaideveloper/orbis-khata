@@ -7,7 +7,7 @@ The existing workflow runs on every main push, manual dispatch, and at 02:00 IST
 | Central | 64 | Browser, synthetic central/API protocol |
 | Daily Ledger | 21 | Compiled HTTP fixture, mobile/tablet/desktop |
 | Google | 6 | Browser with synthetic provider and central contracts |
-| Guest | 2 | Development-only guest mode |
+| Guest | 3 | Development-only guest mode |
 | PostgreSQL | 12 | Disposable PostgreSQL 16. Includes Chromium → loopback HTTP → real gateway → RLS schema and independent SQL reconciliation. |
 
 Only the mobile viewport simulation is declared non-applicable on tablet and desktop. It accounts for two browser skips. The gate rejects undeclared skips, changed discovery, duplicate registrations, non-executed cases, retries/flaky outcomes, failures or missing reports. PostgreSQL CI requires the browser round trip, its exact registered Vitest cases, and the seeded reconciliation evidence. The Google provider remains mocked even when the product gateway and schema are exercised.
@@ -18,6 +18,14 @@ Only the mobile viewport simulation is declared non-applicable on tablet and des
 - [Feature map](../scripts/web-e2e/features.json) records positive, negative and boundary evidence and exits for the major journeys. It is a partial mapping of implemented behavior.
 - [JSX inventory](../scripts/web-e2e/controls.json) fingerprints functional candidates and counts repeated equivalents. It includes conditional candidates and distinguishes known native entrypoints. Capturing a JSX event does not establish acceptance or identify dynamically rendered and external UI. CI fails if the inventory drifts. For a planned UI change, inspect the diff, add or update assertions and feature links, then regenerate with `node scripts/web-e2e/inventory.mjs --record`. Do not re-record merely to clear CI.
 - The job annotation and GitHub Actions status are the single failure signal per run. The workflow does not send separate email or create duplicate issues. External notification depends on GitHub subscriptions.
+
+## Test-with-Change
+
+Run `node scripts/web-e2e/test-with-change.mjs BASE_SHA --run-tests` with the full ancestor SHA. CI selects the previous push SHA, PR target base or merge-base with main for a manual feature run. Nightly reruns the complete registered suites. Pull requests reuse this workflow.
+
+For each changed product path, record `blob` (from `git hash-object -- path`, or `deleted` for a removed path), `behavior`, `scenarios`, optional existing Vitest `tests`, `syncImpact`, and `syncReason` under `files` in `scripts/web-e2e/change-evidence.json`. If mapped test paths did not change, add a `reuse` rationale that names the relevant existing assertions. CI checks paths and IDs, runs mapped component tests, and checks browser and database evidence. A new control needs a browser mapping even if the inventory was regenerated. Existing known gaps remain tracked. A removed control must disappear from the register. API contracts and native/offline changes need executable component or contract tests. Tests requiring physical hardware remain separately documented.
+
+Changes to Khata money/date rules need independent minor-unit calculations and persisted reconciliation. The disposable PostgreSQL job runs `DB-KHATA-01` and `DB-KHATA-02` in addition to the Daily Ledger matrix. The report requires exact-SHA changed-scope evidence on push, PR and manual runs. CI checks that evidence exists and tests pass. Reviewers decide whether assertions substantively cover each change; branch protection settings are managed separately.
 
 ## Running and debugging locally
 
