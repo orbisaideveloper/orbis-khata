@@ -1,24 +1,18 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "870755b99b1809e8c465d2abbeb7de036c5fe605",
-      "behavior": "Canonical signed-in settings pages, native recovery placement and account-only profile",
+      "blob": "41592c851df5d979fc79b99cee015f36eb783a95",
+      "behavior": "Keep the Daily Ledger Drive history and restore within authenticated Backup & Restore",
       "scenarios": [
-        "central-account-08",
-        "central-production-01",
-        "central-account-06",
-        "central-account-07",
-        "central-lottery-01"
+        "central-account-08"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
       "tests": [
-        "src/daily-ledger/AndroidDailyLedger.test.tsx",
-        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts",
-        "src/native-local/runtime.test.ts",
-        "src/App.settings.test.tsx"
-      ]
+        "src/App.settings.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
@@ -130,54 +124,64 @@
       "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "a5718741bb95bfd3d4550245560702239cdaa159",
-      "behavior": "Daily Ledger home renders owner data without recovery controls",
+      "blob": "ac22c8e0d0333d17af208588620c1fd85849d4f1",
+      "behavior": "Expose the existing separate archive notice while keeping backup controls outside native Home",
       "scenarios": [
         "central-account-08"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
       "tests": [
-        "src/daily-ledger/AndroidDailyLedger.test.tsx",
-        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts"
-      ]
+        "src/daily-ledger/AndroidDailyLedger.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing owner-scoped Daily Ledger test verifies signed-in store and absence of backup controls."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
-      "blob": "ca14e5478a0ce30e23b7ed0082ef9f9b6aadf2c0",
-      "behavior": "Reflect the separate staging scheduler while the ledger or its backup destination is open",
+      "blob": "364ac0bee83753d39324f09e584750cc1804edad",
+      "behavior": "Expose Daily Ledger history, preview and restore in central backup without its own scheduler or upload action",
       "scenarios": [
         "central-account-08"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
       "tests": [
-        "src/daily-ledger/AndroidDailyLedger.test.tsx",
-        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts"
-      ]
+        "src/App.settings.test.tsx",
+        "src/auth/AppSession.test.tsx",
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts",
+        "src/daily-ledger/AndroidLedgerDrive.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "c02364646f04abd7a4e1b66c35ddee381b16dc67",
-      "behavior": "Show actual Drive authorization, update last successful time only on verified upload, and retain guarded recovery",
+      "blob": "de981c8f50a8a6e6f30d3f7757ee93a9c9d9b0f2",
+      "behavior": "Manual backup coordinates both encrypted archives and reports partial Daily Ledger failure",
       "scenarios": [
         "central-account-08"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
       "tests": [
-        "src/native-local/DriveBackupPanel.test.tsx"
-      ]
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/native-local/auto-drive-backup.ts": {
-      "blob": "c1aa9adf1911e176f8553c4c5916d79e540994b3",
-      "behavior": "Record last verified owner-specific address only after validated Drive upload",
+      "blob": "54bbc18edf888ab4dff0831f6c90877ae1b3ceef",
+      "behavior": "One foreground schedule and verified receipt after both archives complete",
       "scenarios": [],
-      "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes",
       "tests": [
-        "src/native-local/DriveBackupPanel.test.tsx"
-      ]
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/navigation-policy.ts": {
       "blob": "ac22714c38d17625b2703e63d8be5ef046dee51e",
@@ -196,6 +200,33 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+    },
+    "src/native-local/backup-set.ts": {
+      "blob": "82f61cd09b7abe4e4384f349c04859eea8235dda",
+      "behavior": "Verify both unchanged-format archives and reuse an unchanged financial upload on retry",
+      "scenarios": [],
+      "tests": [
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+    },
+    "src/native-local/daily-drive-workflow.ts": {
+      "blob": "afd48f66d7bad52a5c975517b7647aab60e2de6c",
+      "behavior": "Reuse authenticated device recovery and require the same authorized Drive record for the combined backup",
+      "scenarios": [],
+      "tests": [
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts",
+        "src/native-local/daily-drive-workflow.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
+      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     }
   }
 }

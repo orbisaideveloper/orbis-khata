@@ -295,11 +295,8 @@
     "src/customer-view/relay/RelaySender.tsx#c924cd07cc536176": {"occurrences":1,"kind":"unmapped"},
     "src/customer-view/relay/RelaySender.tsx#ddb703809cf8c41a": {"occurrences":1,"kind":"unmapped"},
     "src/customer-view/relay/RelaySender.tsx#f995a1dfc92f4e12": {"occurrences":1,"kind":"unmapped"},
-    "src/daily-ledger/AndroidLedgerDrive.tsx#233b6e80d077ae1a": {"occurrences":1,"kind":"native"},
-    "src/daily-ledger/AndroidLedgerDrive.tsx#5dee4940f29a0f81": {"occurrences":1,"kind":"native"},
     "src/daily-ledger/AndroidLedgerDrive.tsx#6e267b34f618e2f9": {"occurrences":1,"kind":"native"},
     "src/daily-ledger/AndroidLedgerDrive.tsx#aea788f8767b4192": {"occurrences":1,"kind":"native"},
-    "src/daily-ledger/AndroidLedgerDrive.tsx#c23002ec22eb413d": {"occurrences":1,"kind":"native"},
     "src/daily-ledger/AndroidLedgerDrive.tsx#ce67a301383a6830": {"occurrences":1,"kind":"native"},
     "src/daily-ledger/AndroidLedgerDrive.tsx#fcf98116f4dbb476": {"occurrences":1,"kind":"native"},
     "src/daily-ledger/AndroidLedgerLocalBackup.tsx#04d09fa054ed0223": {"occurrences":1,"kind":"native"},
@@ -771,6 +768,7 @@
     "src/theme.tsx#1f9d49ff99f4ce25": {"occurrences":1,"kind":"unmapped"}
   },
   "mapped": {
+    "src/daily-ledger/AndroidLedgerDrive.tsx#98ed4e19fba2296d": ["central-account-08"],
     "src/TutorialGuide.tsx#6fb43e2430eaeb10": ["central-account-07"],
     "src/TutorialGuide.tsx#7ac163ff4964aa7d": ["central-account-07"],
     "src/TutorialGuide.tsx#a411ca7f9f8d9cc9": ["central-account-07"],

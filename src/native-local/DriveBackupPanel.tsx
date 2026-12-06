@@ -7,6 +7,8 @@ import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
 import { connectBackupDrive, type DriveBackupVersion } from '../sync/drive-backup'
 import { recordVerifiedDriveBackup, useDriveAutoBackupSetting, withDriveBackupUpload } from './auto-drive-backup'
+import { dailyLedgerEnabled } from '../daily-ledger/availability'
+import { backUpArchiveSet } from './backup-set'
 import { generateFinancialBackupKey } from '../sync/financial-backup'
 
 export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; language: Language }>) {
@@ -38,7 +40,9 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
       }
       await action()
     } catch (error) {
-      if (error instanceof Error && error.message === 'FINANCIAL_RESTORE_SELECTION_CONFLICT') {
+      if (error instanceof Error && error.message === 'BACKUP_DAILY_INCOMPLETE') {
+        setMessage(t('খাতা ও লটারি যাচাই হয়েছে। দৈনিক হিসাব বাকি। আবার চেষ্টা করুন।', 'खाता और लॉटरी सत्यापित हैं। दैनिक हिसाब बाकी है। फिर कोशिश करें।', 'Khata and Lottery verified. Daily Ledger backup is incomplete. Retry or review its Drive history.'))
+      } else if (error instanceof Error && error.message === 'FINANCIAL_RESTORE_SELECTION_CONFLICT') {
         setMessage(t('বাছাই করা হিসাব আর নিরাপদে যোগ করা যাচ্ছে না। কপি আবার খুলুন।', 'चुना गया हिसाब अब सुरक्षित रूप से नहीं जोड़ा जा सकता। कॉपी फिर से खोलें।', 'The selection can no longer be restored safely. Reopen the recovered copy.'))
       } else if (error instanceof Error && error.message === 'FINANCIAL_RESTORE_COMPANY_CONFLICT') {
         setMessage(t('একই কোম্পানির হিসাব দুই কপিতে আলাদা। পুরোনো হিসাব আলাদা করে খুলে দেখুন।', 'एक ही कंपनी का हिसाब दोनों कॉपियों में अलग है। पुरानी कॉपी अलग से देखें।', 'The same company differs between copies. Open the recovered copy to review it.'))
@@ -90,10 +94,13 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     }
     const code = linked?.key || deviceKey || Array.from(generateFinancialBackupKey(), byte => byte.toString(16).padStart(2, '0')).join('')
     const secret = recoveryKeyBytes(code)
-    if (hasBackup) await local.previewNativeFinancialBackup(await drive.latest(), actor, secret)
+    const previous = hasBackup ? await drive.latest() : undefined
+    if (previous) await local.previewNativeFinancialBackup(previous, actor, secret)
     if (!linked) await link({ email, key: code })
     await local.saveNativeDriveRecoveryKey(actor, code)
-    await drive.upload(await local.exportNativeFinancialBackup(secret))
+    const includeDaily = dailyLedgerEnabled()
+    await backUpArchiveSet({ actor, record: { email, key: code }, drive, runtime: local, previous, includeDaily,
+      silent: false, available: () => !includeDaily || (navigator.onLine && local.nativeLocalActor() === actor) })
     const verifiedAt = Date.now()
     recordVerifiedDriveBackup(actor, verifiedAt, verifiedAt, email)
     setPreview(undefined)
@@ -186,7 +193,8 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     {accountEmail && <p>{authorizedEmail ? t('Drive অনুমতি যাচাই হয়েছে', 'Drive अनुमति सत्यापित', 'Drive authorization verified')
       : t('শেষ যাচাইকৃত Drive অ্যাকাউন্ট', 'अंतिम सत्यापित Drive अकाउंट', 'Last verified Drive account')}</p>}
     <p>{t('শেষ সফল ব্যাকআপ', 'आखिरी सफल बैकअप', 'Last successful backup')} · {backupDate}</p>
-    <p>{t('খাতা ও লটারি · দৈনিক হিসাবের কপি আলাদা', 'खाता और लॉटरी · दैनिक हिसाब की कॉपी अलग है', 'Khata and Lottery · Daily Ledger backup is separate')}</p>
+    <p>{dailyLedgerEnabled() ? t('খাতা, লটারি ও দৈনিক হিসাব', 'खाता, लॉटरी और दैनिक हिसाब', 'Khata, Lottery and Daily Ledger')
+      : t('খাতা ও লটারি', 'खाता और लॉटरी', 'Khata and Lottery')}</p>
     <fieldset disabled={busy}>
       <label className="settings-auto-backup">
         {t('অটো ব্যাকআপ', 'ऑटो बैकअप', 'Automatic backup')}

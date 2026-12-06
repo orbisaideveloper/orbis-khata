@@ -62,15 +62,20 @@ it('opens the configured account form from public navigation', () => {
   expect(state.setRecovery).toHaveBeenCalledWith(false)
 })
 
-it('keeps the profile off the home screen and opens it only from the menu',()=>{
+it('persists tutorial hints through Help and keeps the profile private',async()=>{
  const view=render(<App/>);english()
  expect(screen.queryByText('Private profile editor')).toBeNull()
  fireEvent.click(screen.getByLabelText('More options'))
  expect(screen.queryByRole('button',{name:'Parties'})).toBeNull()
  expect(screen.queryByRole('link',{name:'Privacy Policy'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Help & Tutorials'}))
  fireEvent.click(screen.getByRole('checkbox',{name:'Show tutorial hints'}))
  expect(localStorage.getItem('orbis-khata-tutorial-v1')).toBe('on')
- fireEvent.click(screen.getByRole('button',{name:'Account & profile'}))
+ fireEvent.click(screen.getByText('Help & Tutorials',{selector:'summary'}))
+ expect(screen.getByText('Open the module you want to use.')).toBeVisible()
+ fireEvent.click(screen.getByRole('region',{name:'Help & Tutorials'}).querySelector('header button')!)
+ await screen.findByLabelText('More options')
+ fireEvent.click(screen.getByRole('button',{name:'Account & Profile'}))
  expect(screen.getByText('Private profile editor')).toBeInTheDocument()
  state.session=null;view.rerender(<App/>)
  expect(screen.queryByText('Private profile editor')).toBeNull()

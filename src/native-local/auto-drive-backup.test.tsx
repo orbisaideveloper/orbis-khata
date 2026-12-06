@@ -8,6 +8,8 @@ const fake = vi.hoisted(() => ({
   preview: vi.fn(),
   connect: vi.fn(),
   upload: vi.fn(),
+  daily: vi.fn(),
+  combined: false,
   archive: new Uint8Array([1, 2, 3]),
 }))
 vi.mock('../auth/client', () => ({
@@ -17,6 +19,8 @@ vi.mock('../accounting/api', () => ({
   requestDriveRecovery: () => fake.recovery(),
 }))
 vi.mock('../sync/drive-backup', () => ({ connectBackupDrive: fake.connect }))
+vi.mock('../daily-ledger/availability', () => ({ dailyLedgerEnabled: () => fake.combined }))
+vi.mock('./daily-drive-workflow', () => ({ nativeDailyDriveWorkflow: () => ({ backup: fake.daily }) }))
 vi.mock('./runtime', () => ({
   nativeLocalActor: () => fake.actor,
   previewNativeFinancialBackup: fake.preview,
@@ -32,6 +36,8 @@ afterEach(() => {
   vi.useRealTimers()
   fake.connect.mockReset()
   fake.upload.mockReset()
+  fake.daily.mockReset()
+  fake.combined = false
 })
 
 function mountAutoBackup() {
@@ -88,4 +94,58 @@ it('refuses an automatic upload when the existing archive cannot be verified', a
   await waitFor(() => expect(result.current.issue).toBe('BACKUP_FAILED'))
   expect(fake.upload).not.toHaveBeenCalled()
   expect(result.current.verifiedAt).toBe(0)
+})
+
+it('does not count an older financial-only receipt or a partial attempt as a complete set across restarts', async () => {
+  fake.combined = true
+  const prefix = 'khata.drive-backup.' + fake.actor + '.'
+  localStorage.setItem(prefix + 'verified-at', String(Date.now()))
+  localStorage.setItem(prefix + 'completed-slot', String(Date.now()))
+  fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => false, upload: fake.upload })
+  fake.daily.mockRejectedValueOnce(new Error('interrupted'))
+  const first = mountAutoBackup()
+  act(() => first.result.current.toggle(true))
+  await waitFor(() => expect(first.result.current.issue).toBe('BACKUP_DAILY_INCOMPLETE'))
+  expect(first.result.current.verifiedAt).toBe(0)
+  expect(localStorage.getItem(prefix + 'set-v2')).toBeNull()
+  first.unmount()
+
+  const second = mountAutoBackup()
+  await waitFor(() => expect(second.result.current.verifiedAt).toBeGreaterThan(0))
+  expect(second.result.current.issue).toBeNull()
+  expect(second.result.current.verifiedEmail).toBe('test@example.com')
+  second.unmount()
+
+  const third = mountAutoBackup()
+  expect(third.result.current.verifiedAt).toBeGreaterThan(0)
+  expect(fake.daily).toHaveBeenCalledTimes(2)
+})
+
+it('waits for visibility, then retains the last complete timestamp when a later combined slot fails', async () => {
+  fake.combined = true
+  fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => false, upload: fake.upload })
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  const first = mountAutoBackup()
+  act(() => first.result.current.toggle(true))
+  expect(fake.daily).not.toHaveBeenCalled()
+  visibility.mockReturnValue('visible')
+  act(() => document.dispatchEvent(new Event('visibilitychange')))
+  await waitFor(() => expect(first.result.current.verifiedAt).toBeGreaterThan(0))
+  const last = first.result.current.verifiedAt
+  const key = 'khata.drive-backup.' + fake.actor + '.set-v2'
+  const receipt = JSON.parse(localStorage.getItem(key)!)
+  expect(Object.keys(receipt).sort()).toEqual(['email', 'slot', 'verifiedAt'])
+  expect(fake.daily).toHaveBeenCalledExactlyOnceWith(true, expect.any(Function))
+  act(() => window.dispatchEvent(new Event('online')))
+  expect(fake.daily).toHaveBeenCalledOnce()
+  first.unmount()
+
+  localStorage.setItem(key, JSON.stringify({ ...receipt, slot: 0 }))
+  fake.daily.mockRejectedValueOnce(new Error('upload interrupted'))
+  const second = mountAutoBackup()
+  await waitFor(() => expect(second.result.current.issue).toBe('BACKUP_DAILY_INCOMPLETE'))
+  expect(second.result.current.verifiedAt).toBe(last)
+  second.unmount()
+  const third = mountAutoBackup()
+  expect(third.result.current.verifiedAt).toBe(last)
 })

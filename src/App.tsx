@@ -352,6 +352,7 @@ function App() {
         </>}
         {view === 'drive-backup' && (androidLocalFirst() ? <>
           <DriveBackupPanel key={sessionId} actor={sessionId} language={language}/>
+          {dailyLedgerEnabled() && <Suspense fallback={null}><AndroidLedgerDrive key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>}
           <details className="settings-backup-advanced">
             <summary>{inLanguage(language, 'দৈনিক হিসাবের লোকাল ফাইল থেকে রিকভারি', 'दैनिक हिसाब की स्थानीय फ़ाइल से रिकवरी', 'Daily Ledger local file recovery')}</summary>
             <Suspense fallback={null}><AndroidLedgerLocalBackup key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>
@@ -369,10 +370,6 @@ function App() {
           <TutorialGuide key={guideView} language={language} view={guideView}/>
         </>}
       </section>}
-      {signedIn && sessionId && androidLocalFirst() && (view === 'drive-backup' || view === 'daily') && dailyLedgerEnabled() && import.meta.env.VITE_KHATA_DAILY_LEDGER_DRIVE === 'staging' &&
-        <div hidden={view !== 'drive-backup'} className="settings-backup-advanced">
-          <Suspense fallback={null}><AndroidLedgerDrive key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>
-        </div>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>
           {signedIn ? <header className="kh-app-header"><div className="kh-header-menu">{menu()}</div><button className="kh-brand" type="button" aria-label={language==='bn'?'হোম':'Home'} onClick={homeBooks}><span className="kh-logo"><OrbisLogo /></span><span><small>ORBIS</small><strong>{t('khata')}</strong></span></button><div className="kh-header-actions"><button type="button" className="kh-profile-button" onClick={homeBooks} aria-label={{bn:'ফিরুন',hi:'वापस',en:'Back'}[language]}>←</button></div></header> : renderBar('workspace', 'choose', 'khata')}

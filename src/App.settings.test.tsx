@@ -20,7 +20,7 @@ vi.mock('./daily-ledger/AndroidLedgerLocalBackup', () => ({
     <button type="button" onClick={onRestored}>Local recovery for {owner}</button>,
 }))
 vi.mock('./daily-ledger/AndroidLedgerDrive', () => ({
-  default: ({ owner }: { owner: string }) => <button type="button">Staging Drive for {owner}</button>,
+  default: ({ owner }: { owner: string }) => <button type="button">Daily Drive for {owner}</button>,
 }))
 vi.mock('./daily-ledger/AndroidDailyLedger', () => ({
   default: () => <p>Daily Ledger Home</p>,
@@ -35,7 +35,6 @@ afterEach(() => {
 
 it('places Android recovery under the authenticated backup destination and leaves the Daily Ledger home unobstructed', async () => {
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER', 'enabled')
-  vi.stubEnv('VITE_KHATA_DAILY_LEDGER_DRIVE', 'staging')
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   localStorage.setItem('orbis-khata-ui-language-v1', 'en')
   const refreshed = vi.fn()
@@ -44,12 +43,12 @@ it('places Android recovery under the authenticated backup destination and leave
     render(<App />)
     fireEvent.click(screen.getByText(/Daily accounts|Daily Ledger/i))
     await screen.findByText('Daily Ledger Home')
-    expect(screen.queryByRole('button', { name: /recovery for|staging drive for/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /recovery for|daily drive for/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Modules' }))
     fireEvent.click(screen.getByLabelText('More options'))
     fireEvent.click(screen.getByRole('button', { name: 'Backup & Restore' }))
     expect(screen.getByText('Drive owner ' + owner)).toBeVisible()
-    expect(await screen.findByRole('button', { name: 'Staging Drive for ' + owner })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Daily Drive for ' + owner })).toBeVisible()
     fireEvent.click(screen.getByText('Daily Ledger local file recovery'))
     fireEvent.click(await screen.findByRole('button', { name: 'Local recovery for ' + owner }))
     expect(refreshed).toHaveBeenCalledOnce()

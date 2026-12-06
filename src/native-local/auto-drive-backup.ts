@@ -3,9 +3,25 @@ import { requestDriveRecovery } from '../accounting/api'
 import { authClient } from '../auth/client'
 import { isAccountRecovery, recoveryKeyBytes } from '../sync/account-recovery'
 import { connectBackupDrive } from '../sync/drive-backup'
+import { dailyLedgerEnabled } from '../daily-ledger/availability'
+import { backUpArchiveSet } from './backup-set'
 
 const changed = 'khata-drive-backup-setting'
 const pref = (actor: string, key: string) => 'khata.drive-backup.' + actor + '.' + key
+type Receipt = Readonly<{ verifiedAt: number; slot: number; email: string | null }>
+function readReceipt(actor: string): Receipt {
+  if (!dailyLedgerEnabled()) return {
+    verifiedAt: Number(localStorage.getItem(pref(actor, 'verified-at'))) || 0,
+    slot: Number(localStorage.getItem(pref(actor, 'completed-slot'))) || 0,
+    email: localStorage.getItem(pref(actor, 'verified-email')),
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(pref(actor, 'set-v2')) ?? 'null') as Receipt | null
+    if (saved && Number.isSafeInteger(saved.verifiedAt) && Number.isSafeInteger(saved.slot) &&
+      typeof saved.email === 'string') return saved
+  } catch { /* Missing or unreadable metadata does not verify a backup. */ }
+  return { verifiedAt: 0, slot: 0, email: null }
+}
 
 export function latestDriveBackupSlot(now: Date): number {
   const slot = new Date(now)
@@ -23,18 +39,22 @@ function enabled(actor: string) {
 }
 
 export function recordVerifiedDriveBackup(actor: string, time = Date.now(), slot = time, email?: string) {
-  if (email) localStorage.setItem(pref(actor, 'verified-email'), email)
+  if (dailyLedgerEnabled()) {
+    if (!email) throw new Error('BACKUP_ACCOUNT_REQUIRED')
+    localStorage.setItem(pref(actor, 'set-v2'), JSON.stringify({ verifiedAt: time, slot, email }))
+  } else {
+    if (email) localStorage.setItem(pref(actor, 'verified-email'), email)
+    localStorage.setItem(pref(actor, 'verified-at'), String(time))
+    localStorage.setItem(pref(actor, 'completed-slot'), String(slot))
+  }
   localStorage.removeItem(pref(actor, 'issue'))
-  localStorage.setItem(pref(actor, 'verified-at'), String(time))
-  localStorage.setItem(pref(actor, 'completed-slot'), String(slot))
   window.dispatchEvent(new Event(changed))
 }
 
 export function useDriveAutoBackupSetting(actor: string) {
   const read = (owner: string) => {
-    const time = Number(localStorage.getItem(pref(owner, 'verified-at')))
-    return { on: enabled(owner), verifiedAt: Number.isFinite(time) ? time : 0,
-      verifiedEmail: localStorage.getItem(pref(owner, 'verified-email')),
+    const receipt = readReceipt(owner)
+    return { on: enabled(owner), verifiedAt: receipt.verifiedAt, verifiedEmail: receipt.email,
       issue: localStorage.getItem(pref(owner, 'issue')) }
   }
   const [state, setState] = useState(() => read(actor))
@@ -71,7 +91,7 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
     const check = async () => {
       if (uploading || !available() || Date.now() < retryAt) return
       const slot = latestDriveBackupSlot(new Date())
-      if (Number(localStorage.getItem(pref(actor, 'completed-slot'))) >= slot) return
+      if (readReceipt(actor).slot >= slot) return
       try {
         await withDriveBackupUpload(async () => {
           const session = await authClient?.auth.getSession()
@@ -82,18 +102,17 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
           const email = await drive.accountEmail()
           const runtime = await import('./runtime')
           if (!available() || runtime.nativeLocalActor() !== actor) return
-          const secret = recoveryKeyBytes(recovery.key)
-          if (await drive.hasBackup()) await runtime.previewNativeFinancialBackup(await drive.latest(), actor, secret)
-          if (!available() || runtime.nativeLocalActor() !== actor) return
-          const archive = await runtime.exportNativeFinancialBackup(secret)
-          if (!available() || runtime.nativeLocalActor() !== actor) return
-          await drive.upload(archive)
+          const previous = await drive.hasBackup() ? await drive.latest() : undefined
+          if (previous) await runtime.previewNativeFinancialBackup(previous, actor, recoveryKeyBytes(recovery.key))
+          await backUpArchiveSet({ actor, record: recovery, drive, runtime, previous,
+            includeDaily: dailyLedgerEnabled(), silent: true,
+            available: () => available() && runtime.nativeLocalActor() === actor })
           recordVerifiedDriveBackup(actor, Date.now(), slot, email)
         })
       } catch (error) {
         retryAt = Date.now() + 5 * 60_000
         const code = error instanceof Error ? error.message : ''
-        recordDriveBackupIssue(actor, ['BACKUP_NEEDS_SIGN_IN', 'BACKUP_NEEDS_RECOVERY_LINK'].includes(code) ? code : 'BACKUP_FAILED')
+        recordDriveBackupIssue(actor, ['BACKUP_NEEDS_SIGN_IN', 'BACKUP_NEEDS_RECOVERY_LINK', 'BACKUP_DAILY_INCOMPLETE'].includes(code) ? code : 'BACKUP_FAILED')
       }
     }
     const wake = () => { void check() }

@@ -9,7 +9,7 @@ import { monthlyReport } from './monthly-report'
 import type { LedgerStore } from './ledger-store'
 
 export default function AndroidDailyLedger({ owner, language }: Readonly<{ owner: string; language: Language }>) {
-  const backup = dailyLedgerEnabled() && import.meta.env.VITE_KHATA_DAILY_LEDGER_DRIVE === 'staging'
+  const backup = dailyLedgerEnabled()
   const store = useMemo<LedgerStore>(() => ({
     atomicPersonOpening: true,
     atomicTransactionCorrection: true,

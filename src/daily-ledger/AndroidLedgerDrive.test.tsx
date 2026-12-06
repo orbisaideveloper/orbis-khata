@@ -5,6 +5,7 @@ import { connectDailyLedgerBackupDrive } from '../sync/drive-backup'
 import * as native from '../native-local/runtime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AndroidLedgerDrive from './AndroidLedgerDrive'
+import { nativeDailyDriveWorkflow } from '../native-local/daily-drive-workflow'
 import { createDailyLedgerDriveWorkflow } from './drive-workflow'
 import type { Session } from '@supabase/supabase-js'
 
@@ -31,11 +32,6 @@ vi.mock('../native-local/runtime', () => ({
   previewNativeDailyLedgerRestore: vi.fn(),
   restoreNativeDailyLedgerBackup: vi.fn(),
 }))
-vi.mock('../native-local/auto-drive-backup', () => ({
-  latestDriveBackupSlot: () => 100,
-  withDriveBackupUpload: (action: () => Promise<void>) => action(),
-}))
-
 beforeEach(() => {
   localStorage.clear()
   vi.resetAllMocks()
@@ -44,25 +40,15 @@ beforeEach(() => {
 afterEach(cleanup)
 function open(onRestored = vi.fn()) {
   const view = render(<AndroidLedgerDrive owner={owner} language="en" onRestored={onRestored} />)
-  screen.getByText('Daily Ledger · Google Drive backup').closest('details')!.open = true
+  screen.getByText('Daily Ledger · Drive history and restore').closest('details')!.open = true
   return view
 }
 
-it('persists only verified timestamps and retains older verified evidence after a failed retry', async () => {
-  stubs.backup.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('DRIVE_BACKUP_UPLOAD_UNVERIFIED'))
-  const view = open()
-  fireEvent.click(screen.getByRole('button', { name: 'Back up now' }))
-  expect(await screen.findByText('Verified', { exact: true })).toBeVisible()
-  const last = screen.getByText(/Last verified backup on this device/u).textContent
-  fireEvent.click(screen.getByRole('button', { name: 'Back up now' }))
-  expect(await screen.findByText('Failed to verify', { exact: true })).toBeVisible()
-  expect(screen.getByText(/Last verified backup on this device/u).textContent).toBe(last)
-  view.unmount()
+it('keeps the Daily Ledger restore section free of independent upload and schedule controls', () => {
   open()
-  expect(screen.getByText('Failed to verify', { exact: true })).toBeVisible()
-  expect(screen.getByText(/Last verified backup on this device/u).textContent).toBe(last)
-  const saved = JSON.parse(localStorage.getItem('khata.daily-ledger.drive.' + owner + '.backup')!)
-  expect(Object.keys(saved).sort()).toEqual(['completedSlot', 'status', 'verifiedAt'])
+  expect(screen.getByRole('button', { name: 'Backup history' })).toBeVisible()
+  expect(screen.queryByRole('checkbox', { name: 'Automatic backup' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Back up now' })).toBeNull()
 })
 
 it('offers explicit confirmation after a preview and refreshes only after restore', async () => {
@@ -112,13 +98,11 @@ it('checks the current Central actor before opening Drive, and reauthorizes on r
 
   const restored = vi.fn()
   open(restored)
-  const backup = screen.getByRole('button', { name: 'Back up now' })
-  fireEvent.click(backup)
-  expect(await screen.findByText('Failed to verify', { exact: true })).toBeVisible()
+  const backup = () => nativeDailyDriveWorkflow(owner, () => true).backup(false, vi.fn())
+  await expect(backup()).rejects.toThrow('BACKUP_NEEDS_SIGN_IN')
   expect(recovery).not.toHaveBeenCalled()
   expect(drive.uploadPending).not.toHaveBeenCalled()
-  fireEvent.click(backup)
-  expect(await screen.findByText('Verified', { exact: true })).toBeVisible()
+  await expect(backup()).resolves.toEqual(manifest)
   expect(connectDailyLedgerBackupDrive).toHaveBeenCalledWith(owner, email, false)
   expect(drive.uploadPending).toHaveBeenCalledExactlyOnceWith(archive)
   expect(drive.latest).toHaveBeenCalledExactlyOnceWith(file)
@@ -134,18 +118,17 @@ it('checks the current Central actor before opening Drive, and reauthorizes on r
   expect(native.restoreNativeDailyLedgerBackup).toHaveBeenCalledExactlyOnceWith(owner, archive, key, expect.any(Function))
 })
 
-it('honors foreground-only scheduling and does not upload the same completed slot twice', async () => {
-  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
-  try {
-    stubs.backup.mockResolvedValue(undefined)
-    open()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Automatic backup' }))
-    expect(stubs.backup).not.toHaveBeenCalled()
-    visibility.mockReturnValue('visible')
-    fireEvent(document, new Event('visibilitychange'))
-    expect(await screen.findByText('Verified', { exact: true })).toBeVisible()
-    expect(stubs.backup).toHaveBeenCalledExactlyOnceWith(true, expect.any(Function))
-    fireEvent(window, new Event('online'))
-    expect(stubs.backup).toHaveBeenCalledTimes(1)
-  } finally { visibility.mockRestore() }
+it('cancels a selected restore without applying any archive', async () => {
+  const file = { id: 'daily-old', size: '10', createdTime: '2026-11-28T00:00:00Z' }
+  stubs.history.mockResolvedValue({ email, files: [file] })
+  stubs.preview.mockResolvedValue({ email, version: file, preview: { toRestore: 2, newerLocalRows: 1 } })
+  const onRestored = vi.fn()
+  open(onRestored)
+  fireEvent.click(screen.getByRole('button', { name: 'Backup history' }))
+  fireEvent.click(await screen.findByRole('button', { name: /2026/u }))
+  expect(await screen.findByText(/Newer records on the device/u)).toHaveTextContent('1')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('button', { name: 'Confirm restore' })).toBeNull()
+  expect(stubs.confirmRestore).not.toHaveBeenCalled()
+  expect(onRestored).not.toHaveBeenCalled()
 })
