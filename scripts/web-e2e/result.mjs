@@ -3,14 +3,21 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const { GITHUB_SHA, GITHUB_REF_NAME, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT,
   GITHUB_EVENT_NAME, BROWSER_RESULT, DATABASE_RESULT, KHATA_ACCOUNTING_SEED } = process.env
 const runUrl = `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
-const passed = BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
+const productionFile = 'evidence/database/khata-production.json'
+const production = existsSync(productionFile) ? JSON.parse(readFileSync(productionFile, 'utf8')) : null
+const productionPassed = production?.id === 'DB-KHATA-01' &&
+  Object.keys(production.expected ?? {}).length === 2 &&
+  ['cash', 'payable'].every(account => typeof production.expected[account] === 'string' &&
+    production.expected[account] === production.posted?.[account] && production.reversed?.[account] === '0') &&
+  production.stockMinor === '500000000'
+const passed = productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {
   repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, branch: GITHUB_REF_NAME,
   runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT, trigger: GITHUB_EVENT_NAME, runUrl,
   timeIST: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Kolkata' }).format(),
   gates: { registeredBrowser: BROWSER_RESULT, isolatedPostgreSQL: DATABASE_RESULT },
-  browser: [], accounting: [], certification: passed ? 'isolated scope passed' : 'isolated scope failed',
+  browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
 }
 const browserFile = 'evidence/browser/evidence.json'
 if (existsSync(browserFile)) {
@@ -25,7 +32,7 @@ mkdirSync('manifest', { recursive: true })
 writeFileSync('manifest/manifest.json', JSON.stringify(report, null, 2) + '\n')
 const blocks = ['## Khata Full Web E2E', '', `- SHA: \`${GITHUB_SHA}\``, `- Run: ${runUrl}`,
   `- Time: ${report.timeIST}`, `- Status: ${report.certification}`, `- Browser: ${BROWSER_RESULT}`,
-  `- Disposable PostgreSQL: ${DATABASE_RESULT}`, `- Seed: ${report.accountingSeed}`,
+  `- Disposable PostgreSQL: ${DATABASE_RESULT}`, `- Khata production reconciliation: ${productionPassed ? 'pass' : 'failed or missing'}`, `- Seed: ${report.accountingSeed}`,
   '- Managed Google, live financial writes and physical Android were outside this run.']
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, blocks.join('\n') + '\n', { flag: 'a' })
 if (!passed) {

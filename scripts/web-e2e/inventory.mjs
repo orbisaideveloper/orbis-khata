@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
+import { checkControlCoverage } from './control-coverage.mjs'
 
 const fixture = new URL('./controls.json', import.meta.url)
 const normalize = value => value.replace(/\s+/gu, ' ').trim()
@@ -55,7 +56,15 @@ for (const path of files.sort()) {
   if (controls.size) records.push({ source: path, controls: [...controls.values()].sort((a, b) => a.id.localeCompare(b.id)) })
 }
 const output = JSON.stringify({ parser: 'TypeScript JSX', filesWithControls: records.length, candidates: inputs, files: records })
-if (process.argv.includes('--record')) writeFileSync(fixture, output + '\n')
+const load = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'))
+const register = load('./control-register.json')
+const problems = checkControlCoverage(JSON.parse(output), register,
+  new Set(load('./acceptance.json').scenarios.map(scenario => scenario.id)))
+if (problems.length) {
+  console.error(problems.join('\n'))
+  process.exitCode = 1
+}
+if (process.argv.includes('--record') && !problems.length) writeFileSync(fixture, output + '\n')
 else if (readFileSync(fixture, 'utf8').trim() !== output) {
   const oldFiles = new Map(JSON.parse(readFileSync(fixture, 'utf8')).files.map(file => [file.source, file.controls]))
   const changed = records.filter(file => JSON.stringify(file.controls) !== JSON.stringify(oldFiles.get(file.source)))
@@ -65,3 +74,4 @@ else if (readFileSync(fixture, 'utf8').trim() !== output) {
   process.exitCode = 1
 }
 console.log('Inventory: %d JSX candidates across %d source files. Static candidates require human journey mapping.', inputs, records.length)
+console.log('Per-control disposition: %d mapped, %d known gaps.', Object.keys(register.mapped).length, Object.keys(register.knownGaps).length)

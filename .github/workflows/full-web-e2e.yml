@@ -91,7 +91,20 @@ jobs:
       - name: Select the reproducible nightly seed
         if: github.event_name == 'schedule'
         run: echo "KHATA_ACCOUNTING_SEED=$(TZ=Asia/Kolkata date +%Y%m%d)" >> "$GITHUB_ENV"
+      - name: Verify Khata production on native PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: khata_test
+          PGPASSWORD: disposable-fixture-only
+          KHATA_E2E_PRODUCTION_EVIDENCE_FILE: web-db-reports/khata-production.json
+          KHATA_E2E_PRODUCTION_TEST_URL: postgres://khata_test:disposable-fixture-only@127.0.0.1:5432/khata_e2e_production_test
+        run: |
+          set -o pipefail
+          mkdir -p web-db-reports
+          createdb khata_e2e_production_test
+          node scripts/verify-production.mjs 2>&1 | tee web-db-reports/khata-production.txt
       - name: Test browser, gateway, RLS and independent reconciliation
+        if: success() || failure()
         run: |
           set -o pipefail
           mkdir -p web-db-reports
