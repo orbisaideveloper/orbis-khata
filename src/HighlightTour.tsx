@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Language } from './i18n'
 import { inLanguage } from './localize'
 import { tours, type Copy, type HighlightView } from './highlight-steps'
@@ -51,12 +51,24 @@ export function HighlightTour({ view, language, replay }: Readonly<{ view: Highl
     else if (focusAfterDismiss.current) action.current?.focus({ preventScroll: true })
   }, [step])
 
-  function close() {
+  const close = useCallback(() => {
     try { localStorage.setItem(key(view), 'seen') } catch { /* UI still closes. */ }
     focusAfterDismiss.current = true
     setDismissed(true)
     setStep(null)
-  }
+  }, [view])
+
+  const open = step !== null
+  useEffect(() => {
+    if (!open) return
+    function onEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || !(event.target instanceof Node) || !panel.current?.contains(event.target)) return
+      event.stopPropagation()
+      close()
+    }
+    window.addEventListener('keydown', onEscape, true)
+    return () => window.removeEventListener('keydown', onEscape, true)
+  }, [close, open])
 
   if (step === null) return <div className="orbis-tour-offer">
     <button type="button" ref={action} onClick={() => setStep(0)}>{dismissed ? t(['গাইড আবার দেখুন', 'गाइड फिर देखें', 'Replay highlight guide']) : title}</button>
@@ -64,9 +76,7 @@ export function HighlightTour({ view, language, replay }: Readonly<{ view: Highl
   </div>
 
   const final = step === tours[view].length - 1
-  return <section ref={panel} className="orbis-tour-panel" aria-label={title} onKeyDown={event => {
-    if (event.key === 'Escape') { event.stopPropagation(); close() }
-  }}>
+  return <section ref={panel} className="orbis-tour-panel" aria-label={title}>
     <h2 ref={heading} tabIndex={-1}>{title} · {step + 1}/{tours[view].length}</h2>
     <p aria-live="polite">{t(tours[view][step][1])}</p>
     <div className="orbis-tour-actions">

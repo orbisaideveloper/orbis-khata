@@ -45,3 +45,24 @@ it('uses the selected language and remembers dismissal per guide across a remoun
   expect(screen.queryByRole('button', { name: 'Not now' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toBeVisible()
 })
+
+it('handles Escape only inside the open guide and restores focus without leaving a highlight', () => {
+  const outsideEscape = vi.fn()
+  const wrapper = render(<main>
+    <div className="workspace-header"><select className="lang" aria-label="App language"/></div>
+    <button type="button" onKeyDown={outsideEscape}>Outside control</button>
+    <HighlightTour view="workspace" language="en" replay={false}/>
+  </main>)
+  fireEvent.click(screen.getByRole('button', { name: 'See how it works' }))
+  const title = screen.getByRole('heading')
+  expect(title).toHaveFocus()
+  expect(screen.getByLabelText('App language')).toHaveAttribute('data-tour-highlight')
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Outside control' }), { key: 'Escape' })
+  expect(outsideEscape).toHaveBeenCalledTimes(1)
+  expect(title).toBeInTheDocument()
+  fireEvent.keyDown(title, { key: 'Escape' })
+  expect(title).not.toBeInTheDocument()
+  expect(wrapper.container.querySelector('[data-tour-highlight]')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toHaveFocus()
+  expect(outsideEscape).toHaveBeenCalledTimes(1)
+})

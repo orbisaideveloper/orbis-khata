@@ -328,8 +328,8 @@
       "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
     },
     "src/HighlightTour.tsx": {
-      "blob": "2668a3c6e84ad37508542de96c636381af5d8226",
-      "behavior": "Opt-in real-control guidance, keyboard navigation, per-module dismissal, cleanup and replay",
+      "blob": "c6a995e7555291281f20db73b36a02a92eb78691",
+      "behavior": "Escape is handled only while focus is inside the open tour; focus, highlight cleanup and replay remain unchanged.",
       "scenarios": [
         "central-account-07"
       ],
@@ -337,7 +337,8 @@
         "src/HighlightTour.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change.",
+      "reuse": "The hosted and local central-account-07 browser scenario dismisses the real guide with Escape and verifies removal of the highlight."
     },
     "src/highlight-steps.ts": {
       "blob": "ecde138b3b7ef66aeecca765a98d3901bbc1d872",
