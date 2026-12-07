@@ -1,0 +1,7 @@
+# DRE-002 — Dependency recovery candidate
+
+Remote base `4810d9072ed091fa92ea2f3f7ecdb6d321360634`, tree `5d1b0ebff80f3c3049c8dabc75e8351d7ebad841`.
+
+Source-only tooling: npm lock and package manifest fingerprint, Linux architecture/glibc compatibility, Node 24/npm version, per-part SHA256 plus manifest digest, bounded archive extraction, offline runtime and installed exact-version checks. No change to dependency declarations, application, security workflows, or deployment. Historical archived environment validates; current lockfile differs, so reuse is rejected. Hosted fresh npm ci and audit required before certifying current lock. Workflow triggers on relevant main changes, manual dispatch and weekly refresh, read-only permission, no persisted checkout credential. Publishes bounded 32 MiB parts plus manifest after independent offline restoration. Weekly refresh incurs GitHub runner/storage usage; no automatic Drive archival. No remote push until explicit owner authorization.
+
+Local safety tests 16/16 PASS, historical runtime and installed locked versions PASS, current lock rejection PASS, workflow YAML and shell syntax PASS. Hosted action and current-lock archive NOT TESTED. Use trusted manifest SHA from verified artifact digest/readback, restore into fresh verified source workspace with sibling runtime directory. See DRE-002 Drive runbook for commands. Synthetic local Git ancestry is not remote history; integrate reviewed tree with exact remote parent and guarded non-force ref update.
