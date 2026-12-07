@@ -185,6 +185,31 @@ function firstModuleGuideUsed() {
     catch { return false; }
 }
 
+// The login scene renders what App has already authorized; it owns no routing or session state.
+function renderLoginScene({ language, tutorial, account, navigate, bar }: Readonly<{
+    language: Language;
+    tutorial: boolean;
+    account: Pick<ReturnType<typeof useAccount>, 'recoveryLinkFailed' | 'setRecovery'>;
+    navigate: (view: View) => void;
+    bar: ReactNode;
+}>) {
+    const t = (key: TextKey) => translations[language][key];
+    return (<section className="scene light-scene active login-scene" aria-label={t('loginTag')}>
+      {bar}
+      <div className="login-title"><div className="login-mark"><OrbisLogo withWordmark /></div><h1>{t('back')}</h1>{tutorial && <p className="subtitle">{authClient ? accountCopy[language].persistent : t('authInfo')}</p>}</div>
+      {authClient ? <AccountForm language={language} recoveryLinkFailed={account.recoveryLinkFailed} onRecovered={() => account.setRecovery(false)}/> : (<div className="form">
+        <label className="field"><span>{t('email')}</span><span className="input"><span aria-hidden="true">✉</span><input autoComplete="off" disabled placeholder={t('pending')}/></span></label>
+        <label className="field"><span>{t('pass')}</span><span className="input"><span aria-hidden="true">⌑</span><input type="password" autoComplete="off" disabled placeholder={t('noPass')}/></span></label>
+        <div className="options"><span>{t('remember')}</span><span>{t('recover')}</span></div>
+        <button type="button" className="disabled" disabled>{t('loginOff')}</button>
+        <div className="divider">{t('or')}</div>
+        {guestUiEnabled && <button type="button" className="gradient" onClick={() => navigate('workspace')}>{t('skip')}</button>}
+        {tutorial && <div className="note" role="note">{t('authGuard')}</div>}
+      </div>)}
+      <div className="login-footer">{authClient ? '' : t('signup')}</div><PrivacyLinks language={language}/>
+    </section>);
+}
+
 function App() {
     // Remember only owner-scoped UI location; financial data stays service-owned.
     const account = useAccount();
@@ -358,20 +383,7 @@ function App() {
           </div>
         </section>)}
 
-      {view === 'login' && (<section className="scene light-scene active login-scene" aria-label={t('loginTag')}>
-          {renderBar('welcome', 'exit', 'loginTag')}
-          <div className="login-title"><div className="login-mark"><OrbisLogo withWordmark /></div><h1>{t('back')}</h1>{tutorial && <p className="subtitle">{authClient ? accountCopy[language].persistent : t('authInfo')}</p>}</div>
-          {authClient ? <AccountForm language={language} recoveryLinkFailed={account.recoveryLinkFailed} onRecovered={() => account.setRecovery(false)}/> : (<div className="form">
-            <label className="field"><span>{t('email')}</span><span className="input"><span aria-hidden="true">✉</span><input autoComplete="off" disabled placeholder={t('pending')}/></span></label>
-            <label className="field"><span>{t('pass')}</span><span className="input"><span aria-hidden="true">⌑</span><input type="password" autoComplete="off" disabled placeholder={t('noPass')}/></span></label>
-            <div className="options"><span>{t('remember')}</span><span>{t('recover')}</span></div>
-            <button type="button" className="disabled" disabled>{t('loginOff')}</button>
-            <div className="divider">{t('or')}</div>
-            {guestUiEnabled && <button type="button" className="gradient" onClick={() => navigate('workspace')}>{t('skip')}</button>}
-            {tutorial && <div className="note" role="note">{t('authGuard')}</div>}
-          </div>)}
-          <div className="login-footer">{authClient ? '' : t('signup')}</div><PrivacyLinks language={language}/>
-        </section>)}
+      {view === 'login' && renderLoginScene({ language, tutorial, account, navigate, bar: renderBar('welcome', 'exit', 'loginTag') })}
 
       {view === 'workspace' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active workspace-scene" aria-label={t('choose')}>
           <header className="bar workspace-header"><div className="workspace-header-menu">{signedIn && menu()}</div>{renderBrand('workBrand')}{languagePicker(true)}</header>

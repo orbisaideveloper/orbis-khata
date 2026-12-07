@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
-import { LANGUAGE_KEY } from '../i18n'
+import { LANGUAGE_KEY, translations } from '../i18n'
 const state = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }))
 vi.mock('./useAccount', () => ({ useAccount: () => state }))
@@ -131,8 +131,10 @@ it('keeps a new welcome choice through sign-in and opens only the first selected
   const app = render(<App />)
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'hi' } })
   expect(localStorage.getItem(LANGUAGE_KEY)).toBe('hi')
-  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'login' } })))
+  fireEvent.click(screen.getByRole('button', { name: translations.hi.start }))
   expect(screen.getByRole('button', { name: 'Account form' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: translations.hi.back })).toBeVisible()
+  expect(screen.queryByRole('button', { name: translations.hi.skip })).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
   state.session = { user: { id: owner } }
   app.rerender(<App />)

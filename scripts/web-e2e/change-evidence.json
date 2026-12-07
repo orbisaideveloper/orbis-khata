@@ -1,9 +1,12 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "7d3caff304d2b0f28e158ae6cb3a253d55b287c1",
-      "behavior": "Highlight the first Welcome language selection and automatically launch only the first selected signed-in module guide; do not auto-launch on login, workspace, history restore, or subsequent module choices.",
+      "blob": "3be440229d8df5a0beedc9461af7c34e7ea1ff8b",
+      "behavior": "Extract login presentation from App without changing its route, configured or guest login, selected language, tutorial start, settings, or history behavior.",
       "scenarios": [
+        "central-account-01",
+        "central-account-02",
+        "central-account-05",
         "central-account-07",
         "central-account-06",
         "central-account-08",
@@ -20,7 +23,7 @@
         "src/HighlightTour.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
+      "syncReason": "Pure presentation extraction; account/session policy, tutorial marker, navigation order, financial writers, receipt/feed, archive and Sync v2 contracts are unchanged."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",

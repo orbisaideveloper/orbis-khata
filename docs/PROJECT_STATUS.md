@@ -1,3 +1,13 @@
+## 2026-12-07 — Action repair: App login presentation / S3776
+
+Quality #346 Strict Sonar reported App.tsx:188 cognitive complexity 16
+(limit 15); the standard gate and the 74 central browser cases passed.
+Move login presentation to a focused, state-free renderer while keeping
+App in charge of existing auth, route and tutorial decisions. Local
+SonarJS measured App 13 and the login renderer 3. The JSX control
+inventory, CI rules and first-run tutorial behavior are unchanged. No
+Sync v2, deployment, runtime dependency, or data contract changes.
+
 ## 2026-12-07 — Action repair: first-run guide interaction
 
 Quality #345 and Full Web E2E #35 logged nine browser failures:
