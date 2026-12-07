@@ -1,94 +1,105 @@
+import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HighlightTour } from './HighlightTour'
+import { guideTitles, tours, type HighlightView } from './highlight-steps'
+import type { Language } from './i18n'
 
 beforeEach(() => {
-  localStorage.clear()
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(() => [new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList)
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+function Fixture({ view, language = 'en' }: { view: HighlightView; language?: Language }) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button onClick={() => setOpen(true)}>Open fixture</button>
+    {open && <HighlightTour view={view} language={language} onDismiss={() => setOpen(false)}/>}
+  </>
+}
+
+function open() {
+  const trigger = screen.getByRole('button', { name: 'Open fixture' })
+  trigger.focus()
+  fireEvent.click(trigger)
+  return trigger
+}
+
 it.each([
-  ['khata', '<div class="kh-company-modules"><select aria-label="Example company"></select></div><button data-tour-bills>Bills</button><button data-tour-review>Review</button>', 'Example company', 'Bills'],
-  ['lottery', '<div class="lottery-module"><header class="lottery-company-bar"><select aria-label="Select organization"></select></header><div aria-label="Accounting workspace sections">Sections</div></div>', 'Select organization', 'Accounting workspace sections'],
-  ['customer', '<section class="customer-view"><p class="customer-intro">Shared accounts</p><header class="customer-heading"><button>Back to modules</button><button>Refresh</button></header></section>', 'Shared accounts', 'Refresh'],
-  ['results', '<div class="results-controls">Draw date and time</div><p class="results-disclaimer">Official gazette</p>', 'Draw date and time', 'Official gazette'],
-  ['daily', '<button class="daily-home-actions">Income</button><nav class="daily-tab-bar" aria-label="Ledger navigation"></nav>', 'Income', 'Ledger navigation'],
-] as const)('highlights actual %s targets in order without activating them', async (view, html, first, second) => {
+  ['khata', '<div class="kh-company-modules"><select aria-label="Company"></select></div><button data-tour-bills>Bills</button><button data-tour-review>Review</button>', ['Company', 'Bills', 'Review']],
+  ['lottery', '<div class="lottery-module"><header class="lottery-company-bar"><select aria-label="Organization"></select></header><div aria-label="Accounting workspace sections">Sections</div></div>', ['Organization', 'Accounting workspace sections', 'Accounting workspace sections']],
+  ['customer', '<section class="customer-view"><p class="customer-intro">Shared accounts</p><header class="customer-heading"><button>Back to modules</button><button>Refresh</button></header><form class="customer-period"><p>Period</p></form></section>', ['Shared accounts', 'form', 'Refresh']],
+  ['results', '<div class="results-controls">Draw date and time</div><div class="ticket-search">Ticket</div><p class="results-disclaimer">Official gazette</p>', ['Draw date and time', 'Ticket', 'Official gazette']],
+  ['daily', '<div class="daily-home-heading">Ledger month</div><button class="daily-home-actions">Income</button><nav class="daily-tab-bar" aria-label="Ledger navigation"></nav>', ['Ledger month', 'Income', 'Ledger navigation']],
+] as const)('%s highlights every step, then removes all tutorial UI without activating targets', (view, html, labels) => {
   const click = vi.fn()
-  const wrapper = render(<main><div onClick={click} dangerouslySetInnerHTML={{ __html: html }}/><HighlightTour view={view} language="en" replay/></main>)
-  const target = (label: string) => within(wrapper.container).queryByLabelText(label) ?? within(wrapper.container).getByText(label)
-  expect(target(first)).toHaveAttribute('data-tour-highlight')
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-  expect(target(first)).not.toHaveAttribute('data-tour-highlight')
-  expect(target(second)).toHaveAttribute('data-tour-highlight')
+  const wrapper = render(<main><div onClick={click} dangerouslySetInnerHTML={{ __html: html }}/><Fixture view={view}/></main>)
+  const trigger = open()
+  const panel = screen.getByRole('complementary', { name: guideTitles[view].en })
+  for (const [i, label] of labels.entries()) {
+    const target = label === 'form' ? wrapper.container.querySelector('form') : screen.queryByLabelText(label) ?? screen.getByText(label)
+    expect(target).toHaveAttribute('data-tour-highlight')
+    expect(within(panel).getByText(tours[view][i][1].en, { exact: false })).toBeVisible()
+    expect(within(panel).getByText(`Step ${i + 1} of 3.`)).toBeVisible()
+    fireEvent.click(within(panel).getByRole('button', { name: i === labels.length - 1 ? 'Finish' : 'Next' }))
+  }
   expect(click).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
-  expect(wrapper.container.querySelector('[data-tour-highlight]')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toHaveFocus()
+  expect(wrapper.container.querySelector('[data-tour-highlight], .orbis-tour-panel')).toBeNull()
+  expect(trigger).toHaveFocus()
 })
 
-it('waits for a late target and removes the highlight when the guide unmounts', async () => {
-  const wrapper = render(<main><div className="workspace-header"/><HighlightTour view="workspace" language="bn" replay/></main>)
-  const host = wrapper.container.querySelector('.workspace-header')!
-  const language = document.createElement('select')
-  language.className = 'lang'
-  language.scrollIntoView = vi.fn()
-  await act(async () => { host.append(language) })
-  expect(language).toHaveAttribute('data-tour-highlight')
-  expect(language.scrollIntoView).not.toHaveBeenCalled()
+it('tracks a late target and removes the highlight when the guide unmounts', async () => {
+  const wrapper = render(<main><div className="workspace-scene"/><Fixture view="workspace" language="bn"/></main>)
+  open()
+  const target = document.createElement('div')
+  target.className = 'modules'
+  target.scrollIntoView = vi.fn()
+  await act(async () => { wrapper.container.querySelector('.workspace-scene')?.append(target) })
+  expect(target).toHaveAttribute('data-tour-highlight')
+  expect(target.scrollIntoView).not.toHaveBeenCalled()
   wrapper.unmount()
-  expect(language).not.toHaveAttribute('data-tour-highlight')
+  expect(target).not.toHaveAttribute('data-tour-highlight')
 })
 
-it('uses the selected language and remembers dismissal per guide across a remount', () => {
-  const first = render(<main><HighlightTour view="daily" language="hi" replay={false}/></main>)
-  fireEvent.click(screen.getByRole('button', { name: 'अभी नहीं' }))
-  first.unmount()
-  render(<main><HighlightTour view="daily" language="en" replay={false}/></main>)
-  expect(screen.queryByRole('button', { name: 'Not now' })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toBeVisible()
-})
-
-it('handles Escape only inside the open guide and restores focus without leaving a highlight', () => {
-  const outsideEscape = vi.fn()
-  const wrapper = render(<main>
-    <div className="workspace-header"><select className="lang" aria-label="App language"/></div>
-    <button type="button" onKeyDown={outsideEscape}>Outside control</button>
-    <HighlightTour view="workspace" language="en" replay={false}/>
-  </main>)
-  fireEvent.click(screen.getByRole('button', { name: 'See how it works' }))
-  const title = screen.getByRole('heading')
-  expect(title).toHaveFocus()
-  expect(screen.getByLabelText('App language')).toHaveAttribute('data-tour-highlight')
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Outside control' }), { key: 'Escape' })
-  expect(outsideEscape).toHaveBeenCalledTimes(1)
-  expect(title).toBeInTheDocument()
-  fireEvent.keyDown(title, { key: 'Escape' })
-  expect(title).not.toBeInTheDocument()
-  expect(wrapper.container.querySelector('[data-tour-highlight]')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toHaveFocus()
-  expect(outsideEscape).toHaveBeenCalledTimes(1)
-})
-
-it('keeps app Back distinct and leaves native navigation and Save usable while the guide is open', () => {
-  const goBack = vi.fn()
-  const save = vi.fn()
+it('keeps app Back, Escape, menus and Save separate from the guide controls', () => {
+  const appBack = vi.fn(), save = vi.fn(), outside = vi.fn()
   render(<main>
-    <HighlightTour view="khata" language="en" replay/>
-    <button type="button" onClick={goBack}>Back</button>
-    <button type="button" onClick={save}>Save</button>
+    <Fixture view="khata"/>
+    <button onClick={appBack} onKeyDown={outside}>Back</button>
+    <button onClick={save}>Save</button>
+    <details className="workspace-menu"><summary>Menu</summary></details>
   </main>)
-  const panel = screen.getByRole('region', { name: 'See how it works' })
+  const trigger = open()
+  const panel = screen.getByRole('complementary', { name: 'Khata guide' })
   const previous = within(panel).getByRole('button', { name: 'Previous step' })
   expect(previous).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  expect(goBack).toHaveBeenCalledTimes(1)
+  expect(appBack).toHaveBeenCalledTimes(1)
   expect(save).toHaveBeenCalledTimes(1)
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Back' }), { key: 'Escape' })
+  expect(outside).toHaveBeenCalledTimes(1)
+  expect(panel).toBeVisible()
   fireEvent.click(within(panel).getByRole('button', { name: 'Next' }))
   expect(previous).toBeEnabled()
   fireEvent.click(previous)
   expect(previous).toBeDisabled()
   expect(within(panel).getByRole('heading')).toHaveFocus()
+  const native = () => {
+    const event = new Event('orbis-native-back', { cancelable: true })
+    fireEvent(window, event)
+    return event.defaultPrevented
+  }
+  const menu = screen.getByText('Menu').closest('details')!
+  menu.open = true
+  expect(native()).toBe(false)
+  expect(panel).toBeVisible()
+  menu.open = false
+  expect(native()).toBe(true)
+  expect(panel).not.toBeInTheDocument()
+  expect(trigger).toHaveFocus()
+  expect(native()).toBe(false)
+  open()
+  fireEvent.keyDown(screen.getByRole('heading', { name: 'Khata guide' }), { key: 'Escape' })
+  expect(screen.queryByRole('complementary')).toBeNull()
 })

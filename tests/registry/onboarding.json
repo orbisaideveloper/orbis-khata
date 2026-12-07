@@ -1,0 +1,30 @@
+{
+  "purpose": "Map synthetic evidence without conflating browser tests with installed Android acceptance",
+  "functional": {
+    "onboardingAndCompany": ["central-account-07", "src/auth/AppSession.test.tsx"],
+    "perModule": ["central-account-12", "src/HighlightTour.test.tsx", "src/onboarding.test.ts", "src/auth/AppSession.test.tsx"],
+    "risk": ["central-bill-share-01", "central-business-reports-01", "central-production-01", "central-lottery-01", "central-overview-01"]
+  },
+  "visual": {
+    "scenarios": ["central-account-07", "central-account-12"],
+    "profiles": ["central-mobile", "central-desktop"],
+    "captures": ["workspace-tutorial.png", "help-tutorial-switch.png"],
+    "checks": ["no page overflow", "no fixed obstruction", "reduced motion", "no residual guide, target highlight or replay strip"]
+  },
+  "language": {
+    "languages": ["bn", "en", "hi"],
+    "source": "src/auth/AppSession.test.tsx",
+    "browser": "central-account-07",
+    "android": "KH-AND-004"
+  },
+  "font": {
+    "existingPreference": "central-production-01",
+    "multilingualLayout": "central-account-07",
+    "pending": "Android TalkBack and large system text with all guides"
+  },
+  "android": {
+    "nativeBridgeBrowser": "central-account-12",
+    "instrumentationSource": "KH-AND-004",
+    "authenticatedPhysicalAcceptancePending": "KH-AND-005"
+  }
+}

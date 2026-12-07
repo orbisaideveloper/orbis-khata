@@ -737,13 +737,29 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Fresh Welcome highlights the actual language picker; the selected language survives reload and sign-in; only the first selected module automatically starts its own localized guide. The inline guide has a distinct Previous step control and leaves the real Back operable. Keyboard and replay preserve Next, Skip, Finish, Escape, highlight cleanup and real bill navigation without performing transactions.",
+      "expected": "Explicit language persists. Walk through accessible sign-in, choose any module, and create a fixture company using existing setup. Validate guide cleanup, distinct Previous step, keyboard toggle, Escape, reduced motion, responsive screenshots, genuine bill controls and Help-only replay.",
       "profiles": [
         "central-mobile",
         "central-desktop"
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-12",
+      "suite": "central",
+      "module": "onboarding",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "each selected module starts independently without reopening a dismissed guide",
+      "preconditions": "Synthetic authenticated browser fixture; separate module entry paths",
+      "expected": "Customer View, Lottery Results and Lottery accounts independently start once; the Android bridge event closes a focused guide without losing the module.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android and gated Daily Ledger acceptance are separate"
     },
     {
       "id": "central-account-08",

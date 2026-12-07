@@ -4,6 +4,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -119,4 +120,26 @@ public class AndroidPublicFlowsTest {
             until(activity,"(function(){return document.documentElement.lang==='bn'})()",5000);
         }finally {close(activity);}
     }
+    @Test(timeout=115000)
+    public void firstRunGuideUsesHindiAndAndroidBackDismissesWithoutLeavingLogin() throws Exception {
+        MainActivity activity=open();
+        try {
+            until(activity,"!!document.querySelector('main[data-view=welcome] select.lang')",75000);
+            assertEquals("true",js(activity,
+                "(function(){localStorage.removeItem('orbis-interactive-onboarding-v2:welcome:login');"
+                +"localStorage.removeItem('orbis-interactive-onboarding-v2:automatic');"
+                +"const s=document.querySelector('main[data-view=welcome] select.lang');"
+                +"Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'hi');"
+                +"s.dispatchEvent(new Event('change',{bubbles:true}));return true})()"));
+            login(activity);
+            until(activity,"document.documentElement.lang==='hi'"
+                +"&&localStorage.getItem('orbis-khata-ui-language-v1')==='hi'"
+                +"&&document.querySelector('.orbis-tour-panel h2')?.textContent==='साइन-इन गाइड'"
+                +"&&!!document.activeElement?.closest('.orbis-tour-panel')",5000);
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            until(activity,"!!document.querySelector('main[data-view=login] form input[name=email]')"
+                +"&&!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')",5000);
+        }finally {close(activity);}
+    }
+
 }

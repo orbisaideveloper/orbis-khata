@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
+import { guideTitles, tourCopy } from '../highlight-steps'
 import { LANGUAGE_KEY, translations } from '../i18n'
 const state = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }))
@@ -63,18 +64,21 @@ it('opens the configured account form from public navigation', () => {
   expect(state.setRecovery).toHaveBeenCalledWith(false)
 })
 
-it('persists tutorial hints through Help and keeps the profile private',async()=>{
+it('persists the Help switch and keeps replay and the profile private',async()=>{
  const view=render(<App/>);english()
  expect(screen.queryByText('Private profile editor')).toBeNull()
  fireEvent.click(screen.getByLabelText('More options'))
  expect(screen.queryByRole('button',{name:'Parties'})).toBeNull()
  expect(screen.queryByRole('link',{name:'Privacy Policy'})).toBeNull()
  fireEvent.click(screen.getByRole('button',{name:'Help & Tutorials'}))
- fireEvent.click(screen.getByRole('checkbox',{name:'Show tutorial hints'}))
- expect(localStorage.getItem('orbis-khata-tutorial-v1')).toBe('on')
- fireEvent.click(screen.getByText('Help & Tutorials',{selector:'summary'}))
- expect(screen.getByText('Open the module you want to use.')).toBeVisible()
- fireEvent.click(screen.getByRole('region',{name:'Help & Tutorials'}).querySelector('header button')!)
+ const toggle = screen.getByRole('switch',{name:'Automatic tutorials'})
+ expect(toggle).toBeChecked()
+ fireEvent.click(toggle)
+ expect(localStorage.getItem('orbis-interactive-onboarding-v2:automatic')).toBe('off')
+ fireEvent.click(screen.getByRole('button', { name: 'Choose a module guide' }))
+ expect(screen.getByText('Choose any available module that fits your needs.')).toBeVisible()
+ fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+ expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
  await screen.findByLabelText('More options')
  fireEvent.click(screen.getByRole('button',{name:'Profile'}))
  expect(screen.getByText('Private profile editor')).toBeInTheDocument()
@@ -88,6 +92,7 @@ it('restores the saved module for the same signed-in owner without opening the m
 });
 
 it('uses Android Back to dismiss the menu, then return to the previous books page', () => {
+  localStorage.setItem('orbis-interactive-onboarding-v2:automatic', 'off')
   render(<App />); english()
   fireEvent.click(screen.getByRole('button', { name: /Khata Boi/ }))
   fireEvent.click(screen.getByLabelText('More options'))
@@ -124,32 +129,46 @@ it('opens Web Daily Ledger for two Central accounts and discards the previous ac
   expect(screen.queryByRole('heading', { name: 'Daily Ledger for ' + other })).toBeNull()
 })
 
-it('keeps a new welcome choice through sign-in and opens only the first selected module guide', async () => {
+it('opens Help from a gated Daily Ledger and lists its real replay entry', async () => {
+  const owner = '01234567-89ab-7def-8123-456789abcdef'
+  vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
+  state.session = { user: { id: owner } }
+  render(<App />); english()
+  fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+  expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Help & Tutorials' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Daily Ledger guide' }))
+  expect(await screen.findByRole('complementary', { name: 'Daily Ledger guide' })).toBeVisible()
+})
+
+it.each(['bn', 'hi', 'en'] as const)('persists %s throughout real sign-in, workspace and module guidance', async language => {
   const owner = '01234567-89ab-7def-8123-456789abcdef'
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
   state.session = null
   const app = render(<App />)
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'hi' } })
-  expect(localStorage.getItem(LANGUAGE_KEY)).toBe('hi')
-  fireEvent.click(screen.getByRole('button', { name: translations.hi.start }))
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: language } })
+  expect(localStorage.getItem(LANGUAGE_KEY)).toBe(language)
+  fireEvent.click(screen.getByRole('button', { name: translations[language].start }))
   expect(screen.getByRole('button', { name: 'Account form' })).toBeVisible()
-  expect(screen.getByRole('heading', { name: translations.hi.back })).toBeVisible()
-  expect(screen.queryByRole('button', { name: translations.hi.skip })).not.toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: translations[language].back })).toBeVisible()
+  expect(screen.getByRole('complementary', { name: guideTitles.login[language] })).toBeVisible()
   state.session = { user: { id: owner } }
   app.rerender(<App />)
-  expect(screen.getByRole('combobox')).toHaveValue('hi')
-  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /दैनिक हिसाब/ }))
-  expect(await screen.findByRole('heading', { name: /देखें कैसे काम करें · 1\/2/ })).toHaveFocus()
-  expect(screen.getByText(/होम पर आय या खर्च/)).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'छोड़ें' }))
-  expect(screen.getByRole('button', { name: 'गाइड फिर देखें' })).toHaveFocus()
+  expect(screen.getByRole('combobox')).toHaveValue(language)
+  expect(screen.getByRole('complementary', { name: guideTitles.workspace[language] })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /দৈনিক হিসাব|दैनिक हिसाब|Daily accounts/ }))
+  const daily = await screen.findByRole('complementary', { name: guideTitles.daily[language] })
+  expect(daily.querySelector('h2')).toHaveFocus()
+  fireEvent.click(within(daily).getByRole('button', { name: tourCopy[language].skip }))
+  expect(screen.queryByRole('complementary')).toBeNull()
   app.unmount()
   render(<App />)
-  expect(document.documentElement.lang).toBe('hi')
+  expect(document.documentElement.lang).toBe(language)
   act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
-  fireEvent.click(screen.getByRole('button', { name: /खाताबही/ }))
+  fireEvent.click(screen.getByRole('button', { name: /দৈনিক হিসাব|दैनिक हिसाब|Daily accounts/ }))
+  expect(screen.queryByRole('complementary')).toBeNull()
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(translations[language].khata) }))
   expect(screen.getByText('Books for ' + owner)).toBeVisible()
-  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('complementary', { name: guideTitles.khata[language] })).toBeVisible()
 })

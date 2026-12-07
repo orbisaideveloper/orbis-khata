@@ -1,29 +1,24 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "3be440229d8df5a0beedc9461af7c34e7ea1ff8b",
-      "behavior": "Extract login presentation from App without changing its route, configured or guest login, selected language, tutorial start, settings, or history behavior.",
+      "blob": "e5a535825d8f846ec726592c51ce282fd6a12c93",
+      "behavior": "Integrate language-first and owner-scoped module routes with existing sign-in/setup; replace permanent guide with Help-only replay during authorized module visits.",
       "scenarios": [
-        "central-account-01",
-        "central-account-02",
-        "central-account-05",
         "central-account-07",
-        "central-account-06",
-        "central-account-08",
-        "central-account-09",
-        "central-account-10",
-        "central-account-11",
-        "smoke-smoke-02",
-        "smoke-smoke-03"
+        "central-account-12",
+        "central-bill-share-01",
+        "central-business-reports-01",
+        "central-customer-statement-01",
+        "central-lottery-01",
+        "central-overview-01",
+        "central-production-01"
       ],
       "tests": [
-        "src/App.test.tsx",
         "src/auth/AppSession.test.tsx",
-        "src/App.settings.test.tsx",
-        "src/HighlightTour.test.tsx"
+        "src/onboarding.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Pure presentation extraction; account/session policy, tutorial marker, navigation order, financial writers, receipt/feed, archive and Sync v2 contracts are unchanged."
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",
@@ -101,13 +96,17 @@
       "syncReason": "Customer View projection delivery only; no owner commands, operation IDs, receipts or unified feed writes"
     },
     "src/TutorialGuide.tsx": {
-      "blob": "950dc4fb3d35da83f1a5463b4f10a086825c3d52",
-      "behavior": "Localized non-blocking browser guidance controls",
+      "blob": "a0f07e789ec821d9cb7cac5e94cbf01d184595f0",
+      "behavior": "Present accessible persisted automatic toggle and Help-only module replay entries.",
       "scenarios": [
-        "central-account-07"
+        "central-account-07",
+        "central-account-12"
+      ],
+      "tests": [
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/auth/GoogleAccountButton.tsx": {
       "blob": "012787c688ea684e3de34a871f7d5b6107ef3582",
@@ -138,17 +137,18 @@
       ]
     },
     "src/WorkspaceMenu.tsx": {
-      "blob": "b5ffb2c496ba4b0822bea44a720f0ea58d410fb0",
-      "behavior": "Close the menu conditionally and invoke the selected settings or logout action unconditionally.",
+      "blob": "b625c14f31d989ab6323215d5e3f3a4fd84903a8",
+      "behavior": "Expose the existing Help & Tutorials route from signed-in module menus without changing business routes.",
       "scenarios": [
-        "central-account-08",
-        "central-lottery-01"
+        "central-account-07",
+        "central-account-12"
+      ],
+      "tests": [
+        "src/auth/AppSession.test.tsx",
+        "src/WorkspaceMenu.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Menu handler braces only; no persistence, identity or financial writer changes.",
-      "tests": [
-        "src/WorkspaceMenu.test.tsx"
-      ]
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
       "blob": "8c5644d0dd04077889471f292c4bcda302c6e57b",
@@ -333,10 +333,11 @@
       "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
     },
     "src/HighlightTour.tsx": {
-      "blob": "12441a00c4edaa96a4872ccca572b139e3783d66",
-      "behavior": "Guide uses a distinct Previous step, does not move the viewport on late target discovery, and preserves first-run, Escape/focus, step highlighting, and user-only activation.",
+      "blob": "0a6b21f5c7f5892ff39330f26f23cb9eff52b173",
+      "behavior": "Render the contextual only-while-active guide and remove focus-scoped Escape/Android Back handlers and target glow on dismiss.",
       "scenarios": [
         "central-account-07",
+        "central-account-12",
         "central-bill-share-01",
         "central-business-reports-01",
         "central-customer-statement-01",
@@ -345,31 +346,31 @@
         "central-production-01"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx",
-        "src/App.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/HighlightTour.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only tutorial presentation and accessible control labeling changed. No transaction, auth, storage, migration, receipt/feed, archive or Sync v2 path changed."
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-steps.ts": {
-      "blob": "f3ee152e9de45862fe639d86e167c9d6b22fff5b",
-      "behavior": "Read-only localized anchors for all openable module cards; Customer View and Lottery Results get module-specific steps.",
+      "blob": "8443fcca0fd6e14874048def303d47ea40b1e414",
+      "behavior": "Provide distinct complete localized login/workspace/module guidance using existing controls, including established setup flow.",
       "scenarios": [
-        "central-account-07"
+        "central-account-07",
+        "central-account-12"
       ],
       "tests": [
         "src/HighlightTour.test.tsx",
         "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-tour.css": {
-      "blob": "1d47d4af795c6b064ac0ffea2e3a3f215347e2ae",
-      "behavior": "Inline guide occupies layout space instead of overlaying normal navigation, modals or finance controls; Home and Save remain actionable while guide is open.",
+      "blob": "99b4e2d2ea196fb4d3da6cf3b43965a1edd50f65",
+      "behavior": "Use a normal-flow responsive popup and reduced-motion-safe blue glow without a backdrop or closed-guide spacing.",
       "scenarios": [
         "central-account-07",
+        "central-account-12",
         "central-bill-share-01",
         "central-business-reports-01",
         "central-customer-statement-01",
@@ -378,12 +379,10 @@
         "central-production-01"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx",
-        "src/App.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/HighlightTour.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only tutorial presentation and accessible control labeling changed. No transaction, auth, storage, migration, receipt/feed, archive or Sync v2 path changed."
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/i18n.ts": {
       "blob": "84ca6fecf01477373bbf272094cc36ff3fb890f2",
@@ -397,6 +396,20 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
+    },
+    "src/onboarding.ts": {
+      "blob": "ac30172bfcbfcf02bfc3adc871b8d965ffb1c331",
+      "behavior": "Remember guide visits by owner and module; preserve an explicit automatic toggle and deny requests for stale accounts/routes.",
+      "scenarios": [
+        "central-account-07",
+        "central-account-12"
+      ],
+      "tests": [
+        "src/onboarding.test.ts",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     }
   }
 }

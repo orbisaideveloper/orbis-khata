@@ -36,9 +36,9 @@ import { WorkspaceMenu } from './WorkspaceMenu';
 import { isSettingsView, releaseVersion, settingsLabel, type SettingsView } from './settings-routes';
 const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedgerLocalBackup'));
 const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
-import { isGuideView, TutorialGuide } from './TutorialGuide';
+import { TutorialGuide } from './TutorialGuide';
 import { HighlightTour } from './HighlightTour';
-import { isHighlightView, isModuleTour, type HighlightView } from './highlight-steps';
+import { useOnboarding } from './onboarding';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
 import { authClient } from './auth/client';
 import { useAccount } from './auth/useAccount';
@@ -179,12 +179,6 @@ function useAppBackgroundServices(sessionId: string | null, signedIn: boolean) {
     return syncConflict;
 }
 
-const firstModuleKey = 'orbis-khata-first-module-guide-v1';
-function firstModuleGuideUsed() {
-    try { return localStorage.getItem(firstModuleKey) === 'started'; }
-    catch { return false; }
-}
-
 // The login scene renders what App has already authorized; it owns no routing or session state.
 function renderLoginScene({ language, tutorial, account, navigate, bar }: Readonly<{
     language: Language;
@@ -217,19 +211,15 @@ function App() {
     const {page:booksPage,open:openBooks,back:backBooks,home:homeBooks}=useBooksTrail();
     const [production,setProduction]=useState(false);
     const fontPreference = useFontPreference();
-    const [guideView, setGuideView] = useState<Parameters<typeof TutorialGuide>[0]['view']>('workspace');
-    const [guideReplay, setGuideReplay] = useState<{ view: HighlightView; owner: string | null } | null>(null);
-    const [firstModuleUsed, setFirstModuleUsed] = useState(firstModuleGuideUsed);
     const mainHome = () => navigate('workspace');
-    const openSettings = (page: SettingsView) => {
-        if (page === 'help') setGuideView(isGuideView(view) ? view : 'workspace');
-        navigate(page);
-    };
+    const openSettings = (page: SettingsView) => navigate(page);
     const showAppearance = () => openSettings('appearance');
     const [tutorial, setTutorial] = useState(readTutorial);
     const [switchLogin,setSwitchLogin]=useState(false);
     const { sessionId, view:accountView, setView } = useAccountView(account);
     const view=switchLogin&&!sessionId?'login':accountView;
+    const onboarding = useOnboarding(sessionId, view);
+    const clearGuide = onboarding.clear;
     const [languagePreference, setLanguagePreference] = useState(readSavedLanguage);
     const language = languagePreference ?? 'bn';
     const promptForLanguage = view === 'welcome' && !languagePreference;
@@ -262,18 +252,18 @@ function App() {
             const target = (event.state as {
                 khataView?: View;
             } | null)?.khataView;
-            setGuideReplay(null);
+            clearGuide();
             // Browser history uses the same access policy as button navigation.
             setSwitchLogin(false);
             setView(resolveKhataView(target, signedIn, guestUiEnabled, guestEntered.current, dailyEntry));
         }
         window.addEventListener('popstate', onBack);
         return () => window.removeEventListener('popstate', onBack);
-    }, [setView, signedIn, view, dailyEntry]);
+    }, [setView, signedIn, view, dailyEntry, clearGuide]);
     useNativeBack(view, signedIn, booksPage, backBooks);
     useEffect(()=>{if(signedIn&&!account.loading&&(view==='khata'||view==='lottery'||view==='customer'||view==='results'||view==='workspace'))saveLocation(sessionId??undefined,{view});},[signedIn,account.loading,view,sessionId]);
     async function logout() {
-        setGuideReplay(null);
+        clearGuide();
         setSwitchLogin(false);
         if (!authClient) {
             backToWelcome();
@@ -308,12 +298,11 @@ function App() {
         if (target === 'workspace' && view === 'login') {
             guestEntered.current = true;
         }
-        const autoGuide = signedIn && view === 'workspace' && !firstModuleUsed && isModuleTour(target);
-        if (autoGuide) {
-            setFirstModuleUsed(true);
-            try { localStorage.setItem(firstModuleKey, 'started'); } catch { /* Keep one-time behavior for this session. */ }
+        onboarding.route(target, replayGuide);
+        if (promptForLanguage && target === 'login') {
+            setLanguagePreference(language);
+            saveLanguage(language);
         }
-        setGuideReplay((replayGuide || autoGuide) && isHighlightView(target) ? { view: target, owner: sessionId } : null);
         window.history.pushState({ khataView: target }, '');
         setView(target);
         document.scrollingElement?.scroll?.({ top: 0 });
@@ -349,8 +338,8 @@ function App() {
     return (<BooksNavigation.Provider value={navigation}><TutorialContext.Provider value={tutorial}><main className={shellClass} data-theme={theme} data-font={fontPreference} data-view={view} data-android-local={androidLocalFirst() || undefined} onFocusCapture={selectNumeric} onClickCapture={selectNumeric}><PwaStatus language={language}/>
       {syncConflict && <output className="books-hint sync-conflict">{syncConflict} · {inLanguage(language, 'ফোনে আলাদা পরিবর্তন আছে। সিঙ্ক থেমেছে।', 'फ़ोन पर अलग बदलाव हैं। सिंक रुका है।', 'Local changes detected. Sync paused.')}</output>}
       {logoutError && <p role="alert">{accountCopy[language].error}</p>}
-      {signedIn && isHighlightView(view) && <HighlightTour
-        key={`${sessionId}:${view}`} view={view} language={language} replay={guideReplay?.view === view && guideReplay.owner === sessionId}/>}
+      {onboarding.active && <HighlightTour key={`${sessionId}:${onboarding.active}`} view={onboarding.active}
+        language={language} onDismiss={onboarding.dismiss}/>}
       {view === 'welcome' && (<section className="scene welcome active" aria-label={t('h1a')}>
           <header className="top">
             {renderBrand('brand')}
@@ -395,10 +384,10 @@ function App() {
         </section>)}
 
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
-      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={enabled=>{setTutorial(enabled);saveTutorial(enabled);}} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
+      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={setHints} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
-        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={menuLanguage()}/>}
+        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={<>{menuLanguage()}<button type="button" onClick={() => openSettings('help')}>{settingsLabel('help', language)}</button></>}/>}
 
       {signedIn && sessionId && isSettingsView(view) && <section className="scene light-scene active profile-page settings-page" aria-labelledby="settings-title">
         <header className="settings-header">
@@ -429,16 +418,8 @@ function App() {
           <p>ORBIS Khata Boi · {releaseVersion()}</p>
           <PrivacyLinks language={language} detailed/>
         </div>}
-        {view === 'help' && <>
-          <label><input type="checkbox" checked={tutorial} onChange={event => setHints(event.target.checked)}/>
-            {inLanguage(language, 'ব্যবহারের নির্দেশনা দেখান', 'इस्तेमाल के संकेत दिखाएँ', 'Show tutorial hints')}
-          </label>
-          <TutorialGuide key={guideView} language={language} view={guideView}/>
-          <button type="button" onClick={() => {
-            const target = isHighlightView(guideView) ? guideView : 'workspace';
-            navigate(target, true);
-          }}>{inLanguage(language, 'হাইলাইট গাইড চালু করুন', 'हाइलाइट गाइड शुरू करें', 'Start highlight guide')}</button>
-        </>}
+        {view === 'help' && <TutorialGuide language={language} automatic={onboarding.automatic} daily={dailyEntry}
+          onAutomatic={onboarding.setEnabled} onReplay={target => navigate(target, true)}/>}
       </section>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>

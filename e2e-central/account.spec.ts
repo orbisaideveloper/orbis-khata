@@ -69,6 +69,12 @@ async function backend(page: Page, securityFixture?: { passwordSet: boolean }, b
         state.data.push(body);
         expect(body.version).toBe('orbis.khata.data.v1');
         const input = body.input as Record<string, unknown>;
+        if (body.operation === 'party-sharing' || body.operation === 'lottery') {
+            if (body.operation === 'party-sharing') expect(input.action).toBe('list');
+            else expect(input.method).toBe('listOrganizations');
+            await route.fulfill({ status: 200, headers, json: { data: [] } });
+            return;
+        }
         expect(['companies', 'create', 'workspace', 'retired-companies', 'masters', 'inventory-report', 'expense-report', 'report', 'drive-recovery']).toContain(body.operation);
         let data: unknown = state.companies;
         if (body.operation === 'workspace') {
@@ -248,89 +254,149 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
 
 
 test('workspace help supports keyboard guidance, skip and replay', async ({ page }) => {
-    await backend(page);
+    const state = await backend(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const initialPicker = page.getByRole('combobox', { name: 'ভাষা নির্বাচন' });
     await expect(initialPicker).toHaveAttribute('data-tour-highlight', '');
     await expect(initialPicker).toHaveValue('');
     await expect(initialPicker).toHaveAccessibleDescription(/Choose your language/);
+    await expect(initialPicker).toHaveCSS('animation-name', 'none');
+    await expect(initialPicker).toHaveCSS('box-shadow', /rgba?\(/);
     await fits(page);
-    await initialPicker.selectOption('en');
+    await initialPicker.selectOption('hi');
     await page.reload();
-    await expect(page.getByRole('combobox', { name: 'Choose language' })).toHaveValue('en');
+    await expect(page.getByRole('combobox', { name: 'भाषा चुनें' })).toHaveValue('hi');
     await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
-    await login(page);
-    await expect(page.locator('.orbis-tour-panel')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Not now', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Replay highlight guide' })).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole('button', { name: 'Not now', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Replay highlight guide' }).click();
-    const highlight = page.locator('.orbis-tour-panel');
+    await page.locator('select.lang').selectOption('en');
+    await page.getByRole('button', { name: 'Get started →', exact: true }).click();
+    const panel = page.getByRole('complementary');
+    await expect(panel).toHaveAccessibleName('Sign-in guide');
+    await expect(panel.getByRole('heading')).toBeFocused();
+    await panel.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByRole('form', { name: 'Log in', exact: true })).toHaveAttribute('data-tour-highlight', '');
+    await page.locator('input[name="email"]').fill('customer@example.test');
+    await page.locator('input[name="password"]').fill('test-password');
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(panel).toHaveAccessibleName('Choose a module guide');
+    await expect(panel).toContainText('Choose any available module that fits your needs.');
+    await expect(page.locator('.modules')).toHaveAttribute('data-tour-highlight', '');
+    await panel.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.locator('.workspace-header [data-tour-highlight]')).toBeVisible();
-    await highlight.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.locator('button.module[data-tour-highlight]')).toBeVisible();
-    await highlight.getByRole('button', { name: 'Previous step', exact: true }).click();
-    await expect(page.locator('.workspace-header [data-tour-highlight]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
-    await page.getByLabel('More options', { exact: true }).click();
-    await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
-    await page.getByRole('checkbox', { name: /Show tutorial hints/i }).check();
-    const guide = page.locator('.guided-tutorial');
-    const open = guide.getByText('Help & Tutorials', { exact: true });
-    await open.focus();
-    await page.keyboard.press('Enter');
-    await expect(guide).toContainText('Open the module you want to use.');
-    await expect(guide.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+    await panel.getByRole('button', { name: 'Previous step', exact: true }).click();
+    await expect(panel.getByText('Step 1 of 2.', { exact: true })).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('workspace-tutorial.png'), fullPage: true });
-    await guide.getByRole('button', { name: 'Next' }).click();
-    await expect(guide).toContainText('Return to Main home');
-    await guide.getByRole('button', { name: 'Back', exact: true }).click();
-    await guide.getByRole('button', { name: 'Skip' }).click();
-    await guide.getByRole('button', { name: 'Replay tutorial' }).click();
-    await expect(guide).toContainText('Open the module you want to use.');
-    await guide.getByRole('button', { name: 'Next' }).click();
-    await guide.getByRole('button', { name: 'Finish' }).click();
-    await expect(guide.getByRole('button', { name: 'Replay tutorial' })).toBeVisible();
-    await page.getByRole('button', { name: 'Start highlight guide' }).click();
-    await expect(highlight).toBeVisible();
-    await highlight.getByRole('button', { name: 'Skip' }).click();
-    await expect(highlight).toHaveCount(0);
-    await page.getByRole('button', { name: 'Replay highlight guide' }).click();
-    await highlight.getByRole('button', { name: 'Next' }).click();
-    await highlight.getByRole('button', { name: 'Finish' }).click();
-    await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
+    await page.reload();
+    await expect(panel).toHaveCount(0);
+
+    const help = async () => {
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
+    };
+    await help();
+    const automatic = page.getByRole('switch', { name: 'Automatic tutorials' });
+    await expect(automatic).toBeChecked();
+    await expect(automatic).toHaveCSS('appearance', 'none');
+    const switchBox = await automatic.boundingBox();
+    expect(switchBox).not.toBeNull();
+    expect(switchBox!.width).toBeGreaterThan(switchBox!.height);
+    await automatic.focus();
+    await page.keyboard.press('Space');
+    await expect(automatic).not.toBeChecked();
     await fits(page);
+    await page.screenshot({ path: test.info().outputPath('help-tutorial-switch.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Choose a module guide', exact: true }).click();
+    await panel.getByRole('button', { name: 'Next', exact: true }).click();
+    await panel.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
+    await help();
+    await expect(automatic).not.toBeChecked();
+    await automatic.check();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
-    await expect(highlight).toContainText('Choose the right company first.');
-    await expect(highlight).toHaveCSS('position', 'static');
-    await expect(highlight.getByRole('heading')).toBeFocused();
-    await expect(highlight.getByRole('button', { name: 'Previous step', exact: true })).toBeDisabled();
+    await expect(panel).toHaveAccessibleName('Khata guide');
+    await expect(panel).toHaveCSS('position', 'static');
+    await expect(panel).toHaveCSS('background-color', 'rgb(247, 250, 255)');
+    await expect(panel.getByRole('heading')).toBeFocused();
+    await expect(panel.getByRole('button', { name: 'Previous step', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(1);
-    await page.getByLabel('Company name', { exact: true }).fill('Tutorial fixture shop');
+
+    const newCompany = page.getByLabel('Company name', { exact: true });
+    await expect(newCompany.locator('xpath=ancestor::form')).toHaveAttribute('data-tour-highlight', '');
+    await newCompany.fill('Tutorial fixture shop');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     const company = page.getByRole('combobox', { name: 'Company', exact: true });
     await expect(company).toContainText('Tutorial fixture shop');
     await expect(company).toHaveAttribute('data-tour-highlight', '');
-    await highlight.getByRole('button', { name: 'Next', exact: true }).click();
+    await panel.getByRole('button', { name: 'Next', exact: true }).click();
     const bills = page.locator('[data-tour-bills]');
     await expect(bills).toHaveAttribute('data-tour-highlight', '');
     await bills.click();
     await expect(page.getByRole('button', { name: 'Sales invoice' })).toBeVisible();
-    await highlight.getByRole('button', { name: 'Next', exact: true }).click();
+    await panel.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('button', { name: 'Sales invoice' }).click();
     await expect(page.getByRole('button', { name: 'Review bill' })).toHaveAttribute('data-tour-highlight', '');
-    await highlight.getByRole('button', { name: 'Finish' }).click();
-    await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
+    expect(state.data.filter(row => row.operation === 'create')).toHaveLength(1);
     await page.reload();
-    await expect(highlight).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
     await page.getByLabel('More options', { exact: true }).click();
     await page.getByRole('button', { name: 'Main home', exact: true }).click();
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
-    await expect(highlight).toHaveCount(0);
-    await page.getByRole('button', { name: 'Replay highlight guide' }).click();
-    await expect(highlight).toContainText('Choose the right company first.');
+    await expect(panel).toHaveCount(0);
+    await help();
+    await page.getByRole('button', { name: 'Khata guide', exact: true }).click();
+    await expect(panel).toHaveAccessibleName('Khata guide');
+    await expect(panel).toContainText('Choose an existing company.');
+});
+
+test('each selected module starts independently without reopening a dismissed guide', async ({ page }) => {
+    const state = await backend(page);
+    const publicHeaders = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
+    await page.route('https://data.example.test/orbis-lottery-live', route => {
+        expect(route.request().method()).toBe('GET');
+        expect(route.request().headers().authorization).toBeUndefined();
+        return route.fulfill({ headers: publicHeaders, json: { date: '2026-12-07', slot: '8pm', video: null } });
+    });
+    await page.route('https://data.example.test/orbis-lottery-ticket/document', route => {
+        const request = route.request();
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: publicHeaders });
+        expect(request.headers().authorization).toBeUndefined();
+        const { date, slot } = request.postDataJSON();
+        return route.fulfill({ headers: publicHeaders, json: { date, slot, sambadUrl: null } });
+    });
+    await page.route('https://raw.githubusercontent.com/**/documents.json', route =>
+        route.fulfill({ headers: publicHeaders, json: { schema: 1, documents: [] } }));
+
+    await login(page);
+    const panel = page.getByRole('complementary');
+    for (const [module, title] of [
+        ['customer', 'Customer View guide'],
+        ['results', 'Lottery Results guide'],
+        ['lottery', 'Lottery accounts guide'],
+    ] as const) {
+        const moduleButton = page.locator(`[data-workspace-card="${module}"] button.module`);
+        await moduleButton.click();
+        await expect(panel).toHaveAccessibleName(title);
+        await expect(panel.getByText('Step 1 of 3.', { exact: true })).toBeVisible();
+        await fits(page);
+        const handled = await panel.getByRole('heading').evaluate(node => {
+            (node as HTMLElement).focus();
+            return !window.dispatchEvent(new Event('orbis-native-back', { cancelable: true }));
+        });
+        expect(handled).toBe(true);
+        await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Main home', exact: true }).click();
+        await moduleButton.click();
+        await expect(panel).toHaveCount(0);
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Main home', exact: true }).click();
+    }
+    expect(state.data.some(row => row.operation === 'create')).toBe(false);
 });
 
 test('main menu has one ordered route per settings page', async ({ page }) => {

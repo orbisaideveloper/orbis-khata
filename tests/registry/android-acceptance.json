@@ -41,6 +41,22 @@
       "writes": false
     },
     {
+      "id": "KH-AND-004",
+      "area": "Android First-run Onboarding",
+      "flow": "Hindi persists from Welcome to Sign-in; Android Back dismisses the focused guide, removes its highlight and leaves Sign-in active",
+      "status": "implemented_unverified",
+      "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-005",
+      "area": "Authenticated Android Onboarding",
+      "flow": "Per-module first launch, existing company or setup, any module, accessible Help replay switch, IME, font scaling and orientation",
+      "status": "blocked",
+      "reason": "Requires installed APK and isolated authenticated Android test tenant; browser fixtures are separate",
+      "writes": false
+    },
+    {
       "id": "KH-AUTH-001",
       "area": "Auth",
       "flow": "Reviewer test account sign-in, sign-out, recover and cold start",

@@ -1,3 +1,19 @@
+## 2026-12-08 IST — Interactive onboarding and module guides
+
+Welcome keeps the existing language picker and persists Bengali, Hindi or
+English. Sign-in and workspace guidance use the selected language. Khata,
+Lottery accounts, Customer View, Lottery Results and Daily Ledger start
+their own guides on the first authorized module visit per account. Modules
+that are not available (for example the Farming placeholder) stay closed.
+Help & Tutorials is the only replay entry and offers a persistent automatic
+tour switch. Dismissing removes the card and target styling; focused
+Android Back and Escape dismiss without blocking normal app navigation,
+inputs or forms. [Acceptance maps](../tests/registry/onboarding.json)
+separate browser checks from installed-device and TalkBack acceptance.
+Account and company gating, calculations, backup and default-off Sync v2
+are unchanged. Hosted and installed Android acceptance remain separate
+from the local build and browser checks.
+
 ## 2026-12-07 — Action repair: App login presentation / S3776
 
 Quality #346 Strict Sonar reported App.tsx:188 cognitive complexity 16
