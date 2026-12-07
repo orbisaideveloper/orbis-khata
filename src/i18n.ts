@@ -207,13 +207,14 @@ export const languageOptions: ReadonlyArray<{ code: Language; name: string }> = 
   { code: 'en', name: 'English' },
   { code: 'hi', name: 'हिन्दी' },
 ]
-export function readLanguage(): Language {
+export function readSavedLanguage(): Language | undefined {
   try {
     const saved = window.localStorage.getItem(LANGUAGE_KEY)
     if (saved === 'bn' || saved === 'en' || saved === 'hi') return saved
   } catch { /* Blocked localStorage does not block the UI. */ }
-  return 'bn'
+  return undefined
 }
+export function readLanguage(): Language { return readSavedLanguage() ?? 'bn' }
 export function saveLanguage(next: Language): void {
   try { window.localStorage.setItem(LANGUAGE_KEY, next) }
   catch { /* Keep selected language for current page. */ }

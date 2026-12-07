@@ -1,3 +1,16 @@
+## 2026-12-07 — First-launch language and selected-module guide
+
+Fresh Welcome distinguishes the default Bengali UI from an explicitly selected
+language, highlights the actual picker and saves Bengali, Hindi or English
+locally. Normal sign-in is unchanged. On the first authorized module selection
+from Workspace, Khata, Lottery, Daily Ledger, Customer View or Lottery Results
+opens its own guide in the selected language. Automatic launch is once per
+browser/app installation; no launch on history restore or later module visits.
+Skip and replay are available. Guides never perform transactions. The exact
+source evidence is mapped to Central account browser/mobile profiles and
+component regressions. No backend, data migration, CI policy, Sync v2 or release
+change; real Android installed-app acceptance remains separate.
+
 ## 2026-12-07 — LSRE-001 source recovery tooling candidate
 
 Exact-main source-only snapshot and restore workflow, portable tests and integrity checks. [Runbook and evidence](handovers/2026-12-07-ORBIS-KHATA-LSRE-001.md). No application, dependency, schema, Sync v2 or release changes. Hosted artifact verification pending.

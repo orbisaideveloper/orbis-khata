@@ -112,13 +112,27 @@ describe('owner-approved final UI: Welcome → Login → Workspace → Khata Boi
   it('keeps localized page titles and language picker labels consistent', () => {
     render(<App />)
     expect(document.title).toBe('ORBIS খাতাবই')
-    expect(screen.getByRole('combobox', { name: 'ভাষা নির্বাচন' })).toHaveValue('bn')
+    expect(screen.getByRole('combobox', { name: 'ভাষা নির্বাচন' })).toHaveValue('')
     setLanguage('en')
     expect(document.title).toBe('ORBIS Khata Boi')
     expect(screen.getByRole('combobox', { name: 'Choose language' })).toHaveValue('en')
     setLanguage('hi')
     expect(document.title).toBe('ORBIS खाताबही')
     expect(screen.getByRole('combobox', { name: 'भाषा चुनें' })).toHaveValue('hi')
+  })
+
+  it('highlights the welcome picker and persists an explicit choice of the default Bengali', () => {
+    const first = render(<App />)
+    const picker = screen.getByRole('combobox', { name: 'ভাষা নির্বাচন' })
+    expect(picker).toHaveAttribute('data-tour-highlight')
+    expect(picker).toHaveAccessibleDescription(/Choose your language/)
+    fireEvent.change(picker, { target: { value: 'bn' } })
+    expect(picker).not.toHaveAttribute('data-tour-highlight')
+    expect(window.localStorage.getItem(LANGUAGE_KEY)).toBe('bn')
+    first.unmount()
+    render(<App />)
+    expect(screen.getByRole('combobox', { name: 'ভাষা নির্বাচন' })).toHaveValue('bn')
+    expect(screen.queryByText('Choose your language')).not.toBeInTheDocument()
   })
 
   it('keeps language persistent but does not persist guest UI navigation', () => {

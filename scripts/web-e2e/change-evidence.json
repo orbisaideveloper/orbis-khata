@@ -1,24 +1,26 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "d97d3ec03ec3078ee235ba9c60956eb61babb1f7",
-      "behavior": "Launch or replay the current module highlight tour through Help without changing normal navigation, sign-in, or hints",
+      "blob": "7d3caff304d2b0f28e158ae6cb3a253d55b287c1",
+      "behavior": "Highlight the first Welcome language selection and automatically launch only the first selected signed-in module guide; do not auto-launch on login, workspace, history restore, or subsequent module choices.",
       "scenarios": [
+        "central-account-07",
         "central-account-06",
         "central-account-08",
         "central-account-09",
         "central-account-10",
         "central-account-11",
-        "central-account-07"
+        "smoke-smoke-02",
+        "smoke-smoke-03"
       ],
       "tests": [
-        "src/App.settings.test.tsx",
+        "src/App.test.tsx",
         "src/auth/AppSession.test.tsx",
-        "src/auth/SecuritySettings.test.tsx",
+        "src/App.settings.test.tsx",
         "src/HighlightTour.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",
@@ -341,28 +343,42 @@
       "reuse": "The hosted and local central-account-07 browser scenario dismisses the real guide with Escape and verifies removal of the highlight."
     },
     "src/highlight-steps.ts": {
-      "blob": "ecde138b3b7ef66aeecca765a98d3901bbc1d872",
-      "behavior": "Localized read-only walkthrough steps for workspace, Khata, Lottery, and Daily Ledger",
+      "blob": "f3ee152e9de45862fe639d86e167c9d6b22fff5b",
+      "behavior": "Read-only localized anchors for all openable module cards; Customer View and Lottery Results get module-specific steps.",
       "scenarios": [
         "central-account-07"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx"
+        "src/HighlightTour.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     },
     "src/highlight-tour.css": {
-      "blob": "adcd9f1f6d90f317525252a7858ee064a73beeb3",
-      "behavior": "Responsive nonmodal panel and visible outline without blocking page controls",
+      "blob": "a08fb197fad0bc271e923631016e77f516a4fea4",
+      "behavior": "Show the three-language first-choice hint alongside the real Welcome picker without introducing a modal or horizontal overflow.",
       "scenarios": [
         "central-account-07"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx"
+        "src/App.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
+    },
+    "src/i18n.ts": {
+      "blob": "84ca6fecf01477373bbf272094cc36ff3fb890f2",
+      "behavior": "Distinguish an explicit stored language from the Bengali default, including an explicit Bengali selection.",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/App.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     }
   }
 }

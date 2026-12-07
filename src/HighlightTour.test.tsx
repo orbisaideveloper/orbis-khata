@@ -11,6 +11,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 it.each([
   ['khata', '<div class="kh-company-modules"><select aria-label="Example company"></select></div><button data-tour-bills>Bills</button><button data-tour-review>Review</button>', 'Example company', 'Bills'],
   ['lottery', '<div class="lottery-module"><header class="lottery-company-bar"><select aria-label="Select organization"></select></header><div aria-label="Accounting workspace sections">Sections</div></div>', 'Select organization', 'Accounting workspace sections'],
+  ['customer', '<section class="customer-view"><p class="customer-intro">Shared accounts</p><header class="customer-heading"><button>Back to modules</button><button>Refresh</button></header></section>', 'Shared accounts', 'Refresh'],
+  ['results', '<div class="results-controls">Draw date and time</div><p class="results-disclaimer">Official gazette</p>', 'Draw date and time', 'Official gazette'],
   ['daily', '<button class="daily-home-actions">Income</button><nav class="daily-tab-bar" aria-label="Ledger navigation"></nav>', 'Income', 'Ledger navigation'],
 ] as const)('highlights actual %s targets in order without activating them', async (view, html, first, second) => {
   const click = vi.fn()

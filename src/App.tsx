@@ -24,7 +24,7 @@ import { BookServicesContext, liveBookServices } from './books-services';
 const DemoWorkspace = lazy(() => import('./demo/DemoWorkspace').then(module => ({ default: module.DemoWorkspace })));
 import './demo/design.css';
 import { BooksNavigation, requestBooksBack, useBooksTrail, type BooksPage } from './books-navigation';
-import { languageOptions, readLanguage, saveLanguage, translations } from './i18n';
+import { languageOptions, readSavedLanguage, saveLanguage, translations } from './i18n';
 import type { Language, TextKey } from './i18n';
 import './App.css';
 import './responsive-shell.css';
@@ -38,7 +38,7 @@ const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedger
 const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { isGuideView, TutorialGuide } from './TutorialGuide';
 import { HighlightTour } from './HighlightTour';
-import { isHighlightView, type HighlightView } from './highlight-steps';
+import { isHighlightView, isModuleTour, type HighlightView } from './highlight-steps';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
 import { authClient } from './auth/client';
 import { useAccount } from './auth/useAccount';
@@ -179,6 +179,12 @@ function useAppBackgroundServices(sessionId: string | null, signedIn: boolean) {
     return syncConflict;
 }
 
+const firstModuleKey = 'orbis-khata-first-module-guide-v1';
+function firstModuleGuideUsed() {
+    try { return localStorage.getItem(firstModuleKey) === 'started'; }
+    catch { return false; }
+}
+
 function App() {
     // Remember only owner-scoped UI location; financial data stays service-owned.
     const account = useAccount();
@@ -187,7 +193,8 @@ function App() {
     const [production,setProduction]=useState(false);
     const fontPreference = useFontPreference();
     const [guideView, setGuideView] = useState<Parameters<typeof TutorialGuide>[0]['view']>('workspace');
-    const [guideReplay, setGuideReplay] = useState<HighlightView | null>(null);
+    const [guideReplay, setGuideReplay] = useState<{ view: HighlightView; owner: string | null } | null>(null);
+    const [firstModuleUsed, setFirstModuleUsed] = useState(firstModuleGuideUsed);
     const mainHome = () => navigate('workspace');
     const openSettings = (page: SettingsView) => {
         if (page === 'help') setGuideView(isGuideView(view) ? view : 'workspace');
@@ -198,7 +205,9 @@ function App() {
     const [switchLogin,setSwitchLogin]=useState(false);
     const { sessionId, view:accountView, setView } = useAccountView(account);
     const view=switchLogin&&!sessionId?'login':accountView;
-    const [language, setLanguage] = useState<Language>(readLanguage);
+    const [languagePreference, setLanguagePreference] = useState(readSavedLanguage);
+    const language = languagePreference ?? 'bn';
+    const promptForLanguage = view === 'welcome' && !languagePreference;
     useEffect(() => {
         window.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
     }, [view, booksPage]);
@@ -274,7 +283,12 @@ function App() {
         if (target === 'workspace' && view === 'login') {
             guestEntered.current = true;
         }
-        setGuideReplay(replayGuide && isHighlightView(target) ? target : null);
+        const autoGuide = signedIn && view === 'workspace' && !firstModuleUsed && isModuleTour(target);
+        if (autoGuide) {
+            setFirstModuleUsed(true);
+            try { localStorage.setItem(firstModuleKey, 'started'); } catch { /* Keep one-time behavior for this session. */ }
+        }
+        setGuideReplay((replayGuide || autoGuide) && isHighlightView(target) ? { view: target, owner: sessionId } : null);
         window.history.pushState({ khataView: target }, '');
         setView(target);
         document.scrollingElement?.scroll?.({ top: 0 });
@@ -288,11 +302,16 @@ function App() {
         document.scrollingElement?.scroll?.({ top: 0 });
     }
     function languagePicker(light = false) {
-        return (<select className={`lang${light ? ' light' : ''}`} aria-label={languagePresentation[language].pickerLabel} value={language} onChange={(event) => {
-                const selected = event.target.value as Language;
-                setLanguage(selected);
-                saveLanguage(selected);
-            }}>
+        return (<select className={`lang${light ? ' light' : ''}`} aria-label={languagePresentation[language].pickerLabel}
+        aria-describedby={promptForLanguage ? 'welcome-language-hint' : undefined}
+        data-tour-highlight={promptForLanguage ? '' : undefined} value={promptForLanguage ? '' : language}
+        onChange={event => {
+            const selected = languageOptions.find(option => option.code === event.target.value);
+            if (!selected) return;
+            setLanguagePreference(selected.code);
+            saveLanguage(selected.code);
+        }}>
+        {promptForLanguage && <option value="" disabled>বাংলা / हिन्दी / English</option>}
         {languageOptions.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
       </select>);
     }
@@ -306,11 +325,16 @@ function App() {
       {syncConflict && <output className="books-hint sync-conflict">{syncConflict} · {inLanguage(language, 'ফোনে আলাদা পরিবর্তন আছে। সিঙ্ক থেমেছে।', 'फ़ोन पर अलग बदलाव हैं। सिंक रुका है।', 'Local changes detected. Sync paused.')}</output>}
       {logoutError && <p role="alert">{accountCopy[language].error}</p>}
       {signedIn && isHighlightView(view) && <HighlightTour
-        key={`${sessionId}:${view}`} view={view} language={language} replay={guideReplay === view}/>}
+        key={`${sessionId}:${view}`} view={view} language={language} replay={guideReplay?.view === view && guideReplay.owner === sessionId}/>}
       {view === 'welcome' && (<section className="scene welcome active" aria-label={t('h1a')}>
           <header className="top">
             {renderBrand('brand')}
-            {languagePicker()}
+            <div className="welcome-language">
+              {languagePicker()}
+              {promptForLanguage && <p id="welcome-language-hint" className="welcome-language-hint">
+                <span lang="bn">ভাষা বাছুন</span><span lang="hi">भाषा चुनें</span><span lang="en">Choose your language</span>
+              </p>}
+            </div>
           </header>
           <div className="headline">
             <span className="eyebrow">{t('tag')}</span>

@@ -14,6 +14,14 @@ export const tours = {
     ['.lottery-module .lottery-company-bar select', ['সঠিক লটারি প্রতিষ্ঠান বেছে নিন।', 'सही लॉटरी संस्था चुनें।', 'Choose the correct lottery organization.']],
     ['.lottery-module [aria-label="Accounting workspace sections"]', ['দৈনিক এন্ট্রি, পেমেন্ট বা লেজার এখান থেকে খুলুন।', 'दैनिक एंट्री, भुगतान या लेजर यहाँ से खोलें।', 'Open Daily Entry, Payment or Ledger here.']],
   ],
+  customer: [
+    ['.customer-intro', ['এখানে শুধু আপনার সঙ্গে শেয়ার করা হিসাব দেখা যায়।', 'यहाँ केवल आपके साथ साझा किए गए खाते दिखते हैं।', 'Only accounts shared with you appear here.']],
+    ['.customer-heading button:last-child', ['নতুন স্টেটমেন্ট দেখতে রিফ্রেশ করুন।', 'नया स्टेटमेंट देखने के लिए रीफ़्रेश करें।', 'Refresh to check for a new statement.']],
+  ],
+  results: [
+    ['.results-controls', ['সঠিক ড্রয়ের তারিখ ও সময় বেছে নিন।', 'ड्रॉ की सही तारीख और समय चुनें।', 'Choose the correct draw date and time.']],
+    ['.results-disclaimer', ['পুরস্কারের টাকা দেওয়া বা দাবি করার আগে সরকারি গেজেট মিলিয়ে নিন।', 'इनाम देने या दावा करने से पहले सरकारी गज़ट से मिलाएँ।', 'Check the official gazette before paying or claiming a prize.']],
+  ],
   daily: [
     ['.daily-home-actions, .daily-tab-bar', ['হোমে আয় বা খরচ বেছে নতুন এন্ট্রি শুরু করুন।', 'होम पर आय या खर्च चुनकर एंट्री शुरू करें।', 'From Home, choose Income or Expense to start an entry.']],
     ['.daily-tab-bar', ['নিচের মেনু দিয়ে বাজেট ও রিপোর্ট দেখুন।', 'नीचे के मेनू से बजट और रिपोर्ट देखें।', 'Use the bottom menu to open Budget or Reports.']],
@@ -23,4 +31,8 @@ export const tours = {
 export type HighlightView = keyof typeof tours
 export function isHighlightView(view: string): view is HighlightView {
   return Object.hasOwn(tours, view)
+}
+
+export function isModuleTour(view: string): view is Exclude<HighlightView, 'workspace'> {
+  return view !== 'workspace' && isHighlightView(view)
 }

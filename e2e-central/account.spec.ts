@@ -109,7 +109,7 @@ async function backend(page: Page, securityFixture?: { passwordSet: boolean }, b
 }
 async function openLogin(page: Page) {
     await page.goto('/');
-    await page.getByRole('combobox', { name: 'ভাষা নির্বাচন' }).selectOption('en');
+    await page.locator('select.lang').selectOption('en');
     await page.getByRole('button', { name: 'Get started →', exact: true }).click();
     await expect(page.getByRole('form', { name: 'Log in', exact: true })).toBeVisible();
 }
@@ -249,7 +249,18 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
 
 test('workspace help supports keyboard guidance, skip and replay', async ({ page }) => {
     await backend(page);
+    await page.goto('/');
+    const initialPicker = page.getByRole('combobox', { name: 'ভাষা নির্বাচন' });
+    await expect(initialPicker).toHaveAttribute('data-tour-highlight', '');
+    await expect(initialPicker).toHaveValue('');
+    await expect(initialPicker).toHaveAccessibleDescription(/Choose your language/);
+    await fits(page);
+    await initialPicker.selectOption('en');
+    await page.reload();
+    await expect(page.getByRole('combobox', { name: 'Choose language' })).toHaveValue('en');
+    await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
     await login(page);
+    await expect(page.locator('.orbis-tour-panel')).toHaveCount(0);
     await page.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Replay highlight guide' })).toBeVisible();
     await page.reload();
@@ -292,11 +303,11 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
     await fits(page);
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await expect(highlight).toContainText('Choose the right company first.');
     await page.getByLabel('Company name', { exact: true }).fill('Tutorial fixture shop');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     const company = page.getByRole('combobox', { name: 'Company', exact: true });
     await expect(company).toContainText('Tutorial fixture shop');
-    await page.getByRole('button', { name: 'See how it works', exact: true }).click();
     await expect(company).toHaveAttribute('data-tour-highlight', '');
     await highlight.getByRole('button', { name: 'Next', exact: true }).click();
     const bills = page.locator('[data-tour-bills]');
@@ -308,6 +319,14 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await expect(page.getByRole('button', { name: 'Review bill' })).toHaveAttribute('data-tour-highlight', '');
     await highlight.getByRole('button', { name: 'Finish' }).click();
     await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
+    await page.reload();
+    await expect(highlight).toHaveCount(0);
+    await page.getByLabel('More options', { exact: true }).click();
+    await page.getByRole('button', { name: 'Main home', exact: true }).click();
+    await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await expect(highlight).toHaveCount(0);
+    await page.getByRole('button', { name: 'Replay highlight guide' }).click();
+    await expect(highlight).toContainText('Choose the right company first.');
 });
 
 test('main menu has one ordered route per settings page', async ({ page }) => {

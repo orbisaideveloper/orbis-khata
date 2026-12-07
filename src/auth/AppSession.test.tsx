@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
+import { LANGUAGE_KEY } from '../i18n'
 const state = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }))
 vi.mock('./useAccount', () => ({ useAccount: () => state }))
@@ -121,4 +122,32 @@ it('opens Web Daily Ledger for two Central accounts and discards the previous ac
   state.session = null
   view.rerender(<App />)
   expect(screen.queryByRole('heading', { name: 'Daily Ledger for ' + other })).toBeNull()
+})
+
+it('keeps a new welcome choice through sign-in and opens only the first selected module guide', async () => {
+  const owner = '01234567-89ab-7def-8123-456789abcdef'
+  vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
+  state.session = null
+  const app = render(<App />)
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'hi' } })
+  expect(localStorage.getItem(LANGUAGE_KEY)).toBe('hi')
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'login' } })))
+  expect(screen.getByRole('button', { name: 'Account form' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
+  state.session = { user: { id: owner } }
+  app.rerender(<App />)
+  expect(screen.getByRole('combobox')).toHaveValue('hi')
+  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /दैनिक हिसाब/ }))
+  expect(await screen.findByRole('heading', { name: /देखें कैसे काम करें · 1\/2/ })).toHaveFocus()
+  expect(screen.getByText(/होम पर आय या खर्च/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'छोड़ें' }))
+  expect(screen.getByRole('button', { name: 'गाइड फिर देखें' })).toHaveFocus()
+  app.unmount()
+  render(<App />)
+  expect(document.documentElement.lang).toBe('hi')
+  act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
+  fireEvent.click(screen.getByRole('button', { name: /खाताबही/ }))
+  expect(screen.getByText('Books for ' + owner)).toBeVisible()
+  expect(screen.queryByRole('heading', { name: /देखें कैसे काम करें/ })).not.toBeInTheDocument()
 })

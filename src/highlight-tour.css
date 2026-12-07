@@ -47,3 +47,19 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 2px #fff !important;
 }
+
+.welcome-language {
+  display: grid;
+  justify-items: end;
+  min-inline-size: 0;
+}
+
+.welcome-language-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .2rem .6rem;
+  margin: .65rem 0 0;
+  color: #fff;
+  font-size: .85rem;
+}
