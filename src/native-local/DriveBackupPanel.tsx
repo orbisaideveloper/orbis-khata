@@ -11,6 +11,7 @@ import { dailyLedgerEnabled } from '../daily-ledger/availability'
 import { backUpArchiveSet } from './backup-set'
 import { generateFinancialBackupKey } from '../sync/financial-backup'
 import { nativeDailyDriveWorkflow } from './daily-drive-workflow'
+import { createDriveViewLifecycle } from './drive-view-lifecycle'
 import { unifiedBackupHistory, type HistoryRow } from './unified-backup-history'
 
 export function DriveBackupPanel({ actor, language, onDailyRestored }: Readonly<{ actor: string; language: Language; onDailyRestored?:()=>void }>) {
@@ -21,10 +22,7 @@ export function DriveBackupPanel({ actor, language, onDailyRestored }: Readonly<
   const [selected, setSelected] = useState<string[]>([])
   const [versions, setVersions] = useState<{ email: string; rows: HistoryRow[]; partial: boolean }>()
   const [dailyPreview,setDailyPreview]=useState<Awaited<ReturnType<ReturnType<typeof nativeDailyDriveWorkflow>['preview']>>>()
-  const [lifecycle]=useState(()=>{
-    let active=false
-    return {start:()=>{active=true},stop:()=>{active=false},live:()=>active}
-  })
+  const [lifecycle] = useState(createDriveViewLifecycle)
   const daily=useMemo(()=>nativeDailyDriveWorkflow(actor,()=>lifecycle.live()&&navigator.onLine),[actor,lifecycle])
   useEffect(()=>{lifecycle.start();return()=>{lifecycle.stop();daily.cancelRestore()}},[daily,lifecycle])
   const [authorizedEmail, setAuthorizedEmail] = useState<string>()

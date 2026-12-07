@@ -153,10 +153,11 @@
       "reuse": "Existing native ledger tests verify owner-scoped reads/writes, owner switching, report sharing and absence of backup controls; fragment removal preserves the sole child."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
-      "blob": "364ac0bee83753d39324f09e584750cc1804edad",
-      "behavior": "Expose Daily Ledger history, preview and restore in central backup without its own scheduler or upload action",
+      "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
+      "behavior": "Keep the independent Daily Ledger recovery view-lifetime guard",
       "scenarios": [
-        "central-account-08"
+        "central-account-08",
+        "central-account-09"
       ],
       "tests": [
         "src/App.settings.test.tsx",
@@ -164,24 +165,25 @@
         "src/native-local/backup-set.test.ts",
         "src/native-local/auto-drive-backup.test.tsx",
         "src/daily-ledger/drive-workflow.test.ts",
-        "src/daily-ledger/AndroidLedgerDrive.test.tsx"
+        "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+        "src/native-local/drive-view-lifecycle.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+      "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "406e9b45f025129a8750cc7da381dd1fc0b1f85c",
-      "behavior": "One chronological history of verified-owner sources; partial status and existing concrete archive restore",
+      "blob": "4f64cb5fb6b4b7edcf13b78fdd7e713f16c3004e",
+      "behavior": "Keep the existing backup hub view-lifetime guard without duplicating it",
       "scenarios": [
         "central-account-09"
       ],
       "tests": [
         "src/native-local/DriveBackupPanel.test.tsx",
-        "src/native-local/unified-backup-history.test.ts"
+        "src/native-local/unified-backup-history.test.ts",
+        "src/native-local/drive-view-lifecycle.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
+      "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
     },
     "src/native-local/auto-drive-backup.ts": {
       "blob": "6b147b5c0499a3603285bdd1892c1f124033f6f8",
@@ -279,6 +281,16 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
+    },
+    "src/native-local/drive-view-lifecycle.ts": {
+      "blob": "d94ed7c7914ff5842acd8baf2c851e7ea3ae5c0e",
+      "behavior": "Track each Drive view separately and close its guard on cleanup",
+      "scenarios": [],
+      "tests": [
+        "src/native-local/drive-view-lifecycle.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
     }
   }
 }

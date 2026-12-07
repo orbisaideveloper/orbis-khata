@@ -8,6 +8,7 @@ const session = { version: 'orbis.customer.v1', customer, session: { accessToken
 async function fixture(page: Page, collision = false) {
   const calls: { action: string; bearer?: string; body?: unknown }[] = []
   let challenges = 0
+  let linked = false
   const headers = { 'access-control-allow-origin': 'http://127.0.0.1:4189',
     'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' }
   await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
@@ -31,6 +32,11 @@ async function fixture(page: Page, collision = false) {
     if (action === 'google' && collision && !bearer) {
       return route.fulfill({ headers, status: 401, json: { error: 'CUSTOMER_GOOGLE_LINK_REQUIRED' } })
     }
+    if (action === 'security') return route.fulfill({ headers, json: {
+      version: 'orbis.customer.security.v1', passwordSet: true,
+      googleAccounts: linked ? [{ email: 'fixture@example.test' }] : [],
+    } })
+    if (action === 'google' && bearer === 'Bearer fixture.access') linked = true
     if (action === 'profile') return route.fulfill({ headers, json: { version: 'orbis.customer.profile.v1', customer,
       profile: { name: 'Fixture customer' }, contact: { email: 'fixture@example.test', phone: null } } })
     return route.fulfill({ headers, json: session })
@@ -88,11 +94,20 @@ test('explicit account linking sends a bearer token and retains the signed-in id
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible()
   await page.getByLabel('More options', { exact: true }).click()
-  await page.getByRole('button', { name: 'Account & Profile', exact: true }).click()
+  await page.getByRole('button', { name: 'Security & sign-in', exact: true }).click()
+  await expect(page.getByText('No Google account linked.', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Fixture Google chooser' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Link Google account', exact: true }).click()
   await page.getByRole('button', { name: 'Fixture Google chooser' }).click()
-  await expect(page.getByText('Google account linked.')).toBeVisible()
-  expect(calls.filter(call => call.action === 'google').map(call => call.bearer)).toEqual(['Bearer fixture.access'])
+  await expect(page.getByText('fixture@example.test', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Link Google account', exact: true })).toHaveCount(0)
+  const issued = calls.filter(call => call.action === 'challenge').length
+  expect(calls.filter(call => call.action === 'google')).toEqual([
+    { action: 'google', bearer: 'Bearer fixture.access', body: { nonce: nonce(issued), idToken: 'fixture-token:' + digest(issued) } },
+  ])
+  expect(calls.filter(call => call.action === 'security').map(call => call.bearer)).toEqual([
+    'Bearer fixture.access', 'Bearer fixture.access',
+  ])
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible()
 })

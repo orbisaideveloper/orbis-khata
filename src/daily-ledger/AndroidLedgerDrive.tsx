@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
 import { nativeDailyDriveWorkflow } from '../native-local/daily-drive-workflow'
+import { createDriveViewLifecycle } from '../native-local/drive-view-lifecycle'
 
 
 export default function AndroidLedgerDrive({ owner, language, onRestored }: Readonly<{
@@ -10,10 +11,7 @@ export default function AndroidLedgerDrive({ owner, language, onRestored }: Read
   const t = useCallback((bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en), [language])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [lifecycle] = useState(() => {
-    let active = false
-    return { start: () => { active = true }, stop: () => { active = false }, live: () => active }
-  })
+  const [lifecycle] = useState(createDriveViewLifecycle)
   const running = useRef(false)
   const workflow = useMemo(() => nativeDailyDriveWorkflow(owner, () => lifecycle.live() && navigator.onLine), [owner, lifecycle])
   const [history, setHistory] = useState<Awaited<ReturnType<typeof workflow.history>>>()
