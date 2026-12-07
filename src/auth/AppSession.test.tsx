@@ -75,7 +75,7 @@ it('persists tutorial hints through Help and keeps the profile private',async()=
  expect(screen.getByText('Open the module you want to use.')).toBeVisible()
  fireEvent.click(screen.getByRole('region',{name:'Help & Tutorials'}).querySelector('header button')!)
  await screen.findByLabelText('More options')
- fireEvent.click(screen.getByRole('button',{name:'Account & Profile'}))
+ fireEvent.click(screen.getByRole('button',{name:'Profile'}))
  expect(screen.getByText('Private profile editor')).toBeInTheDocument()
  state.session=null;view.rerender(<App/>)
  expect(screen.queryByText('Private profile editor')).toBeNull()

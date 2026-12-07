@@ -760,6 +760,54 @@
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-account-09",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Android backup screens gate actions on verified Drive permission",
+      "preconditions": "Synthetic Capacitor and Google Drive transport fixture",
+      "expected": "No provider access before consent; one chronology for both known sources; partial history and correct archive-scoped restore confirmation",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android and encrypted archive acceptance separate"
+    },
+    {
+      "id": "central-account-10",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "security settings set and change passwords separately from legacy recovery",
+      "preconditions": "Synthetic authenticated Central and Google proof fixtures",
+      "expected": "Verified linked email; first password requires Google proof; password change takes current password; no legacy recovery call",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Managed Google/Auth and physical Android acceptance separate"
+    },
+    {
+      "id": "central-account-11",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "account switch clears the first ORBIS identity before the second account opens",
+      "preconditions": "Two distinct synthetic Central accounts; no automatic identity linking",
+      "expected": "Previous active account is signed out before new Google sign-in; second ORBIS ID appears without previous owner",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Managed provider/device acceptance separate"
     }
   ]
 }

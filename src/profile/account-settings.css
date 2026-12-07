@@ -137,3 +137,79 @@
   color: #171a1e;
   background: #f0f1f2;
 }
+
+.profile-batch, .security-batch {
+  width: min(100%, 600px);
+  margin-inline: auto;
+  color: #14243c;
+  overflow-wrap: anywhere;
+}
+.profile-batch :is(h2, legend), .security-batch h2 { font-size: 1rem; font-weight: 600; }
+.profile-batch .account-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8ebef;
+}
+.profile-batch .account-profile-avatar { width: 58px; flex: 0 0 auto; background: #edf1f7; color: #193451; }
+.profile-orbis-id { display: flex; align-items: center; gap: 4px; }
+.profile-orbis-id button { min-width: 44px; min-height: 44px; }
+.profile-rows { margin: 0 0 12px; }
+.profile-rows > div, .security-batch > section {
+  padding-block: 12px;
+  border-bottom: 1px solid #e8ebef;
+}
+.profile-rows dt { font-size: .875rem; color: #576579; }
+.profile-rows dd { margin: 4px 0 0; }
+.profile-edit-identity { display: grid; justify-items: center; gap: 8px; }
+.profile-batch form fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.profile-batch :is(input, select) { box-sizing: border-box; min-width: 0; max-width: 100%; }
+.backup-subpage { display: flex; align-items: center; gap: 12px; }
+.backup-subpage button { min-width: 44px; min-height: 44px; }
+.security-provider-list { list-style: none; padding: 0; margin: 0; }
+.security-provider-list li { display: flex; align-items: center; gap: 12px; padding-block: 12px; border-block-end: 1px solid #e8ebef; }
+.security-provider-list li > b { color: #2969b8; font-size: 1.4rem; }
+.security-provider-list small { display: block; color: #167044; }
+.security-row { display: flex; justify-content: space-between; width: 100%; min-height: 44px; }
+.password-editor form fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.password-editor form label > input { display: block; width: 100%; box-sizing: border-box; padding: 12px; }
+.backup-modules, .backup-history-list { padding: 0; margin: 0; list-style: none; }
+.backup-modules li, .backup-history-list li { border-block-end: 1px solid #e8ebef; padding: 12px 0; }
+.backup-history-list li button { width: 100%; text-align: start; min-height: 44px; }
+.backup-history-list small { display: block; margin-top: 4px; color: #345b82; }
+.settings-page:has(.profile-nested-header, .password-editor, .settings-drive .backup-subpage) > .settings-header { display: none; }
+.password-editor fieldset { border: 0; padding-inline: 0; min-inline-size: 0; }
+.backup-subpage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.backup-subpage > h2 { text-align: center; margin: 0; overflow-wrap: anywhere; }
+.settings-page:has(.profile-batch, .security-batch) { background: #fff; }
+.settings-page:has(.profile-batch, .security-batch) .settings-header .back,
+.settings-page .backup-subpage > button,
+.settings-page .profile-orbis-id button { background: transparent; border: 0; color: #193451; }
+.security-policy-note { color: #576579; font-size: .875rem; }
+.settings-page .security-row,
+.settings-page .settings-drive fieldset > button {
+  border: 0;
+  border-block-end: 1px solid #e8ebef;
+  background: transparent;
+  border-radius: 0;
+  color: #193451;
+}
+.settings-page .settings-drive:has(.backup-modules) {
+  border: 0;
+  border-radius: 0;
+  padding-inline: 0;
+}
+.settings-page:has(.settings-drive .backup-subpage) .settings-backup-advanced { display: none; }
+.settings-page .settings-drive[data-backup-view="history"] { border: 0; padding: 0; }
+.backup-history-account { border-block: 1px solid #e8ebef; padding-block: 12px; }
+.backup-history-account small { display: block; color: #576579; }
+.settings-page .backup-history-list li { padding: 0; }
+.settings-page .backup-history-list button {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) 12px; align-items: center;
+  gap: 12px; border: 0; border-radius: 0; background: transparent; color: #193451;
+  padding: 12px 0; min-height: 56px;
+}
+.backup-history-details small, .backup-history-hint { color: #576579; }
+.backup-history-details small { display: block; }
+.backup-latest { margin-inline-start: 6px; padding: 2px 5px; background: #edf1f7; font-size: .75rem; }

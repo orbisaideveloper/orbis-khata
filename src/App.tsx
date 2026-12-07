@@ -35,7 +35,6 @@ import { PwaStatus } from './PwaStatus';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import { isSettingsView, releaseVersion, settingsLabel, type SettingsView } from './settings-routes';
 const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedgerLocalBackup'));
-const AndroidLedgerDrive = lazy(() => import('./daily-ledger/AndroidLedgerDrive'));
 const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { isGuideView, TutorialGuide } from './TutorialGuide';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
@@ -46,7 +45,7 @@ import { useNativeCompanySync } from './native-local/company-sync';
 import { CompanySyncPreview } from './native-local/CompanySyncPreview';
 import { useForegroundDriveAutoBackup } from './native-local/auto-drive-backup';
 import { DriveBackupPanel } from './native-local/DriveBackupPanel';
-import { GoogleAccountButton } from './auth/GoogleAccountButton';
+import { SecuritySettings } from './auth/SecuritySettings';
 import { AccountForm } from './auth/AccountForm';
 import { accountCopy } from './auth/copy';
 import { CompanyGate } from './auth/CompanyGate';
@@ -193,7 +192,9 @@ function App() {
     };
     const showAppearance = () => openSettings('appearance');
     const [tutorial, setTutorial] = useState(readTutorial);
-    const { sessionId, view, setView } = useAccountView(account);
+    const [switchLogin,setSwitchLogin]=useState(false);
+    const { sessionId, view:accountView, setView } = useAccountView(account);
+    const view=switchLogin&&!sessionId?'login':accountView;
     const [language, setLanguage] = useState<Language>(readLanguage);
     useEffect(() => {
         window.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
@@ -203,6 +204,7 @@ function App() {
     const dailyEntry = dailyLedgerEnabled() || dailyWebEntry;
     const syncConflict = useAppBackgroundServices(sessionId, signedIn);
     const [logoutError, setLogoutError] = useState(false);
+    const [switchPending,setSwitchPending]=useState(false);
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];
     const menuLanguage = () => <label className="module-language"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker(true)}</label>;
@@ -224,6 +226,7 @@ function App() {
                 khataView?: View;
             } | null)?.khataView;
             // Browser history uses the same access policy as button navigation.
+            setSwitchLogin(false);
             setView(resolveKhataView(target, signedIn, guestUiEnabled, guestEntered.current, dailyEntry));
         }
         window.addEventListener('popstate', onBack);
@@ -232,20 +235,35 @@ function App() {
     useNativeBack(view, signedIn, booksPage, backBooks);
     useEffect(()=>{if(signedIn&&!account.loading&&(view==='khata'||view==='lottery'||view==='customer'||view==='results'||view==='workspace'))saveLocation(sessionId??undefined,{view});},[signedIn,account.loading,view,sessionId]);
     async function logout() {
+        setSwitchLogin(false);
         if (!authClient) {
             backToWelcome();
-            return;
+            return false;
         }
         try {
             clearLocation(sessionId);window.dispatchEvent(new Event('khata-refresh'));
             const { error } = await authClient.auth.signOut({ scope: 'local' });
             setLogoutError(Boolean(error));
+            return !error;
         }
         catch {
             setLogoutError(true);
+            return false;
         }
     }
+    async function switchAccount(){
+        if(switchPending)return;
+        setSwitchPending(true);
+        try {
+            if(!await logout())return;
+            if(androidLocalFirst())(await import('./native-local/runtime')).lockNativeOfflineIdentity();
+            window.history.replaceState({ khataView:'login' },'');
+            setSwitchLogin(true);
+        } catch { setLogoutError(true); }
+        finally { setSwitchPending(false); }
+    }
     function navigate(next: View) {
+        setSwitchLogin(false);
         const enteringGuest = next === 'workspace' && view === 'login';
         const target = resolveKhataView(next, signedIn, guestUiEnabled, guestEntered.current || enteringGuest, dailyEntry);
         if (target === 'workspace' && view === 'login') {
@@ -256,6 +274,7 @@ function App() {
         document.scrollingElement?.scroll?.({ top: 0 });
     }
     function backToWelcome() {
+        setSwitchLogin(false);
         guestEntered.current = false;
         // Explicit exit clears the current UI navigation trail, not any sensitive data.
         window.history.replaceState({ khataView: 'welcome' }, '');
@@ -344,20 +363,18 @@ function App() {
         </header>
         {view === 'profile' && <div className="account-settings">
           <CommonAccountProfile key={sessionId} userId={sessionId} displayId={account.session?.user.user_metadata?.orbis_display_id} language={language}/>
-          <GoogleAccountButton key={'google-link:' + sessionId} language={language} linking/>
         </div>}
-        {view === 'security' && <p>{accountCopy[language].lockInfo}</p>}
+        {view === 'security' && <SecuritySettings key={sessionId} actor={sessionId} language={language}/>}
         {view === 'switch-account' && <div>
-          <p>{inLanguage(language, 'অন্য অ্যাকাউন্টে ঢোকার আগে এই অ্যাকাউন্ট থেকে বের হন।', 'दूसरे अकाउंट में जाने से पहले इस अकाउंट से साइन आउट करें।', 'Sign out of this account before signing in to another one.')}</p>
-          <button type="button" onClick={() => void logout()}>{inLanguage(language, 'লগআউট', 'लॉग आउट', 'Log out')}</button>
+          <p>{inLanguage(language, 'অন্য Gmail দিয়ে ঢুকলে তার আলাদা ORBIS ID ও হিসাব খুলবে। এই হিসাব তার সঙ্গে মিশবে না।', 'दूसरे Gmail से उसका अलग ORBIS ID और हिसाब खुलेगा। दोनों के रिकॉर्ड नहीं मिलेंगे।', 'Sign in with another Gmail to open its separate ORBIS ID and books. Your accounts stay separate.')}</p>
+          <button type="button" disabled={switchPending} onClick={() => void switchAccount()}>{inLanguage(language, 'অন্য অ্যাকাউন্টে ঢুকুন', 'दूसरे अकाउंट में साइन इन करें', 'Sign in to another account')}</button>
         </div>}
         {view === 'synchronization' && <>
           <p>{inLanguage(language, 'Unified Sync v2 বন্ধ আছে।', 'Unified Sync v2 बंद है।', 'Unified Sync v2 is off.')}</p>
           {androidLocalFirst() && <CompanySyncPreview key={sessionId} actor={sessionId} language={language}/>}
         </>}
         {view === 'drive-backup' && (androidLocalFirst() ? <>
-          <DriveBackupPanel key={sessionId} actor={sessionId} language={language}/>
-          {dailyLedgerEnabled() && <Suspense fallback={null}><AndroidLedgerDrive key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>}
+          <DriveBackupPanel key={sessionId} actor={sessionId} language={language} onDailyRestored={onLedgerRestored}/>
           <details className="settings-backup-advanced">
             <summary>{inLanguage(language, 'দৈনিক হিসাবের লোকাল ফাইল থেকে রিকভারি', 'दैनिक हिसाब की स्थानीय फ़ाइल से रिकवरी', 'Daily Ledger local file recovery')}</summary>
             <Suspense fallback={null}><AndroidLedgerLocalBackup key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>

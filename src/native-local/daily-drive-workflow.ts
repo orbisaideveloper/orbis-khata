@@ -6,7 +6,7 @@ import { createDailyLedgerDriveWorkflow } from '../daily-ledger/drive-workflow'
 
 const native = () => import('./runtime')
 
-export function nativeDailyDriveWorkflow(owner: string, available: () => boolean, expected?: AccountRecovery) {
+export function nativeDailyDriveWorkflow(owner: string, available: () => boolean, expected?: AccountRecovery, silentDrive = false) {
   return createDailyLedgerDriveWorkflow({
     async authorize(confirmCredential) {
       const session = await authClient?.auth.getSession()
@@ -20,7 +20,7 @@ export function nativeDailyDriveWorkflow(owner: string, available: () => boolean
       }
       return recovery
     },
-    connect: (email, silent) => connectDailyLedgerBackupDrive(owner, email, silent),
+    connect: (email, silent) => connectDailyLedgerBackupDrive(owner, email, silent || silentDrive),
     exportArchive: async key => (await native()).exportNativeDailyLedgerBackup(owner, key),
     verifyArchive: async (archive, key) => (await native()).verifyNativeDailyLedgerBackup(owner, archive, key),
     previewRestore: async (archive, key) => (await native()).previewNativeDailyLedgerRestore(owner, archive, key),

@@ -7,6 +7,8 @@ import { useStatementRelay } from './customer-view/relay/foreground'
 
 const owner = '11111111-1111-7111-8111-111111111111'
 
+vi.mock('./auth/GoogleAccountButton',()=>({GoogleAccountButton:({linking}:{linking?:boolean})=>linking?<button>Link Google account</button>:null}))
+vi.mock('./profile/CommonAccountProfile',()=>({CommonAccountProfile:()=> <p>Personal information</p>}))
 vi.mock('./auth/client', () => ({ authClient: {} }))
 vi.mock('./auth/useAccount', () => ({
   useAccount: () => ({ session: { user: { id: owner } }, loading: false }),
@@ -16,14 +18,11 @@ vi.mock('./native-local/company-sync', () => ({ useNativeCompanySync: vi.fn() })
 vi.mock('./native-local/auto-drive-backup', () => ({ useForegroundDriveAutoBackup: vi.fn() }))
 vi.mock('./customer-view/relay/foreground', () => ({ useStatementRelay: vi.fn() }))
 vi.mock('./native-local/DriveBackupPanel', () => ({
-  DriveBackupPanel: ({ actor }: { actor: string }) => <p>Drive owner {actor}</p>,
+  DriveBackupPanel: ({ actor,onDailyRestored }: { actor: string; onDailyRestored:()=>void }) => <><p>Drive owner {actor}</p><button type="button" onClick={onDailyRestored}>Unified backup for {actor}</button></>,
 }))
 vi.mock('./daily-ledger/AndroidLedgerLocalBackup', () => ({
   default: ({ owner, onRestored }: { owner: string; onRestored: () => void }) =>
     <button type="button" onClick={onRestored}>Local recovery for {owner}</button>,
-}))
-vi.mock('./daily-ledger/AndroidLedgerDrive', () => ({
-  default: ({ owner }: { owner: string }) => <button type="button">Daily Drive for {owner}</button>,
 }))
 vi.mock('./daily-ledger/AndroidDailyLedger', () => ({
   default: () => <p>Daily Ledger Home</p>,
@@ -54,11 +53,29 @@ it('places Android recovery under the authenticated backup destination and leave
     fireEvent.click(screen.getByLabelText('More options'))
     fireEvent.click(screen.getByRole('button', { name: 'Backup & Restore' }))
     expect(screen.getByText('Drive owner ' + owner)).toBeVisible()
-    expect(await screen.findByRole('button', { name: 'Daily Drive for ' + owner })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Unified backup for ' + owner })).toBeVisible()
     fireEvent.click(screen.getByText('Daily Ledger local file recovery'))
     fireEvent.click(await screen.findByRole('button', { name: 'Local recovery for ' + owner }))
     expect(refreshed).toHaveBeenCalledOnce()
   } finally {
     window.removeEventListener('khata-refresh', refreshed)
   }
+})
+
+it('places the existing link action exclusively in Security without pretending to know password or account status', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  localStorage.setItem('orbis-khata-ui-language-v1','en')
+  const first=render(<App />)
+  fireEvent.click(screen.getByLabelText('More options'))
+  fireEvent.click(screen.getByRole('button',{name:'Profile'}))
+  expect(screen.getByText('Personal information')).toBeVisible()
+  expect(screen.queryByRole('button',{name:'Link Google account'})).toBeNull()
+  first.unmount()
+  window.history.replaceState(null,'','/')
+  render(<App />)
+  fireEvent.click(screen.getByLabelText('More options'))
+  fireEvent.click(screen.getByRole('button',{name:'Security & sign-in'}))
+  expect(screen.getByRole('button',{name:'Link Google account'})).toBeVisible()
+  expect(await screen.findByText('The linked account list cannot be verified here yet.')).toBeVisible()
+  expect(document.querySelector('input[type="password"]')).toBeNull()
 })

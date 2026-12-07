@@ -14,6 +14,10 @@ export function CommonAccountProfile({userId,language,displayId}:Readonly<{displ
 function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?:string;userId:string;language:'bn'|'en'|'hi';onReload:()=>void}>){
  const t=translations[language]
  const editLabel={bn:'প্রোফাইল সম্পাদনা করুন',en:'Edit profile',hi:'प्रोफ़ाइल संपादित करें'}[language]
+ const [editing,setEditing]=useState(false)
+ const [copyStatus,setCopyStatus]=useState('')
+ const [dirty,setDirty]=useState(false)
+ const [discard,setDiscard]=useState(false)
  const [maxBirthDate]=useState(()=>new Date().toISOString().slice(0,10))
  const [result,setResult]=useState<ProfileResult|null>(null),[busy,setBusy]=useState(true),[message,setMessage]=useState('')
  const operation=useRef<AbortController|null>(null)
@@ -35,29 +39,73 @@ function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?
   try{
    const saved=await requestAccountProfile(()=>authClient!.auth.getSession(),userId,AbortSignal.any([controller.signal,AbortSignal.timeout(25000)]),patch)
    if(saved.customer.orbisIdentityId!==current.customer.orbisIdentityId)throw new Error('PROFILE_IDENTITY_CHANGED')
-   if(!controller.signal.aborted){setResult(saved);setMessage(t.saved)}
+   if(!controller.signal.aborted){setResult(saved);setEditing(false);setDirty(false);setDiscard(false);setMessage(t.saved)}
   }catch{if(!controller.signal.aborted)setMessage(t.failed)}
   finally{if(!controller.signal.aborted)setBusy(false)}
  }
- return <section className="account-profile" aria-label={t.title}><h2>{t.title}</h2>{busy&&<output>{t.loading}</output>}
-  {!result&&displayId&&<p>{displayId}</p>}
-  {result&&<>
-   <div className="account-profile-summary">
-    <span className="account-profile-avatar" aria-hidden="true">{Array.from(result.profile.name.trim())[0]?.toLocaleUpperCase(language)}</span>
-    <strong>{inLanguage(language, 'আপনার প্রোফাইল', 'आपकी प्रोफ़ाइल', 'Your Profile')}</strong>
-    <span>{result.profile.name}</span>
-    <span>{result.contact.email}</span>
-    <span>{result.customer.displayId}</span>
+ const labels={
+  personal:inLanguage(language,'ব্যক্তিগত তথ্য','व्यक्तिगत जानकारी','Personal information'),
+  email:inLanguage(language,'ইমেইল ঠিকানা','ईमेल पता','Email address'),
+  mobile:inLanguage(language,'নিবন্ধিত মোবাইল','पंजीकृत मोबाइल','Registered mobile'),
+  copy:inLanguage(language,'ORBIS ID কপি করুন','ORBIS ID कॉपी करें','Copy ORBIS ID'),
+  cancel:inLanguage(language,'বাতিল','रद्द करें','Cancel'),
+ }
+ function exitEditor(){
+  if(dirty){setDiscard(true);return}
+  setMessage('');setEditing(false)
+ }
+ function discardEdits(){setDirty(false);setDiscard(false);setMessage('');setEditing(false)}
+ const id=result?.customer.displayId??displayId
+ const initials=result?.profile.name.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]?.toLocaleUpperCase(language)).join('')
+ const mobile=result?.contact.phone
+ const masked=mobile && mobile.length>3 ? '••• '+mobile.slice(-3) : t.unset
+ async function copyId(value:string){
+  try{await navigator.clipboard.writeText(value);setCopyStatus(inLanguage(language,'কপি হয়েছে','कॉपी हुआ','Copied'))}
+  catch{setCopyStatus(inLanguage(language,'কপি করা যায়নি','कॉपी नहीं हुआ','Copy unavailable'))}
+ }
+ return <section className="account-profile profile-batch" aria-label={editing?editLabel:t.title}>
+  {busy&&<output>{t.loading}</output>}
+  {result&&!editing&&<div className="account-profile-summary">
+    <span className="account-profile-avatar" aria-hidden="true">{initials}</span>
+    <strong>{result.profile.name}</strong>
+  </div>}
+  {id&&!editing&&<p className="profile-orbis-id"><span>ORBIS ID: <b>{id}</b></span>
+   <button type="button" aria-label={labels.copy} onClick={()=>{void copyId(id)}}>⧉</button>
+  </p>}
+  {copyStatus&&!editing&&<output>{copyStatus}</output>}
+  {result&&!editing&&<>
+   <h2>{labels.personal}</h2>
+   <dl className="profile-rows">
+    <div><dt>{t.name}</dt><dd>{result.profile.name}</dd></div>
+    <div><dt>{labels.email}</dt><dd>{result.contact.email??t.unset}</dd></div>
+    <div><dt>{labels.mobile}</dt><dd>{masked}</dd></div>
+   </dl>
+   <button type="button" onClick={()=>{setMessage('');setEditing(true)}}>{editLabel}</button>
+  </>}
+  {result&&editing&&<>
+   <header className="backup-subpage profile-nested-header"><button type="button" disabled={busy} onClick={exitEditor}
+    aria-label={inLanguage(language,'প্রোফাইলে ফিরে যান','प्रोफ़ाइल पर लौटें','Back to Profile')}>←</button><h2>{editLabel}</h2></header>
+   <div className="profile-edit-identity"><span className="account-profile-avatar" aria-hidden="true">{initials}</span>
+    <strong>{result.profile.name}</strong><span>ORBIS ID: {id}</span>
    </div>
-   <details><summary>{editLabel}</summary>
-   <form onSubmit={event=>{void save(event,result)}}><fieldset disabled={busy}>
+   <form onChange={()=>setDirty(true)} onSubmit={event=>{void save(event,result)}}><fieldset disabled={busy}><legend>{labels.personal}</legend>
     <label>{t.name}<input name="name" autoComplete="name" required maxLength={120} defaultValue={result.profile.name}/></label>
     <label>{t.address}<input name="address" autoComplete="street-address" maxLength={1000} defaultValue={result.profile.address??''}/></label>
     <label>{t.phone}<input name="alternatePhone" type="tel" maxLength={40} defaultValue={result.profile.alternatePhone??''}/></label>
     <label>{t.birth}<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate} defaultValue={result.profile.dateOfBirth??''}/></label>
     <label>{t.gender}<select name="gender" defaultValue={result.profile.gender??''}><option value="">{t.unset}</option><option value="male">{t.male}</option><option value="female">{t.female}</option><option value="other">{t.other}</option><option value="prefer-not-to-say">{t.private}</option></select></label>
+    <dl className="profile-rows">
+     <div><dt>{labels.email}</dt><dd>{result.contact.email??t.unset}</dd></div>
+     <div><dt>{labels.mobile}</dt><dd>{masked}</dd></div>
+    </dl>
     <button type="submit">{t.save}</button>
-   </fieldset></form></details></>}
+    <button type="button" onClick={exitEditor}>{labels.cancel}</button>
+   </fieldset></form>
+   {discard&&<section aria-label={inLanguage(language,'বদল বাদ দেবেন?','बदलाव छोड़ें?','Discard edits?')}>
+    <p>{inLanguage(language,'সেভ না করা বদল বাদ যাবে।','न सहेजे बदलाव छोड़ दिए जाएँगे।','Unsaved changes will be discarded.')}</p>
+    <button type="button" onClick={discardEdits}>{inLanguage(language,'বদল বাদ দিন','बदलाव छोड़ें','Discard changes')}</button>
+    <button type="button" onClick={()=>setDiscard(false)}>{inLanguage(language,'সম্পাদনা চালিয়ে যান','संपादन जारी रखें','Keep editing')}</button>
+   </section>}</>}
   {message&&<output>{message}</output>}<button type="button" disabled={busy} onClick={onReload}>{t.reload}</button>
  </section>
 }

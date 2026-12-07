@@ -1,38 +1,50 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "3772b1cfcf975dc2ddd3e324117261857aad230f",
-      "behavior": "Extract the existing owner-scoped background-service hooks without altering scheduling or authentication.",
+      "blob": "8a56061a2adc6a3f4adb5bbe402ae8a9b0559b39",
+      "behavior": "Switch closes the old identity and opens sign-in; native restore confirmation remains owner-scoped",
       "scenarios": [
-        "central-account-08"
+        "central-account-06",
+        "central-account-08",
+        "central-account-09",
+        "central-account-10",
+        "central-account-11"
       ],
       "tests": [
         "src/App.settings.test.tsx",
         "src/auth/AppSession.test.tsx",
-        "src/native-local/auto-drive-backup.test.tsx",
-        "src/customer-view/relay/foreground.test.tsx",
-        "src/native-local/company-sync.test.tsx"
+        "src/auth/SecuritySettings.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Same hook order, authenticated actor arguments, backup and relay behavior; no new writer, archive format or sync activation."
+      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     },
     "src/profile/CommonAccountProfile.tsx": {
-      "blob": "8e72621dc55cd38cf04899575b124bd387ae6b59",
+      "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",
+      "behavior": "Explicit edit sub-page, truthful profile state and discard confirmation",
       "scenarios": [
         "central-account-06"
       ],
-      "behavior": "Profile summary uses verified account values and a local display initial",
-      "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "tests": [
+        "src/profile/common-profile-ui.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
     },
     "src/profile/account-settings.css": {
-      "blob": "36c5e1ce29c3c0c342bead6d0d275d563d3db5fa",
+      "blob": "2acf6c76dc77dc5d0e12e7c623c27f15d2dd12d4",
+      "behavior": "Unified history reference layout",
       "scenarios": [
-        "central-account-06"
+        "central-account-06",
+        "central-account-08",
+        "central-account-09",
+        "central-account-10"
       ],
-      "behavior": "Header and menu viewport geometry on mobile and desktop",
-      "syncImpact": "NONE",
-      "syncReason": "Presentation only; no financial writer or identity contract"
+      "tests": [
+        "src/profile/common-profile-ui.test.tsx",
+        "src/native-local/DriveBackupPanel.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     },
     "src/appearance.css": {
       "blob": "c91892e04a34a6d3adb8123ca07a7f4c0ee6efa8",
@@ -90,18 +102,17 @@
       "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
     },
     "src/auth/GoogleAccountButton.tsx": {
-      "blob": "ffbb7cc8e42bc2eac936157646183e0ef85f9e94",
-      "behavior": "Google layout and visual separator preserve canonical authentication flow",
+      "blob": "36a183e32abe8002fcdc8082fcbaf1539a3c6ab8",
+      "behavior": "Add a separate proof-only Google mode; preserve existing login and linking operations",
       "scenarios": [
-        "google-account-01",
-        "google-account-02",
-        "google-account-03"
+        "central-account-10"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Presentation and guided navigation only; no identity or financial writer change",
       "tests": [
+        "src/auth/SecuritySettings.test.tsx",
         "src/auth/GoogleAccountButton.test.tsx"
-      ]
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
     },
     "src/auth/account-password.css": {
       "blob": "79cbfc83518749dd86627e4a2085563285471826",
@@ -160,33 +171,28 @@
       "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "de981c8f50a8a6e6f30d3f7757ee93a9c9d9b0f2",
-      "behavior": "Manual backup coordinates both encrypted archives and reports partial Daily Ledger failure",
+      "blob": "406e9b45f025129a8750cc7da381dd1fc0b1f85c",
+      "behavior": "One chronological history of verified-owner sources; partial status and existing concrete archive restore",
       "scenarios": [
-        "central-account-08"
+        "central-account-09"
       ],
       "tests": [
         "src/native-local/DriveBackupPanel.test.tsx",
-        "src/native-local/backup-set.test.ts",
-        "src/native-local/auto-drive-backup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts"
+        "src/native-local/unified-backup-history.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     },
     "src/native-local/auto-drive-backup.ts": {
-      "blob": "54bbc18edf888ab4dff0831f6c90877ae1b3ceef",
-      "behavior": "One foreground schedule and verified receipt after both archives complete",
+      "blob": "6b147b5c0499a3603285bdd1892c1f124033f6f8",
+      "behavior": "Separate displayed preference from storage consent; don’t infer consent from historical receipts",
       "scenarios": [],
       "tests": [
-        "src/native-local/backup-set.test.ts",
         "src/native-local/auto-drive-backup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts"
+        "src/native-local/backup-set.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
     },
     "src/navigation-policy.ts": {
       "blob": "ac22714c38d17625b2703e63d8be5ef046dee51e",
@@ -198,16 +204,16 @@
       "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
     },
     "src/settings-routes.ts": {
-      "blob": "f901ac1d93aa43155c136efaf9af042f2e4d79db",
-      "behavior": "Resolve the three existing localized settings labels through explicit branches.",
+      "blob": "c644e52d1436240aae843b4051f236e15566f06b",
+      "behavior": "Rename the existing Profile menu destination without changing menu order",
       "scenarios": [
         "central-account-08"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Localized presentation only; no identity, financial or synchronization changes.",
       "tests": [
-        "src/WorkspaceMenu.test.tsx"
-      ]
+        "src/App.settings.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation only; existing identity contracts and financial writers unchanged; no Sync operation, receipt or feed change."
     },
     "src/native-local/backup-set.ts": {
       "blob": "82f61cd09b7abe4e4384f349c04859eea8235dda",
@@ -223,18 +229,56 @@
       "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
     },
     "src/native-local/daily-drive-workflow.ts": {
-      "blob": "afd48f66d7bad52a5c975517b7647aab60e2de6c",
-      "behavior": "Reuse authenticated device recovery and require the same authorized Drive record for the combined backup",
-      "scenarios": [],
+      "blob": "f35ff464c81f28ef5e61b36e8a9e658a7fd36171",
+      "behavior": "Silent provider connection for list-only caller, preserving interactive restore session",
+      "scenarios": [
+        "central-account-09"
+      ],
       "tests": [
-        "src/native-local/backup-set.test.ts",
-        "src/native-local/auto-drive-backup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts",
-        "src/native-local/daily-drive-workflow.test.ts"
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
-      "reuse": "Existing Drive workflow tests exercise owner/account guards, corrupted archives, upload readback and preview confirmation."
+      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
+    },
+    "src/auth/SecuritySettings.tsx": {
+      "blob": "252a34669de6d4169241615ab0f45f58dec9fa0f",
+      "behavior": "Dedicated verified Google identities and Set/Change password views; absent status fails closed",
+      "scenarios": [
+        "central-account-10"
+      ],
+      "tests": [
+        "src/auth/SecuritySettings.test.tsx",
+        "src/auth/security-settings.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
+    },
+    "src/auth/security-settings.ts": {
+      "blob": "0a0f2512c055d01515bf2a9c3491334c34de39a3",
+      "behavior": "Owner-bound validated Central security requests, isolated from legacy recovery",
+      "scenarios": [
+        "central-account-10"
+      ],
+      "tests": [
+        "src/auth/security-settings.test.ts",
+        "src/auth/SecuritySettings.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
+    },
+    "src/native-local/unified-backup-history.ts": {
+      "blob": "287af7a61a9b716c42006051af60d86b7e1d1a02",
+      "behavior": "Sort and deduplicate individual archive versions without inventing a verified backup set",
+      "scenarios": [
+        "central-account-09"
+      ],
+      "tests": [
+        "src/native-local/unified-backup-history.test.ts",
+        "src/native-local/DriveBackupPanel.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     }
   }
 }

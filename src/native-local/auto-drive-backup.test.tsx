@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { latestDriveBackupSlot, useDriveAutoBackupSetting, useForegroundDriveAutoBackup } from './auto-drive-backup'
+import { latestDriveBackupSlot, recordDriveBackupConsent, useDriveAutoBackupSetting, useForegroundDriveAutoBackup } from './auto-drive-backup'
 
 const fake = vi.hoisted(() => ({
   actor: '01234567-89ab-7def-8123-456789abcdef',
@@ -57,8 +57,8 @@ it('waits offline, catches up on reconnect, and uploads the missed slot only onc
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online)
   fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => false, upload: fake.upload })
   const { result } = mountAutoBackup()
-  expect(result.current.on).toBe(false)
-  act(() => result.current.toggle(true))
+  expect(result.current.on).toBe(true)
+  act(() => recordDriveBackupConsent(fake.actor, 'test@example.com'))
   expect(fake.upload).not.toHaveBeenCalled()
   online = true
   act(() => window.dispatchEvent(new Event('online')))
@@ -72,7 +72,7 @@ it('waits offline, catches up on reconnect, and uploads the missed slot only onc
 it('shows a missing recovery link and bounds repeated attempts until reconnect', async () => {
   fake.recovery.mockResolvedValue(null)
   const { result } = mountAutoBackup()
-  act(() => result.current.toggle(true))
+  act(() => recordDriveBackupConsent(fake.actor, 'test@example.com'))
   await waitFor(() => expect(result.current.issue).toBe('BACKUP_NEEDS_RECOVERY_LINK'))
   expect(result.current.verifiedAt).toBe(0)
   expect(fake.upload).not.toHaveBeenCalled()
@@ -90,7 +90,7 @@ it('refuses an automatic upload when the existing archive cannot be verified', a
   fake.preview.mockRejectedValueOnce(new Error('FINANCIAL_BACKUP_CONTENT_INVALID'))
   fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => true, latest: async () => fake.archive, upload: fake.upload })
   const { result } = mountAutoBackup()
-  act(() => result.current.toggle(true))
+  act(() => recordDriveBackupConsent(fake.actor, 'test@example.com'))
   await waitFor(() => expect(result.current.issue).toBe('BACKUP_FAILED'))
   expect(fake.upload).not.toHaveBeenCalled()
   expect(result.current.verifiedAt).toBe(0)
@@ -104,7 +104,7 @@ it('does not count an older financial-only receipt or a partial attempt as a com
   fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => false, upload: fake.upload })
   fake.daily.mockRejectedValueOnce(new Error('interrupted'))
   const first = mountAutoBackup()
-  act(() => first.result.current.toggle(true))
+  act(() => recordDriveBackupConsent(fake.actor, 'test@example.com'))
   await waitFor(() => expect(first.result.current.issue).toBe('BACKUP_DAILY_INCOMPLETE'))
   expect(first.result.current.verifiedAt).toBe(0)
   expect(localStorage.getItem(prefix + 'set-v2')).toBeNull()
@@ -126,7 +126,7 @@ it('waits for visibility, then retains the last complete timestamp when a later 
   fake.connect.mockResolvedValue({ accountEmail: async () => 'test@example.com', hasBackup: async () => false, upload: fake.upload })
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   const first = mountAutoBackup()
-  act(() => first.result.current.toggle(true))
+  act(() => recordDriveBackupConsent(fake.actor, 'test@example.com'))
   expect(fake.daily).not.toHaveBeenCalled()
   visibility.mockReturnValue('visible')
   act(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -148,4 +148,30 @@ it('waits for visibility, then retains the last complete timestamp when a later 
   second.unmount()
   const third = mountAutoBackup()
   expect(third.result.current.verifiedAt).toBe(last)
+})
+
+it('defaults the preference on without touching Drive and preserves an explicit off after reconnect', () => {
+ const {result}=mountAutoBackup()
+ expect(result.current.on).toBe(true)
+ expect(fake.connect).not.toHaveBeenCalled()
+ act(()=>result.current.toggle(false))
+ act(()=>recordDriveBackupConsent(fake.actor,'test@example.com'))
+ expect(result.current.on).toBe(false)
+ expect(fake.connect).not.toHaveBeenCalled()
+})
+
+it('never opens Drive when consent does not match the linked recovery account', async () => {
+ const {result}=mountAutoBackup()
+ act(()=>recordDriveBackupConsent(fake.actor,'other@example.com'))
+ await waitFor(()=>expect(result.current.issue).toBe('BACKUP_NEEDS_RECOVERY_LINK'))
+ expect(fake.connect).not.toHaveBeenCalled()
+ expect(fake.upload).not.toHaveBeenCalled()
+})
+
+it('does not treat an older backup receipt as consent for a newly defaulted preference',()=>{
+ localStorage.setItem('khata.drive-backup.'+fake.actor+'.verified-email','test@example.com')
+ const {result}=mountAutoBackup()
+ expect(result.current.on).toBe(true)
+ expect(fake.connect).not.toHaveBeenCalled()
+ expect(fake.upload).not.toHaveBeenCalled()
 })

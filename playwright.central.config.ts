@@ -12,10 +12,10 @@ export default defineConfig({
   webServer: [{
     command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4187 --strictPort',
     url: 'http://127.0.0.1:4187', reuseExistingServer: false, timeout: 60_000,
-    env: { VITE_ORBIS_CUSTOMER_API_URL: 'https://admin.example.test', VITE_KHATA_DATA_URL: 'https://data.example.test/khata', VITE_KHATA_GUEST_UI: 'false' },
+    env: { VITE_ORBIS_CUSTOMER_API_URL: 'https://admin.example.test', VITE_KHATA_DATA_URL: 'https://data.example.test/khata', VITE_KHATA_GUEST_UI: 'false', VITE_KHATA_GOOGLE_SIGN_IN: 'enabled' },
   }, {
     command: 'npm run build && node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4188 --strictPort',
     url: 'http://127.0.0.1:4188', reuseExistingServer: false, timeout: 60_000,
-    env: { VITE_ORBIS_CUSTOMER_API_URL: 'https://admin.example.test', VITE_KHATA_DATA_URL: 'https://data.example.test/khata', VITE_KHATA_GUEST_UI: 'false' },
+    env: { VITE_ORBIS_CUSTOMER_API_URL: 'https://admin.example.test', VITE_KHATA_DATA_URL: 'https://data.example.test/khata', VITE_KHATA_GUEST_UI: 'false', VITE_KHATA_GOOGLE_SIGN_IN: 'enabled' },
   }],
 })

@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import type { Language } from './i18n'
 
 const pages = {
-  profile: ['অ্যাকাউন্ট ও প্রোফাইল', 'अकाउंट और प्रोफ़ाइल', 'Account & Profile', '♙'],
+  profile: ['প্রোফাইল', 'प्रोफ़ाइल', 'Profile', '♙'],
   'switch-account': ['অ্যাকাউন্ট বদলান', 'अकाउंट बदलें', 'Switch account', '⇄'],
   security: ['নিরাপত্তা ও সাইন-ইন', 'सुरक्षा और साइन-इन', 'Security & sign-in', '◇'],
   'drive-backup': ['ব্যাকআপ ও রিস্টোর', 'बैकअप और बहाली', 'Backup & Restore', '⇧'],

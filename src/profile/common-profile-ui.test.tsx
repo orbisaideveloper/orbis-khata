@@ -11,7 +11,7 @@ async function openEditor() {
  fireEvent.click(await screen.findByText('Edit profile'))
 }
 it.each(['bn','en','hi'] as const)('loads the shared profile in %s',async language=>{
- render(<CommonAccountProfile userId="sample-user" language={language}/>);expect(await screen.findByText('sample@example.test')).toBeTruthy();expect(screen.getByText('Sample')).toBeTruthy();expect(screen.getByText('ORB-U-23456789')).toBeTruthy()
+ render(<CommonAccountProfile userId="sample-user" language={language}/>);expect(await screen.findByText('sample@example.test')).toBeTruthy();expect(screen.getAllByText('Sample')[0]).toBeTruthy();expect(screen.getByText('ORB-U-23456789')).toBeTruthy()
 })
 it('saves and reloads the profile from the central API',async()=>{
  render(<CommonAccountProfile userId="sample-user" language="en"/>);await openEditor();const name=await screen.findByLabelText('Name');fireEvent.change(name,{target:{value:'Updated'}})
@@ -83,4 +83,24 @@ it('does not stringify a file-valued optional profile control',async()=>{
  address.type='file'
  fireEvent.click(screen.getByRole('button',{name:'Save profile'}));await screen.findByText('Profile saved to your central account.')
  expect(api.read).toHaveBeenLastCalledWith(expect.any(Function),'sample-user',expect.any(AbortSignal),expect.objectContaining({address:null}))
+})
+
+it('copies the actual ID and cancels edits without writing profile data',async()=>{
+ const writeText=vi.fn().mockResolvedValue(undefined)
+ vi.stubGlobal('navigator',Object.create(navigator,{clipboard:{value:{writeText}}}))
+ try {
+  render(<CommonAccountProfile userId="sample-user" language="en"/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Copy ORBIS ID'}))
+  await screen.findByText('Copied')
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(response.customer.displayId)
+  await openEditor()
+  fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Do not save'}})
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+  fireEvent.click(screen.getByRole('button',{name:'Keep editing'}))
+  expect(screen.getByDisplayValue('Do not save')).toBeVisible()
+  fireEvent.click(screen.getByRole('button',{name:'Back to Profile'}))
+  fireEvent.click(screen.getByRole('button',{name:'Discard changes'}))
+  expect(screen.queryByDisplayValue('Do not save')).toBeNull()
+  expect(api.read).toHaveBeenCalledTimes(1)
+ } finally { vi.unstubAllGlobals() }
 })

@@ -35,7 +35,21 @@ function recordDriveBackupIssue(actor: string, issue: string) {
 }
 
 function enabled(actor: string) {
-  return localStorage.getItem(pref(actor, 'auto')) === 'on'
+  return localStorage.getItem(pref(actor, 'auto')) !== 'off'
+}
+
+function consentedEmail(actor: string) {
+  return localStorage.getItem(pref(actor, 'authorized-email'))
+}
+
+export function recordDriveBackupConsent(actor: string, email: string) {
+  localStorage.setItem(pref(actor, 'authorized-email'), email)
+  window.dispatchEvent(new Event(changed))
+}
+
+function mayAutoConnect(actor: string, email: string | null = consentedEmail(actor)) {
+  // Preserve old, explicitly enabled backup. A new ON preference alone never allows access.
+  return enabled(actor) && (Boolean(email) || localStorage.getItem(pref(actor, 'auto')) === 'on')
 }
 
 export function recordVerifiedDriveBackup(actor: string, time = Date.now(), slot = time, email?: string) {
@@ -55,7 +69,7 @@ export function useDriveAutoBackupSetting(actor: string) {
   const read = (owner: string) => {
     const receipt = readReceipt(owner)
     return { on: enabled(owner), verifiedAt: receipt.verifiedAt, verifiedEmail: receipt.email,
-      issue: localStorage.getItem(pref(owner, 'issue')) }
+      authorizedEmail: consentedEmail(owner), issue: localStorage.getItem(pref(owner, 'issue')) }
   }
   const [state, setState] = useState(() => read(actor))
   useEffect(() => {
@@ -64,7 +78,11 @@ export function useDriveAutoBackupSetting(actor: string) {
     return () => window.removeEventListener(changed, refresh)
   }, [actor])
   const toggle = (on: boolean) => {
-    localStorage.setItem(pref(actor, 'auto'), on ? 'on' : 'off')
+    const previousVerified=readReceipt(actor).email
+    if (on && previousVerified && !consentedEmail(actor)) {
+      localStorage.setItem(pref(actor, 'authorized-email'), previousVerified)
+    }
+    localStorage.setItem(pref(actor, 'auto'), on ? 'preferred-on' : 'off')
     window.dispatchEvent(new Event(changed))
   }
   return { ...state, toggle }
@@ -87,7 +105,7 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
     if (!actor) return
     let disposed = false
     let retryAt = 0
-    const available = () => !disposed && enabled(actor) && navigator.onLine && document.visibilityState !== 'hidden'
+    const available = () => !disposed && mayAutoConnect(actor) && navigator.onLine && document.visibilityState !== 'hidden'
     const check = async () => {
       if (uploading || !available() || Date.now() < retryAt) return
       const slot = latestDriveBackupSlot(new Date())
@@ -98,6 +116,9 @@ export function useForegroundDriveAutoBackup(actor: string | null | undefined) {
           if (session?.error || session?.data.session?.user.id !== actor) throw new Error('BACKUP_NEEDS_SIGN_IN')
           const recovery = await requestDriveRecovery(actor)
           if (!isAccountRecovery(recovery)) throw new Error('BACKUP_NEEDS_RECOVERY_LINK')
+          const approved = consentedEmail(actor)
+          if (approved && approved.toLowerCase() !== recovery.email.toLowerCase()) throw new Error('BACKUP_NEEDS_RECOVERY_LINK')
+          if (!available()) return
           const drive = await connectBackupDrive(actor, recovery.email, true)
           const email = await drive.accountEmail()
           const runtime = await import('./runtime')

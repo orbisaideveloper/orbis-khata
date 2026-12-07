@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { money } from '../accounting/model'
 import { requestDriveRecovery } from '../accounting/api'
 import { isAccountRecovery, recoveryKeyBytes, type AccountRecovery } from '../sync/account-recovery'
@@ -6,17 +6,27 @@ import { authClient } from '../auth/client'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
 import { connectBackupDrive, type DriveBackupVersion } from '../sync/drive-backup'
-import { recordVerifiedDriveBackup, useDriveAutoBackupSetting, withDriveBackupUpload } from './auto-drive-backup'
+import { recordDriveBackupConsent, recordVerifiedDriveBackup, useDriveAutoBackupSetting, withDriveBackupUpload } from './auto-drive-backup'
 import { dailyLedgerEnabled } from '../daily-ledger/availability'
 import { backUpArchiveSet } from './backup-set'
 import { generateFinancialBackupKey } from '../sync/financial-backup'
+import { nativeDailyDriveWorkflow } from './daily-drive-workflow'
+import { unifiedBackupHistory, type HistoryRow } from './unified-backup-history'
 
-export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; language: Language }>) {
+export function DriveBackupPanel({ actor, language, onDailyRestored }: Readonly<{ actor: string; language: Language; onDailyRestored?:()=>void }>) {
   const t = (bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en)
   const autoBackup = useDriveAutoBackupSetting(actor)
   const [copy, setCopy] = useState<Awaited<ReturnType<typeof import('./runtime').openNativeFinancialBackupCopy>>>()
+  const [page,setPage] = useState<'overview'|'restore'|'history'>('overview')
   const [selected, setSelected] = useState<string[]>([])
-  const [versions, setVersions] = useState<{ email: string; files: DriveBackupVersion[] }>()
+  const [versions, setVersions] = useState<{ email: string; rows: HistoryRow[]; partial: boolean }>()
+  const [dailyPreview,setDailyPreview]=useState<Awaited<ReturnType<ReturnType<typeof nativeDailyDriveWorkflow>['preview']>>>()
+  const [lifecycle]=useState(()=>{
+    let active=false
+    return {start:()=>{active=true},stop:()=>{active=false},live:()=>active}
+  })
+  const daily=useMemo(()=>nativeDailyDriveWorkflow(actor,()=>lifecycle.live()&&navigator.onLine),[actor,lifecycle])
+  useEffect(()=>{lifecycle.start();return()=>{lifecycle.stop();daily.cancelRestore()}},[daily,lifecycle])
   const [authorizedEmail, setAuthorizedEmail] = useState<string>()
   const [confirmEmail, setConfirmEmail] = useState<string>()
   const [key, setKey] = useState('')
@@ -61,11 +71,30 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
   async function openDrive(preferred?: string) {
     const linked = await requestDriveRecovery(actor)
     if (linked !== null && !isAccountRecovery(linked)) throw new Error('KHATA_RECOVERY_RECORD_INVALID')
-    const emailHint = linked?.email || preferred
+    const emailHint = linked?.email || preferred || autoBackup.authorizedEmail || undefined
     const drive = emailHint ? await connectBackupDrive(actor, emailHint) : await connectBackupDrive(actor)
     const email = await drive.accountEmail()
     setAuthorizedEmail(email)
     return { linked, drive, email }
+  }
+
+  async function connect() {
+    const { email } = await openDrive()
+    recordDriveBackupConsent(actor, email)
+  }
+
+  function closePage() {
+    setPage('overview')
+    setPreview(undefined)
+    setLegacySelection(undefined)
+    setLegacyKeyNeeded(false)
+    setKey('')
+    setConfirmEmail(undefined)
+    setVersions(undefined)
+    daily.cancelRestore();setDailyPreview(undefined)
+    setCopy(undefined)
+    setSelected([])
+    setMessage('')
   }
 
   async function link(record: AccountRecovery) {
@@ -112,9 +141,36 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
   }
   async function history() {
     setVersions(undefined)
+    daily.cancelRestore();setDailyPreview(undefined)
     const { drive, email } = await openDrive()
-    const files = await drive.history()
-    setVersions({ email, files: files.filter(file => Number.isFinite(Date.parse(file.createdTime))) })
+    const [financial,ledger] = await Promise.allSettled([drive.history(),dailyLedgerEnabled()?nativeDailyDriveWorkflow(actor,()=>lifecycle.live()&&navigator.onLine,undefined,true).history():Promise.resolve(null)])
+    if(!lifecycle.live())return
+    const other=ledger.status==='fulfilled'&&ledger.value?.email===email ? ledger.value.files : []
+    setVersions({email,
+      rows:unifiedBackupHistory(financial.status==='fulfilled'?financial.value:[],other),
+      partial:financial.status==='rejected'||(dailyLedgerEnabled()&&(ledger.status==='rejected'||ledger.value?.email!==email)),
+    })
+  }
+  async function openHistoryRow(row:HistoryRow,email:string){
+    setPreview(undefined);setDailyPreview(undefined)
+    daily.cancelRestore()
+    if(row.source==='financial'){
+      setLegacySelection({version:row.file,email})
+      setPage('restore')
+      await inspect(row.file,email)
+    }else{
+      setLegacyKeyNeeded(false);setKey('');setLegacySelection(undefined)
+      const next=await daily.preview(row.file.id,email)
+      if(lifecycle.live()){setDailyPreview(next);setPage('restore')}
+    }
+  }
+  async function confirmDailyRestore(){
+    if(!dailyPreview)return
+    setDailyPreview(undefined)
+    await daily.confirmRestore()
+    if(!lifecycle.live())return
+    setMessage(t('দৈনিক হিসাব ফিরেছে।','दैनिक हिसाब बहाल हुआ।','Daily Ledger restored.'))
+    onDailyRestored?.()
   }
 
   async function inspect(version?: DriveBackupVersion, expectedEmail?: string) {
@@ -176,12 +232,15 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
     setMessage(t('হিসাব ফিরেছে। খাতায় ফিরে দেখুন।', 'खाते वापस आ गए। खाता खोलकर देखें।', 'Accounts restored. Open Khata to review them.'))
     window.dispatchEvent(new Event('khata-refresh'))
   }
-  const accountEmail = authorizedEmail || autoBackup.verifiedEmail
+  const accountEmail = authorizedEmail || autoBackup.authorizedEmail || autoBackup.verifiedEmail
   const verifiedAt = autoBackup.verifiedEmail && autoBackup.verifiedEmail !== accountEmail ? 0 : autoBackup.verifiedAt
   const backupDate = verifiedAt > 0 ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(verifiedAt)
     : t('যাচাইকৃত ব্যাকআপ নেই', 'कोई सत्यापित बैकअप नहीं', 'No verified backup')
-  return <section className="settings-drive">
-    <h2 className="drive-brand">
+  const connected = Boolean(accountEmail)
+  const restoreTitle = t('ব্যাকআপ ফিরিয়ে আনুন', 'बैकअप बहाल करें', 'Restore backup')
+  const historyTitle = t('ব্যাকআপ ইতিহাস', 'बैकअप इतिहास', 'Backup history')
+  return <section className="settings-drive profile-batch" data-backup-view={page}>
+    {page==='overview' ? <><h2 className="drive-brand">
       <svg width="23" height="20" viewBox="0 0 24 21" aria-hidden="true">
         <path fill="#34a853" d="M0 15 8.5 0h7L7 15 3.5 21z"/>
         <path fill="#fbbc04" d="M8.5 0h7L24 15h-7z"/>
@@ -189,41 +248,80 @@ export function DriveBackupPanel({ actor, language }: Readonly<{ actor: string; 
       </svg>
       Google Drive
     </h2>
+    {!connected && <button type="button" disabled={busy} onClick={()=>void run(connect)}>{t('Google Drive সংযুক্ত করুন','Google Drive जोड़ें','Connect Google Drive')}</button>}
     <p>{accountEmail || t('Drive অ্যাকাউন্ট যাচাই হয়নি', 'Drive अकाउंट सत्यापित नहीं है', 'Drive account not verified')}</p>
     {accountEmail && <p>{authorizedEmail ? t('Drive অনুমতি যাচাই হয়েছে', 'Drive अनुमति सत्यापित', 'Drive authorization verified')
       : t('শেষ যাচাইকৃত Drive অ্যাকাউন্ট', 'अंतिम सत्यापित Drive अकाउंट', 'Last verified Drive account')}</p>}
     <p>{t('শেষ সফল ব্যাকআপ', 'आखिरी सफल बैकअप', 'Last successful backup')} · {backupDate}</p>
-    <p>{dailyLedgerEnabled() ? t('খাতা, লটারি ও দৈনিক হিসাব', 'खाता, लॉटरी और दैनिक हिसाब', 'Khata, Lottery and Daily Ledger')
-      : t('খাতা ও লটারি', 'खाता और लॉटरी', 'Khata and Lottery')}</p>
+    <h3>{t('ব্যাকআপে যা থাকে','बैकअप में शामिल','Included in backup')}</h3>
+    <ul className="backup-modules">
+      <li>{t('খাতাবই','खाताबही','Khata Boi')}</li>
+      <li>{t('লটারি অ্যাকাউন্ট','लॉटरी खाता','Lottery Account')}</li>
+      {dailyLedgerEnabled() && <li>{t('দৈনিক হিসাব','दैनिक हिसाब','Daily Ledger')}</li>}
+    </ul>
     <fieldset disabled={busy}>
       <label className="settings-auto-backup">
         {t('অটো ব্যাকআপ', 'ऑटो बैकअप', 'Automatic backup')}
         <input type="checkbox" checked={autoBackup.on} onChange={event => autoBackup.toggle(event.target.checked)}/>
       </label>
-      {autoBackup.on && <p>{t('নির্ধারিত সময় মিস হলে অ্যাপ খোলা ও ইন্টারনেট চালু হলেই ব্যাকআপের চেষ্টা হবে।', 'समय छूटने पर ऐप खुला और इंटरनेट चालू होने पर बैकअप की कोशिश होगी।', 'If a scheduled time is missed, backup will retry when the app is open and online.')}</p>}
+      {autoBackup.on && !connected && <p>{t('Drive অনুমতির অপেক্ষায়।','Drive की अनुमति का इंतज़ार है।','Waiting for Drive permission.')}</p>}
+      {autoBackup.on && connected && <p>{t('নির্ধারিত সময় মিস হলে অ্যাপ খোলা ও ইন্টারনেট চালু হলেই ব্যাকআপের চেষ্টা হবে।', 'समय छूटने पर ऐप खुला और इंटरनेट चालू होने पर बैकअप की कोशिश होगी।', 'If a scheduled time is missed, backup will retry when the app is open and online.')}</p>}
       {autoBackup.on && autoBackup.issue && <output>{autoBackup.issue === 'BACKUP_NEEDS_RECOVERY_LINK'
         ? t('অটো ব্যাকআপের জন্য আগের ব্যাকআপ দেখে অ্যাকাউন্টের সংযোগ নিশ্চিত করুন।', 'ऑटो बैकअप के लिए पुराने बैकअप का पूर्वावलोकन करके खाता जोड़ें।', 'Preview your existing backup and confirm its recovery link to enable automatic uploads.')
         : t('অটো ব্যাকআপ অপেক্ষায় আছে। অনলাইনে সাইন ইন ও Google Drive সংযোগ পরীক্ষা করুন। আবার চেষ্টা হবে।', 'ऑटो बैकअप रुका है। ऑनलाइन साइन इन और Google Drive कनेक्शन जाँचें। फिर कोशिश होगी।', 'Automatic backup is waiting. Check online sign-in and Google Drive access. It will retry.')}</output>}
+      </fieldset>
+      <p>{t('ব্যাকআপ এনক্রিপ্ট হয়ে আপনার Google Drive-এ থাকে।','बैकअप एन्क्रिप्ट होकर आपके Google Drive में रहता है।','Your backup is encrypted and stored in your Google Drive.')}</p>
+    </> : <header className="backup-subpage"><button type="button" disabled={busy} aria-label={t('ফিরুন','वापस','Back to Backup & Restore')} onClick={closePage}>←</button><h2>{page==='history'?historyTitle:restoreTitle}</h2></header>}
+    <fieldset disabled={busy || !connected}>
       {legacyKeyNeeded && <label className="field">
         {t('পুরোনো রিকভারি চাবি', 'पुरानी रिकवरी कुंजी', 'Previous recovery key')}
         <input className="input" type="password" value={key} onChange={event => setKey(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={64}/>
       </label>}
-      {confirmEmail ? <div>
+      {page==='overview' && (confirmEmail ? <div>
         <p>{confirmEmail}</p>
         <button type="button" onClick={() => void run(() => withDriveBackupUpload(backup))}>{t('নিশ্চিত করে ব্যাকআপ নিন', 'पुष्टि करके बैकअप लें', 'Confirm and back up')}</button>
         <button type="button" onClick={() => setConfirmEmail(undefined)}>{t('বাতিল', 'रद्द करें', 'Cancel')}</button>
-      </div> : <button type="button" onClick={() => void run(() => withDriveBackupUpload(backup))}>{t('ব্যাকআপ নিন', 'बैकअप लें', 'Back up now')}</button>}
-      <button type="button" onClick={() => { setConfirmEmail(undefined); setPreview(undefined); void run(() => inspect(legacySelection?.version, legacySelection?.email)) }}>{t('ব্যাকআপ দেখুন', 'बैकअप देखें', 'Restore backup')}</button>
-      <button type="button" onClick={() => { setPreview(undefined); void run(history) }}>{t('ব্যাকআপ ইতিহাস', 'बैकअप इतिहास', 'Backup history')}</button>
-      {versions && <div>
-        <p>{versions.email}</p>
-        {versions.files.length === 0 ? <p>{t('কোনো ব্যাকআপ পাওয়া যায়নি।', 'कोई बैकअप नहीं मिला।', 'No backup found.')}</p> :
-          <ul>{versions.files.map(file => <li key={file.id}>
-            <button type="button" onClick={() => { setPreview(undefined); void run(() => inspect(file, versions.email)) }}>
-              {new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(file.createdTime))}
-              {' · '}{new Intl.NumberFormat(language, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 }).format(Number(file.size) / 1000)}
-            </button>
-          </li>)}</ul>}
+      </div> : <button type="button" onClick={() => void run(() => withDriveBackupUpload(backup))}>{t('ব্যাকআপ নিন', 'बैकअप लें', 'Back up now')}</button>)}
+      {page==='overview' && <>
+        <button type="button" onClick={() => { setPage('restore'); setConfirmEmail(undefined); setPreview(undefined); void run(() => inspect()) }}>{restoreTitle}</button>
+        <button type="button" onClick={() => { setPage('history'); setPreview(undefined); void run(history) }}>{historyTitle}</button>
+      </>}
+      {page==='restore' && <>
+        <p>{t('ফিরিয়ে আনার আগে ব্যাকআপ দেখে নিন।','बहाली से पहले बैकअप का पूर्वावलोकन करें।','Review the backup before restoring.')}</p>
+        <p>{t('খাতা ও লটারি একই সুরক্ষিত কপি থেকে ফেরে।','खाता और लॉटरी एक ही सुरक्षित कॉपी से बहाल होते हैं।','Khata and Lottery restore from the same protected archive.')}</p>
+        {!preview && !dailyPreview && <button type="button" onClick={()=>void run(()=>inspect(legacySelection?.version,legacySelection?.email))}>{t('ব্যাকআপ দেখুন','बैकअप देखें','Preview backup')}</button>}
+        <button type="button" onClick={()=>{setPreview(undefined);setKey('');setLegacyKeyNeeded(false);setLegacySelection(undefined);setPage('history');void run(history)}}>{t('পুরোনো ব্যাকআপ বেছে নিন','पुराना बैकअप चुनें','Choose an older backup')}</button>
+      </>}
+      {page==='history' && !versions && <button type="button" onClick={()=>void run(history)}>{t('ইতিহাস পড়ুন','इतिहास पढ़ें','Load backup history')}</button>}
+      {page==='history' && versions && <div>
+        <p className="backup-history-account"><small>{t('Google Drive অ্যাকাউন্ট','Google Drive अकाउंट','Google Drive account')}</small>{versions.email}</p>
+        <h3>{t('আগের ব্যাকআপ','पिछले बैकअप','Previous backups')}</h3>
+        {versions.partial&&<><output>{t('পুরো ইতিহাস পড়া যায়নি। যা পাওয়া গেছে তা দেখানো হচ্ছে।','पूरा इतिहास नहीं पढ़ा जा सका। उपलब्ध इतिहास दिखाया गया है।','Some backup history could not be read. Showing available versions.')}</output>
+         <button type="button" onClick={()=>void run(history)}>{t('ইতিহাস আবার পড়ুন','इतिहास फिर पढ़ें','Retry backup history')}</button></>}
+        {versions.rows.length===0&&!versions.partial&&<p>{t('কোনো ব্যাকআপ পাওয়া যায়নি।','कोई बैकअप नहीं मिला।','No backup found.')}</p>}
+        {versions.rows.length>0&&<ul className="backup-history-list">{versions.rows.map((row,index)=><li key={row.source+':'+row.file.id}>
+          <button type="button" onClick={()=>void run(()=>openHistoryRow(row,versions.email))}>
+            <span className="backup-history-icon" aria-hidden="true">☁</span>
+            <span className="backup-history-details">
+              <strong>{new Intl.DateTimeFormat(language,{dateStyle:'medium'}).format(new Date(row.file.createdTime))}</strong>
+              {index===0&&!versions.partial&&<span className="backup-latest">{t('সর্বশেষ','नवीनतम','Latest')}</span>}
+              <small>{new Intl.DateTimeFormat(language,{timeStyle:'short'}).format(new Date(row.file.createdTime))}
+                {' · '}{new Intl.NumberFormat(language,{style:'unit',unit:'kilobyte',maximumFractionDigits:1}).format(Number(row.file.size)/1000)}</small>
+              <small>{row.source==='daily'?t('দৈনিক হিসাব','दैनिक हिसाब','Daily Ledger'):t('খাতা ও লটারি','खाता और लॉटरी','Khata and Lottery')}</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </li>)}</ul>}
+        <p className="backup-history-hint">{t('ব্যাকআপ বেছে নিলে রিস্টোরের আগে প্রিভিউ দেখাবে।','बैकअप चुनें और बहाल करने से पहले उसका पूर्वावलोकन देखें।','Select a backup to preview it before restoring.')}</p>
+      </div>}
+      {dailyPreview&&page==='restore'&&<div>
+        <h3>{t('দৈনিক হিসাব','दैनिक हिसाब','Daily Ledger')}</h3>
+        <p>{dailyPreview.email}</p>
+        <p>{t('ফিরবে','वापस आएँगे','Records to restore')} · {dailyPreview.preview.toRestore}</p>
+        <p>{t('নতুন স্থানীয় রেকর্ড অক্ষত থাকবে','नए स्थानीय रिकॉर्ड सुरक्षित रहेंगे','Newer local records will be kept')} · {dailyPreview.preview.newerLocalRows}</p>
+        <p>{t('বিভাগ ও লিঙ্ক ফিরবে','श्रेणियाँ और लिंक बहाल होंगे','Categories and links to restore')} · {dailyPreview.preview.toRestoreCategories??0} / {dailyPreview.preview.toRestoreCategoryLinks??0}</p>
+        <button type="button" onClick={()=>void run(confirmDailyRestore)}>{t('দৈনিক হিসাব ফিরিয়ে আনুন','दैनिक हिसाब बहाल करें','Restore Daily Ledger')}</button>
+        <button type="button" onClick={()=>{daily.cancelRestore();setDailyPreview(undefined);setPage('history')}}>{t('বাতিল','रद्द करें','Cancel')}</button>
       </div>}
       {preview && <div>
         <p>{preview.record.email} · {new Intl.NumberFormat(language, { style: 'unit', unit: 'kilobyte', maximumFractionDigits: 1 }).format(preview.archive.byteLength / 1000)}</p>

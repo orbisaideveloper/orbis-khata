@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DriveBackupPanel } from './DriveBackupPanel'
 
+const daily=vi.hoisted(()=>({enabled:false,history:vi.fn(),preview:vi.fn(),confirmRestore:vi.fn(),cancelRestore:vi.fn()}))
+vi.mock('../daily-ledger/availability',()=>({dailyLedgerEnabled:()=>daily.enabled}))
+vi.mock('./daily-drive-workflow',()=>({nativeDailyDriveWorkflow:()=>daily}))
+
 const mocks = vi.hoisted(() => ({
   recovery: vi.fn(), email: vi.fn(), hasBackup: vi.fn(), session: vi.fn(), connect: vi.fn(),
   exportBackup: vi.fn(), readKey: vi.fn(), saveKey: vi.fn(), preview: vi.fn(), restore: vi.fn(),
@@ -22,11 +26,16 @@ const actor = '01234567-89ab-7def-8123-456789abcdef'
 const email = 'user@example.com'
 const record = { email, key: 'aa'.repeat(32) }
 const archive = new Uint8Array([1, 2, 3])
-const mount = () => render(<DriveBackupPanel actor={actor} language="en" />)
+const prefix = 'khata.drive-backup.' + actor + '.'
+const mount = (connected=true) => {
+  if (connected) localStorage.setItem(prefix+'authorized-email',email)
+  return render(<DriveBackupPanel actor={actor} language="en" />)
+}
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
   localStorage.clear()
+  daily.enabled=false
   vi.resetAllMocks()
   mocks.session.mockResolvedValue({ data: { session: { user: { id: actor } } }, error: null })
   mocks.recovery.mockImplementation(async (_actor, saved) => saved ?? null)
@@ -43,7 +52,7 @@ it('confirms the first Drive account and links a generated key without showing i
   mount()
   click('Back up now')
   await screen.findByRole('button', { name: 'Confirm and back up' })
-  expect(mocks.connect).toHaveBeenNthCalledWith(1, actor)
+  expect(mocks.connect).toHaveBeenNthCalledWith(1, actor, email)
   expect(mocks.upload).not.toHaveBeenCalled()
   click('Confirm and back up')
   await screen.findByText(/Backup saved to Drive/u)
@@ -93,7 +102,7 @@ it('keeps an existing backup and asks for the old key only when previewing a leg
   const key = await screen.findByLabelText('Previous recovery key')
   expect(key).toHaveAttribute('type', 'password')
   fireEvent.change(key, { target: { value: record.key } })
-  click('Restore backup')
+  click('Preview backup')
   await screen.findByText(/Companies 2/u)
   click('Restore data')
   await screen.findByText('Accounts restored. Open Khata to review them.')
@@ -169,7 +178,7 @@ it('links a verified legacy key without restoring rows and allows a new backup',
   mount()
   click('Restore backup')
   fireEvent.change(await screen.findByLabelText('Previous recovery key'), { target: { value: record.key } })
-  click('Restore backup')
+  click('Preview backup')
   await screen.findByText(/Companies 2/u)
   expect(mocks.saveKey).not.toHaveBeenCalled()
   expect(linked).toBeNull()
@@ -179,6 +188,7 @@ it('links a verified legacy key without restoring rows and allows a new backup',
   expect(mocks.saveKey).toHaveBeenCalledWith(actor, record.key)
   expect(mocks.restore).not.toHaveBeenCalled()
   expect(mocks.upload).not.toHaveBeenCalled()
+  click('Back to Backup & Restore')
   click('Back up now')
   await screen.findByText(/Backup saved to Drive/u)
   expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(archive)
@@ -188,7 +198,7 @@ it('rejects a legacy key that cannot decrypt the latest archive before linking',
   mount()
   click('Restore backup')
   fireEvent.change(await screen.findByLabelText('Previous recovery key'), { target: { value: record.key } })
-  click('Restore backup')
+  click('Preview backup')
   await screen.findByText(/Companies 2/u)
   mocks.preview.mockRejectedValueOnce(new Error('FINANCIAL_BACKUP_KEY_INVALID'))
   click('Confirm backup recovery link')
@@ -201,15 +211,21 @@ it('rejects a legacy key that cannot decrypt the latest archive before linking',
 it('keeps unverified status until Drive confirms the account and a successful upload', async () => {
   mocks.recovery.mockResolvedValue(record)
   mocks.upload.mockRejectedValueOnce(new Error('DRIVE_BACKUP_UPLOAD_UNVERIFIED'))
-  const view = mount()
+  const view = mount(false)
   expect(screen.getByText('Drive account not verified')).toBeVisible()
   expect(screen.getByText(/No verified backup/u)).toBeVisible()
   const automatic = screen.getByRole('checkbox', { name: 'Automatic backup' })
-  fireEvent.click(automatic)
   expect(automatic).toBeChecked()
+  fireEvent.click(automatic)
+  expect(automatic).not.toBeChecked()
+  expect(screen.getByRole('button',{name:'Back up now'})).toBeDisabled()
+  expect(mocks.connect).not.toHaveBeenCalled()
+  click('Connect Google Drive')
+  await screen.findByText('Drive authorization verified')
+  expect(mocks.upload).not.toHaveBeenCalled()
   view.unmount()
-  mount()
-  expect(screen.getByRole('checkbox', { name: 'Automatic backup' })).toBeChecked()
+  mount(false)
+  expect(screen.getByRole('checkbox', { name: 'Automatic backup' })).not.toBeChecked()
   click('Back up now')
   await screen.findByText(/Action not confirmed/u)
   expect(screen.getByText('Drive authorization verified')).toBeVisible()
@@ -221,4 +237,42 @@ it('keeps unverified status until Drive confirms the account and a successful up
   mount()
   expect(screen.getByText('Last verified Drive account')).toBeVisible()
   expect(screen.getByText(email)).toBeVisible()
+})
+
+it('shows both archive streams in one history and uses the existing guarded Daily Ledger restore',async()=>{
+ daily.enabled=true
+ const finance={id:'financial-copy',createdTime:'2026-12-01T12:00:00Z',size:'3000'}
+ const ledger={id:'daily-copy',createdTime:'2026-12-01T12:02:00Z',size:'4000'}
+ mocks.history.mockResolvedValue([finance])
+ daily.history.mockResolvedValue({email,files:[ledger]})
+ daily.preview.mockResolvedValue({email,preview:{toRestore:12,newerLocalRows:2,toRestoreCategories:3,toRestoreCategoryLinks:4}})
+ daily.confirmRestore.mockResolvedValue({inserted:12})
+ const changed=vi.fn()
+ localStorage.setItem(prefix+'authorized-email',email)
+ render(<DriveBackupPanel actor={actor} language="en" onDailyRestored={changed}/>)
+ click('Backup history')
+ const financeRow=await screen.findByRole('button',{name:/Khata and Lottery/u})
+ const dailyRow=screen.getByRole('button',{name:/Daily Ledger/u})
+ expect(dailyRow.compareDocumentPosition(financeRow)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+ expect(daily.history).toHaveBeenCalledOnce()
+ expect(screen.getAllByRole('heading',{name:'Backup history'})).toHaveLength(1)
+ fireEvent.click(dailyRow)
+ await screen.findByText(/Records to restore · 12/u)
+ expect(daily.preview).toHaveBeenCalledExactlyOnceWith(ledger.id,email)
+ expect(daily.confirmRestore).not.toHaveBeenCalled()
+ click('Restore Daily Ledger')
+ await screen.findByText('Daily Ledger restored.')
+ expect(changed).toHaveBeenCalledOnce()
+ expect(mocks.restore).not.toHaveBeenCalled()
+})
+it('never shows another Drive account or treats inaccessible history as empty',async()=>{
+ daily.enabled=true
+ mocks.history.mockResolvedValue([])
+ daily.history.mockResolvedValue({email:'other@example.test',files:[{id:'private',createdTime:'2026-12-01T12:02:00Z',size:'4000'}]})
+ mount()
+ click('Backup history')
+ await screen.findByText('Some backup history could not be read. Showing available versions.')
+ expect(screen.queryByText('other@example.test')).toBeNull()
+ expect(screen.queryByText('No backup found.')).toBeNull()
+ expect(screen.queryByRole('button',{name:/Daily Ledger/u})).toBeNull()
 })
