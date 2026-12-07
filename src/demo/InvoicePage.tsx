@@ -1376,7 +1376,7 @@ export function InvoicePage({
 
         {kind==='purchase'&&sendToProduction&&<p>{inLanguage(language,'এই বিলের পুরো মাল প্রোডাকশনে যাবে।','इस बिल का पूरा माल उत्पादन में जाएगा।','All items on this bill will enter production.')}</p>}
         <div className="books-buttons memo-controls">
-          <button
+          <button data-tour-review
             type="submit"
             className="books-primary"
             disabled={

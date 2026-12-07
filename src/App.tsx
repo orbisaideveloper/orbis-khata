@@ -37,6 +37,8 @@ import { isSettingsView, releaseVersion, settingsLabel, type SettingsView } from
 const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedgerLocalBackup'));
 const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { isGuideView, TutorialGuide } from './TutorialGuide';
+import { HighlightTour } from './HighlightTour';
+import { isHighlightView, type HighlightView } from './highlight-steps';
 import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
 import { authClient } from './auth/client';
 import { useAccount } from './auth/useAccount';
@@ -185,6 +187,7 @@ function App() {
     const [production,setProduction]=useState(false);
     const fontPreference = useFontPreference();
     const [guideView, setGuideView] = useState<Parameters<typeof TutorialGuide>[0]['view']>('workspace');
+    const [guideReplay, setGuideReplay] = useState<HighlightView | null>(null);
     const mainHome = () => navigate('workspace');
     const openSettings = (page: SettingsView) => {
         if (page === 'help') setGuideView(isGuideView(view) ? view : 'workspace');
@@ -225,6 +228,7 @@ function App() {
             const target = (event.state as {
                 khataView?: View;
             } | null)?.khataView;
+            setGuideReplay(null);
             // Browser history uses the same access policy as button navigation.
             setSwitchLogin(false);
             setView(resolveKhataView(target, signedIn, guestUiEnabled, guestEntered.current, dailyEntry));
@@ -235,6 +239,7 @@ function App() {
     useNativeBack(view, signedIn, booksPage, backBooks);
     useEffect(()=>{if(signedIn&&!account.loading&&(view==='khata'||view==='lottery'||view==='customer'||view==='results'||view==='workspace'))saveLocation(sessionId??undefined,{view});},[signedIn,account.loading,view,sessionId]);
     async function logout() {
+        setGuideReplay(null);
         setSwitchLogin(false);
         if (!authClient) {
             backToWelcome();
@@ -262,13 +267,14 @@ function App() {
         } catch { setLogoutError(true); }
         finally { setSwitchPending(false); }
     }
-    function navigate(next: View) {
+    function navigate(next: View, replayGuide = false) {
         setSwitchLogin(false);
         const enteringGuest = next === 'workspace' && view === 'login';
         const target = resolveKhataView(next, signedIn, guestUiEnabled, guestEntered.current || enteringGuest, dailyEntry);
         if (target === 'workspace' && view === 'login') {
             guestEntered.current = true;
         }
+        setGuideReplay(replayGuide && isHighlightView(target) ? target : null);
         window.history.pushState({ khataView: target }, '');
         setView(target);
         document.scrollingElement?.scroll?.({ top: 0 });
@@ -299,6 +305,8 @@ function App() {
     return (<BooksNavigation.Provider value={navigation}><TutorialContext.Provider value={tutorial}><main className={shellClass} data-theme={theme} data-font={fontPreference} data-view={view} data-android-local={androidLocalFirst() || undefined} onFocusCapture={selectNumeric} onClickCapture={selectNumeric}><PwaStatus language={language}/>
       {syncConflict && <output className="books-hint sync-conflict">{syncConflict} · {inLanguage(language, 'ফোনে আলাদা পরিবর্তন আছে। সিঙ্ক থেমেছে।', 'फ़ोन पर अलग बदलाव हैं। सिंक रुका है।', 'Local changes detected. Sync paused.')}</output>}
       {logoutError && <p role="alert">{accountCopy[language].error}</p>}
+      {signedIn && isHighlightView(view) && <HighlightTour
+        key={`${sessionId}:${view}`} view={view} language={language} replay={guideReplay === view}/>}
       {view === 'welcome' && (<section className="scene welcome active" aria-label={t('h1a')}>
           <header className="top">
             {renderBrand('brand')}
@@ -390,6 +398,10 @@ function App() {
             {inLanguage(language, 'ব্যবহারের নির্দেশনা দেখান', 'इस्तेमाल के संकेत दिखाएँ', 'Show tutorial hints')}
           </label>
           <TutorialGuide key={guideView} language={language} view={guideView}/>
+          <button type="button" onClick={() => {
+            const target = isHighlightView(guideView) ? guideView : 'workspace';
+            navigate(target, true);
+          }}>{inLanguage(language, 'হাইলাইট গাইড চালু করুন', 'हाइलाइट गाइड शुरू करें', 'Start highlight guide')}</button>
         </>}
       </section>}
 
@@ -407,7 +419,6 @@ function App() {
           {tutorial && <p className="screen-foot">{t('noFake')}</p>}
           </CompanyGate>
         </section>)}
-      {tutorial && isGuideView(view) && <TutorialGuide key={view} view={view} language={language}/>}
     </main></TutorialContext.Provider></BooksNavigation.Provider>);
 }
 export default App;

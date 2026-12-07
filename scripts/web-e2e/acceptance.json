@@ -737,7 +737,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Keyboard opens guidance; Next, Back, Skip, Finish and Replay respect current step",
+      "expected": "Keyboard opens guidance; Next, Back, Skip, Finish and Replay respect current step. The highlight guide marks the real language picker and module button without activating them, persists opt-out, and clears its highlight on exit.",
       "profiles": [
         "central-mobile",
         "central-desktop"

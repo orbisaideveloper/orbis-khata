@@ -765,6 +765,13 @@
     "src/theme.tsx#1f9d49ff99f4ce25": {"occurrences":1,"kind":"unmapped"}
   },
   "mapped": {
+    "src/App.tsx#92f307e1f144ed23": ["central-account-07"],
+    "src/HighlightTour.tsx#4c2cb5993f949a72": ["central-account-07"],
+    "src/HighlightTour.tsx#6b34320a82256361": ["central-account-07"],
+    "src/HighlightTour.tsx#6ff4b1f102a2a6e5": ["central-account-07"],
+    "src/HighlightTour.tsx#b15c55102b295b90": ["central-account-07"],
+    "src/HighlightTour.tsx#b20431d7c03997f0": ["central-account-07"],
+    "src/HighlightTour.tsx#c5382a017b8413ef": ["central-account-07"],
     "src/native-local/DriveBackupPanel.tsx#019a96ec633da429": ["central-account-09"],
     "src/App.tsx#434d4adc61337358": ["central-account-11"],
     "src/App.tsx#52b992fb4c8731ec": ["central-account-11"],

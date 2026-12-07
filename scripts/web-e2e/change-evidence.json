@@ -1,22 +1,24 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "8a56061a2adc6a3f4adb5bbe402ae8a9b0559b39",
-      "behavior": "Switch closes the old identity and opens sign-in; native restore confirmation remains owner-scoped",
+      "blob": "d97d3ec03ec3078ee235ba9c60956eb61babb1f7",
+      "behavior": "Launch or replay the current module highlight tour through Help without changing normal navigation, sign-in, or hints",
       "scenarios": [
         "central-account-06",
         "central-account-08",
         "central-account-09",
         "central-account-10",
-        "central-account-11"
+        "central-account-11",
+        "central-account-07"
       ],
       "tests": [
         "src/App.settings.test.tsx",
         "src/auth/AppSession.test.tsx",
-        "src/auth/SecuritySettings.test.tsx"
+        "src/auth/SecuritySettings.test.tsx",
+        "src/HighlightTour.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",
@@ -299,6 +301,67 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
+    },
+    "src/BooksBottomNav.tsx": {
+      "blob": "b3a6944a83e01424766bacb10855fd4dbabd0051",
+      "behavior": "Identify the existing Bills button as a tour target without changing its click",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/HighlightTour.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+    },
+    "src/demo/InvoicePage.tsx": {
+      "blob": "9ca918acf28c079887ad8abe6b08ba587b901466",
+      "behavior": "Identify the existing Review bill button without triggering save or review",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/HighlightTour.test.tsx",
+        "src/demo/InvoicePage.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+    },
+    "src/HighlightTour.tsx": {
+      "blob": "2668a3c6e84ad37508542de96c636381af5d8226",
+      "behavior": "Opt-in real-control guidance, keyboard navigation, per-module dismissal, cleanup and replay",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/HighlightTour.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+    },
+    "src/highlight-steps.ts": {
+      "blob": "ecde138b3b7ef66aeecca765a98d3901bbc1d872",
+      "behavior": "Localized read-only walkthrough steps for workspace, Khata, Lottery, and Daily Ledger",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/HighlightTour.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
+    },
+    "src/highlight-tour.css": {
+      "blob": "adcd9f1f6d90f317525252a7858ee064a73beeb3",
+      "behavior": "Responsive nonmodal panel and visible outline without blocking page controls",
+      "scenarios": [
+        "central-account-07"
+      ],
+      "tests": [
+        "src/HighlightTour.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
     }
   }
 }
