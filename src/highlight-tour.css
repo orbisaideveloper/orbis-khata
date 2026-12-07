@@ -7,23 +7,16 @@
 }
 
 .orbis-tour-panel {
-  position: fixed;
-  z-index: 130;
-  inset-inline: max(.75rem, calc((100% - 25rem) / 2));
-  inset-block-start: max(.5rem, env(safe-area-inset-top));
-  max-block-size: 38dvh;
-  overflow: auto;
+  /* Keep the guide in normal flow: never cover module navigation or form actions. */
+  max-inline-size: 25rem;
+  margin-block: .5rem;
+  margin-inline: max(.75rem, calc((100% - 25rem) / 2));
   padding: .7rem .9rem;
   color: #102447;
   background: #fff;
   border: 2px solid #214b88;
   border-radius: .65rem;
   box-shadow: 0 .25rem 1rem #10244733;
-}
-
-.orbis-tour-panel[data-placement="bottom"] {
-  inset-block-start: auto;
-  inset-block-end: max(.5rem, env(safe-area-inset-bottom));
 }
 
 .orbis-tour-panel h2, .orbis-tour-panel p { margin: 0 0 .45rem; }

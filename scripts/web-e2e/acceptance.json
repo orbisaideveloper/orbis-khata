@@ -137,7 +137,7 @@
       "spec": "e2e-central/business-reports.spec.ts",
       "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
+      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. Module Home remains clickable while the automatic tutorial stays open.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -737,7 +737,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Fresh Welcome highlights the actual language picker; the selected language survives reload and sign-in; only the first selected module automatically starts its own localized guide. Keyboard and replay preserve Back, Next, Skip, Finish, Escape, highlight cleanup and real bill navigation without performing transactions.",
+      "expected": "Fresh Welcome highlights the actual language picker; the selected language survives reload and sign-in; only the first selected module automatically starts its own localized guide. The inline guide has a distinct Previous step control and leaves the real Back operable. Keyboard and replay preserve Next, Skip, Finish, Escape, highlight cleanup and real bill navigation without performing transactions.",
       "profiles": [
         "central-mobile",
         "central-desktop"

@@ -33,8 +33,10 @@ it('waits for a late target and removes the highlight when the guide unmounts', 
   const host = wrapper.container.querySelector('.workspace-header')!
   const language = document.createElement('select')
   language.className = 'lang'
+  language.scrollIntoView = vi.fn()
   await act(async () => { host.append(language) })
   expect(language).toHaveAttribute('data-tour-highlight')
+  expect(language.scrollIntoView).not.toHaveBeenCalled()
   wrapper.unmount()
   expect(language).not.toHaveAttribute('data-tour-highlight')
 })
@@ -67,4 +69,26 @@ it('handles Escape only inside the open guide and restores focus without leaving
   expect(wrapper.container.querySelector('[data-tour-highlight]')).toBeNull()
   expect(screen.getByRole('button', { name: 'Replay highlight guide' })).toHaveFocus()
   expect(outsideEscape).toHaveBeenCalledTimes(1)
+})
+
+it('keeps app Back distinct and leaves native navigation and Save usable while the guide is open', () => {
+  const goBack = vi.fn()
+  const save = vi.fn()
+  render(<main>
+    <HighlightTour view="khata" language="en" replay/>
+    <button type="button" onClick={goBack}>Back</button>
+    <button type="button" onClick={save}>Save</button>
+  </main>)
+  const panel = screen.getByRole('region', { name: 'See how it works' })
+  const previous = within(panel).getByRole('button', { name: 'Previous step' })
+  expect(previous).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(goBack).toHaveBeenCalledTimes(1)
+  expect(save).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(panel).getByRole('button', { name: 'Next' }))
+  expect(previous).toBeEnabled()
+  fireEvent.click(previous)
+  expect(previous).toBeDisabled()
+  expect(within(panel).getByRole('heading')).toHaveFocus()
 })

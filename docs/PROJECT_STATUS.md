@@ -1,3 +1,14 @@
+## 2026-12-07 — Action repair: first-run guide interaction
+
+Quality #345 and Full Web E2E #35 logged nine browser failures:
+guide Back collided with app Back, and the guide overlay intercepted the
+mobile Home and Lottery Save controls. The guide now occupies normal layout
+space with a distinct Previous step button; discovery of a late target
+does not move the viewport. Language persistence, first module auto-start,
+real control highlighting, Escape, Skip, Finish and Replay are unchanged.
+Registered acceptance retains the original failing user journeys. No
+quality gate, accounting, backend, deployment, or Sync v2 changes.
+
 ## 2026-12-07 — First-launch language and selected-module guide
 
 Fresh Welcome distinguishes the default Bengali UI from an explicitly selected

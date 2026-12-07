@@ -270,7 +270,7 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await expect(page.locator('.workspace-header [data-tour-highlight]')).toBeVisible();
     await highlight.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.locator('button.module[data-tour-highlight]')).toBeVisible();
-    await highlight.getByRole('button', { name: 'Back', exact: true }).click();
+    await highlight.getByRole('button', { name: 'Previous step', exact: true }).click();
     await expect(page.locator('.workspace-header [data-tour-highlight]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
@@ -304,6 +304,10 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await fits(page);
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
     await expect(highlight).toContainText('Choose the right company first.');
+    await expect(highlight).toHaveCSS('position', 'static');
+    await expect(highlight.getByRole('heading')).toBeFocused();
+    await expect(highlight.getByRole('button', { name: 'Previous step', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(1);
     await page.getByLabel('Company name', { exact: true }).fill('Tutorial fixture shop');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     const company = page.getByRole('combobox', { name: 'Company', exact: true });

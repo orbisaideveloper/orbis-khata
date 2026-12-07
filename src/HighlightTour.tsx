@@ -9,11 +9,8 @@ function seen(view: HighlightView) {
   try { return localStorage.getItem(key(view)) === 'seen' } catch { return false }
 }
 
-function highlight(root: HTMLElement, panel: HTMLElement, selector: string) {
+function highlight(root: HTMLElement, selector: string) {
   let active: HTMLElement | undefined
-  const place = () => {
-    if (active) panel.dataset.placement = active.getBoundingClientRect().top < window.innerHeight / 2 ? 'bottom' : 'top'
-  }
   const find = () => {
     const next = selector.split(', ').flatMap(option => [...root.querySelectorAll<HTMLElement>(option)])
       .find(node => !node.closest('[hidden], [inert], [aria-hidden="true"]') && node.getClientRects().length > 0)
@@ -21,14 +18,11 @@ function highlight(root: HTMLElement, panel: HTMLElement, selector: string) {
     active?.removeAttribute('data-tour-highlight')
     active = next
     active?.setAttribute('data-tour-highlight', '')
-    active?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'instant' })
-    place()
   }
   find()
   const observer = new MutationObserver(find)
   observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden'] })
-  window.addEventListener('resize', place)
-  return () => { observer.disconnect(); window.removeEventListener('resize', place); active?.removeAttribute('data-tour-highlight') }
+  return () => { observer.disconnect(); active?.removeAttribute('data-tour-highlight') }
 }
 
 export function HighlightTour({ view, language, replay }: Readonly<{ view: HighlightView; language: Language; replay: boolean }>) {
@@ -44,7 +38,7 @@ export function HighlightTour({ view, language, replay }: Readonly<{ view: Highl
 
   useEffect(() => {
     const root = panel.current?.closest('main')
-    if (root && panel.current && selector) return highlight(root, panel.current, selector)
+    if (root && selector) return highlight(root, selector)
   }, [selector])
   useEffect(() => {
     if (step !== null) heading.current?.focus({ preventScroll: true })
@@ -80,7 +74,7 @@ export function HighlightTour({ view, language, replay }: Readonly<{ view: Highl
     <h2 ref={heading} tabIndex={-1}>{title} · {step + 1}/{tours[view].length}</h2>
     <p aria-live="polite">{t(tours[view][step][1])}</p>
     <div className="orbis-tour-actions">
-      <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>{t(['আগের ধাপ', 'पिछला', 'Back'])}</button>
+      <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>{t(['আগের ধাপ', 'पिछला चरण', 'Previous step'])}</button>
       <button type="button" onClick={close}>{t(['এড়িয়ে যান', 'छोड़ें', 'Skip'])}</button>
       <button type="button" onClick={() => final ? close() : setStep(step + 1)}>{final ? t(['শেষ করুন', 'समाप्त', 'Finish']) : t(['পরের ধাপ', 'अगला', 'Next'])}</button>
     </div>

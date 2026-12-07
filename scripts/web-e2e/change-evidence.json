@@ -330,17 +330,24 @@
       "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change."
     },
     "src/HighlightTour.tsx": {
-      "blob": "c6a995e7555291281f20db73b36a02a92eb78691",
-      "behavior": "Escape is handled only while focus is inside the open tour; focus, highlight cleanup and replay remain unchanged.",
+      "blob": "12441a00c4edaa96a4872ccca572b139e3783d66",
+      "behavior": "Guide uses a distinct Previous step, does not move the viewport on late target discovery, and preserves first-run, Escape/focus, step highlighting, and user-only activation.",
       "scenarios": [
-        "central-account-07"
+        "central-account-07",
+        "central-bill-share-01",
+        "central-business-reports-01",
+        "central-customer-statement-01",
+        "central-lottery-01",
+        "central-overview-01",
+        "central-production-01"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx"
+        "src/HighlightTour.test.tsx",
+        "src/App.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Guide presentation and local dismissal only; no writer, account identity, outbox, receipt, feed, backup or Sync v2 change.",
-      "reuse": "The hosted and local central-account-07 browser scenario dismisses the real guide with Escape and verifies removal of the highlight."
+      "syncReason": "Only tutorial presentation and accessible control labeling changed. No transaction, auth, storage, migration, receipt/feed, archive or Sync v2 path changed."
     },
     "src/highlight-steps.ts": {
       "blob": "f3ee152e9de45862fe639d86e167c9d6b22fff5b",
@@ -356,16 +363,24 @@
       "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     },
     "src/highlight-tour.css": {
-      "blob": "a08fb197fad0bc271e923631016e77f516a4fea4",
-      "behavior": "Show the three-language first-choice hint alongside the real Welcome picker without introducing a modal or horizontal overflow.",
+      "blob": "1d47d4af795c6b064ac0ffea2e3a3f215347e2ae",
+      "behavior": "Inline guide occupies layout space instead of overlaying normal navigation, modals or finance controls; Home and Save remain actionable while guide is open.",
       "scenarios": [
-        "central-account-07"
+        "central-account-07",
+        "central-bill-share-01",
+        "central-business-reports-01",
+        "central-customer-statement-01",
+        "central-lottery-01",
+        "central-overview-01",
+        "central-production-01"
       ],
       "tests": [
-        "src/App.test.tsx"
+        "src/HighlightTour.test.tsx",
+        "src/App.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
+      "syncReason": "Only tutorial presentation and accessible control labeling changed. No transaction, auth, storage, migration, receipt/feed, archive or Sync v2 path changed."
     },
     "src/i18n.ts": {
       "blob": "84ca6fecf01477373bbf272094cc36ff3fb890f2",
