@@ -1,3 +1,7 @@
+## 2026-12-07 — LSRE-001 source recovery tooling candidate
+
+Exact-main source-only snapshot and restore workflow, portable tests and integrity checks. [Runbook and evidence](handovers/2026-12-07-ORBIS-KHATA-LSRE-001.md). No application, dependency, schema, Sync v2 or release changes. Hosted artifact verification pending.
+
 ## 2026-12-06 — V18 strict Sonar repair candidate
 
 Five strict Sonar findings on Quality #336 addressed with scoped behavior-preserving refactors. See [repair handover](handovers/2026-12-06-ORBIS-KHATA-V18-STRICT-SONAR-REPAIR.md) for exact local evidence, browser/dependency limitations and pending hosted certification. No migration or release change.

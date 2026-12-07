@@ -1,0 +1,39 @@
+name: Latest Source Recovery (source only)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: latest-source-recovery-main
+  cancel-in-progress: true
+jobs:
+  export:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out exact triggering commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Test recovery and archive safety
+        run: python3 -B -m unittest discover -s scripts -p test_lsre.py
+      - name: Export and independently restore tracked source
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse HEAD^{tree})
+          mkdir -p "$RUNNER_TEMP/lsre"
+          python3 scripts/lsre.py export . "$RUNNER_TEMP/lsre/source.zip" --commit "$GITHUB_SHA" --tree "$tree"
+          (cd "$RUNNER_TEMP/lsre" && sha256sum source.zip > SHA256SUMS.txt)
+      - name: Publish exact-SHA recovery artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: lsre-source-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lsre/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
