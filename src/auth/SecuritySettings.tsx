@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import { accountCopy } from './copy'
 import { GoogleAccountButton, GooglePasswordProof } from './GoogleAccountButton'
 import { googlePasswordChallenge, readSecurityStatus, updateSecurityPassword, type SecurityStatus } from './security-settings'
@@ -29,15 +29,23 @@ export function SecuritySettings({actor,language}:Readonly<{actor:string;languag
    setMessage(t('পাসওয়ার্ড সেভ হয়েছে।','पासवर्ड सहेजा गया।','Password saved.'))
    setEdit(false);setStatus(undefined);setLoading(true);reload()
   }}/>
+ let linkedAccounts
+ if (loading) {
+  linkedAccounts = <output>{t('যাচাই হচ্ছে…','जाँच हो रही है…','Checking…')}</output>
+ } else if (!status) {
+  linkedAccounts = <><p>{t('লিঙ্ক করা অ্যাকাউন্টের তালিকা এখন যাচাই করা যাচ্ছে না।','लिंक किए गए खातों की सूची अभी सत्यापित नहीं है।','The linked account list cannot be verified here yet.')}</p>
+   <button type="button" onClick={reload}>{t('আবার চেষ্টা করুন','फिर से प्रयास करें','Try again')}</button></>
+ } else if (status.googleAccounts.length > 0) {
+  linkedAccounts = <ul className="security-provider-list">{status.googleAccounts.map(({email},i)=><li key={email??'linked-'+i}>
+   <b aria-hidden="true">G</b><span><span>{email??t('যাচাইকৃত ইমেইল নেই','सत्यापित ईमेल नहीं','Verified email unavailable')}</span>
+    <small>{t('লিঙ্ক করা','लिंक किया गया','Linked')}</small></span>
+  </li>)}</ul>
+ } else {
+  linkedAccounts = <p>{t('Google অ্যাকাউন্ট লিঙ্ক নেই।','कोई Google खाता लिंक नहीं है।','No Google account linked.')}</p>
+ }
  return <div className="security-batch">
   <section><h2>{t('লিঙ্ক করা Google অ্যাকাউন্ট','लिंक किए गए Google खाते','Linked Google accounts')}</h2>
-   {loading ? <output>{t('যাচাই হচ্ছে…','जाँच हो रही है…','Checking…')}</output> : status ?
-    (status.googleAccounts.length>0?<ul className="security-provider-list">{status.googleAccounts.map(({email},i)=><li key={email??'linked-'+i}>
-      <b aria-hidden="true">G</b><span><span>{email??t('যাচাইকৃত ইমেইল নেই','सत्यापित ईमेल नहीं','Verified email unavailable')}</span>
-       <small>{t('লিঙ্ক করা','लिंक किया गया','Linked')}</small></span>
-     </li>)}</ul>:<p>{t('Google অ্যাকাউন্ট লিঙ্ক নেই।','कोई Google खाता लिंक नहीं है।','No Google account linked.')}</p>) :
-    <><p>{t('লিঙ্ক করা অ্যাকাউন্টের তালিকা এখন যাচাই করা যাচ্ছে না।','लिंक किए गए खातों की सूची अभी सत्यापित नहीं है।','The linked account list cannot be verified here yet.')}</p>
-    <button type="button" onClick={reload}>{t('আবার চেষ্টা করুন','फिर से प्रयास करें','Try again')}</button></>}
+   {linkedAccounts}
    {status?.googleAccounts.length ? <p className="security-policy-note">{t('এই সংস্করণে একটি Google অ্যাকাউন্ট লিঙ্ক করা যায়।','इस संस्करण में एक Google खाता लिंक किया जा सकता है।','This version supports one linked Google account.')}</p>:
     <GoogleAccountButton language={language} linking onLinked={reload}/>}
   </section>
@@ -66,8 +74,11 @@ function PasswordEditor({actor,language,title,existing,onBack,onSaved}:Readonly<
   return()=>controller.abort()
  },[])
  const verifier=useMemo(()=>({challenge:()=>googlePasswordChallenge(actor,operation.current.signal),
-  verify:async(value:Proof)=>{if(!operation.current.signal.aborted)setProof(value)}}),[actor])
- async function submit(event:FormEvent<HTMLFormElement>){
+  verify:(value:Proof)=>{
+   if(!operation.current.signal.aborted)setProof(value)
+   return Promise.resolve()
+  }}),[actor])
+ async function submit(event:SubmitEvent<HTMLFormElement>){
   event.preventDefault()
   if(busy)return
   const form=event.currentTarget
@@ -76,8 +87,14 @@ function PasswordEditor({actor,language,title,existing,onBack,onSaved}:Readonly<
   if(typeof password!=='string'||password!==values.get('confirmPassword')){
    setMessage(t('নতুন পাসওয়ার্ড দুটো মেলেনি।','नए पासवर्ड मेल नहीं खाते।','The new passwords do not match.'));return
   }
-  const credentials=existing?(typeof currentPassword==='string'&&currentPassword?{currentPassword}:undefined):proof
-  if(!credentials)return
+  let credentials: Proof | {currentPassword:string}
+  if(existing){
+   if(typeof currentPassword!=='string'||!currentPassword)return
+   credentials={currentPassword}
+  }else{
+   if(!proof)return
+   credentials=proof
+  }
   const {signal}=operation.current
   setBusy(true);setMessage('')
   try{

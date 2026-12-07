@@ -31,8 +31,8 @@
       "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
     },
     "src/profile/account-settings.css": {
-      "blob": "2acf6c76dc77dc5d0e12e7c623c27f15d2dd12d4",
-      "behavior": "Unified history reference layout",
+      "blob": "e7a1d66a45baf153b39d16d2b085d76a996e6cec",
+      "behavior": "Consolidate duplicate subpage selector with identical effective grid and spacing",
       "scenarios": [
         "central-account-06",
         "central-account-08",
@@ -44,7 +44,8 @@
         "src/native-local/DriveBackupPanel.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
+      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
+      "reuse": "Keep the effective grid columns, gap and vertical alignment; existing browser journeys open backup restore and nested password layouts."
     },
     "src/appearance.css": {
       "blob": "c91892e04a34a6d3adb8123ca07a7f4c0ee6efa8",
@@ -102,17 +103,20 @@
       "syncReason": "Presentation and guided navigation only; no identity or financial writer change"
     },
     "src/auth/GoogleAccountButton.tsx": {
-      "blob": "36a183e32abe8002fcdc8082fcbaf1539a3c6ab8",
-      "behavior": "Add a separate proof-only Google mode; preserve existing login and linking operations",
+      "blob": "012787c688ea684e3de34a871f7d5b6107ef3582",
+      "behavior": "Choose the same localized proof, link, and sign-in actions without a nested conditional",
       "scenarios": [
-        "central-account-10"
+        "central-account-10",
+        "google-account-01",
+        "google-account-03"
       ],
       "tests": [
         "src/auth/SecuritySettings.test.tsx",
         "src/auth/GoogleAccountButton.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
+      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
+      "reuse": "Existing Google button and browser fixtures assert the same action labels, provider challenge, and retained signed-in identity."
     },
     "src/auth/account-password.css": {
       "blob": "79cbfc83518749dd86627e4a2085563285471826",
@@ -244,30 +248,34 @@
       "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     },
     "src/auth/SecuritySettings.tsx": {
-      "blob": "252a34669de6d4169241615ab0f45f58dec9fa0f",
-      "behavior": "Dedicated verified Google identities and Set/Change password views; absent status fails closed",
+      "blob": "a0239a6ea6cc7397ce88ae122bc2d1cfabe67207",
+      "behavior": "Render the same loading, unavailable, linked, and empty states; use supported React submit events and retain separate password proofs",
       "scenarios": [
-        "central-account-10"
+        "central-account-10",
+        "google-account-03"
       ],
       "tests": [
         "src/auth/SecuritySettings.test.tsx",
         "src/auth/security-settings.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
+      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
+      "reuse": "Existing component and browser fixtures assert first set/change flows and preserve the original legacy recovery path."
     },
     "src/auth/security-settings.ts": {
-      "blob": "0a0f2512c055d01515bf2a9c3491334c34de39a3",
-      "behavior": "Owner-bound validated Central security requests, isolated from legacy recovery",
+      "blob": "5738162523f548c1f78a371f2a8fa05c114f4b98",
+      "behavior": "Keep the existing verified-email acceptance policy with a bounded linear check and no change to Central requests",
       "scenarios": [
-        "central-account-10"
+        "central-account-10",
+        "google-account-03"
       ],
       "tests": [
         "src/auth/security-settings.test.ts",
         "src/auth/SecuritySettings.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
+      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
+      "reuse": "Existing account-bound contract assertions plus explicit original email format and length test cases."
     },
     "src/native-local/unified-backup-history.ts": {
       "blob": "287af7a61a9b716c42006051af60d86b7e1d1a02",

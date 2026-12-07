@@ -90,9 +90,12 @@ function GoogleButton({ language, linking, proof, onLinked }: Readonly<{ languag
     finally { saving.current = false; setBusy(false) }
   }
 
-  const action = proof ? inLanguage(language,"Google দিয়ে পরিচয় নিশ্চিত করুন","Google से पहचान सत्यापित करें","Verify with Google") : linking
-    ? inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক করুন', 'Google खाता लिंक करें', 'Link Google account')
-    : inLanguage(language, 'Google দিয়ে চালিয়ে যান', 'Google से जारी रखें', 'Continue with Google')
+  let action = inLanguage(language, 'Google দিয়ে চালিয়ে যান', 'Google से जारी रखें', 'Continue with Google')
+  if (proof) {
+    action = inLanguage(language, 'Google দিয়ে পরিচয় নিশ্চিত করুন', 'Google से पहचान सत्यापित करें', 'Verify with Google')
+  } else if (linking) {
+    action = inLanguage(language, 'Google অ্যাকাউন্ট লিঙ্ক করুন', 'Google खाता लिंक करें', 'Link Google account')
+  }
   return <div className={linking || proof ? undefined : 'google-login'} aria-busy={busy}>
     {!linking && !proof && <div className="divider">{inLanguage(language, 'অথবা', 'या', 'OR')}</div>}
     {native && <button className={linking || proof ? undefined : 'google-login-button'} type="button" disabled={busy} onClick={() => { void chooseNative() }}>{action}</button>}

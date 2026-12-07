@@ -23,12 +23,20 @@ async function securityRequest(userId: string,path:Path,signal:AbortSignal,body?
   return record(JSON.parse(raw))
 }
 
+function verifiedEmail(value: unknown): value is string {
+ if(typeof value!=='string'||value.length>254||/\s/u.test(value))return false
+ const separator=value.indexOf('@')
+ if(separator<1||separator!==value.lastIndexOf('@'))return false
+ const dot=value.indexOf('.',separator+2)
+ return dot>=0&&dot<value.length-1
+}
+
 export async function readSecurityStatus(actor:string,signal:AbortSignal):Promise<SecurityStatus>{
  const v=await securityRequest(actor,'security',signal)
  if(v?.version!=='orbis.customer.security.v1'||typeof v.passwordSet!=='boolean'||!Array.isArray(v.googleAccounts)||v.googleAccounts.length>20)throw new Error('SECURITY_UNAVAILABLE')
  const googleAccounts=v.googleAccounts.map((item:unknown)=>{
   const email=record(item)?.email
-  if(email!==null&&(typeof email!=='string'||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))) throw new Error('SECURITY_UNAVAILABLE')
+  if(email!==null&&!verifiedEmail(email)) throw new Error('SECURITY_UNAVAILABLE')
   return {email}
  })
  return {passwordSet:v.passwordSet,googleAccounts}

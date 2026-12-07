@@ -29,3 +29,25 @@ it('rejects server state not verified instead of assuming no password',async()=>
  mocks.fetch.mockResolvedValueOnce(Response.json({version:'orbis.customer.security.v1',googleAccounts:[]}))
  await expect(readSecurityStatus('fixture',signal)).rejects.toThrow('SECURITY_UNAVAILABLE')
 })
+it.each([
+ ['verified@example.test', true],
+ ['a'.repeat(247)+'@e.test', true],
+ ['a'.repeat(248)+'@e.test', false],
+ ['missing-at.test', false],
+ ['@example.test', false],
+ [42, false],
+ ['owner@@example.test', false],
+ ['owner@.test', false],
+ ['owner@example.', false],
+ ['owner@exam ple.test', false],
+ ['owner@example.test\n', false],
+])('retains the verified-email boundary: %s',async(email,accepted)=>{
+ mocks.fetch.mockResolvedValue(Response.json({version:'orbis.customer.security.v1',passwordSet:true,googleAccounts:[{email}]}))
+ const result=readSecurityStatus('fixture',signal)
+ if(accepted)await expect(result).resolves.toMatchObject({googleAccounts:[{email}]})
+ else await expect(result).rejects.toThrow('SECURITY_UNAVAILABLE')
+})
+it('keeps a verified provider row with no exposed email',async()=>{
+ mocks.fetch.mockResolvedValue(Response.json({version:'orbis.customer.security.v1',passwordSet:false,googleAccounts:[{email:null}]}))
+ await expect(readSecurityStatus('fixture',signal)).resolves.toEqual({passwordSet:false,googleAccounts:[{email:null}]})
+})

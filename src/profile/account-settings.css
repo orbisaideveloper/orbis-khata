@@ -165,7 +165,7 @@
 .profile-edit-identity { display: grid; justify-items: center; gap: 8px; }
 .profile-batch form fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .profile-batch :is(input, select) { box-sizing: border-box; min-width: 0; max-width: 100%; }
-.backup-subpage { display: flex; align-items: center; gap: 12px; }
+.backup-subpage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 12px; }
 .backup-subpage button { min-width: 44px; min-height: 44px; }
 .security-provider-list { list-style: none; padding: 0; margin: 0; }
 .security-provider-list li { display: flex; align-items: center; gap: 12px; padding-block: 12px; border-block-end: 1px solid #e8ebef; }
@@ -180,7 +180,6 @@
 .backup-history-list small { display: block; margin-top: 4px; color: #345b82; }
 .settings-page:has(.profile-nested-header, .password-editor, .settings-drive .backup-subpage) > .settings-header { display: none; }
 .password-editor fieldset { border: 0; padding-inline: 0; min-inline-size: 0; }
-.backup-subpage { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; }
 .backup-subpage > h2 { text-align: center; margin: 0; overflow-wrap: anywhere; }
 .settings-page:has(.profile-batch, .security-batch) { background: #fff; }
 .settings-page:has(.profile-batch, .security-batch) .settings-header .back,
