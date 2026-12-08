@@ -44,7 +44,20 @@ reusable temporary directory, not in the app:
 qa="${TMPDIR:-/tmp}/orbis-jsx-preflight"
 npm install --prefix "$qa" --cache "$qa/cache" --ignore-scripts --no-audit --no-fund \
   eslint@9.39.5 eslint-plugin-react@7.37.5 @typescript-eslint/parser@8.74.0
-node scripts/quality/jsx-props-local.mjs "$qa" src/module-shell/ModuleShell.tsx
+cat > "$qa/eslint.config.mjs" <<'EOF'
+import react from 'eslint-plugin-react'
+import parser from '@typescript-eslint/parser'
+
+export default [{
+  files: ['**/*.{jsx,tsx}'],
+  languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+  settings: { react: { version: '19.0' } },
+  plugins: { react },
+  rules: { 'react/no-unknown-property': 'error' },
+}]
+EOF
+"$qa/node_modules/.bin/eslint" --no-config-lookup --config "$qa/eslint.config.mjs" \
+  --max-warnings 0 src/module-shell/ModuleShell.tsx
 ```
 
 This is a targeted advisory check, not a substitute for Strict Sonar or the

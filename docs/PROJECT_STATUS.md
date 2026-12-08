@@ -1,3 +1,13 @@
+## 2026-12-08 IST — Daily Ledger: Quality #355 Knip repair
+
+Knip caught the orphaned local-only JSX wrapper on d6079b8. Registering it as
+a package command also exposed its intentionally external dependencies.
+Remove the redundant wrapper and document the same pinned ESLint check
+using its native CLI from a separate QA directory. No Knip exclusions,
+dependency, lockfile, workflow, or product source changes. Quality #355
+passed 1,730 tests and coverage; it stopped at Knip before Sonar. Full Web
+E2E #45 and Android candidate #231 passed.
+
 ## 2026-12-08 IST — Daily Ledger: Quality #354 strict JSX rule
 
 Standard Sonar, 1,729 Quality tests (no skips), coverage and Full Web E2E #44
