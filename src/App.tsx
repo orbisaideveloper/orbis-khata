@@ -93,10 +93,18 @@ function accountStateScreen(account: ReturnType<typeof useAccount>, language: La
     }
     return null;
 }
-function useNativeBack(view: View, signedIn: boolean, booksPage: BooksPage, backBooks: () => void) {
+function useNativeBack(view: View, signedIn: boolean, booksPage: BooksPage, backBooks: () => void, backToWelcome: () => void) {
+    const publicLogin = !signedIn && view === 'login';
     const enabled = view === 'khata' && signedIn;
     useEffect(() => {
         const onNativeBack = (event: Event) => {
+            if (event.defaultPrevented) return;
+            // A WebView may not expose an eligible history entry for the public Login route.
+            if (publicLogin && document.querySelector('main[data-view="login"]')) {
+                event.preventDefault();
+                backToWelcome();
+                return;
+            }
             const menu = document.querySelector<HTMLDetailsElement>('.workspace-menu[open], .module-picker[open]');
             if (menu) {
                 menu.open = false;
@@ -108,7 +116,7 @@ function useNativeBack(view: View, signedIn: boolean, booksPage: BooksPage, back
         };
         window.addEventListener('orbis-native-back', onNativeBack);
         return () => window.removeEventListener('orbis-native-back', onNativeBack);
-    }, [enabled, booksPage, backBooks]);
+    }, [publicLogin, enabled, booksPage, backBooks, backToWelcome]);
 }
 
 function useAccountView(account: ReturnType<typeof useAccount>) {
@@ -238,7 +246,7 @@ function App() {
         window.addEventListener('popstate', onBack);
         return () => window.removeEventListener('popstate', onBack);
     }, [setView, signedIn, view, dailyEntry, clearGuide]);
-    useNativeBack(view, signedIn, booksPage, backBooks);
+    useNativeBack(view, signedIn, booksPage, backBooks, backToWelcome);
     useEffect(()=>{if(signedIn&&!account.loading&&(view==='khata'||view==='lottery'||view==='customer'||view==='results'||view==='workspace'))saveLocation(sessionId??undefined,{view});},[signedIn,account.loading,view,sessionId]);
     async function logout() {
         clearGuide();
@@ -269,14 +277,13 @@ function App() {
         } catch { setLogoutError(true); }
         finally { setSwitchPending(false); }
     }
-    function navigate(next: View, replayGuide = false) {
+    function visit(next: View) {
         setSwitchLogin(false);
         const enteringGuest = next === 'workspace' && view === 'login';
         const target = resolveKhataView(next, signedIn, guestUiEnabled, guestEntered.current || enteringGuest, dailyEntry);
         if (target === 'workspace' && view === 'login') {
             guestEntered.current = true;
         }
-        onboarding.route(target, replayGuide && next === target);
         if (promptForLanguage && target === 'login') {
             setLanguagePreference(language);
             saveLanguage(language);
@@ -284,8 +291,19 @@ function App() {
         window.history.pushState({ khataView: target }, '');
         setView(target);
         document.scrollingElement?.scroll?.({ top: 0 });
+        return target;
+    }
+    function navigate(next: View) {
+        clearGuide();
+        visit(next);
+    }
+    function replayGuide(next: View) {
+        const target = visit(next);
+        if (target === next) onboarding.requestReplay(target);
+        else clearGuide();
     }
     function backToWelcome() {
+        clearGuide();
         setSwitchLogin(false);
         guestEntered.current = false;
         // Explicit exit clears the current UI navigation trail, not any sensitive data.
@@ -397,7 +415,7 @@ function App() {
           <PrivacyLinks language={language} detailed/>
         </div>}
         {view === 'help' && <TutorialGuide language={language} enabled={onboarding.enabled} daily={dailyEntry}
-          onEnabled={onboarding.setEnabled} onReplay={target => navigate(target, true)}/>}
+          onEnabled={onboarding.updateEnabled} onReplay={replayGuide}/>}
       </section>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>

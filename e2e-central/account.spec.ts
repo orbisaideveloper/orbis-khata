@@ -309,6 +309,7 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
 test('workspace help supports keyboard guidance, skip and replay', async ({ page }) => {
     const state = await backend(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('orbis-interactive-onboarding-v2:automatic', 'on'));
     await page.goto('/');
     const initialPicker = page.getByRole('combobox', { name: 'ভাষা নির্বাচন' });
     await expect(initialPicker).not.toHaveAttribute('data-tour-highlight');
@@ -320,6 +321,13 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await page.reload();
     await expect(page.getByRole('combobox', { name: 'भाषा चुनें' })).toHaveValue('hi');
     await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
+    await page.locator('.actions button.primary').click();
+    await expect(page.locator('main')).toHaveAttribute('data-view', 'login');
+    await expect(page.locator('.orbis-tour-panel, [data-tour-highlight]')).toHaveCount(0);
+    expect(await nativeBack(page)).toBe(true);
+    await expect(page.locator('main')).toHaveAttribute('data-view', 'welcome');
+    await expect(page.getByRole('combobox', { name: 'भाषा चुनें' })).toHaveValue('hi');
+    await expect(page.locator('.orbis-tour-panel, [data-tour-highlight]')).toHaveCount(0);
     await page.locator('select.lang').selectOption('en');
     await page.getByRole('button', { name: 'Get started →', exact: true }).click();
     const panel = page.getByRole('complementary');

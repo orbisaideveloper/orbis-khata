@@ -1,8 +1,8 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "f8478f5bac3e5f856a0c0b04f79485c213aa5369",
-      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
+      "blob": "4d8a76939244815b27ccf66f6f794c56f5d429a1",
+      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -410,8 +410,8 @@
       "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     },
     "src/onboarding.ts": {
-      "blob": "8c789eed5cc4b913a556c65e88c1c64735236b66",
-      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
+      "blob": "e003b3c483a74030fb842527b0ce67ff236e17c8",
+      "behavior": "Independent manual replay and guide dismissal, symmetric React state setter, existing explicit default-OFF consent, owner and Help restrictions remain intact.",
       "scenarios": [
         "central-account-07",
         "central-account-12",

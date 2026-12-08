@@ -1,3 +1,15 @@
+## 2026-12-08 IST — Strict Sonar and Android Back corrective batch
+
+On `c7f473d`, Full Web E2E #49 and Source Recovery #21 passed. Quality #358
+passed mobile/desktop smoke and the standard Sonar gate, but Strict Sonar
+reported S6754 (React state/setter pair) and S2301 (boolean mode selector).
+Use symmetric state names and separate normal navigation/dismissal from
+explicit Help replay. Android #233 reached Hindi sign-in without a tutorial,
+then failed to return to Welcome on native Back. Handle unconsumed Back from
+the visible public Login screen inside the app, independent of WebView
+history. Other back handlers, accounting, authentication and Sync v2 stay
+unchanged. See the local parity section of DEVELOPMENT_WORKFLOW.md.
+
 ## 2026-12-08 IST — P0 manual tutorial CI repair
 
 On `16a1688`, Quality #357 and Full Web E2E #48 failed on two browser

@@ -753,7 +753,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Historical auto flags do not opt in. Explicit language, manual toggle, keyboard navigation, dismissal, persistence, reduced motion and Help-only replay keep existing tutorial content and styles.",
+      "expected": "Historical auto flags do not opt in. Native Back from public Login returns to Welcome without WebView history and retains Hindi. Manual toggle, keyboard navigation, dismissal, persistence, reduced motion and Help-only replay keep existing content and styles.",
       "profiles": [
         "central-mobile",
         "central-desktop"

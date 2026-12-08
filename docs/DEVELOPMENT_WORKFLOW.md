@@ -65,6 +65,36 @@ browser regression tests. If React supports a newer DOM feature but the
 analyzer rejects its JSX spelling, preserve its native behavior and verify
 the change in the browser; do not add rule suppressions.
 
+### Local parity for Strict Sonar and Android candidate repairs
+
+Before pushing a CI repair, use the failed job's actual step and dependency
+versions. Browser smoke cannot substitute for Sonar, and building a test APK
+does not run Android instrumentation.
+
+- For React hook and routing repairs, reuse the separate local ESLint setup
+  above, pinning `eslint-plugin-sonarjs@4.2.3` as well. Enable
+  `react/hook-use-state`, `sonarjs/no-selector-parameter` (with TypeScript
+  project services), and `sonarjs/cognitive-complexity` on the actual affected
+  files. Treat these as the local counterparts to S6754, S2301 and S3776, not
+  certification of the full hosted profile. In the temporary ESLint config,
+  register the `sonarjs` plugin, use `projectService: true` under
+  `parserOptions`, and set the three rules to `error` (complexity limit 15).
+  Run mapped unit checks and the Central Playwright suite with Node 24 and the
+  Playwright-pinned Chromium. If its default CDN is blocked, use the official
+  Chrome for Testing headless shell for the exact version that Playwright
+  reports, then point `KHATA_CHROMIUM_EXECUTABLE` at that binary.
+- For Android navigation, use JDK 21, the wrapper's pinned Gradle, SDK 36 to
+  compile, and an API 35 Google APIs x86_64 emulator to run the same packaged
+  instrumentation. With an emulator ready, use
+  `python3 scripts/khata.py test android-device` from the canonical clean
+  checkout or run `:app:connectedDebugAndroidTest` on the built fixture.
+  Record the exact device/API, APK and assertion results separately from
+  JVM checks and APK compilation. Missing emulator acceleration, boot,
+  install or execution must be reported as unavailable, never as PASS.
+- Do not add credentials to the local smoke run. Authenticated reviewer tests
+  remain separate. Setup 01 still leaves full repository coverage and the
+  authoritative Strict Sonar metrics to GitHub Actions.
+
 ## 3. Approval, GitHub and external environments
 
 Present pre-push report with scope, exact diff/files, baseline SHA, risks, migration/Edge impact, local tests and limitations. **Only after explicit owner permission**, push exactly reviewed changes from local source. Never force-push to solve a mismatch. Docs-only temporary direct GitHub write exceptions must be separately explicitly authorized and must not become the default setup.

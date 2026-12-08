@@ -136,7 +136,11 @@ public class AndroidPublicFlowsTest {
                 +"&&localStorage.getItem('orbis-khata-ui-language-v1')==='hi'"
                 +"&&!!document.querySelector('main[data-view=login] form input[name=email]')",5000);
             assertEquals("true",js(activity,"!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')"));
+            assertEquals("true",js(activity,
+                "(function(){window.addEventListener('orbis-native-back',()=>{"
+                +"document.documentElement.dataset.orbisBackSeen='yes';},{once:true});return true;})()"));
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            until(activity,"document.documentElement.dataset.orbisBackSeen==='yes'",5000);
             until(activity,"document.documentElement.lang==='hi'"
                 +"&&document.querySelector('main[data-view=welcome] select.lang')?.value==='hi'",5000);
             assertEquals("true",js(activity,"!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')"));

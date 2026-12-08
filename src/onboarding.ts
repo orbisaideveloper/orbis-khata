@@ -9,7 +9,7 @@ function readEnabled() {
 }
 
 export function useOnboarding(owner: string | null, view: string) {
-  const [enabled, setPreference] = useState(readEnabled)
+  const [enabled, setEnabled] = useState(readEnabled)
   const [request, setRequest] = useState<{ owner: string; view: HighlightView } | null>(null)
   const clear = useCallback(() => setRequest(null), [])
 
@@ -20,26 +20,26 @@ export function useOnboarding(owner: string | null, view: string) {
       if (event.storageArea !== localStorage || (event.key !== preferenceKey && event.key !== null)) return
       const next = readEnabled()
       if (!next) clear()
-      setPreference(next)
+      setEnabled(next)
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [clear])
 
-  function route(target: string, manual: boolean) {
-    if (enabled && manual && owner && view === 'help' && (target === 'workspace' || isModuleTour(target))) {
+  function requestReplay(target: string) {
+    if (enabled && owner && view === 'help' && (target === 'workspace' || isModuleTour(target))) {
       setRequest({ owner, view: target })
     } else {
       clear()
     }
   }
 
-  function setEnabled(next: boolean) {
+  function updateEnabled(next: boolean) {
     if (!next) clear()
-    setPreference(next)
+    setEnabled(next)
     try { localStorage.setItem(preferenceKey, next ? 'on' : 'off') } catch { /* The runtime choice still works. */ }
   }
 
   const active = enabled && request?.owner === owner && request.view === view ? request.view : null
-  return { enabled, setEnabled, clear, route, active }
+  return { enabled, updateEnabled, clear, requestReplay, active }
 }
