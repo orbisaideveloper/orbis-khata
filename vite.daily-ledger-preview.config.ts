@@ -17,6 +17,9 @@ function previewBoundary(): Plugin {
       const allowed = new Set(['accounting/model.ts', 'accounting/ledger-export.ts', 'billing/bill-pdf.ts',
         'native/share-file.ts', 'native/ledger-print.ts', 'native/platform.ts', 'index.css', 'localize.ts', ...[
         'DailyLedger.tsx', 'budget.ts', 'calendar.ts', 'copy.ts', 'daily-ledger.css', 'journal.ts', 'household.ts', 'HouseholdPanel.tsx', 'ledger-rows.ts',
+        // The shared ledger renders these pure calculations/controls even when the sample store cannot write business data.
+        // Production authentication, persistence and native repository modules are not part of this allowlist.
+        'business-accounts.ts', 'business-copy.ts', 'BusinessEntryForm.tsx', 'business-entry.css', 'shell-copy.ts',
         'PersonStatementActions.tsx', 'LedgerDocumentActions.tsx', 'party-correction.ts', 'person-opening.ts', 'CategoryMasterPanel.tsx', 'category-report.ts', 'settlement-export.ts',
       ].map(name => 'daily-ledger/' + name)])
       for (const output of Object.values(bundle)) {

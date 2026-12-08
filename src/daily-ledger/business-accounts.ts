@@ -67,7 +67,8 @@ export function projectBusinessRows(entries: readonly Entry[]) {
   }
   return businessHistory(entries).map((row, order) => {
     const party = commands.get(row.partyId)
-    const name = party?.kind === 'businessParty' ? party.name + (party.detail ? ' · ' + party.detail : '') : '—'
+    let name = '—'
+    if (party?.kind === 'businessParty') name = party.detail ? party.name + ' · ' + party.detail : party.name
     return { id: row.id, date: row.date, order, name, kind: row.direction === 'receive' ? 'collection' as const : 'expense' as const,
       minor: BigInt(row.amountMinor), category: categoryName(row.categoryId), subcategory: categoryName(row.subcategoryId),
       note: row.note, reference: row.reference }

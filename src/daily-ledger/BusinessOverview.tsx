@@ -14,7 +14,10 @@ export type BusinessRow = Readonly<{
 }>
 type Copy = (key:Parameters<typeof shellText>[1])=>string
 const filters = {all:'businessAll',collection:'collections',expense:'expenses'} as const
-const tone = (value:bigint) => value > 0n ? 'green' : value < 0n ? 'red' : undefined
+function tone(value: bigint) {
+  if (value === 0n) return undefined
+  return value > 0n ? 'green' : 'red'
+}
 const amount = (value:bigint, language:Language) => displayAmount(value,language).replace(/\.00$/u,'')
 
 function BusinessDetails({row, date, language, copy, close, id, onEdit, onDelete}:Readonly<{

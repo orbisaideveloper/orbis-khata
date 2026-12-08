@@ -46,7 +46,8 @@ jobs:
             base="$(git merge-base origin/main HEAD)"
           fi
           node scripts/web-e2e/test-with-change.mjs "$base" --run-tests
-      - run: npx playwright install --with-deps chromium
+      - name: Validate dependencies and install locked Chromium
+        run: bash scripts/install-ci-chromium.sh
       - name: Execute every registered browser suite
         run: |
           set -o pipefail

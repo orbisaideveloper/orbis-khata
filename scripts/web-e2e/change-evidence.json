@@ -11,8 +11,8 @@
       "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
     },
     "src/daily-ledger/BusinessOverview.tsx": {
-      "blob": "e25959caa45a2cabbad0558c7881cdc758a722ed",
-      "behavior": "Business-only totals/rows and open, edit, reverse from details.",
+      "blob": "4f1c221ef7705f92137100a835842f05f5f30cea",
+      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
       "scenarios": [
         "central-daily-business-v1",
         "central-daily-business-v1-write"
@@ -22,7 +22,8 @@
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
       "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
+      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
     },
     "src/App.tsx": {
       "blob": "5c8bc25dab4341d7390149a96af84c96e9b5941d",
@@ -916,8 +917,8 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/BusinessEntryForm.tsx": {
-      "blob": "cc729bfffcffbb38278a3c2a939b2ddb6ca0973c",
-      "behavior": "Shared direction-aware editor and inline masters, deliberate writes and stable retries.",
+      "blob": "039e12b6a6e7939592912778ad586efcb67a6104",
+      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
       "scenarios": [
         "central-daily-business-v1-write"
       ],
@@ -925,7 +926,8 @@
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
       "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
+      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
     },
     "src/daily-ledger/backup.ts": {
       "blob": "81a4655a6ceb6148c656a4ab5405e390ac64ebb6",
@@ -940,8 +942,8 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/business-accounts.ts": {
-      "blob": "af89eba9e8f0cc940f361d864cedc4fb7c8d5097",
-      "behavior": "Scope-specific reference validation, stable IDs, append-only edit checks and exact party balance.",
+      "blob": "9465e63804d0958ded1009567441b62518902e24",
+      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
       "scenarios": [
         "DB-13"
       ],
@@ -950,11 +952,12 @@
         "tests/daily-ledger/repository.test.ts"
       ],
       "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
+      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
     },
     "src/daily-ledger/business-copy.ts": {
-      "blob": "684446b4e7136e8aa4b2e65bb0cbc6f47205bc7b",
-      "behavior": "Bengali, Hindi and English field and retry labels for the existing module shell.",
+      "blob": "b34cd1953dd08508b95568e1ed7681b8da32621e",
+      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
       "scenarios": [
         "DB-13",
         "central-daily-business-v1-write"
@@ -963,7 +966,8 @@
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and localized labels only; no Sync v2 activation."
+      "syncReason": "Presentation and localized labels only; no Sync v2 activation.",
+      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
     },
     "src/daily-ledger/business-entry.css": {
       "blob": "b493f92f8b7efb0db5fd318d213f585d8964744e",
@@ -1090,6 +1094,16 @@
       ],
       "syncImpact": "INTEGRATION REQUIRED",
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "vite.daily-ledger-preview.config.ts": {
+      "blob": "61460a9abf2a1aca5dc4b1cdc5b465f2cfa6b08e",
+      "behavior": "Allow only the five reviewed pure Business Accounts view/copy/projection dependencies in the synthetic preview; keep production adapters excluded and the network CSP unchanged.",
+      "scenarios": [
+        "ledger-accounting-01"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Synthetic preview packaging only; no production journal, store, schema, or sync changes."
     }
   }
 }

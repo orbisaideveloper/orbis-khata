@@ -56,6 +56,17 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
   await expect(page.locator('.daily-home-budget')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Add category', exact: true })).toHaveCount(0)
   await expect(page.locator('.daily-home-category-grid')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Simple Business Accounts', exact: true })).toHaveCount(0)
+  await expect(page.locator('.dl-business-entry')).toHaveCount(0)
+  if (process.env.KHATA_LEDGER_INLINE_FIXTURE !== '1') {
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+    expect(policy).toContain("connect-src 'none'")
+    const result = await page.evaluate(async () => {
+      try { await fetch('./network-boundary-test'); return 'allowed' }
+      catch { return 'blocked' }
+    })
+    expect(result).toBe('blocked')
+  }
   await fits(page)
   await page.screenshot({ path: info.outputPath('home.png'), fullPage: true })
   await entry(page, 'Money received', '500', 'E2E income')

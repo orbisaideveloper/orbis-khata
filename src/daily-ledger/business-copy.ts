@@ -34,5 +34,6 @@ const copy = {
 } as const
 
 export function businessText(language: Language, key: keyof typeof copy) {
-  return copy[key][language === 'bn' ? 0 : language === 'hi' ? 1 : 2]
+  const index = { bn: 0, hi: 1, en: 2 } as const
+  return copy[key][index[language]]
 }

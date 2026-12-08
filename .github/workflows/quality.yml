@@ -8,7 +8,8 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Leave room for transient Ubuntu mirror delays without changing the Sonar gate timeout.
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17
@@ -72,9 +73,11 @@ jobs:
           npm run quality:jscpd 2>&1 | tee quality-reports/jscpd.txt
           npm run build 2>&1 | tee quality-reports/build.txt
       - name: Install Chromium for CI
+        timeout-minutes: 22
         run: |
           set -o pipefail
-          npx playwright install --with-deps chromium 2>&1 | tee quality-reports/chromium-install.txt
+          node --test scripts/web-e2e/chromium-install.test.mjs
+          bash scripts/install-ci-chromium.sh 2>&1 | tee quality-reports/chromium-install.txt
       - name: Playwright mobile smoke
         run: |
           set -o pipefail

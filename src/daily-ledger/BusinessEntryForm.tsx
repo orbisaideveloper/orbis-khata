@@ -25,7 +25,8 @@ function businessPartyName(party:BusinessParty) {
 }
 
 function BusinessBalance({label,amount,language}:Readonly<{label:string;amount?:bigint;language:Language}>) {
-  const tone = amount===undefined || amount===0n ? undefined : amount>0n?'green':'red'
+  let tone: 'green' | 'red' | undefined
+  if (amount !== undefined && amount !== 0n) tone = amount > 0n ? 'green' : 'red'
   return <output aria-label={label} data-tone={tone}>{amount===undefined?'—':displayAmount(amount,language).replace(/\.00$/u,'')}</output>
 }
 
@@ -111,6 +112,7 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
   const partyName = selected ? businessPartyName(selected) : ''
   const inlineLabels = {party:'addParty',category:'addCategory',subcategory:'addSubcategory'} as const
   const createTitle = b(inlineLabels[inline ?? 'party'])
+  const saveKey = direction === 'receive' ? 'saveReceipt' : 'savePayment'
 
   return <form className="dl-business-entry" onSubmit={submit} aria-label={s('business')}>
     <strong className="dl-be-title"><Store size={18} aria-hidden="true"/>{s('business')}</strong>
@@ -141,7 +143,7 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
       {inline === 'subcategory' && renderAdd()}
       <label className="dl-be-field">{b('note')}<textarea name="note" placeholder={b('noteHint')} maxLength={240} defaultValue={original?.note}/></label>
       <label className="dl-be-field">{b('reference')}<input name="reference" placeholder={b('referenceHint')} maxLength={80} defaultValue={original?.reference}/></label>
-      <button className="dl-be-save" type="submit" disabled={Boolean(inline)}>{original ? b('saveChanges') : b(direction === 'receive' ? 'saveReceipt' : 'savePayment')}</button>
+      <button className="dl-be-save" type="submit" disabled={Boolean(inline)}>{b(original ? 'saveChanges' : saveKey)}</button>
     </fieldset>
     {error && <p role="alert">{b(error)}</p>}
     {error === 'failed' && <button type="button" className="dl-be-save" disabled={busy}
