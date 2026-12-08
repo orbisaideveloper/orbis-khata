@@ -1486,7 +1486,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       onBusinessDelete={editable ? id => { if (lookup(id)) { setSaved(false); setBusinessDeleteId(id) } } : undefined}
       open={setPage} onBack={()=>window.dispatchEvent(new Event('orbis-daily-back',{cancelable:true}))}
       onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}}
-      onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow || businessDeleteId)}>{content}
+      onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow ?? businessDeleteId)}>{content}
       {businessDeleteId && <BusinessDeletePrompt language={language} onCancel={()=>setBusinessDeleteId(undefined)}
         onContinue={()=>{setFlow({kind:'reversal',originalId:businessDeleteId,confirmDelete:true});setBusinessDeleteId(undefined)}}/>}
     </Shell>

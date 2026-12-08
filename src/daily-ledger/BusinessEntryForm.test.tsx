@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BusinessEntryForm } from './BusinessEntryForm'
-import { post, type BusinessCategory, type Command } from './journal'
+import { post, type BusinessCategory, type BusinessDirection, type Command } from './journal'
 
 afterEach(cleanup)
 
@@ -66,4 +67,101 @@ it('checks known duplicate or invalid input without discarding the draft, and ca
   submit('Save payment')
   expect(screen.getByRole('alert')).toHaveTextContent('Check the date')
   expect(write).toHaveBeenCalledOnce()
+})
+
+it('creates and selects a party, category and child before posting one exact receipt', async () => {
+  const done = vi.fn()
+  const write = vi.fn()
+  function Form() {
+    const [entries, setEntries] = useState(journal)
+    return <BusinessEntryForm language="en" draft={{direction:'receive'}} entries={entries}
+      onDirection={()=>{}} onDone={done} write={async (command, correction)=>{
+        write(command, correction)
+        setEntries(prior=>[post(command), ...prior])
+      }}/>
+  }
+  render(<Form/>)
+  const choose = (field:string, value:string) => fireEvent.change(screen.getByLabelText(field),{target:{value}})
+  expect(screen.getByRole('group',{name:'Type'}).tagName).toBe('FIELDSET')
+  choose('Received from','New counterparty')
+  submit('+ Add party')
+  expect(screen.getByLabelText('Add party')).toHaveValue('New counterparty')
+  submit('Add')
+  await waitFor(()=>expect(screen.getByLabelText('Received from')).toHaveValue('New counterparty'))
+  expect(screen.getByLabelText('Last Balance')).toHaveTextContent('₹0')
+  choose('Category','add')
+  choose('Add category','Wholesale')
+  submit('Add')
+  const parent = await screen.findByRole('option',{name:'Wholesale'})
+  await waitFor(()=>expect(screen.getByLabelText('Category')).toHaveValue(parent.getAttribute('value')))
+  choose('Sub-category (Optional)','add')
+  choose('Add sub-category','Milk')
+  submit('Add')
+  const child = await screen.findByRole('option',{name:'Milk'})
+  await waitFor(()=>expect(screen.getByLabelText('Sub-category (Optional)')).toHaveValue(child.getAttribute('value')))
+  choose('Amount (₹)','0.01')
+  choose('Note (Optional)','Collected cash')
+  choose('Bill / Reference No. (Optional)','  ')
+  submit('Save receipt')
+  await waitFor(()=>expect(done).toHaveBeenCalledOnce())
+  const [buyer, main, sub, cash] = write.mock.calls.map(([command])=>command as Command)
+  expect(write).toHaveBeenCalledTimes(4)
+  expect(buyer).toMatchObject({kind:'businessParty',name:'New counterparty'})
+  expect(main).toMatchObject({kind:'businessCategory',direction:'receive',name:'Wholesale'})
+  expect(sub).toMatchObject({kind:'businessCategory',parentId:main.id,name:'Milk'})
+  expect(cash).toMatchObject({kind:'businessCash',direction:'receive',partyId:buyer.id,
+    categoryId:main.id,subcategoryId:sub.id,amountMinor:'1',note:'Collected cash'})
+  expect(cash).not.toHaveProperty('reference')
+})
+
+it('retains the recipient and amount when switching direction but clears category and open add controls', async () => {
+  const write = vi.fn().mockResolvedValue(undefined)
+  function Form() {
+    const [direction,setDirection] = useState<BusinessDirection>('receive')
+    return <BusinessEntryForm draft={{direction}} entries={journal} language="en" onDirection={setDirection}
+      write={write} onDone={()=>{}}/>
+  }
+  render(<Form/>)
+  submit('Shiba · East')
+  fireEvent.change(screen.getByLabelText('Amount (₹)'),{target:{value:'12'}})
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:category.id}})
+  fireEvent.change(screen.getByLabelText('Sub-category (Optional)'),{target:{value:'add'}})
+  expect(screen.getByLabelText('Add sub-category')).toBeVisible()
+  submit('Payment')
+  expect(screen.queryByLabelText('Add sub-category')).toBeNull()
+  expect(screen.getByLabelText('Paid to')).toHaveValue('Shiba · East')
+  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('12')
+  expect(screen.getByLabelText('Category')).toHaveValue('')
+  expect(screen.getByLabelText('Sub-category (Optional)')).toBeDisabled()
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:payCategory.id}})
+  submit('Save payment')
+  await waitFor(()=>expect(write).toHaveBeenCalledOnce())
+  expect(write.mock.calls[0][0]).toMatchObject({direction:'payment',categoryId:payCategory.id,amountMinor:'1200'})
+})
+
+it('shows a negative balance and rejects a future date or invalid cash amount without a write', async ()=>{
+  const pastPayment={...previous,id:crypto.randomUUID(),direction:'payment',categoryId:payCategory.id,amountMinor:'600100'} as const
+  const write=vi.fn().mockRejectedValue(new Error('DAILY_REFERENCE_INVALID'))
+  render(<BusinessEntryForm language="en" draft={{direction:'payment'}} entries={[post(pastPayment),...journal]}
+    onDirection={()=>{}} write={write} onDone={()=>{}}/>)
+  submit('Shiba · East')
+  expect(screen.getByLabelText('Last Balance')).toHaveAttribute('data-tone','red')
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:payCategory.id}})
+  const date=screen.getByLabelText('Date')
+  const today=date.getAttribute('max')
+  const form=screen.getByRole('form',{name:'Simple Business Accounts'})
+  fireEvent.change(date,{target:{value:'2099-01-01'}})
+  fireEvent.submit(form)
+  expect(screen.getByRole('alert')).toHaveTextContent('Check the date')
+  expect(write).not.toHaveBeenCalled()
+  fireEvent.change(date,{target:{value:today}})
+  fireEvent.change(screen.getByLabelText('Amount (₹)'),{target:{value:'not money'}})
+  fireEvent.submit(form)
+  expect(write).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Amount (₹)'),{target:{value:'1'}})
+  fireEvent.submit(form)
+  await waitFor(()=>expect(write).toHaveBeenCalledOnce())
+  await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Check the date'))
+  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('1')
+  expect(screen.queryByRole('button',{name:'Retry the same entry'})).toBeNull()
 })

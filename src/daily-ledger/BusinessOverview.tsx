@@ -65,10 +65,12 @@ export function BusinessOverview({language, filter, onFilter, from, through, bus
       <button type="button" data-tone="green" disabled={!onReceive} onClick={onReceive}>+ {s('businessCollection')}</button>
       <button type="button" disabled={!onPayment} onClick={onPayment}>+ {s('businessExpense')}</button>
     </div>
-    <div className="ms-seg dl-business-filter" role="group" aria-label={s('businessFilter')}>
-      {(Object.keys(filters) as BusinessFilter[]).map(value=><button key={value} type="button" aria-pressed={filter===value}
-        onClick={()=>{setExpanded(undefined);onFilter(value)}}>{s(filters[value])}</button>)}
-    </div>
+    <fieldset className="dl-business-filter-group" aria-label={s('businessFilter')}>
+      <div className="ms-seg dl-business-filter">
+        {(Object.keys(filters) as BusinessFilter[]).map(value=><button key={value} type="button" aria-pressed={filter===value}
+          onClick={()=>{setExpanded(undefined);onFilter(value)}}>{s(filters[value])}</button>)}
+      </div>
+    </fieldset>
     <div className="dl-business-row dl-business-columns"><span>{s('businessDate')}</span><span>{s('businessName')}</span><span>{s('businessAmount')}</span></div>
     {visible?.map(row=>{
       const open=expanded===row.id

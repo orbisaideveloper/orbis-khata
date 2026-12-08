@@ -1,29 +1,29 @@
 {
   "files": {
     "src/daily-ledger/business-overview.css": {
-      "blob": "5420ad20292f0525a26246218c6128f73a6fa8a1",
-      "behavior": "Scope compact overview rows, typography and expanded layout to Business V1 without redesigning Ledger Home.",
+      "blob": "a52a4015070fd265880d498d7104099dc224fe98",
+      "behavior": "Reset new filter fieldset box styles so locked V1 spacing is not affected.",
       "scenarios": [
         "central-daily-business-v1"
       ],
-      "tests": [],
+      "tests": [
+        "src/daily-ledger/BusinessOverview.test.tsx"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
+      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/daily-ledger/BusinessOverview.tsx": {
-      "blob": "4f1c221ef7705f92137100a835842f05f5f30cea",
-      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
+      "blob": "2e0fa07d7a9327c6fb810d085e151b815ca3639f",
+      "behavior": "Provide a named native group for the Business filter without moving the existing controls or changing period totals.",
       "scenarios": [
         "central-daily-business-v1",
         "central-daily-business-v1-write"
       ],
       "tests": [
-        "src/daily-ledger/BusinessOverview.test.tsx",
-        "src/daily-ledger/BusinessEntryForm.test.tsx"
+        "src/daily-ledger/BusinessOverview.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
-      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
+      "syncImpact": "NONE",
+      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
       "blob": "5c8bc25dab4341d7390149a96af84c96e9b5941d",
@@ -507,18 +507,19 @@
       "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "713f92f3d6dea4966a47433f114f845e65a5c60a",
-      "behavior": "Integrates Business Accounts form and shortcuts with existing signed-in shell and Back.",
+      "blob": "1da03be98c40446f4b8e1c8c4ec95815eba6cccd",
+      "behavior": "Keep shell busy when an existing flow or pending business deletion is present, using the typed nullish decision.",
       "scenarios": [
         "central-daily-business-v1-write",
         "central-daily-shell-01"
       ],
       "tests": [
         "src/daily-ledger/BusinessEntryForm.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx"
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "NONE",
+      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -917,17 +918,16 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/BusinessEntryForm.tsx": {
-      "blob": "039e12b6a6e7939592912778ad586efcb67a6104",
-      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
+      "blob": "bf5311146a0b69cc585d7d43f99b6afae846819e",
+      "behavior": "Read note and bill reference as text without coercing File objects, and group the direction buttons in an explicitly named native fieldset.",
       "scenarios": [
         "central-daily-business-v1-write"
       ],
       "tests": [
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
-      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
+      "syncImpact": "NONE",
+      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/daily-ledger/backup.ts": {
       "blob": "81a4655a6ceb6148c656a4ab5405e390ac64ebb6",
@@ -970,8 +970,7 @@
       "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
     },
     "src/daily-ledger/business-entry.css": {
-      "blob": "b493f92f8b7efb0db5fd318d213f585d8964744e",
-      "behavior": "Locked V1 field geometry, borderless switches and fixed footer without covering Save.",
+      "behavior": "Keep the exact V1 direction spacing on the native fieldset so the mobile Save control remains above the fixed shortcuts.",
       "scenarios": [
         "central-daily-business-v1-write"
       ],
@@ -979,7 +978,8 @@
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and localized labels only; no Sync v2 activation."
+      "syncReason": "Visual spacing only; no posting, persistence, backup or synchronization changes.",
+      "blob": "73f2b86b04336ce3795f413aba50d4b04ff6bdd8"
     },
     "src/daily-ledger/copy.ts": {
       "blob": "dbde73db027066a54ff845dcb46c0c1b1e20a861",
@@ -1084,16 +1084,17 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/web-store.ts": {
-      "blob": "68848ccd8feace89919db8c2d4781e5a2f93dc86",
-      "behavior": "Fallback for older gateways; no business write until capability negotiation has succeeded.",
+      "blob": "2e64ebe5b5a6405639febefe99480b42b2efedd9",
+      "behavior": "Preserve the previous gateway compatibility fallback and rethrow unexpected errors with the standard catch binding.",
       "scenarios": [
         "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/web-store.test.tsx"
+        "src/daily-ledger/web-store.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "NONE",
+      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "vite.daily-ledger-preview.config.ts": {
       "blob": "61460a9abf2a1aca5dc4b1cdc5b465f2cfa6b08e",

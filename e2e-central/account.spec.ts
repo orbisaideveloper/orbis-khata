@@ -1027,6 +1027,9 @@ test('Daily Ledger Business V1: approved read-only overview and expanded details
     await page.setViewportSize(info.project.name==='central-mobile'?{width:390,height:844}:{width:1024,height:768});
     await page.goto('/e2e-central/fixtures/daily-business-v1.html');
     const business=page.getByRole('region',{name:'Business overview'});
+    const filter=business.getByRole('group',{name:'Business transactions filter'});
+    await expect(filter).toHaveJSProperty('tagName','FIELDSET');
+    await expect(filter.getByRole('button',{name:'All',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(business.getByRole('region',{name:'Net cash profit'})).toContainText('₹9,000');
     await expect(business.getByText('₹12,500')).toBeVisible();
     await expect(business.getByText('₹3,500')).toBeVisible();
@@ -1077,6 +1080,9 @@ test('Daily Ledger Business V1: Receive and Payment use one entry with verified 
     await shell.locator('.ms-card').nth(2).click();
     await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
     await expect(shell.getByRole('heading',{name:'Receive',exact:true})).toBeVisible();
+    const direction=form.getByRole('group',{name:'Type'});
+    await expect(direction).toHaveJSProperty('tagName','FIELDSET');
+    await expect(direction.getByRole('button',{name:'Receive',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(form.getByLabel('Last Balance')).toHaveText('—');
     await form.getByLabel('Amount (₹)',{exact:true}).fill('6000');
     await form.getByRole('button',{name:'+ Add party',exact:true}).click();
@@ -1122,6 +1128,7 @@ test('Daily Ledger Business V1: Receive and Payment use one entry with verified 
     await page.screenshot({scale:'css',path:info.outputPath('batch2-receive.png')});
     await form.getByRole('button',{name:'Payment',exact:true}).click();
     await expect(shell.getByRole('heading',{name:'Payment',exact:true})).toBeVisible();
+    await expect(direction.getByRole('button',{name:'Payment',exact:true})).toHaveAttribute('aria-pressed','true');
     await shell.getByRole('navigation').getByRole('button',{name:'Receive',exact:true}).click();
     await expect(shell.getByRole('heading',{name:'Receive',exact:true})).toBeVisible();
     await shell.getByRole('navigation').getByRole('button',{name:'Payment',exact:true}).click();

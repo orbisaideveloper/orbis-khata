@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { businessHistory, businessPartyBalance, projectBusinessRows } from './business-accounts'
+import { assertBusinessReferences, businessHistory, businessPartyBalance, projectBusinessRows } from './business-accounts'
 import { envelope, normalize, post, type BusinessCash, type Command } from './journal'
 import { shellSummary } from './shell-summary'
 import { budgets } from './budget'
@@ -55,4 +55,41 @@ it('keeps canonical child IDs and exact minor values, including zero corrections
   expect(()=>normalize(pay(5,{amountMinor:'0'}))).toThrow('DAILY_AMOUNT_INVALID')
   expect(()=>normalize(pay(6,{partyId:'cross-scope'}))).toThrow('DAILY_REFERENCE_INVALID')
   expect(()=>normalize(pay(7,{reference:'secret\u0000text'}))).toThrow('DAILY_COMMAND_INVALID')
+})
+
+it('admits only owner-local references with a matching direction and immediate parent category',()=>{
+  const party = {...hdr,kind:'businessParty',id:id(1),name:'Local party'} as const
+  const category = {...hdr,kind:'businessCategory',id:id(2),name:'Local category',direction:'payment'} as const
+  const child = {...category,id:id(4),name:'Child',parentId:category.id}
+  const other = {...category,id:id(6),name:'Other'}
+  const wrong = {...child,id:id(7),direction:'receive'} as const
+  const rows = [party,category,child,other,wrong].map(row=>post(row))
+  expect(()=>assertBusinessReferences(pay(5,{subcategoryId:child.id}),rows)).not.toThrow()
+  for (const refs of [
+    {partyId:id(100)}, {partyId:category.id}, {categoryId:id(100)}, {categoryId:child.id},
+    {direction:'receive' as const}, {subcategoryId:id(100)}, {subcategoryId:party.id},
+    {subcategoryId:other.id}, {subcategoryId:wrong.id}, {categoryId:other.id,subcategoryId:child.id},
+  ]) expect(()=>assertBusinessReferences(pay(5,refs),rows)).toThrow('DAILY_REFERENCE_INVALID')
+  expect(()=>assertBusinessReferences({...party,id:id(8),name:'LOCAL PARTY'},rows)).toThrow('DAILY_BUSINESS_DUPLICATE')
+  expect(()=>assertBusinessReferences({...party,id:id(8),detail:'East'},rows)).not.toThrow()
+  expect(()=>assertBusinessReferences({...child,id:id(8),name:'CHILD'},rows)).toThrow('DAILY_BUSINESS_DUPLICATE')
+  expect(()=>assertBusinessReferences({...child,id:id(8),parentId:child.id},rows)).toThrow('DAILY_REFERENCE_INVALID')
+  expect(()=>assertBusinessReferences({...child,id:id(8),direction:'receive'},rows)).toThrow('DAILY_REFERENCE_INVALID')
+  expect(()=>assertBusinessReferences({...child,id:id(8),parentId:id(100)},rows)).toThrow('DAILY_REFERENCE_INVALID')
+  expect(()=>assertBusinessReferences({...child,id:id(8),parentId:other.id},rows)).not.toThrow()
+})
+
+it('admits an atomic correction only once and only with the original and its matching reversal',()=>{
+  const party = {...hdr,kind:'businessParty',id:id(1),name:'Local party'} as const
+  const cat = {...hdr,kind:'businessCategory',id:id(2),name:'Local category',direction:'payment'} as const
+  const original = post(pay(3))
+  const correction = pay(4,{correctionOf:original.command.id})
+  const reversal = post({...hdr,id:id(5),kind:'reversal',originalId:original.command.id},original)
+  const rows = [post(party),post(cat)]
+  expect(()=>assertBusinessReferences(correction,[original,reversal,...rows],true)).not.toThrow()
+  expect(()=>assertBusinessReferences(correction,[original,reversal,...rows])).toThrow('DAILY_CORRECTION_INVALID')
+  expect(()=>assertBusinessReferences(correction,[reversal,...rows],true)).toThrow('DAILY_CORRECTION_INVALID')
+  expect(()=>assertBusinessReferences(correction,[original,...rows],true)).toThrow('DAILY_CORRECTION_INVALID')
+  expect(()=>assertBusinessReferences(pay(6,{correctionOf:original.command.id}),[post(correction),original,reversal,...rows],true))
+    .toThrow('DAILY_CORRECTION_INVALID')
 })

@@ -183,3 +183,84 @@ it('falls back to a legacy gateway without letting it store unknown Business Acc
     .toThrow('DAILY_WEB_UPGRADE_REQUIRED')
   expect(request).toHaveBeenCalledTimes(2)
 })
+
+it('falls back through both legacy snapshot contracts, but does not suppress unexpected errors', async () => {
+  const request = vi.fn()
+    .mockRejectedValueOnce(new Error('KHATA_INPUT_INVALID'))
+    .mockRejectedValueOnce(new Error('DAILY_WEB_INPUT_INVALID'))
+    .mockResolvedValueOnce({ through:'0', nextCursor:null, records:[] })
+    .mockRejectedValueOnce(new Error('KHATA_INPUT_INVALID'))
+    .mockRejectedValueOnce(new Error('account transport unavailable'))
+  const store=webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>)
+  expect(await store.list()).toEqual([])
+  expect(request).toHaveBeenNthCalledWith(3,{action:'list',after:'0',through:undefined})
+  expect(store.openingBalances).toBe(false)
+  expect(store.businessAccounts).toBe(false)
+  await expect(store.list()).rejects.toThrow('account transport unavailable')
+  expect(request).toHaveBeenCalledTimes(5)
+})
+
+const snapshotFlags = { businessAccounts:true, atomicTransactionCorrection:true, atomicPartyCorrection:true,
+  atomicPersonOpening:true, categoryMaster:true, linkedCashCorrections:true }
+const fixtureIncome = (date: string): Command => ({version:1, id:crypto.randomUUID(), date, kind:'income',
+  wallet:'cash', amountMinor:'100', note:''})
+const webReceipt = (command: Command, revision: string, categoryId?: string): Receipt =>
+  ({revision,digest:'a'.repeat(64),entry:post(command),...(categoryId && {categoryId})})
+
+it('keeps revision order and category references across pages but disables capabilities missing on any page', async ()=>{
+  const day='2026-12-08', oldest=fixtureIncome('2026-12-07'), sameDay=fixtureIncome(day), newest=fixtureIncome(day)
+  const category=crypto.randomUUID()
+  const request=vi.fn()
+    .mockResolvedValueOnce({ ...snapshotFlags, through:'3', nextCursor:'1', records:[webReceipt(oldest,'1',category)] })
+    .mockResolvedValueOnce({ ...snapshotFlags, businessAccounts:false, linkedCashCorrections:false, through:'3',
+      nextCursor:null, records:[webReceipt(sameDay,'2'),webReceipt(newest,'3')] })
+  const store=webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>)
+  expect((await store.list()).map(row=>row.command.id)).toEqual([newest.id,sameDay.id,oldest.id])
+  expect(request).toHaveBeenNthCalledWith(2,{action:'list',after:'1',through:'3',openingBalances:true,businessAccounts:true})
+  expect(await store.categoryAssignments?.()).toEqual([{operationId:oldest.id, categoryId:category}])
+  expect(store.businessAccounts).toBe(false)
+  expect(store.linkedCashCorrections).toBe(false)
+  expect(store.openingBalances).toBe(true)
+})
+
+it('never falls back after a partial snapshot, nor accepts a changed snapshot watermark', async ()=>{
+  const existing=fixtureIncome('2026-12-07')
+  const firstPage={...snapshotFlags,through:'2',nextCursor:'1',records:[webReceipt(existing,'1')]}
+  const request=vi.fn()
+    .mockResolvedValueOnce(firstPage).mockRejectedValueOnce(new Error('KHATA_INPUT_INVALID'))
+    .mockResolvedValueOnce(firstPage).mockResolvedValueOnce({...snapshotFlags,through:'3',nextCursor:null,records:[]})
+  const store=webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>)
+  await expect(store.list()).rejects.toThrow('KHATA_INPUT_INVALID')
+  expect(request).toHaveBeenCalledTimes(2)
+  await expect(store.list()).rejects.toThrow('DAILY_WEB_RESPONSE_INVALID')
+  expect(request).toHaveBeenCalledTimes(4)
+})
+
+it('accepts only verified write receipts and never overwrites assignments on a mismatched correction', async ()=>{
+  const date='2026-12-08', category=crypto.randomUUID(), previous=fixtureIncome(date), replacement=fixtureIncome(date)
+  const correction={reversal:{version:1 as const,kind:'reversal' as const,id:crypto.randomUUID(),date,note:'',originalId:previous.id},
+    replacement,categoryId:category}
+  const request=vi.fn()
+    .mockResolvedValueOnce({...snapshotFlags,through:'0',nextCursor:null,records:[]})
+    .mockResolvedValueOnce(webReceipt(previous,'1'))
+    .mockResolvedValueOnce(webReceipt(replacement,'2',crypto.randomUUID()))
+    .mockResolvedValueOnce(webReceipt(replacement,'2',category))
+    .mockResolvedValueOnce({version:1, records:null})
+    .mockResolvedValueOnce({id:category,revision:4})
+  const store=webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>)
+  await expect(store.saveCategorized?.(previous,category)).rejects.toThrow('DAILY_WEB_UPGRADE_REQUIRED')
+  expect(store.savePartyCorrection).toBeUndefined()
+  await store.list()
+  expect(store.businessAccounts).toBe(true)
+  expect(store.atomicTransactionCorrection).toBe(true)
+  expect(store.linkedCashCorrections).toBe(true)
+  expect((await store.saveCategorized?.(previous,category))?.command.id).toBe(previous.id)
+  expect(request).toHaveBeenNthCalledWith(2,{action:'saveCategorized',command:previous,categoryId:category})
+  await expect(store.savePartyCorrection?.(correction)).rejects.toThrow('DAILY_WEB_RESPONSE_INVALID')
+  expect(await store.categoryAssignments?.()).toEqual([{operationId:previous.id,categoryId:category}])
+  expect((await store.savePartyCorrection?.(correction))?.command.id).toBe(replacement.id)
+  expect(await store.categoryAssignments?.()).toEqual([{operationId:previous.id,categoryId:category},{operationId:replacement.id,categoryId:category}])
+  await expect(store.categoryMaster?.list()).rejects.toThrow('DAILY_WEB_RESPONSE_INVALID')
+  await expect(store.categoryMaster?.save({id:category,name:'Fixture',parentId:null,expectedRevision:1,retire:false})).rejects
+    .toThrow('DAILY_WEB_RESPONSE_INVALID')
+})

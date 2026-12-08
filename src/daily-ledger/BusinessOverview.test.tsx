@@ -42,3 +42,36 @@ it('distinguishes unavailable records from a confirmed empty period and never of
   expect(screen.getAllByText('₹0')).toHaveLength(3)
   expect(screen.getByText('No transactions in this period.')).toBeVisible()
 })
+
+it('keeps filters accessible and dispatches actions only for the explicitly opened row',()=>{
+  const onReceive=vi.fn(), onPayment=vi.fn(), onEdit=vi.fn(), onDelete=vi.fn(), onFilter=vi.fn()
+  const businessRows:readonly BusinessRow[]=[
+    {id:'later',order:1,date:period.through,name:'Second',kind:'collection',minor:450n},
+    {id:'earlier',order:0,date:period.through,name:'First',kind:'collection',minor:550n,reference:'B-1'},
+  ]
+  render(<BusinessOverview language="en" filter="all" onFilter={onFilter} {...period}
+    businessRows={businessRows} onReceive={onReceive} onPayment={onPayment} onEdit={onEdit} onDelete={onDelete}/>)
+  const group=screen.getByRole('group',{name:'Business transactions filter'})
+  expect(group.tagName).toBe('FIELDSET')
+  expect(within(group).getByRole('button',{name:'All'})).toHaveAttribute('aria-pressed','true')
+  expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent('₹10')
+  const [first,second]=screen.getAllByRole('button',{expanded:false})
+  expect(first).toHaveTextContent('First')
+  expect(second).toHaveTextContent('Second')
+  fireEvent.click(screen.getByRole('button',{name:'+ Collection'}))
+  fireEvent.click(screen.getByRole('button',{name:'+ Expense'}))
+  expect(onReceive).toHaveBeenCalledOnce()
+  expect(onPayment).toHaveBeenCalledOnce()
+  fireEvent.click(first)
+  expect(screen.getByText('B-1')).toBeVisible()
+  fireEvent.click(screen.getByRole('button',{name:'Edit'}))
+  fireEvent.click(screen.getByRole('button',{name:'Delete'}))
+  expect(onEdit).toHaveBeenCalledExactlyOnceWith('earlier')
+  expect(onDelete).toHaveBeenCalledExactlyOnceWith('earlier')
+  fireEvent.click(screen.getByRole('button',{name:'Close'}))
+  expect(first).toHaveFocus()
+  fireEvent.click(second)
+  fireEvent.click(within(group).getByRole('button',{name:'Expenses'}))
+  expect(second).toHaveAttribute('aria-expanded','false')
+  expect(onFilter).toHaveBeenCalledExactlyOnceWith('expense')
+})

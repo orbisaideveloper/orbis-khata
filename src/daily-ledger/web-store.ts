@@ -58,7 +58,7 @@ async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], fea
     features.business = false
     if (requestError(error, 'KHATA_INPUT_INVALID', entries)) {
       try { return { opening: true, linked: await load('opening') } }
-      catch (fallback) { if (!requestError(fallback, 'DAILY_WEB_INPUT_INVALID', entries)) throw fallback }
+      catch (error_) { if (!requestError(error_, 'DAILY_WEB_INPUT_INVALID', entries)) throw error_ }
     } else if (!requestError(error, 'DAILY_WEB_INPUT_INVALID', entries)) throw error
     await load('old')
     Object.assign(features, { transactionCorrection: false, correction: false, atomic: false, category: false })

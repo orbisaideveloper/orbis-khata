@@ -15,6 +15,11 @@ type Write = (command: Command, correction?: PartyCorrection) => Promise<void>
 type Save = Readonly<{ command: Command; correction?: PartyCorrection; success: () => void }>
 type Inline = 'party' | 'category' | 'subcategory'
 
+function readText(fields: FormData, name: string) {
+  const value = fields.get(name)
+  return typeof value === 'string' ? value : ''
+}
+
 function cashCorrection(original: BusinessCash, command: BusinessCash): PartyCorrection {
   return { reversal: { version: 1, kind: 'reversal', id: crypto.randomUUID(), originalId: original.id,
     date: original.date, note: '' }, replacement: command }
@@ -89,10 +94,11 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
     const fields = new FormData(event.currentTarget)
     if (!selected || !categoryId || !validDate(date) || date > day) { setError('invalid'); return }
     try {
+      const reference = readText(fields, 'reference')
       const command: BusinessCash = { version: 1, kind: 'businessCash', id: crypto.randomUUID(), direction, date, partyId,
         amountMinor: original && /^[0০०]+(?:\.[0০०]{1,2})?$/u.test(amount.trim()) ? '0' : parseAmount(amount),
-        categoryId, ...(subcategoryId && { subcategoryId }), note: String(fields.get('note') ?? ''),
-        ...(String(fields.get('reference') ?? '').trim() && { reference: String(fields.get('reference')) }),
+        categoryId, ...(subcategoryId && { subcategoryId }), note: readText(fields, 'note'),
+        ...(reference.trim() && { reference }),
         ...(original && { correctionOf: original.id }) }
       normalize(command)
       void execute({ command, ...(original && { correction: cashCorrection(original, command) }), success: onDone })
@@ -117,10 +123,12 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
   return <form className="dl-business-entry" onSubmit={submit} aria-label={s('business')}>
     <strong className="dl-be-title"><Store size={18} aria-hidden="true"/>{s('business')}</strong>
     <fieldset disabled={busy || error==='failed'}>
-      <div className="ms-seg dl-be-directions" role="group" aria-label={s('businessType')}>
-        {(['receive','payment'] as const).map(value => <button key={value} type="button" aria-pressed={value === direction}
-          onClick={() => onDirection(value)}>{s(value)}</button>)}
-      </div>
+      <fieldset className="dl-be-direction-group" aria-label={s('businessType')}>
+        <div className="ms-seg dl-be-directions">
+          {(['receive','payment'] as const).map(value => <button key={value} type="button" aria-pressed={value === direction}
+            onClick={() => onDirection(value)}>{s(value)}</button>)}
+        </div>
+      </fieldset>
       <label className="dl-be-field">{s('businessDate')}<input type="date" required max={day} value={date}
         onChange={event => setDate(event.target.value)}/></label>
       <BusinessPartyField title={fieldTitle} find={b('findParty')} add={b('addParty')} expanded={suggest}
