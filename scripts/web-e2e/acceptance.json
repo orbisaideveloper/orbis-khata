@@ -137,7 +137,7 @@
       "spec": "e2e-central/business-reports.spec.ts",
       "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. Module Home remains clickable while the automatic tutorial stays open.",
+      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -281,7 +281,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile.",
       "profiles": [
         "central-mobile",
         "central-desktop"

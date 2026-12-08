@@ -111,6 +111,15 @@ restricted access to the disposable runner's KVM node, two real instrumented tes
 No customer account is used and no financial posting occurs. A passing emulator is
 not real-phone, native-login, recovery, PDF target-app or signing certification.
 
+`AndroidPublicFlowsTest#legacyOnboardingLeavesHindiLoginQuietAndAndroidBackReturnsToWelcome`
+verifies the legacy automatic preference does not open a guide at Hindi sign-in
+and the real Android Back key returns to Welcome without a language reset.
+Manual guide launch and active-guide dismissal remain covered by
+`central-account-07` / `central-account-12` and `HighlightTour.test.tsx`.
+Authenticated reviewer instrumentation is intentionally skipped in debug
+candidate when reviewer credentials are absent; its separate owner-approved
+`android-real-user.yml` dispatch runs with a dedicated test identity.
+
 Observed CI:3423cc5 and b68d161 Android debug compile/lint passed; JVM tests were
 NO-SOURCE and are not counted as executed unit tests. First source56e97c7 was
 blocked by canonical GitHub remote formatting; corrected without loosening repo

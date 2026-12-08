@@ -29,6 +29,13 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
   expect(data).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  await page.goto('/');await page.getByRole('button',{name:/Khata Boi.*Open/}).click();
+ const guide=page.getByRole('complementary',{name:'Khata guide',exact:true});
+ await expect(guide).toHaveCount(0);
+ await page.getByLabel('More options',{exact:true}).click();
+ await page.getByRole('button',{name:'Help & Tutorials',exact:true}).click();
+ await page.getByRole('switch',{name:'Tutorials'}).check();
+ await page.getByRole('button',{name:'Khata guide',exact:true}).click();
+ await expect(guide).toBeVisible();
  await page.getByRole('button',{name:/Daily summary/}).click();await page.getByRole('button',{name:'Today',exact:true}).click();
  const report=page.getByRole('region',{name:'Business reports'});await expect(report.getByText('Net profit / loss')).toBeVisible();await expect(report.locator('.profit-total')).toHaveText('Net profit / loss₹35.00');
  await page.screenshot({path:test.info().outputPath('daily-profit.png'),fullPage:true});
@@ -36,7 +43,7 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  await report.getByLabel('Type').selectOption('sale');await expect(report.locator('tbody tr')).toHaveCount(1);await expect(report.locator('.report-count')).toContainText('₹80.00');
  await report.getByRole('button',{name:'Money in / out'}).click();await report.getByLabel('Show').selectOption('out');await expect(report.locator('tbody tr')).toHaveCount(2);await expect(report.locator('tfoot')).toContainText('₹35.00');
  expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('payments.png'),fullPage:true});
- await expect(page.getByRole('complementary',{name:'Khata guide',exact:true})).toBeVisible();
+ await expect(guide).toBeVisible();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();await page.getByRole('button',{name:'Bank',exact:true}).click();await expect(page.locator('.overview-transactions')).toContainText('Rent owner');await expect(page.getByText('Account details unavailable.')).toHaveCount(0);
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();const expenseForm=page.getByRole('region',{name:'Business expenses',exact:true});await expect(expenseForm.getByLabel('Category',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('columnheader',{name:'Quantity',exact:true})).toHaveCount(0);await expenseForm.getByLabel('Category',{exact:true}).fill('Salary');await expenseForm.getByLabel('Subcategory',{exact:true}).fill('Permanent');await expenseForm.getByLabel('Paid to / owed to',{exact:true}).fill('Arko');await expenseForm.getByLabel('Amount',{exact:true}).fill('150');await expenseForm.getByLabel('Settlement',{exact:true}).selectOption('bank');await expenseForm.getByLabel('Description / correction reason',{exact:true}).fill('October salary');await page.screenshot({path:test.info().outputPath('simple-expense.png'),fullPage:true});await expenseForm.getByRole('button',{name:'Review & save',exact:true}).click();await expenseForm.getByRole('button',{name:'Save',exact:true}).click();await expect(expenseForm.getByText('Expense records saved.',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(await expenseForm.locator('.expense-statement').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expenseForm.getByRole('searchbox',{name:'Search expenses'}).fill('Salary Permanent Arko');await expect(expenseForm.getByRole('table').getByText('Rent owner',{exact:true})).toHaveCount(0);await page.screenshot({path:test.info().outputPath('expense-list.png'),fullPage:true});await page.reload();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();await expect(page.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();
 });

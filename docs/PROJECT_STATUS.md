@@ -1,3 +1,13 @@
+## 2026-12-08 IST — P0 manual tutorial CI repair
+
+On `16a1688`, Quality #357 and Full Web E2E #48 failed on two browser
+specs still expecting automatic guides, in both mobile and desktop profiles.
+Android #232 still expected the sign-in guide to open automatically. The tests
+now enforce default-off and open the guide explicitly before existing accounting
+interaction checks. Android instrumentation checks a legacy preference does not
+open a guide, Hindi persists, and native Back returns from sign-in to Welcome.
+No product code, workflow, thresholds, accounting or Sync v2 changes.
+
 ## 2026-12-08 IST — P0 native Lottery PDF and manual Tutorials
 
 Android result openings use a private native viewer and isolated renderer for

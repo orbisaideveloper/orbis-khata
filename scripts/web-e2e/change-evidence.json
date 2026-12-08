@@ -414,7 +414,9 @@
       "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
       "scenarios": [
         "central-account-07",
-        "central-account-12"
+        "central-account-12",
+        "central-business-reports-01",
+        "central-lottery-01"
       ],
       "tests": [
         "src/onboarding.test.ts"

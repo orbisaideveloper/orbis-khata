@@ -121,24 +121,25 @@ public class AndroidPublicFlowsTest {
         }finally {close(activity);}
     }
     @Test(timeout=115000)
-    public void firstRunGuideUsesHindiAndAndroidBackDismissesWithoutLeavingLogin() throws Exception {
+    public void legacyOnboardingLeavesHindiLoginQuietAndAndroidBackReturnsToWelcome() throws Exception {
         MainActivity activity=open();
         try {
             until(activity,"!!document.querySelector('main[data-view=welcome] select.lang')",75000);
             assertEquals("true",js(activity,
-                "(function(){localStorage.removeItem('orbis-interactive-onboarding-v2:welcome:login');"
-                +"localStorage.removeItem('orbis-interactive-onboarding-v2:automatic');"
+                "(function(){localStorage.setItem('orbis-interactive-onboarding-v2:automatic','on');"
+                +"localStorage.removeItem('orbis-interactive-onboarding-v3:manual');"
                 +"const s=document.querySelector('main[data-view=welcome] select.lang');"
                 +"Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'hi');"
                 +"s.dispatchEvent(new Event('change',{bubbles:true}));return true})()"));
             login(activity);
             until(activity,"document.documentElement.lang==='hi'"
                 +"&&localStorage.getItem('orbis-khata-ui-language-v1')==='hi'"
-                +"&&document.querySelector('.orbis-tour-panel h2')?.textContent==='साइन-इन गाइड'"
-                +"&&!!document.activeElement?.closest('.orbis-tour-panel')",5000);
+                +"&&!!document.querySelector('main[data-view=login] form input[name=email]')",5000);
+            assertEquals("true",js(activity,"!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')"));
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            until(activity,"!!document.querySelector('main[data-view=login] form input[name=email]')"
-                +"&&!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')",5000);
+            until(activity,"document.documentElement.lang==='hi'"
+                +"&&document.querySelector('main[data-view=welcome] select.lang')?.value==='hi'",5000);
+            assertEquals("true",js(activity,"!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')"));
         }finally {close(activity);}
     }
 
