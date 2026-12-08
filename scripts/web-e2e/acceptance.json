@@ -89,7 +89,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "shared profile save and reload preserve the central ID",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "shared profile save and reload preserve the central ID",
+      "expected": "Flat white profile and editor; scoped summary, clipboard ID, accessible pencil, genuine retry only, dirty Android Back, read-only contacts and save/readback.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -753,7 +753,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "each selected module starts independently without reopening a dismissed guide",
       "preconditions": "Synthetic authenticated browser fixture; separate module entry paths",
-      "expected": "Customer View, Lottery Results and Lottery accounts independently start once; the Android bridge event closes a focused guide without losing the module.",
+      "expected": "Each first-open guide; real interior pixels at two full-fill pulse phases, still reduced-motion fill and clean native Back, revisit and accounting non-mutation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -769,7 +769,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "main menu has one ordered route per settings page",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Version footer, menu order, Escape, private profile separation and canonical settings routes with back and overflow checks",
+      "expected": "Ordered routes, no menu duplication, flat settings content without page wrapper, honest unverified security fallback and Web backup availability.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -785,7 +785,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Android backup screens gate actions on verified Drive permission",
       "preconditions": "Synthetic Capacitor and Google Drive transport fixture",
-      "expected": "No provider access before consent; one chronology for both known sources; partial history and correct archive-scoped restore confirmation",
+      "expected": "White Android-fixture backup/restore/history canvas, verified consent only, persistent OFF switch, separate legacy route, combined financial and Daily Ledger chronology, preview before archive-scoped confirmation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -801,7 +801,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "security settings set and change passwords separately from legacy recovery",
       "preconditions": "Synthetic authenticated Central and Google proof fixtures",
-      "expected": "Verified linked email; first password requires Google proof; password change takes current password; no legacy recovery call",
+      "expected": "Honest linked status and separate account route, disabled app lock, white password child, verifies new password setup with Google and changes with current password; opens and closes recovery request without submitting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -824,6 +824,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Managed provider/device acceptance separate"
+    },
+    {
+      "id": "central-account-13",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "flat profile and security fit Bengali and Hindi at enlarged tablet text",
+      "preconditions": "Synthetic Central profile and security fixture; 768px viewport, 125% root font size; Smart theme",
+      "expected": "White root and gutters, no overflow, localized Profile/Edit/Security navigation and keyboard/native Back without loss of identity",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical font scaling and TalkBack require a device"
     }
   ]
 }

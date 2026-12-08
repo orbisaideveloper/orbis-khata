@@ -1,3 +1,12 @@
+## 2026-12-08 IST — Settings visual fidelity correction
+
+Seven settings screens use a flat white canvas. Profile actions and Drive recovery
+are aligned with the approved references; restore keeps archive boundaries and
+existing confirmation. Security uses verified Central status and separate account
+switching. All guides use a full-target tint with reduced-motion support. No
+archive, data, identity, migration or Sync v2 activation changes. Hosted CI and
+installed Android verification remain separate.
+
 ## 2026-12-08 IST — Interactive onboarding and module guides
 
 Welcome keeps the existing language picker and persists Bengali, Hindi or

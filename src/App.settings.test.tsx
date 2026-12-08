@@ -20,10 +20,6 @@ vi.mock('./customer-view/relay/foreground', () => ({ useStatementRelay: vi.fn() 
 vi.mock('./native-local/DriveBackupPanel', () => ({
   DriveBackupPanel: ({ actor,onDailyRestored }: { actor: string; onDailyRestored:()=>void }) => <><p>Drive owner {actor}</p><button type="button" onClick={onDailyRestored}>Unified backup for {actor}</button></>,
 }))
-vi.mock('./daily-ledger/AndroidLedgerLocalBackup', () => ({
-  default: ({ owner, onRestored }: { owner: string; onRestored: () => void }) =>
-    <button type="button" onClick={onRestored}>Local recovery for {owner}</button>,
-}))
 vi.mock('./daily-ledger/AndroidDailyLedger', () => ({
   default: () => <p>Daily Ledger Home</p>,
 }))
@@ -54,8 +50,7 @@ it('places Android recovery under the authenticated backup destination and leave
     fireEvent.click(screen.getByRole('button', { name: 'Backup & Restore' }))
     expect(screen.getByText('Drive owner ' + owner)).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Unified backup for ' + owner })).toBeVisible()
-    fireEvent.click(screen.getByText('Daily Ledger local file recovery'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Local recovery for ' + owner }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unified backup for ' + owner }))
     expect(refreshed).toHaveBeenCalledOnce()
   } finally {
     window.removeEventListener('khata-refresh', refreshed)
@@ -75,7 +70,7 @@ it('places the existing link action exclusively in Security without pretending t
   render(<App />)
   fireEvent.click(screen.getByLabelText('More options'))
   fireEvent.click(screen.getByRole('button',{name:'Security & sign-in'}))
-  expect(screen.getByRole('button',{name:'Link Google account'})).toBeVisible()
   expect(await screen.findByText('The linked account list cannot be verified here yet.')).toBeVisible()
+  expect(screen.getByRole('button',{name:'Link Google account'})).toBeVisible()
   expect(document.querySelector('input[type="password"]')).toBeNull()
 })

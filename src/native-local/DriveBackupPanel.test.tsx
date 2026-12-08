@@ -214,7 +214,7 @@ it('keeps unverified status until Drive confirms the account and a successful up
   const view = mount(false)
   expect(screen.getByText('Drive account not verified')).toBeVisible()
   expect(screen.getByText(/No verified backup/u)).toBeVisible()
-  const automatic = screen.getByRole('checkbox', { name: 'Automatic backup' })
+  const automatic = screen.getByRole('switch', { name: 'Automatic backup' })
   expect(automatic).toBeChecked()
   fireEvent.click(automatic)
   expect(automatic).not.toBeChecked()
@@ -225,7 +225,7 @@ it('keeps unverified status until Drive confirms the account and a successful up
   expect(mocks.upload).not.toHaveBeenCalled()
   view.unmount()
   mount(false)
-  expect(screen.getByRole('checkbox', { name: 'Automatic backup' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'Automatic backup' })).not.toBeChecked()
   click('Back up now')
   await screen.findByText(/Action not confirmed/u)
   expect(screen.getByText('Drive authorization verified')).toBeVisible()
@@ -275,4 +275,21 @@ it('never shows another Drive account or treats inaccessible history as empty',a
  expect(screen.queryByText('other@example.test')).toBeNull()
  expect(screen.queryByText('No backup found.')).toBeNull()
  expect(screen.queryByRole('button',{name:/Daily Ledger/u})).toBeNull()
+})
+
+it('opens the latest Daily Ledger copy only for the verified Drive account and never auto-restores', async () => {
+  daily.enabled=true
+  daily.history.mockResolvedValue({email,files:[
+    {id:'earlier',createdTime:'2026-12-01T10:00:00Z',size:'2000'},
+    {id:'newest',createdTime:'2026-12-02T10:00:00Z',size:'3000'},
+  ]})
+  daily.preview.mockResolvedValue({email,preview:{toRestore:2,newerLocalRows:1}})
+  mount()
+  click('Restore backup')
+  await screen.findByText('Enter the recovery key for this older backup once.')
+  click('Preview latest Daily Ledger backup')
+  await screen.findByText(/Records to restore · 2/u)
+  expect(daily.preview).toHaveBeenCalledExactlyOnceWith('newest',email)
+  expect(daily.confirmRestore).not.toHaveBeenCalled()
+  expect(mocks.restore).not.toHaveBeenCalled()
 })

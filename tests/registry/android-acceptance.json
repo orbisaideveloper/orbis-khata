@@ -140,18 +140,18 @@
       "area": "Backup",
       "flow": "Encrypted backup, recovery, integrity and restore",
       "status": "blocked",
-      "reason": "current native release notes flag backup as unavailable"
+      "reason": "Desktop Chromium synthetic Android backup/legacy/restore fixtures pass only after verification; physical isolated Drive consent, encrypted archive roundtrip and protected newer records require a signed device build and test account."
     },
     {
       "id": "KH-UI-001",
       "area": "Accessibility",
-      "flow": "TalkBack labels, keyboard focus, font scaling",
+      "flow": "TalkBack labels, keyboard focus, font scaling; verify settings switch, profile edit, password recovery and native Back",
       "status": "planned"
     },
     {
       "id": "KH-VIS-001",
       "area": "Visual",
-      "flow": "Screenshot regression across phone and tablet sizes",
+      "flow": "Screenshot regression across phone and tablet sizes; seven white settings screens, full tutorial target fill and reduced motion using Bengali, English and Hindi",
       "status": "planned"
     },
     {

@@ -1,3 +1,5 @@
+import { useSettingsChildBack } from '../settings-child-back'
+import { Copy, Mail, Pencil, Phone, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { inLanguage } from '../localize'
 import { authClient } from '../auth/client'
@@ -54,6 +56,7 @@ function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?
   if(dirty){setDiscard(true);return}
   setMessage('');setEditing(false)
  }
+ useSettingsChildBack(editing,busy,exitEditor)
  function discardEdits(){setDirty(false);setDiscard(false);setMessage('');setEditing(false)}
  const id=result?.customer.displayId??displayId
  const initials=result?.profile.name.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]?.toLocaleUpperCase(language)).join('')
@@ -65,40 +68,43 @@ function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?
  }
  return <section className="account-profile profile-batch" aria-label={editing?editLabel:t.title}>
   {busy&&<output>{t.loading}</output>}
-  {result&&!editing&&<div className="account-profile-summary">
-    <span className="account-profile-avatar" aria-hidden="true">{initials}</span>
-    <strong>{result.profile.name}</strong>
+  {!editing&&(result||id)&&<div className="account-profile-summary">
+    <span className="account-profile-avatar" aria-hidden="true">{initials||<UserRound size={24}/>}</span>
+    <div className="profile-summary-identity">
+      {result&&<><strong>{result.profile.name}</strong><span>{result.contact.email??t.unset}</span></>}
+      {id&&<div className="profile-orbis-id"><span>ORBIS ID: <b>{id}</b></span>
+        <button className="settings-icon-action" type="button" aria-label={labels.copy} onClick={()=>{void copyId(id)}}><Copy size={17} aria-hidden="true"/></button>
+      </div>}
+    </div>
+    {result&&<button className="settings-icon-action" type="button" aria-label={editLabel} onClick={()=>{setMessage('');setEditing(true)}}><Pencil size={19} aria-hidden="true"/></button>}
   </div>}
-  {id&&!editing&&<p className="profile-orbis-id"><span>ORBIS ID: <b>{id}</b></span>
-   <button type="button" aria-label={labels.copy} onClick={()=>{void copyId(id)}}>⧉</button>
-  </p>}
   {copyStatus&&!editing&&<output>{copyStatus}</output>}
   {result&&!editing&&<>
    <h2>{labels.personal}</h2>
    <dl className="profile-rows">
-    <div><dt>{t.name}</dt><dd>{result.profile.name}</dd></div>
-    <div><dt>{labels.email}</dt><dd>{result.contact.email??t.unset}</dd></div>
-    <div><dt>{labels.mobile}</dt><dd>{masked}</dd></div>
+    <div><dt><UserRound aria-hidden="true"/>{t.name}</dt><dd>{result.profile.name}</dd></div>
+    <div><dt><Mail aria-hidden="true"/>{labels.email}</dt><dd>{result.contact.email??t.unset}</dd></div>
+    <div><dt><Phone aria-hidden="true"/>{labels.mobile}</dt><dd>{masked}</dd></div>
    </dl>
-   <button type="button" onClick={()=>{setMessage('');setEditing(true)}}>{editLabel}</button>
   </>}
   {result&&editing&&<>
-   <header className="backup-subpage profile-nested-header"><button type="button" disabled={busy} onClick={exitEditor}
+   <header className="backup-subpage profile-nested-header"><button className="back" type="button" disabled={busy} onClick={exitEditor}
     aria-label={inLanguage(language,'প্রোফাইলে ফিরে যান','प्रोफ़ाइल पर लौटें','Back to Profile')}>←</button><h2>{editLabel}</h2></header>
    <div className="profile-edit-identity"><span className="account-profile-avatar" aria-hidden="true">{initials}</span>
     <strong>{result.profile.name}</strong><span>ORBIS ID: {id}</span>
    </div>
    <form onChange={()=>setDirty(true)} onSubmit={event=>{void save(event,result)}}><fieldset disabled={busy}><legend>{labels.personal}</legend>
     <label>{t.name}<input name="name" autoComplete="name" required maxLength={120} defaultValue={result.profile.name}/></label>
-    <label>{t.address}<input name="address" autoComplete="street-address" maxLength={1000} defaultValue={result.profile.address??''}/></label>
     <label>{t.phone}<input name="alternatePhone" type="tel" maxLength={40} defaultValue={result.profile.alternatePhone??''}/></label>
     <label>{t.birth}<input name="dateOfBirth" type="date" min="1900-01-01" max={maxBirthDate} defaultValue={result.profile.dateOfBirth??''}/></label>
     <label>{t.gender}<select name="gender" defaultValue={result.profile.gender??''}><option value="">{t.unset}</option><option value="male">{t.male}</option><option value="female">{t.female}</option><option value="other">{t.other}</option><option value="prefer-not-to-say">{t.private}</option></select></label>
+    <label>{t.address}<input name="address" autoComplete="street-address" maxLength={1000} defaultValue={result.profile.address??''}/></label>
+    <h2>{inLanguage(language,'অ্যাকাউন্টের তথ্য','अकाउंट की जानकारी','Account information')}</h2>
     <dl className="profile-rows">
      <div><dt>{labels.email}</dt><dd>{result.contact.email??t.unset}</dd></div>
      <div><dt>{labels.mobile}</dt><dd>{masked}</dd></div>
     </dl>
-    <button type="submit">{t.save}</button>
+    <button className="settings-primary" type="submit">{t.save}</button>
     <button type="button" onClick={exitEditor}>{labels.cancel}</button>
    </fieldset></form>
    {discard&&<section aria-label={inLanguage(language,'বদল বাদ দেবেন?','बदलाव छोड़ें?','Discard edits?')}>
@@ -106,6 +112,7 @@ function ProfileEditor({userId,language,displayId,onReload}:Readonly<{displayId?
     <button type="button" onClick={discardEdits}>{inLanguage(language,'বদল বাদ দিন','बदलाव छोड़ें','Discard changes')}</button>
     <button type="button" onClick={()=>setDiscard(false)}>{inLanguage(language,'সম্পাদনা চালিয়ে যান','संपादन जारी रखें','Keep editing')}</button>
    </section>}</>}
-  {message&&<output>{message}</output>}<button type="button" disabled={busy} onClick={onReload}>{t.reload}</button>
+  {message&&<output>{message}</output>}
+  {!result&&!busy&&<button type="button" onClick={onReload}>{t.reload}</button>}
  </section>
 }

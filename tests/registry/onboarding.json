@@ -8,8 +8,8 @@
   "visual": {
     "scenarios": ["central-account-07", "central-account-12"],
     "profiles": ["central-mobile", "central-desktop"],
-    "captures": ["workspace-tutorial.png", "help-tutorial-switch.png"],
-    "checks": ["no page overflow", "no fixed obstruction", "reduced motion", "no residual guide, target highlight or replay strip"]
+    "captures": ["workspace-tutorial.png", "help-tutorial-switch.png", "ticket-fill-0.png", "ticket-fill-900.png"],
+    "checks": ["no page overflow", "no fixed obstruction", "two rendered full-target fill phases", "stable reduced-motion fill", "no residual guide, target highlight or replay strip"]
   },
   "language": {
     "languages": ["bn", "en", "hi"],

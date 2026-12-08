@@ -93,3 +93,15 @@ it('shows and hides a typed password without submitting it and masks it in a new
   expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
   expect(auth.signInWithPassword).not.toHaveBeenCalled()
 })
+
+it('uses the same recovery request from password settings and returns without switching accounts', async () => {
+  const back = vi.fn()
+  auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+  render(<AccountForm language="en" recoveryRequest onRecovered={back}/>)
+  expect(screen.queryByRole('button',{name:/^Log in$/u})).toBeNull()
+  fireEvent.change(screen.getByRole('textbox'), {target:{value:'fixture@example.test'}})
+  fireEvent.submit(screen.getByRole('form',{name:'Send recovery link'}))
+  expect(await screen.findByText(/If recovery is available/)).toBeVisible()
+  expect(window.dispatchEvent(new Event('orbis-native-back',{cancelable:true}))).toBe(false)
+  expect(back).toHaveBeenCalledOnce()
+})

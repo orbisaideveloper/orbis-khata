@@ -34,7 +34,6 @@ import { useFontPreference } from './font-preference';
 import { PwaStatus } from './PwaStatus';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import { isSettingsView, releaseVersion, settingsLabel, type SettingsView } from './settings-routes';
-const AndroidLedgerLocalBackup = lazy(() => import('./daily-ledger/AndroidLedgerLocalBackup'));
 const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { TutorialGuide } from './TutorialGuide';
 import { HighlightTour } from './HighlightTour';
@@ -389,7 +388,7 @@ function App() {
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
         owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={<>{menuLanguage()}<button type="button" onClick={() => openSettings('help')}>{settingsLabel('help', language)}</button></>}/>}
 
-      {signedIn && sessionId && isSettingsView(view) && <section className="scene light-scene active profile-page settings-page" aria-labelledby="settings-title">
+      {signedIn && sessionId && isSettingsView(view) && <section className={`scene light-scene active profile-page settings-page${['profile', 'security', 'drive-backup', 'help'].includes(view) ? ' settings-flat' : ''}`} aria-labelledby="settings-title">
         <header className="settings-header">
           <button type="button" className="back" aria-label={inLanguage(language, 'ফিরুন', 'वापस', 'Back')} onClick={() => window.history.back()}>←</button>
           <h1 id="settings-title">{settingsLabel(view, language)}</h1>
@@ -397,7 +396,7 @@ function App() {
         {view === 'profile' && <div className="account-settings">
           <CommonAccountProfile key={sessionId} userId={sessionId} displayId={account.session?.user.user_metadata?.orbis_display_id} language={language}/>
         </div>}
-        {view === 'security' && <SecuritySettings key={sessionId} actor={sessionId} language={language}/>}
+        {view === 'security' && <SecuritySettings key={sessionId} actor={sessionId} language={language} onOtherAccount={() => openSettings('switch-account')}/>}
         {view === 'switch-account' && <div>
           <p>{inLanguage(language, 'অন্য Gmail দিয়ে ঢুকলে তার আলাদা ORBIS ID ও হিসাব খুলবে। এই হিসাব তার সঙ্গে মিশবে না।', 'दूसरे Gmail से उसका अलग ORBIS ID और हिसाब खुलेगा। दोनों के रिकॉर्ड नहीं मिलेंगे।', 'Sign in with another Gmail to open its separate ORBIS ID and books. Your accounts stay separate.')}</p>
           <button type="button" disabled={switchPending} onClick={() => void switchAccount()}>{inLanguage(language, 'অন্য অ্যাকাউন্টে ঢুকুন', 'दूसरे अकाउंट में साइन इन करें', 'Sign in to another account')}</button>
@@ -406,13 +405,7 @@ function App() {
           <p>{inLanguage(language, 'Unified Sync v2 বন্ধ আছে।', 'Unified Sync v2 बंद है।', 'Unified Sync v2 is off.')}</p>
           {androidLocalFirst() && <CompanySyncPreview key={sessionId} actor={sessionId} language={language}/>}
         </>}
-        {view === 'drive-backup' && (androidLocalFirst() ? <>
-          <DriveBackupPanel key={sessionId} actor={sessionId} language={language} onDailyRestored={onLedgerRestored}/>
-          <details className="settings-backup-advanced">
-            <summary>{inLanguage(language, 'দৈনিক হিসাবের লোকাল ফাইল থেকে রিকভারি', 'दैनिक हिसाब की स्थानीय फ़ाइल से रिकवरी', 'Daily Ledger local file recovery')}</summary>
-            <Suspense fallback={null}><AndroidLedgerLocalBackup key={sessionId} owner={sessionId} language={language} onRestored={onLedgerRestored}/></Suspense>
-          </details>
-        </> : <p>{inLanguage(language, 'এনক্রিপ্টেড Drive ব্যাকআপ Android অ্যাপে পাওয়া যায়।', 'एन्क्रिप्टेड Drive बैकअप Android ऐप में उपलब्ध है।', 'Encrypted Drive backup is available in the Android app.')}</p>)}
+        {view === 'drive-backup' && (androidLocalFirst() ? <DriveBackupPanel key={sessionId} actor={sessionId} language={language} onDailyRestored={onLedgerRestored}/> : <p>{inLanguage(language, 'এনক্রিপ্টেড Drive ব্যাকআপ Android অ্যাপে পাওয়া যায়।', 'एन्क्रिप्टेड Drive बैकअप Android ऐप में उपलब्ध है।', 'Encrypted Drive backup is available in the Android app.')}</p>)}
         {view === 'appearance' && <Themes language={language}/>}
         {view === 'about' && <div className="account-settings">
           <p>ORBIS Khata Boi · {releaseVersion()}</p>

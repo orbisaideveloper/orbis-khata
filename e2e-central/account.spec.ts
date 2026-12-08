@@ -129,6 +129,43 @@ async function login(page: Page) {
 async function fits(page: Page) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 }
+async function whiteSettings(page: Page) {
+    const flat = page.locator('.settings-flat');
+    await expect(flat).toBeVisible();
+    for (const selector of ['html', 'body', '#root', 'main.phone', '.settings-flat']) {
+        await expect(page.locator(selector)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(page.locator(selector)).toHaveCSS('background-image', 'none');
+    }
+    await expect(page.locator('main.phone')).toHaveCSS('box-shadow', 'none');
+    await expect(page.locator('main.phone')).toHaveCSS('border-radius', '0px');
+    await expect(flat.locator('header:visible').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const body = flat.locator('.account-profile, .security-batch, .settings-drive');
+    if (await body.count()) {
+        await expect(body).toHaveCSS('border-radius', '0px');
+        await expect(body).toHaveCSS('border-top-width', '0px');
+        await expect(body).toHaveCSS('box-shadow', 'none');
+    }
+    await fits(page);
+}
+
+async function nativeBack(page: Page) {
+    return page.evaluate(() => !window.dispatchEvent(new Event('orbis-native-back', { cancelable: true })));
+}
+
+async function interiorPixels(page: Page, screenshot: Buffer) {
+    return page.evaluate(async png => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + png;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        return [.18, .36, .64, .82].flatMap(x => [.22, .5, .78].map(y =>
+            Array.from(context.getImageData(Math.floor(x * image.width), Math.floor(y * image.height), 1, 1).data).slice(0, 3)));
+    }, screenshot.toString('base64'));
+}
+
 test('same signup source on mobile/desktop; session reload and gateway ownership', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', error => pageErrors.push(error.message));
@@ -212,6 +249,7 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:{writeText:async (value:string)=>{
         if(value!=='ORB-U-23456789') throw new Error('Unexpected ID');
     }}}));
+    await page.addInitScript(() => localStorage.setItem('orbis.khata.theme.v1', 'smart'));
     await backend(page);
     await login(page);
     await page.getByLabel('More options', { exact: true }).click();
@@ -223,7 +261,10 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await profile.getByRole('button', { name: 'Copy ORBIS ID' }).click();
     await expect(profile.getByText('Copied', { exact: true })).toBeVisible();
     await expect(profile.getByRole('button', { name: 'Link Google account' })).toHaveCount(0);
-    await expect(profile.getByText('customer@example.test', { exact: true })).toBeVisible();
+    await whiteSettings(page);
+    await expect(profile.locator('.profile-summary-identity').getByText('customer@example.test', { exact: true })).toBeVisible();
+    await expect(profile.getByRole('button', { name: 'Reload' })).toHaveCount(0);
+    await expect(profile.locator('.profile-rows dt svg')).toHaveCount(3);
     await expect(page.getByLabel('More options', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('region', {name:'Privacy and account deletion',exact:true})).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('account-settings.png'), fullPage: true });
@@ -232,10 +273,12 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await page.getByLabel('Name', { exact: true }).fill('Cancelled value');
     await page.getByRole('button', { name:'Cancel',exact:true }).click();
     await page.getByRole('button',{name:'Keep editing',exact:true}).click();
-    await page.getByRole('button',{name:'Back to Profile',exact:true}).click();
+    expect(await nativeBack(page)).toBe(true);
     await page.getByRole('button',{name:'Discard changes',exact:true}).click();
     await profile.getByRole('button', {name:'Edit profile', exact:true}).click();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Sample customer');
+    await whiteSettings(page);
+    await expect(page.getByLabel('Email address', { exact:true })).toHaveCount(0);
     await page.screenshot({path:test.info().outputPath('edit-profile.png'),fullPage:true});
     await page.getByLabel('Name', { exact: true }).fill('Updated customer');
     await page.getByLabel('Address', { exact: true }).fill('Test address');
@@ -245,7 +288,7 @@ test('shared profile save and reload preserve the central ID', async ({ page }) 
     await page.getByLabel('More options', { exact: true }).click();
     await page.getByRole('button', { name: 'Profile', exact: true }).click();
     await expect(profile.getByText('Updated customer', { exact: true }).first()).toBeVisible();
-    await profile.getByText('Edit profile', { exact: true }).click();
+    await profile.getByRole('button', { name:'Edit profile', exact: true }).click();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Updated customer');
     await expect(page.getByLabel('Address', { exact: true })).toHaveValue('Test address');
     await expect(page.getByText('ORBIS ID: ' + customer.displayId, { exact: true })).toBeVisible();
@@ -382,6 +425,27 @@ test('each selected module starts independently without reopening a dismissed gu
         await moduleButton.click();
         await expect(panel).toHaveAccessibleName(title);
         await expect(panel.getByText('Step 1 of 3.', { exact: true })).toBeVisible();
+        if (module === 'results') {
+            await page.emulateMedia({reducedMotion:'no-preference'});
+            await panel.getByRole('button',{name:'Next'}).click();
+            const target = page.locator('.ticket-search[data-tour-highlight]');
+            await expect(target).toHaveCount(1);
+            const fillPhase = async (ms: number) => {
+                await target.evaluate((element,time) => {
+                    const animation = element.getAnimations()[0];
+                    animation.pause();
+                    animation.currentTime = time;
+                }, ms);
+                return target.screenshot({scale:'css', path:test.info().outputPath('ticket-fill-' + ms + '.png')});
+            };
+            const quiet = await interiorPixels(page,await fillPhase(0));
+            const bright = await interiorPixels(page,await fillPhase(900));
+            const changed = quiet.filter((pixel,i) => pixel.some((value,j) => Math.abs(value-bright[i][j]) > 12));
+            expect(changed.length).toBeGreaterThanOrEqual(4);
+            await page.emulateMedia({reducedMotion:'reduce'});
+            await expect(target).toHaveCSS('animation-name','none');
+            await expect(target).toHaveCSS('box-shadow',/inset/u);
+        }
         await fits(page);
         const handled = await panel.getByRole('heading').evaluate(node => {
             (node as HTMLElement).focus();
@@ -429,6 +493,8 @@ test('main menu has one ordered route per settings page', async ({ page }) => {
             await expect(page.getByRole('heading', { name: 'Linked Google accounts' })).toBeVisible();
             await expect(page.getByText('The linked account list cannot be verified here yet.')).toBeVisible();
             await expect(page.locator('input[type="password"]')).toHaveCount(0);
+            await whiteSettings(page);
+            await page.screenshot({path:test.info().outputPath('security-unverified.png'),fullPage:true});
         }
         if (name === 'Backup & Restore') {
             await expect(page.getByText('Encrypted Drive backup is available in the Android app.')).toBeVisible();
@@ -492,15 +558,26 @@ test('Android backup screens gate actions on verified Drive permission', async (
     await page.evaluate(() => Object.assign(window,{androidBridge:{}}));
     await page.getByLabel('More options', { exact: true }).click();
     await page.getByRole('button', { name: 'Backup & Restore', exact: true }).click();
-    await expect(page.getByRole('checkbox', { name: 'Automatic backup' })).toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Automatic backup' })).toBeChecked();
     await expect(page.getByRole('button', { name: 'Back up now' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Backup history' })).toBeDisabled();
     expect(about).toBe(0);
-    await page.getByRole('checkbox', { name: 'Automatic backup' }).uncheck();
+    await whiteSettings(page);
+    await page.screenshot({path:test.info().outputPath('backup-disconnected.png'),fullPage:true});
+    await page.getByRole('switch', { name: 'Automatic backup' }).uncheck();
     await page.getByRole('button', { name: 'Connect Google Drive' }).click();
     await expect(page.getByText('Drive authorization verified')).toBeVisible();
+    await whiteSettings(page);
+    await expect(page.locator('.settings-switch-line .orbis-guide-switch')).toHaveCSS('align-items','center');
+    await expect(page.getByRole('button', { name: 'Back up now' })).toHaveCSS('background-color','rgb(25, 52, 81)');
+    await expect(page.getByRole('button', { name: 'Legacy local-file recovery' })).toBeHidden();
+    await page.getByText('Advanced recovery', { exact:true }).click();
+    await page.getByRole('button', { name: 'Legacy local-file recovery' }).click();
+    await expect(page.getByRole('heading', { name: 'Legacy local-file recovery' })).toBeVisible();
+    expect(await nativeBack(page)).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Backup & Restore' })).toBeVisible();
     await page.screenshot({path:test.info().outputPath('backup-and-restore.png'),fullPage:true});
-    await expect(page.getByRole('checkbox', { name: 'Automatic backup' })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Automatic backup' })).not.toBeChecked();
     await page.getByRole('button', { name: 'Backup history' }).click();
     await expect(page.getByRole('heading', { name: 'Backup history' })).toBeVisible();
     await expect(page.getByText(/Some backup history could not be read/u)).toBeVisible();
@@ -509,10 +586,12 @@ test('Android backup screens gate actions on verified Drive permission', async (
     const ledger=page.getByRole('button',{name:/Daily Ledger/u});
     await expect(finance).toBeVisible();
     await expect(ledger).toBeVisible();
+    await whiteSettings(page);
     await page.screenshot({path:test.info().outputPath('backup-history.png'),fullPage:true});
     await page.getByRole('button', { name: 'Back to Backup & Restore' }).click();
     await page.getByRole('button', { name: 'Restore backup' }).click();
     await expect(page.getByRole('heading', { name: 'Restore backup' })).toBeVisible();
+    await whiteSettings(page);
     await page.screenshot({path:test.info().outputPath('restore-backup.png'),fullPage:true});
     await expect(page.getByRole('button', { name: 'Preview backup' })).toBeVisible();
     await page.getByRole('button', { name: 'Choose an older backup' }).click();
@@ -525,6 +604,9 @@ test('Android backup screens gate actions on verified Drive permission', async (
     await ledger.click();
     await page.getByRole('button',{name:'Restore Daily Ledger',exact:true}).click();
     await expect(page.getByText('Daily Ledger restored.')).toBeVisible();
+    await page.getByRole('button', { name: 'Preview latest Daily Ledger backup' }).click();
+    await expect(page.getByText(/Records to restore · 2/u)).toBeVisible();
+    await expect(page.getByText(/Newer local records will be kept · 1/u)).toBeVisible();
     await fits(page);
 });
 
@@ -549,7 +631,13 @@ test('security settings set and change passwords separately from legacy recovery
     await page.getByLabel('More options',{exact:true}).click();
     await page.getByRole('button',{name:'Security & sign-in',exact:true}).click();
     await expect(page.getByText('linked@example.test',{exact:true})).toBeVisible();
+    await expect(page.getByRole('switch',{name:'App Lock'})).toBeDisabled();
+    await whiteSettings(page);
     await page.screenshot({path:test.info().outputPath('security-settings.png'),fullPage:true});
+    await page.getByRole('button',{name:'Sign in with another Google account',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Switch account',exact:true})).toBeVisible();
+    expect(state.paths).not.toContain('logout');
+    await page.getByRole('button',{name:'Back',exact:true}).click();
     await page.getByRole('button',{name:'Set Password',exact:true}).click();
     await expect(page.getByLabel('New password',{exact:true})).toBeDisabled();
     await page.getByRole('button',{name:'Verify with Google',exact:true}).click();
@@ -560,12 +648,18 @@ test('security settings set and change passwords separately from legacy recovery
     await page.getByRole('button',{name:'Show passwords',exact:true}).click();
     await expect(page.getByLabel('New password',{exact:true})).toHaveAttribute('type','text');
     await page.getByRole('button',{name:'Show passwords',exact:true}).click();
+    await whiteSettings(page);
     await page.screenshot({path:test.info().outputPath('set-password.png'),fullPage:true});
     await page.getByRole('button',{name:'Set Password',exact:true}).click();
     await expect(page.getByText('Password saved.',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Change Password',exact:true}).click();
     await page.getByRole('button',{name:'Back to Security & sign-in',exact:true}).click();
     await page.getByRole('button',{name:'Change Password',exact:true}).click();
+    await page.getByRole('button',{name:'Forgot password?',exact:true}).click();
+    await expect(page.getByRole('form',{name:'Send recovery link'})).toBeVisible();
+    await page.getByRole('button',{name:'Back to Password',exact:true}).click();
+    await page.getByRole('button',{name:'Forgot password?',exact:true}).click();
+    expect(await nativeBack(page)).toBe(true);
     await page.getByLabel('Current password',{exact:true}).fill('old-fixture-password');
     await page.getByLabel('New password',{exact:true}).fill('new-fixture-password');
     await page.getByLabel('Confirm new password',{exact:true}).fill('new-fixture-password');
@@ -628,4 +722,33 @@ test('account switch clears the first ORBIS identity before the second account o
     await expect(page.getByText(second.displayId,{exact:true})).toBeVisible();
     await expect(page.getByText(customer.displayId,{exact:true})).toHaveCount(0);
     expect(secondSignIn).toBe(1);
+});
+
+test('flat profile and security fit Bengali and Hindi at enlarged tablet text', async ({ page }) => {
+    await page.setViewportSize({width:768,height:900});
+    await page.addInitScript(() => localStorage.setItem('orbis.khata.theme.v1','smart'));
+    await backend(page,{passwordSet:true});
+    await login(page);
+    await page.addStyleTag({content:'html { font-size: 125%; }'});
+    for (const [language,profile,security,edit] of [
+        ['bn','প্রোফাইল','নিরাপত্তা ও সাইন-ইন','প্রোফাইল সম্পাদনা করুন'],
+        ['hi','प्रोफ़ाइल','सुरक्षा और साइन-इन','प्रोफ़ाइल संपादित करें'],
+    ] as const) {
+        await page.locator('.workspace-header select').selectOption(language);
+        const menu = page.locator('.workspace-app-menu');
+        const open = (name: string) => menu.getByRole('button',{name,exact:true}).click();
+        await menu.locator('summary').click();
+        await open(profile);
+        await whiteSettings(page);
+        await page.getByRole('button',{name:edit}).click();
+        await whiteSettings(page);
+        await page.screenshot({path:test.info().outputPath('edit-profile-tablet-'+language+'.png'),fullPage:true});
+        expect(await nativeBack(page)).toBe(true);
+        await page.locator('.settings-header .back').click();
+        await menu.locator('summary').click();
+        await open(security);
+        await whiteSettings(page);
+        await expect(page.getByText('linked@example.test',{exact:true})).toBeVisible();
+        await page.locator('.settings-header .back').click();
+    }
 });

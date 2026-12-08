@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CommonAccountProfile } from './CommonAccountProfile'
 const api=vi.hoisted(()=>({read:vi.fn(),session:vi.fn()}))
@@ -8,16 +8,16 @@ const response={customer:{orbisIdentityId:'canonical',displayId:'ORB-U-23456789'
 beforeEach(()=>{api.session.mockResolvedValue({});api.read.mockReset().mockImplementation(async read=>{await read();return response})})
 afterEach(()=>cleanup())
 async function openEditor() {
- fireEvent.click(await screen.findByText('Edit profile'))
+ fireEvent.click(await screen.findByRole('button',{name:'Edit profile'}))
 }
 it.each(['bn','en','hi'] as const)('loads the shared profile in %s',async language=>{
- render(<CommonAccountProfile userId="sample-user" language={language}/>);expect(await screen.findByText('sample@example.test')).toBeTruthy();expect(screen.getAllByText('Sample')[0]).toBeTruthy();expect(screen.getByText('ORB-U-23456789')).toBeTruthy()
+ render(<CommonAccountProfile userId="sample-user" language={language}/>);expect(await screen.findAllByText('sample@example.test')).toBeTruthy();expect(screen.getAllByText('Sample')[0]).toBeTruthy();expect(screen.getByText('ORB-U-23456789')).toBeTruthy()
 })
-it('saves and reloads the profile from the central API',async()=>{
+it('saves through the central API without a redundant reload action',async()=>{
  render(<CommonAccountProfile userId="sample-user" language="en"/>);await openEditor();const name=await screen.findByLabelText('Name');fireEvent.change(name,{target:{value:'Updated'}})
  fireEvent.click(screen.getByRole('button',{name:'Save profile'}));await screen.findByText('Profile saved to your central account.')
  expect(api.read).toHaveBeenLastCalledWith(expect.any(Function),'sample-user',expect.any(AbortSignal),expect.objectContaining({name:'Updated',address:null,gender:null}))
- fireEvent.click(screen.getByRole('button',{name:'Reload'}));await waitFor(()=>expect(api.read).toHaveBeenCalledTimes(3))
+ expect(screen.queryByRole('button',{name:'Reload'})).toBeNull();expect(api.read).toHaveBeenCalledTimes(2)
 })
 it('shows retryable read and save errors',async()=>{
  api.read.mockRejectedValueOnce(new Error('private'));render(<CommonAccountProfile userId="sample-user" language="en"/>);await screen.findByText('Profile could not be loaded or saved. Please retry.')

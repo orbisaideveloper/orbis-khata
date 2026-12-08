@@ -1,63 +1,60 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "e5a535825d8f846ec726592c51ce282fd6a12c93",
-      "behavior": "Integrate language-first and owner-scoped module routes with existing sign-in/setup; replace permanent guide with Help-only replay during authorized module visits.",
-      "scenarios": [
-        "central-account-07",
-        "central-account-12",
-        "central-bill-share-01",
-        "central-business-reports-01",
-        "central-customer-statement-01",
-        "central-lottery-01",
-        "central-overview-01",
-        "central-production-01"
-      ],
-      "tests": [
-        "src/auth/AppSession.test.tsx",
-        "src/onboarding.test.ts"
-      ],
-      "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
-    },
-    "src/profile/CommonAccountProfile.tsx": {
-      "blob": "630879efdd27fd154cd39051da75c9b1246b90c9",
-      "behavior": "Explicit edit sub-page, truthful profile state and discard confirmation",
-      "scenarios": [
-        "central-account-06"
-      ],
-      "tests": [
-        "src/profile/common-profile-ui.test.tsx"
-      ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Additive account security or backup UI only; no canonical identity replacement, financial writer, receipt, feed, projection or archive format changes. Sync v2 stays off."
-    },
-    "src/profile/account-settings.css": {
-      "blob": "e7a1d66a45baf153b39d16d2b085d76a996e6cec",
-      "behavior": "Consolidate duplicate subpage selector with identical effective grid and spacing",
+      "blob": "2b79b7b09b1f0f7126df82fc90929d3e4e063ef5",
+      "behavior": "Scope the white settings shell and keep account switch routed through its existing confirmation.",
       "scenarios": [
         "central-account-06",
         "central-account-08",
         "central-account-09",
-        "central-account-10"
+        "central-account-10",
+        "central-account-11",
+        "central-account-13"
       ],
       "tests": [
-        "src/profile/common-profile-ui.test.tsx",
-        "src/native-local/DriveBackupPanel.test.tsx"
-      ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
-      "reuse": "Keep the effective grid columns, gap and vertical alignment; existing browser journeys open backup restore and nested password layouts."
-    },
-    "src/appearance.css": {
-      "blob": "c91892e04a34a6d3adb8123ca07a7f4c0ee6efa8",
-      "behavior": "Shared sans settings chrome and aligned independent font options",
-      "scenarios": [
-        "central-account-08",
-        "central-production-01"
+        "src/App.settings.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Settings presentation and local backup preferences only; no owner Sync writer, operation, receipt, feed or financial-storage changes"
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+    },
+    "src/profile/CommonAccountProfile.tsx": {
+      "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
+      "behavior": "Compact truthful profile identity and focusable actions, non-editable contacts, retry only on read failure and Android dirty-back protection.",
+      "scenarios": [
+        "central-account-06",
+        "central-account-13"
+      ],
+      "tests": [
+        "src/profile/common-profile-ui.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+    },
+    "src/profile/account-settings.css": {
+      "blob": "0e64c7c45ed8edaf98702f67802e4469fa715aa3",
+      "behavior": "White root, shell and flat sections with scoped profile, backup, security and accessible control styles.",
+      "scenarios": [
+        "central-account-06",
+        "central-account-08",
+        "central-account-09",
+        "central-account-10",
+        "central-account-13"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+    },
+    "src/appearance.css": {
+      "blob": "263aa9c11758b3cd58aa645bdbd97cb228bf2cc4",
+      "behavior": "Retire overlapping backup selectors; the dedicated settings rules own white canvas and button styles.",
+      "scenarios": [
+        "central-account-08",
+        "central-account-09"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
     },
     "src/theme.tsx": {
       "blob": "d077c3812c97b6b4feb71fcb8e2d3d8b8e88fb02",
@@ -183,18 +180,22 @@
       "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "4f64cb5fb6b4b7edcf13b78fdd7e713f16c3004e",
-      "behavior": "Keep the existing backup hub view-lifetime guard without duplicating it",
+      "blob": "39b736814a4a9efc0e8840d749a9e7a4dab8900c",
+      "behavior": "Compact Drive hierarchy and independent legacy destination; offer latest Daily Ledger verified preview without modifying grouped financial archive or restore rules.",
       "scenarios": [
         "central-account-09"
       ],
       "tests": [
         "src/native-local/DriveBackupPanel.test.tsx",
-        "src/native-local/unified-backup-history.test.ts",
-        "src/native-local/drive-view-lifecycle.test.ts"
+        "src/native-local/backup-set.test.ts",
+        "src/native-local/auto-drive-backup.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/daily-ledger/drive-workflow.test.ts",
+        "tests/sync/financial-backup.test.ts",
+        "tests/sync/portable-backup.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
     },
     "src/native-local/auto-drive-backup.ts": {
       "blob": "6b147b5c0499a3603285bdd1892c1f124033f6f8",
@@ -255,19 +256,21 @@
       "syncReason": "Existing Central owner-bound session and restore ports; no new identity mapping, writer, receipts, outbox, archive format or Sync v2 enablement."
     },
     "src/auth/SecuritySettings.tsx": {
-      "blob": "a0239a6ea6cc7397ce88ae122bc2d1cfabe67207",
-      "behavior": "Render the same loading, unavailable, linked, and empty states; use supported React submit events and retain separate password proofs",
+      "blob": "cea680c3adc85b4009240359efd429cefab0f6ef",
+      "behavior": "Verified Central rows only, supported separate-account flow without link/merge, truthful disabled App Lock and existing password proof/recovery.",
       "scenarios": [
+        "central-account-08",
         "central-account-10",
-        "google-account-03"
+        "central-account-11",
+        "central-account-13"
       ],
       "tests": [
         "src/auth/SecuritySettings.test.tsx",
-        "src/auth/security-settings.test.ts"
+        "src/auth/security-settings.test.ts",
+        "src/auth/AccountForm.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Authentication/session, verified-email acceptance, linked status and layout are preserved; no identity mapping, archive, financial writer, outbox, receipt or feed change. Sync v2 remains off.",
-      "reuse": "Existing component and browser fixtures assert first set/change flows and preserve the original legacy recovery path."
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
     },
     "src/auth/security-settings.ts": {
       "blob": "5738162523f548c1f78a371f2a8fa05c114f4b98",
@@ -367,23 +370,20 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-tour.css": {
-      "blob": "99b4e2d2ea196fb4d3da6cf3b43965a1edd50f65",
-      "behavior": "Use a normal-flow responsive popup and reduced-motion-safe blue glow without a backdrop or closed-guide spacing.",
+      "blob": "f61a2cc0ad1fd2f2e814eb6eba918179fe6c9ab8",
+      "behavior": "Switch from outline to full-target slow inset fill under text, with reduced-motion, flat Help and checked or disabled switch affordance.",
       "scenarios": [
         "central-account-07",
-        "central-account-12",
-        "central-bill-share-01",
-        "central-business-reports-01",
-        "central-customer-statement-01",
-        "central-lottery-01",
-        "central-overview-01",
-        "central-production-01"
+        "central-account-09",
+        "central-account-10",
+        "central-account-12"
       ],
       "tests": [
-        "src/HighlightTour.test.tsx"
+        "src/HighlightTour.test.tsx",
+        "src/onboarding.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
     },
     "src/i18n.ts": {
       "blob": "84ca6fecf01477373bbf272094cc36ff3fb890f2",
@@ -411,6 +411,49 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+    },
+    "src/auth/AccountForm.tsx": {
+      "blob": "80027b4a97a3f32be82007f910d7f398d6b39fbc",
+      "behavior": "Reuse the same recovery-request endpoint and generic confirmation as signed-out mode without exposing sign-in controls inside settings.",
+      "scenarios": [
+        "central-account-05",
+        "central-account-10"
+      ],
+      "tests": [
+        "src/auth/AccountForm.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+    },
+    "src/settings-child-back.ts": {
+      "blob": "6cd48845d8242261d93043fb47752beb3f557581",
+      "behavior": "Handle native Back within the current settings child; honor existing modal and in-flight protections.",
+      "scenarios": [
+        "central-account-06",
+        "central-account-09",
+        "central-account-10",
+        "central-account-13"
+      ],
+      "tests": [
+        "src/profile/common-profile-ui.test.tsx",
+        "src/auth/AccountForm.test.tsx",
+        "src/native-local/DriveBackupPanel.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+    },
+    "src/App.css": {
+      "behavior": "Remove the inherited section frame and default button colors only from flat settings and their purpose-specific controls.",
+      "scenarios": [
+        "central-account-06",
+        "central-account-08",
+        "central-account-09",
+        "central-account-10"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Purely visual settings-scoped change; no financial or sync contract changes.",
+      "blob": "7bd273fde45382bf59e2980b685e0749d5b8733f"
     }
   }
 }

@@ -1,3 +1,4 @@
+import { useSettingsChildBack } from '../settings-child-back'
 import { Eye, EyeOff } from 'lucide-react'
 import './account-password.css'
 import React, { useId, useRef, useState } from 'react'
@@ -14,16 +15,17 @@ type Mode = 'login' | 'signup' | 'recover' | 'reset'
 interface Props {
   readonly language: Language;
   readonly recovery?: boolean;
+  readonly recoveryRequest?: boolean;
   readonly recoveryLinkFailed?: boolean;
   readonly onRecovered: () => void;
 }
 
-export function AccountForm({ language, recovery = false, recoveryLinkFailed = false, onRecovered }: Readonly<Props>) {
+export function AccountForm({ language, recovery = false, recoveryLinkFailed = false, recoveryRequest = false, onRecovered }: Readonly<Props>) {
   const tutorial = useTutorial()
   const passwordId = useId()
   const [mode, setMode] = useState<Mode>(() => {
     if (recovery) return 'reset'
-    return recoveryLinkFailed ? 'recover' : 'login'
+    return recoveryRequest || recoveryLinkFailed ? 'recover' : 'login'
   })
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -33,6 +35,7 @@ export function AccountForm({ language, recovery = false, recoveryLinkFailed = f
     'यह पासवर्ड रीसेट लिंक इस्तेमाल नहीं हो सका। नीचे ईमेल डालकर नया लिंक माँगें।',
     'This password reset link could not be used. Enter your email below to request a new link.') : '')
   const t = accountCopy[language]
+  useSettingsChildBack(recoveryRequest,busy,onRecovered)
 
   const getVal = (data: FormData, key: string) => {
     const val = data.get(key)
@@ -117,7 +120,8 @@ export function AccountForm({ language, recovery = false, recoveryLinkFailed = f
     {mode === 'login' && <GoogleAccountButton language={language}/>}
     {!authClient && <p role="alert">{t.config}</p>}
     {message && <output aria-live="polite" className="status-message">{message}</output>}
-    {mode !== 'reset' && <div className="options">
+    {recoveryRequest&&<button className="settings-row" type="button" disabled={busy} onClick={onRecovered}>{inLanguage(language,'পাসওয়ার্ডে ফিরুন','पासवर्ड पर लौटें','Back to Password')}</button>}
+    {!recoveryRequest && mode !== 'reset' && <div className="options">
       <button type="button" disabled={busy} onClick={() => change(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? t.signup : t.login}</button>
       {mode === 'login' && <button type="button" disabled={busy} onClick={() => change('recover')}>{t.forgot}</button>}
     </div>}
