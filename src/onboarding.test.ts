@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useOnboarding } from './onboarding'
+import { isModuleTour } from './highlight-steps'
 
 beforeEach(() => localStorage.clear())
 
@@ -56,4 +57,11 @@ it('remains one-time in the same runtime when storage is unavailable', () => {
     guide.rerender({ view: 'customer' })
     expect(guide.result.current.active).toBeNull()
   } finally { storage.mockRestore() }
+})
+
+it('recognizes exactly the implemented module guides and excludes shell screens and unknown routes', () => {
+  const modules = ['khata', 'lottery', 'customer', 'daily', 'results']
+  const otherViews = ['workspace', 'login', 'welcome', 'help', 'farm', 'Khata', '']
+  expect(modules.filter(isModuleTour)).toEqual(modules)
+  expect(otherViews.filter(isModuleTour)).toEqual([])
 })

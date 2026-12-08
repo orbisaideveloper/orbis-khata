@@ -60,5 +60,6 @@ export type ModuleTour = Exclude<HighlightView, 'workspace' | 'login'>
 export const moduleTours: readonly ModuleTour[] = ['khata', 'lottery', 'customer', 'daily', 'results']
 
 export function isModuleTour(view: string): view is ModuleTour {
-  return moduleTours.some(module => module === view)
+  const available: readonly string[] = moduleTours
+  return available.includes(view)
 }

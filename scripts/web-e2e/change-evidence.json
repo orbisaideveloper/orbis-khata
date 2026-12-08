@@ -352,15 +352,16 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-steps.ts": {
-      "blob": "8443fcca0fd6e14874048def303d47ea40b1e414",
-      "behavior": "Provide distinct complete localized login/workspace/module guidance using existing controls, including established setup flow.",
+      "blob": "a37b8528cadb7a24f833c0bfad0647060155f78e",
+      "behavior": "Use direct membership for exactly the same five module guides; verify that shell, disabled, and unknown routes do not match.",
       "scenarios": [
         "central-account-07",
         "central-account-12"
       ],
       "tests": [
         "src/HighlightTour.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/auth/AppSession.test.tsx",
+        "src/onboarding.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
