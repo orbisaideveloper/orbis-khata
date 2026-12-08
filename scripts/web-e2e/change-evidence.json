@@ -1,8 +1,8 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "4d8a76939244815b27ccf66f6f794c56f5d429a1",
-      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide.",
+      "blob": "5c8bc25dab4341d7390149a96af84c96e9b5941d",
+      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide. The replay callback accepts only tutorial destinations; its current JSX fingerprint maps to the existing Help and module replay journeys.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -22,6 +22,7 @@
         "src/auth/AppSession.test.tsx",
         "src/App.test.tsx"
       ],
+      "reuse": "Existing keyboard and module browser journeys open Help replay explicitly and verify the selected guide, while App and session tests cover routing and native Back.",
       "syncImpact": "NONE",
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },

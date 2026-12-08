@@ -51,6 +51,7 @@ import { AccountForm } from './auth/AccountForm';
 import { accountCopy } from './auth/copy';
 import { CompanyGate } from './auth/CompanyGate';
 import { CommonAccountProfile } from './profile/CommonAccountProfile';
+import type { HighlightView } from './highlight-steps';
 import { resolveKhataView, type View } from './navigation-policy';
 // Central customer login is required. The data gateway enforces authorization.
 const guestUiEnabled = import.meta.env.DEV && !authClient && import.meta.env.VITE_KHATA_GUEST_UI === 'true';
@@ -297,7 +298,8 @@ function App() {
         clearGuide();
         visit(next);
     }
-    function replayGuide(next: View) {
+    // Help replay accepts tutorial destinations only, unlike general navigation.
+    function replayGuide(next: HighlightView) {
         const target = visit(next);
         if (target === next) onboarding.requestReplay(target);
         else clearGuide();

@@ -65,6 +65,24 @@ browser regression tests. If React supports a newer DOM feature but the
 analyzer rejects its JSX spelling, preserve its native behavior and verify
 the change in the browser; do not add rule suppressions.
 
+### Full Web E2E inventory preflight
+
+Before proposing a push that changes TSX or its control mappings, run the
+same pre-browser validation step as the Full Web E2E workflow on the exact
+candidate:
+
+```sh
+node --test scripts/web-e2e/*.test.mjs && node scripts/web-e2e/check-register.mjs && node scripts/web-e2e/inventory.mjs
+```
+
+If a callback rename or other signature change moves a control fingerprint,
+review the old and new JSX and retain only the scenario mappings that still
+exercise the control. After reviewing the dispositions, regenerate
+`controls.json` with `node scripts/web-e2e/inventory.mjs --record`, inspect the
+diff, then run the preflight again **without** `--record`. Run
+Test-with-Change and the mapped browser journeys as separate checks:
+a passing Playwright run alone does not validate the inventory.
+
 ### Local parity for Strict Sonar and Android candidate repairs
 
 Before pushing a CI repair, use the failed job's actual step and dependency
