@@ -123,10 +123,52 @@ jobs:
         env:
           KHATA_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
         run: |
+          set -euo pipefail
+          symbols=android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          symbol_args=()
+          if [[ -e "$symbols" ]]; then
+            symbol_args+=(--symbols "$symbols")
+          fi
           python3 scripts/khata-native-symbols.py \
             android/app/build/outputs/bundle/release/app-release.aab \
             --source-sha "$GITHUB_SHA" --version-code "$KHATA_ANDROID_VERSION_CODE" \
-            --require-sqlcipher --report native-symbols.json
+            --require-sqlcipher --report native-symbols.json "${symbol_args[@]}"
+      - name: Record checksums for signed release artifacts
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.signed_release
+        run: |
+          set -euo pipefail
+          checksum() {
+            local filename="${1##*/}"
+            local digest
+            digest="$(sha256sum < "$1")"
+            printf '%s  %s\n' "${digest%% *}" "$filename"
+          }
+          {
+            checksum android/app/build/outputs/bundle/release/app-release.aab
+            checksum android/app/build/outputs/mapping/release/mapping.txt
+            checksum native-symbols.json
+            checksum "$HOME/storage/downloads/ORBIS-KHATA-LATEST-REPORT.txt"
+            symbols=android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+            if [[ -e "$symbols" ]]; then
+              checksum "$symbols"
+            fi
+          } > release-SHA256SUMS.txt
+      - name: Preserve verified separate native debug symbols
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.signed_release && hashFiles('android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip') != ''
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-native-symbols-${{ github.sha }}-${{ inputs.version_code }}
+          path: android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          if-no-files-found: error
+          retention-days: 90
+      - name: Preserve signed release checksums
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.signed_release
+        uses: actions/upload-artifact@v5
+        with:
+          name: khata-release-sha256-${{ github.sha }}-${{ inputs.version_code }}
+          path: release-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
       - name: Preserve native symbol diagnostics
         if: always() && github.event_name == 'workflow_dispatch' && inputs.signed_release && hashFiles('native-symbols.json') != ''
         uses: actions/upload-artifact@v5

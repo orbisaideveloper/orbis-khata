@@ -52,6 +52,12 @@ class NativeSymbolsTest(unittest.TestCase):
         symbols = self.archive("symbols.zip", [(SYMBOL, self.debug)])
         self.assertEqual(inspect(bundle, symbols)["status"], "MATCHED")
 
+    def test_empty_separate_archive_is_invalid(self):
+        bundle = self.archive("empty-check.aab", [(LIBRARY, self.stripped)])
+        symbols = self.archive("empty-symbols.zip", [])
+        with self.assertRaisesRegex(ValueError, "contains no ELF symbols"):
+            inspect(bundle, symbols)
+
     def test_wrong_build_id_and_stripped_symbol_rejected(self):
         for wrong in (self.other, self.stripped):
             with self.subTest(wrong=wrong):

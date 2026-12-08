@@ -73,6 +73,7 @@ def inspect(bundle, symbols, require_sqlcipher=False):
                 if archive_path is None:
                     continue
                 with ZipFile(archive_path) as source:
+                    external_candidates = 0
                     for member in source.namelist():
                         match = pattern.fullmatch(member)
                         if not match:
@@ -89,6 +90,9 @@ def inspect(bundle, symbols, require_sqlcipher=False):
                         candidate = elf(source, member, key[0], elf_path)
                         candidate.update(source=origin, path=member)
                         candidates.setdefault(key, []).append(candidate)
+                        external_candidates += origin == "external"
+                    if pattern is EXTERNAL and not external_candidates:
+                        raise ValueError("separate symbol archive contains no ELF symbols")
             rows = []
             for member, (module, abi, name) in sorted(libraries):
                 if entries.count(member) != 1:

@@ -156,3 +156,26 @@ Play declarations/Internal testing. Local runner self-test does not certify AAB.
 Local repair on main source ecf9db2 adds an explicit Confirm backup recovery link action after authenticated archive preview. It rechecks the latest archive and Google account, uses the existing immutable account recovery link and encrypted device key storage, and does not invoke restore. Legacy archives with no accessible linked/device key still require their old key once. Normal subsequent backups use the linked recovery record. Auto-backup exposes missing-sign-in/recovery-link and generic failure status, retries after five minutes or reconnect, and validates an existing archive before upload. Last verified updates only after upload/read-back success. Schedule is foreground noon/midnight with catch-up. Rebuild the Android app for these UI/runtime changes. Canonical backup P0 Drive task records test evidence and remaining device acceptance.
 
 23 November CI follow-up for a71b59b — Quality45144790173 passed all232test suites, then failed JSCPD on a58-token repeated hook setup in auto-drive-backup.test.tsx. Extracted the shared test mount helper. Targeted15tests, TypeScript, whitespace and final JSCPD0clones pass. Android45144790181 succeeded. Step One Evidence First/Root Cause/Senior Architect/Killer Critic/QA remains the owner-required working method for ORBIS tasks.
+
+
+### Native symbol coverage and signed artifact checksums
+
+The signed candidate inspects the exact AAB, including any AGP-embedded
+metadata, and validates an AGP separate ZIP at
+`android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip`
+if one is produced. A separate archive is preserved only after the same
+ABI/build-ID/function-table checks succeed. `INVALID` blocks the signed
+artifact upload; `MISSING` or `PARTIAL` means an explicit release limitation,
+not that Play's warning is fixed. Read the native-symbol JSON before any
+owner-approved Play upload. `release-SHA256SUMS.txt` covers the AAB, mapping,
+build report, native-symbol JSON and any verified separate ZIP. Gather those
+files in one folder and run `sha256sum -c release-SHA256SUMS.txt`.
+
+An AAB already carries its verified embedded symbols; do not re-upload
+another archive unnecessarily. If a matching separate ZIP is required, use
+the corresponding version in Play Console's App Bundle Explorer. Never
+upload a ZIP from a different AAB, or the R8 mapping as native symbols.
+Pre-stripped vendor binaries cannot be restored by switching AGP from
+`SYMBOL_TABLE` to `FULL`; obtain exact matching vendor symbols or separately
+approve and qualify a replacement native build. Never rebuild only the
+symbols and pair them with the old vendor binaries.
