@@ -49,9 +49,9 @@ export const tours = {
     ['.result-sheet, .results-disclaimer', localized('ড্রয়ের PDF দেখুন। পুরস্কার দেওয়া বা দাবি করার আগে সরকারি গেজেট মিলিয়ে নিন।', 'ड्रॉ का PDF देखें। इनाम देने या दावा करने से पहले सरकारी गज़ट जाँचें।', 'Open the draw PDF. Verify with the official gazette before paying or claiming a prize.')],
   ],
   daily: [
-    ['.daily-opening-panel, .daily-home-heading', localized('মাস ও তারিখ বেছে নিন। প্রয়োজন হলে শুরুর ব্যালেন্স সেট করুন।', 'महीना और तारीख चुनें। ज़रूरत हो तो शुरुआती शेष सेट करें।', 'Choose a month and date. Set an opening balance only if you need one.')],
-    ['.daily-home-actions, .daily-tab-bar', localized('হোম থেকে আয়, খরচ বা ট্রান্সফার শুরু করুন। সেভের আগে অঙ্ক ও তারিখ মিলিয়ে নিন।', 'होम से आय, खर्च या ट्रांसफ़र शुरू करें। सहेजने से पहले रकम और तारीख जाँचें।', 'Start income, expense or transfer from Home. Check the amount and date before saving.')],
-    ['.daily-tab-bar', localized('নিচের মেনু থেকে বাজেট, পাওনা–দেনা ও রিপোর্ট দেখুন।', 'नीचे के मेनू से बजट, लेना–देना और रिपोर्ट देखें।', 'Use the bottom menu to review budgets, dues and reports.')],
+    ['.daily-home-heading', localized('মাস বা তারিখের সীমা বেছে নিন।', 'महीना या तारीख़ की अवधि चुनें।', 'Choose a month or date range.')],
+    ['.daily-tab-bar', localized('টাকা নিন বা দিন। আগে সঠিক হিসাব বাছুন।', 'पैसे लेने या देने से पहले सही खाता चुनें।', 'Choose the correct account before receiving or paying.')],
+    ['.ms-card, .daily-tab-bar', localized('হোম কার্ডে বাজেট ও ধার–দেনা, নিচে রিপোর্ট দেখুন।', 'होम कार्ड में बजट और लेना–देना, नीचे रिपोर्ट देखें।', 'Open Budget and Debts & Dues from Home, or Reports from the bottom bar.')],
   ],
 } as const satisfies Record<keyof typeof guideTitles, readonly Step[]>
 

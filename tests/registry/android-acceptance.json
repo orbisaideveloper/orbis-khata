@@ -181,6 +181,14 @@
       "workflow": ".github/workflows/android-real-user.yml",
       "writes": true,
       "blocker": "GitHub Actions encrypted reviewer secrets not configured; no live CI verification; no deletes/restore/cloud sync"
+    },
+    {
+      "id": "KH-AND-DAILY-001",
+      "area": "Daily Ledger",
+      "flow": "Installed Android: approved white shell in Bengali, Hindi and English; hardware Back menu → page trail; signed-in Home; navigation in gesture/three-button modes, compact and large fonts, TalkBack and keyboard; authorized fixture-only receipt/payment and unchanged old category links",
+      "status": "planned",
+      "browserEvidence": ["central-daily-shell-01", "central-daily-shell-02"],
+      "blocker": "Physical Android signed candidate and isolated fixture required; browser-dispatched native event and viewport resize are not device certification."
     }
   ]
 }

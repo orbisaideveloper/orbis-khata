@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from './App'
+import type { Language } from './i18n'
+import type { LedgerShellLinks } from './daily-ledger/shell-navigation'
 import { useNativeCompanySync } from './native-local/company-sync'
 import { useForegroundDriveAutoBackup } from './native-local/auto-drive-backup'
 import { useStatementRelay } from './customer-view/relay/foreground'
@@ -20,9 +22,11 @@ vi.mock('./customer-view/relay/foreground', () => ({ useStatementRelay: vi.fn() 
 vi.mock('./native-local/DriveBackupPanel', () => ({
   DriveBackupPanel: ({ actor,onDailyRestored }: { actor: string; onDailyRestored:()=>void }) => <><p>Drive owner {actor}</p><button type="button" onClick={onDailyRestored}>Unified backup for {actor}</button></>,
 }))
-vi.mock('./daily-ledger/AndroidDailyLedger', () => ({
-  default: () => <p>Daily Ledger Home</p>,
-}))
+vi.mock('./daily-ledger/AndroidDailyLedger', async () => {
+  const { default: Ledger } = await import('./daily-ledger/DailyLedger')
+  const store = { list: async () => [], save: async () => { throw new Error('read-only fixture') } }
+  return { default: ({language,shell}: {language:Language;shell:LedgerShellLinks}) => <Ledger language={language} store={store} shell={shell}/> }
+})
 
 afterEach(() => {
   cleanup()
@@ -43,11 +47,10 @@ it('places Android recovery under the authenticated backup destination and leave
     expect(useStatementRelay).toHaveBeenLastCalledWith(owner)
     expect(useForegroundDriveAutoBackup).toHaveBeenLastCalledWith(owner)
     fireEvent.click(screen.getByText(/Daily accounts|Daily Ledger/i))
-    await screen.findByText('Daily Ledger Home')
+    await screen.findByRole('heading',{name:'ORBIS Daily Ledger'})
     expect(screen.queryByRole('button', { name: /recovery for|daily drive for/i })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Modules' }))
-    fireEvent.click(screen.getByLabelText('More options'))
-    fireEvent.click(screen.getByRole('button', { name: 'Backup & Restore' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+    fireEvent.click(screen.getByRole('button', { name: /Backup & Restore/ }))
     expect(screen.getByText('Drive owner ' + owner)).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Unified backup for ' + owner })).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Unified backup for ' + owner }))

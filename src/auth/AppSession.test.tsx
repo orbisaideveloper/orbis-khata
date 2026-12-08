@@ -2,15 +2,19 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { guideTitles, tourCopy } from '../highlight-steps'
-import { LANGUAGE_KEY, translations } from '../i18n'
+import { LANGUAGE_KEY, translations, type Language } from '../i18n'
+import type { LedgerShellLinks } from '../daily-ledger/shell-navigation'
 const state = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }))
 vi.mock('./useAccount', () => ({ useAccount: () => state }))
 vi.mock('./client', () => ({ authClient: { auth } }))
 vi.mock('../profile/CommonAccountProfile',()=>({CommonAccountProfile:()=> <h2>Private profile editor</h2>}))
-vi.mock('../daily-ledger/WebDailyLedger', () => ({
-  default: ({ owner }: { owner: string }) => <h2>Daily Ledger for {owner}</h2>,
-}))
+vi.mock('../daily-ledger/WebDailyLedger', async () => {
+  const { default: Ledger } = await import('../daily-ledger/DailyLedger')
+  const fixture = { list: async () => [], save: async () => { throw new Error('read-only fixture') } }
+  return { default: ({ owner,language,shell }: { owner:string;language:Language;shell:LedgerShellLinks }) =>
+    <><h2>Daily Ledger for {owner}</h2><Ledger store={fixture} language={language} shell={shell}/></> }
+})
 vi.mock('./CompanyGate', () => ({ CompanyGate: ({ userId }: { userId: string }) => <p>Books for {userId}</p> }))
 vi.mock('./AccountForm', () => ({ AccountForm: ({ recovery, onRecovered }: { recovery?: boolean; onRecovered: () => void }) => <button onClick={onRecovered}>{recovery ? 'Finish recovery' : 'Account form'}</button> }))
 beforeEach(() => {
@@ -136,7 +140,8 @@ it('opens Help from a gated Daily Ledger and lists its real replay entry', async
   render(<App />); english()
   fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
   expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Help & Tutorials' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
+  fireEvent.click(screen.getByRole('button', { name: /Help & Tutorials/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Daily Ledger guide' }))
   expect(await screen.findByRole('complementary', { name: 'Daily Ledger guide' })).toBeVisible()
 })

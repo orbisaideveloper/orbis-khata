@@ -1,9 +1,11 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "2b79b7b09b1f0f7126df82fc90929d3e4e063ef5",
-      "behavior": "Scope the white settings shell and keep account switch routed through its existing confirmation.",
+      "blob": "f13d77e1f823c415408ebb266f34e9899da6aa2c",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
       "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
         "central-account-06",
         "central-account-08",
         "central-account-09",
@@ -15,8 +17,8 @@
         "src/App.settings.test.tsx",
         "src/auth/AppSession.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Presentation and interaction only; reused verified authorization, archival integrity and restore handlers. No change to financial storage/writers, permanent identity, outbox, receipts, feed, deployment or default-off Sync v2."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
@@ -148,17 +150,19 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "8c5644d0dd04077889471f292c4bcda302c6e57b",
-      "behavior": "Return the sole ledger element without a redundant fragment; preserve owner-scoped store and Home without backup controls.",
+      "blob": "8cc92eac680728a00487b5726c854e8114322dbc",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
       "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
         "central-account-08"
       ],
       "tests": [
-        "src/daily-ledger/AndroidDailyLedger.test.tsx"
+        "src/daily-ledger/AndroidDailyLedger.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "No archive, native writer, store, operation, receipt or sync change.",
-      "reuse": "Existing native ledger tests verify owner-scoped reads/writes, owner switching, report sharing and absence of backup controls; fragment removal preserves the sole child."
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
@@ -355,19 +359,20 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-steps.ts": {
-      "blob": "a37b8528cadb7a24f833c0bfad0647060155f78e",
-      "behavior": "Use direct membership for exactly the same five module guides; verify that shell, disabled, and unknown routes do not match.",
+      "blob": "e158a013dfa2b67f38863b9885ff92a16f10b6f8",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
       "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
         "central-account-07",
         "central-account-12"
       ],
       "tests": [
         "src/HighlightTour.test.tsx",
-        "src/auth/AppSession.test.tsx",
         "src/onboarding.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/highlight-tour.css": {
       "blob": "37f277701de8b39cb563db04a624ee30cead0466",
@@ -454,6 +459,137 @@
       "syncImpact": "NONE",
       "syncReason": "Purely visual settings-scoped change; no financial or sync contract changes.",
       "blob": "7bd273fde45382bf59e2980b685e0749d5b8733f"
+    },
+    "src/daily-ledger/WebDailyLedger.tsx": {
+      "blob": "583363486589abb31488efb936f00bd97fabf982",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [
+        "src/daily-ledger/web-store.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/DailyLedger.tsx": {
+      "blob": "8b3dc84ade9996a4efb0df0b76927f27c6d94281",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/HouseholdPanel.tsx": {
+      "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [
+        "src/daily-ledger/HouseholdPanel.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/daily-ledger.css": {
+      "blob": "277ed90c549e6f85d322e6a3c7cfe2147c63c98f",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/DailyLedgerShell.tsx": {
+      "blob": "f1fa8deebf66703184d6eac459453eaadb3b80c1",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [
+        "src/daily-ledger/shell-summary.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/shell-copy.ts": {
+      "blob": "768bf27ee0f85d192eedc076ad19f789e97803d9",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
+        "DB-01",
+        "DB-09",
+        "DB-12"
+      ],
+      "tests": [],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/shell-navigation.ts": {
+      "blob": "40104b9e75fcf7860cd184da3c37057283ae4dbc",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
+        "DB-01",
+        "DB-09",
+        "DB-12"
+      ],
+      "tests": [],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/daily-ledger/shell-summary.ts": {
+      "blob": "ec0fabf4848838a6cd49a309e892412ab31ccb4d",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02",
+        "DB-01",
+        "DB-09",
+        "DB-12"
+      ],
+      "tests": [
+        "src/daily-ledger/shell-summary.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/module-shell/ModuleShell.tsx": {
+      "blob": "944c54aaec1a14d3b9550e3efbcf2991395fe4c7",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "src/module-shell/module-shell.css": {
+      "blob": "35b34ebe47ba173eff1a9ec98f0d1d1fc2276eb8",
+      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "scenarios": [
+        "central-daily-shell-01",
+        "central-daily-shell-02"
+      ],
+      "tests": [],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     }
   }
 }

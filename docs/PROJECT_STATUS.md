@@ -1,3 +1,14 @@
+## 2026-12-08 IST — Daily Ledger approved unified shell / Phase 01
+
+Local-only candidate. Signed-in Daily Ledger uses the approved edge-to-edge
+white shell, period selector, module menu and four persistent shortcuts.
+Budget, dues/people, bills, reports, category master, savings, and backup
+reuse their existing views/handlers. Separate business accounting is not
+available; no business transactions or totals are fabricated. Accounting,
+native/online journals, schema, backup behavior and Sync v2 remain unchanged.
+See the Daily Ledger Audit & Implementation Master Log for test evidence.
+No remote push, migration, deployment or Android release is authorized.
+
 ## 2026-12-08 IST — Khata Quality #350 / duplicate tutorial selector
 
 Strict Sonar reported one `css:S4666` for adjacent `.orbis-tour-panel`

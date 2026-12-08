@@ -17,12 +17,13 @@ import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdP
 import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore, CategoryStore } from './ledger-store'
 import './daily-ledger.css'
+import { DailyLedgerShell, type LedgerContext, type LedgerLayer } from './DailyLedgerShell'
+import { ledgerPages, useLedgerNavigation, type LedgerPage, type LedgerSection, type LedgerShellLinks } from './shell-navigation'
 
 const ledgerTabs = {
   home: 'homeTab', budget: 'budgetTab', bills: 'billsTab', people: 'peopleTab', reports: 'reportsTab',
 } as const
 const tabIcons = { home: House, budget: WalletCards, bills: ReceiptText, people: Users, reports: ChartNoAxesColumnIncreasing }
-type LedgerPage = keyof typeof ledgerTabs | 'history'
 
 function LedgerNavigation({ page, language, onSelect, inactive = false }: Readonly<{
   page: LedgerPage; language: Language; onSelect: (page: LedgerPage) => void; inactive?: boolean
@@ -37,10 +38,11 @@ function LedgerNavigation({ page, language, onSelect, inactive = false }: Readon
   </nav>
 }
 
-type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicEdit?: true }
+type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string; shellContext?: LedgerContext } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicEdit?: true }
 type Props = Readonly<{
   store: LedgerStore
   language: Language
+  shell?: LedgerShellLinks
   preview?: boolean
   web?: boolean
   separateBackup?: boolean
@@ -228,14 +230,14 @@ function defaultEntryCategory(kind: Flow['kind']) {
 
 type Household = ReturnType<typeof householdView>
 
-function LoanEntryFields({ direction, people, loans, day, language, initialPerson, allowOpening, onSelect, onAdd }: Readonly<{
+function LoanEntryFields({ direction, people, loans, day, language, initialPerson, allowOpening, repayOnly, onSelect, onAdd }: Readonly<{
   direction: 'income' | 'expense'; people: readonly Extract<Command, { kind: 'person' }>[];
   loans: Household['loans']; day: string; language: Language;
-  initialPerson: string; allowOpening: boolean; onSelect: (flow?: Flow) => void; onAdd: () => void
+  initialPerson: string; allowOpening: boolean; repayOnly?: boolean; onSelect: (flow?: Flow) => void; onAdd: () => void
 }>) {
   const t = text(language)
   const [personId, setPersonId] = useState(initialPerson)
-  const [action, setAction] = useState('new')
+  const [action, setAction] = useState(repayOnly?'repay':'new')
   const repay = action === 'repay'
   const originalKind = direction === 'income' ? 'borrow' : 'lend'
   const settlementKind = direction === 'income' ? 'lend' : 'borrow'
@@ -246,14 +248,14 @@ function LoanEntryFields({ direction, people, loans, day, language, initialPerso
     <label>{t('personName')}<select required value={personId} onChange={event => {
       const id = event.currentTarget.value
       setPersonId(id)
-      setAction('new')
-      onSelect(id ? { kind: originalKind, personId: id } : undefined)
+      setAction(repayOnly?'repay':'new')
+      onSelect(id && !repayOnly ? { kind: originalKind, personId: id } : undefined)
     }}>
       <option value="">{t('choosePerson')}</option>
       {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
     </select></label>
-    <button type="button" onClick={onAdd}>{t('person')}</button>
-    {personId && <label>{t('loanAction')}<select value={action} onChange={event => {
+    {!repayOnly && <button type="button" onClick={onAdd}>{t('person')}</button>}
+    {personId && !repayOnly && <label>{t('loanAction')}<select value={action} onChange={event => {
       const next = event.currentTarget.value
       setAction(next)
       onSelect(next === 'repay' ? undefined : { kind: next === 'opening' ? openingKind : originalKind, personId })
@@ -262,7 +264,7 @@ function LoanEntryFields({ direction, people, loans, day, language, initialPerso
       <option value="repay">{t(direction === 'income' ? 'repaymentReceived' : 'repaymentPaid')}</option>
       {allowOpening && <option value="opening">{t(openingKind)}</option>}
     </select></label>}
-    {repay && <label>{t('outstanding')}<select required defaultValue="" onChange={event => {
+    {repay && (!repayOnly || personId) && <label>{t('outstanding')}<select key={personId} required defaultValue="" onChange={event => {
       const id = event.currentTarget.value
       onSelect(id ? { kind: 'loanRepay', obligationId: id } : undefined)
     }}>
@@ -482,7 +484,8 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   const [issue, setIssue] = useState<LedgerKey>()
   const busy = useRef(false)
   const [addCategory, setAddCategory] = useState(false)
-  const [loanMode, setLoanMode] = useState(false)
+  const fixedContext = 'shellContext' in flow ? flow.shellContext : undefined
+  const [loanMode, setLoanMode] = useState(fixedContext === 'dues' || fixedContext === 'newDues')
   const [loanFlow, setLoanFlow] = useState<Flow>()
   const [entryDate, setEntryDate] = useState(() => defaults.date ?? today())
   const [relatedKind, setRelatedKind] = useState<'person' | 'bill'>()
@@ -613,7 +616,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
         {store.atomicPersonOpening && <PersonOpeningFields t={t}/>}
         <label>{t('personAddress')}<textarea name="address" maxLength={240} rows={2} autoComplete="street-address" /></label>
       </div>}
-      {(choosePayment || (flow.kind === 'income' && !flow.correctionOf)) && <label>{t('payCategory')}
+      {!fixedContext && (choosePayment || (flow.kind === 'income' && !flow.correctionOf)) && <label>{t('payCategory')}
         <select value={paymentCategory} onChange={event => {
           const choice = event.currentTarget.value
           setPayBill(choice === 'bills')
@@ -630,7 +633,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       </label>}
       {loanMode && (flow.kind === 'income' || flow.kind === 'expense') &&
         <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
-          language={language} allowOpening={!web || store.openingBalances === true} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
+          language={language} allowOpening={!web || store.openingBalances === true} repayOnly={fixedContext==='dues'} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
       {pickBill && <>
         <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
           onType={type => { setBillType(type); setBillId('') }} onBill={setBillId}/>
@@ -1136,7 +1139,7 @@ function HomeBalances({ entries, day, historical, language }: Readonly<{
 }
 
 function BankSavings({ entries, day, language, onSet }: Readonly<{
-  entries: readonly Entry[]; day: string; language: Language; onSet: () => void
+  entries: readonly Entry[]; day: string; language: Language; onSet?: () => void
 }>) {
   const t = text(language)
   const { balance } = summarize(entries, day)
@@ -1147,7 +1150,7 @@ function BankSavings({ entries, day, language, onSet }: Readonly<{
   return <section className="daily-home-card daily-savings-overview">
     <h2><HomeIcon><Target/></HomeIcon>{t('savingsTitle')}</h2>
     <p>{t('bankSavings')} · {displayAmount(savings, language)}</p>
-    <button type="button" className="daily-home-primary" onClick={onSet}>{t('setBankSavings')}</button>
+    {onSet && <button type="button" className="daily-home-primary" onClick={onSet}>{t('setBankSavings')}</button>}
   </section>
 }
 
@@ -1306,12 +1309,29 @@ function opensEntryModal(flow: Flow | undefined) {
   return flow?.kind === 'income' || flow?.kind === 'expense' || (flow?.kind === 'reversal' && Boolean(flow.confirmDelete))
 }
 
-export default function DailyLedger({ store, language, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
+export default function DailyLedger({ store, language, shell, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
   const t = text(language)
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
-  const [page, setPage] = useState<LedgerPage>('home')
+  const {location,open:openLedger} = useLedgerNavigation(Boolean(shell))
+  const {page,section} = location
+  const [layer,setLayer] = useState<LedgerLayer>()
+  const [personSelection,setPersonSelection] = useState<string>()
+  const onShellHome = shell?.onHome
+  function setPage(target:LedgerPage, targetSection?:LedgerSection) {
+    setFlow(undefined)
+    setBudgetCategory(undefined)
+    setBillGroup(undefined)
+    setHistoryPersonId(undefined)
+    setPersonSelection(undefined)
+    openLedger(target,targetSection)
+  }
+  function shellHome() {
+    if (pendingLedgerEntry()) return
+    if (page==='home') onShellHome?.()
+    else setPage('home')
+  }
   const [homeDate, setHomeDate] = useState<string>()
   const [budgetCategory, setBudgetCategory] = useState<string>()
   const [billGroup, setBillGroup] = useState<BillGroup>()
@@ -1319,30 +1339,39 @@ export default function DailyLedger({ store, language, preview = false, web = fa
   useEffect(() => {
     function back(event: Event) {
       if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
+      if (layer) { setLayer(undefined); event.preventDefault(); return }
       if (document.querySelector('.daily-related-entry[open]')) {
         event.preventDefault()
         return
       }
-      const homeDialog = document.querySelector<HTMLDialogElement>('.daily-home-heading dialog[open]')
-      if (homeDialog) homeDialog.close()
+      function closeCurrentDetail() {
+        if (personSelection) setPersonSelection(undefined)
+        else if (historyPersonId && page==='history') setHistoryPersonId(undefined)
+        else if (page==='bills' && billGroup) setBillGroup(undefined)
+        else if (page==='budget' && budgetCategory) setBudgetCategory(undefined)
+        else return false
+        return true
+      }
+      const dateDialog = document.querySelector<HTMLDialogElement>('.daily-home-heading dialog[open]')
+      if (dateDialog) dateDialog.close()
       else if (flow) {
-        const pending = document.querySelector('.daily-form fieldset:disabled')
-        if (!pending) setFlow(undefined)
-      } else if (historyPersonId && page === 'history') setHistoryPersonId(undefined)
-      else if (page === 'bills' && billGroup) setBillGroup(undefined)
-      else if (page === 'budget' && budgetCategory) setBudgetCategory(undefined)
-      else if (page !== 'home') setPage('home')
-      else return
+        if (!pendingLedgerEntry()) setFlow(undefined)
+      } else if (!closeCurrentDetail()) {
+        if (onShellHome) window.history.back()
+        else if (page !== 'home') openLedger('home')
+        else return
+      }
       event.preventDefault()
     }
     function navigate(event: Event) {
       const target = (event as CustomEvent<LedgerPage>).detail
-      if (document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open]')) return
+      if (!ledgerPages.includes(target) || pendingLedgerEntry()) return
       setFlow(undefined)
       setBudgetCategory(undefined)
       setBillGroup(undefined)
       setHistoryPersonId(undefined)
-      setPage(target)
+      setPersonSelection(undefined)
+      openLedger(target)
     }
     window.addEventListener('orbis-daily-navigate', navigate)
     window.addEventListener('orbis-daily-back', back)
@@ -1352,7 +1381,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       window.removeEventListener('orbis-daily-back', back)
       window.removeEventListener('orbis-native-back', back)
     }
-  }, [flow, page, billGroup, budgetCategory, historyPersonId])
+  }, [flow, page, billGroup, budgetCategory, historyPersonId, personSelection, layer, onShellHome, openLedger])
   useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow, historyPersonId])
   const [saved, setSaved] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -1392,11 +1421,20 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     })()
     return () => { current = false }
   }, [store, attempt])
-  if (!entries) return <output>{t('loading')}</output>
-  if (entries === 'failed') return <div role="alert">{t('failed')} <button type="button" onClick={() => {
-    setEntries(undefined)
-    setAttempt(value => value + 1)
-  }}>{t('retry')}</button></div>
+  const retry = () => { setEntries(undefined); setAttempt(value => value + 1) }
+  const loadNotice = entries === 'failed' ? <div role="alert">{t('failed')} <button type="button" onClick={retry}>{t('retry')}</button></div>
+    : <output>{t('loading')}</output>
+  function startFromContext(direction:'receive'|'payment',context:LedgerContext) {
+    if (pendingLedgerEntry()) return
+    setSaved(false)
+    setFlow({kind:direction==='receive'?'income':'expense',shellContext:context})
+  }
+  const renderShell = (content:ReactNode, journal?:readonly Entry[]) => shell ?
+    <DailyLedgerShell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
+      open={setPage} onBack={()=>window.dispatchEvent(new Event('orbis-daily-back',{cancelable:true}))}
+      onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}} onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow)}>{content}</DailyLedgerShell>
+    : content
+  if (!entries || entries==='failed') return renderShell(loadNotice)
 
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
@@ -1427,7 +1465,7 @@ export default function DailyLedger({ store, language, preview = false, web = fa
     }} /></EntrySurface>
   }
   const entrySurface = flow && renderEntrySurface(flow, entries)
-  if (flow && !modalEntry) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
+  if (flow && !modalEntry && !shell) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
 
   const localSavedLabel = preview ? 'sampleSaved' : 'saved'
   const savedLabel = web ? 'webSaved' : localSavedLabel
@@ -1477,10 +1515,11 @@ export default function DailyLedger({ store, language, preview = false, web = fa
       </>
   }
   function renderHistory(journal: readonly Entry[]) {
+    const selectedJournal = section==='duesHistory' ? journal.filter(({command})=>['person','lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(command.kind) || (command.kind==='reversal' && journal.some(row=>row.command.id===command.originalId && ['lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(row.command.kind)))) : journal
     return historyPersonId ?
         <HouseholdPanel screen="people" entries={journal} day={asOf} language={language} onAction={start}
           onGroup={setBillGroup} onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry} historyPersonId={historyPersonId} onBackToHistory={() => setHistoryPersonId(undefined)}/> :
-        <History entries={journal} language={language} atomicTransactionCorrection={store.atomicTransactionCorrection === true}
+        <History entries={selectedJournal} language={language} atomicTransactionCorrection={store.atomicTransactionCorrection === true}
           onPerson={setHistoryPersonId} onDelete={deleteEntry} onEdit={store.savePartyCorrection ? editEntry : undefined}/>
   }
   function renderReports() {
@@ -1498,22 +1537,48 @@ export default function DailyLedger({ store, language, preview = false, web = fa
         </section>}
       </>
   }
-  return <div className={page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'} lang={language}>
+  function renderPanels(journal:readonly Entry[]) {
+    return <>
+      {page === 'home' && !shell && renderHome(journal)}
+      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
+        onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
+        categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page+section} initialDirection={section === 'receivable' ? 'lend' : section === 'payable' ? 'borrow' : undefined}
+        onPersonSelect={shell ? setPersonSelection : undefined} personSelection={personSelection} onBackToHistory={personSelection ? ()=>setPersonSelection(undefined) : undefined} screen={page} group={billGroup} onGroup={setBillGroup} entries={journal} day={asOf} language={language} onAction={start}
+        onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry}/>}
+      {page==='people' && shell && !personSelection && <div className="daily-actions">
+        <button type="button" onClick={()=>startFromContext('receive','newDues')}>{t('borrow')}</button>
+        <button type="button" onClick={()=>startFromContext('payment','newDues')}>{t('lend')}</button>
+      </div>}
+      {page === 'reports' && renderReports()}
+      {page === 'savings' && <BankSavings entries={effectiveEntries} day={asOf} language={language} onSet={openingBalances ? ()=>start({kind:'bankSavings'}) : undefined}/>}
+      {page === 'categories' && (store.categoryMaster ? <CategoryMasterPanel master={store.categoryMaster} language={language}
+        onUpdated={()=>setCategoryRevision(value=>value+1)}/> : <button type="button" onClick={()=>setPage('budget')}>{t('budgetCategories')}</button>)}
+      {page === 'balances' && <><HomeBalances entries={effectiveEntries} day={asOf} historical={false} language={language}/>
+        <button type="button" onClick={()=>start({kind:'transfer'})}>{t('transfer')}</button>
+        {openingBalances && (['cash','bank'] as const).map(wallet=>{
+          const original=journal.find(({command})=>command.kind==='opening' && command.wallet===wallet)
+          const reversed=original && journal.some(({command})=>command.kind==='reversal' && command.originalId===original.command.id)
+          return <button key={wallet} type="button" disabled={Boolean(original && !reversed)} onClick={()=>start({kind:'opening',wallet,...(original && {correctionOf:original.command.id})})}>{t('opening')} · {t(wallet)}</button>
+        })}</>}
+      {page === 'history' && renderHistory(journal)}
+    </>
+  }
+
+  const content = <div className={shell ? 'daily-ledger daily-shell-inner' : page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'} lang={language}>
     <div className="daily-v3-content" inert={modalEntry} aria-hidden={modalEntry || undefined}>
       {saved && <output>{t(savedLabel)}</output>}
       {refreshFailed && <div role="alert">{t('refreshFailed')}
         <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('retryRefresh')}</button>
       </div>}
-      {page === 'home' && renderHome(entries)}
-      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
-        onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
-        categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page} screen={page} group={billGroup} onGroup={setBillGroup} entries={entries} day={asOf} language={language} onAction={start}
-        onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry}/>}
-      {page === 'reports' && renderReports()}
-      {page === 'history' && renderHistory(entries)}
+      {renderPanels(entries)}
     </div>
-    <LedgerNavigation page={page} language={language} onSelect={next => { setHistoryPersonId(undefined); setPage(next) }} inactive={modalEntry}/>
+    {!shell && <LedgerNavigation page={page} language={language} onSelect={setPage} inactive={modalEntry}/>}
     {entrySurface}
   </div>
+  return renderShell(content,entries)
+}
+
+function pendingLedgerEntry() {
+  return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open]'))
 }

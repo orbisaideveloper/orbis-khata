@@ -15,7 +15,7 @@ const LotteryPage=lazy(()=>import('./lottery/LotteryPage'));
 const WebDailyLedger=lazy(()=>import('./daily-ledger/WebDailyLedger'));
 const DailyLedger=lazy(()=>import('./daily-ledger/AndroidDailyLedger'));
 import { dailyLedgerEnabled, dailyLedgerWebEntry } from './daily-ledger/availability';
-import { label as dailyLabel } from './daily-ledger/copy';
+import type { LedgerShellLinks } from './daily-ledger/shell-navigation';
 import {selectNumeric} from './select-numeric';
 import {useTheme} from './use-theme';
 import {readLocation,saveLocation,clearLocation} from './workspace-location';
@@ -128,15 +128,15 @@ function canOpenDailyLedgerWeb(account: ReturnType<typeof useAccount>) {
       dailyLedgerWebEntry(account.session?.user.id ?? null);
 }
 
-function DailyLedgerContent({ owner, web, language }: Readonly<{ owner: string; web: boolean; language: Language }>) {
+function DailyLedgerContent({ owner, web, language, shell }: Readonly<{ owner: string; web: boolean; language: Language; shell: LedgerShellLinks }>) {
     return <Suspense fallback={<output>{accountCopy[language].network}</output>}>
-      {web ? <WebDailyLedger key={owner} owner={owner} language={language}/>
-        : <DailyLedger key={owner} owner={owner} language={language}/>}
+      {web ? <WebDailyLedger key={owner} owner={owner} language={language} shell={shell}/>
+        : <DailyLedger key={owner} owner={owner} language={language} shell={shell}/>}
     </Suspense>;
 }
 
-function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
-    owner: string; web: boolean; language: Language; onBack: () => void; settings: ReactNode;
+function DailyLedgerScene({ owner, web, language, shell }: Readonly<{
+    owner: string; web: boolean; language: Language; shell: LedgerShellLinks;
 }>) {
     useEffect(() => {
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
@@ -145,29 +145,8 @@ function DailyLedgerScene({ owner, web, language, onBack, settings }: Readonly<{
       meta.content = '#ffffff';
       return () => { meta.content = previous; };
     }, []);
-    return <section className="scene light-scene active daily-scene">
-      <header className="bar daily-header">
-        <button type="button" className="back" onClick={() => {
-          const menu = document.querySelector('.daily-header .workspace-menu[open]');
-          if (menu) menu.removeAttribute('open');
-          else if (window.dispatchEvent(new Event('orbis-daily-back', { cancelable: true }))) onBack();
-        }} aria-label={dailyLabel(language, 'back')}>←</button>
-        <div className="daily-wordmark"><span>ORBIS</span> {dailyLabel(language, 'title')}</div>
-        <details className="workspace-menu workspace-module-menu">
-          <summary aria-label={dailyLabel(language, 'dailyNavigation')}><span className="daily-menu-flag" aria-hidden="true"/></summary>
-          <div className="workspace-menu-panel">
-            {([['home', 'homeTab'], ['budget', 'budgetTab'], ['bills', 'billsTab'], ['people', 'peopleTab'],
-              ['reports', 'reportsTab'], ['history', 'allHistory']] as const).map(([page, key]) =>
-              <button key={page} type="button" onClick={event => {
-                event.currentTarget.closest('details')?.removeAttribute('open');
-                window.dispatchEvent(new CustomEvent('orbis-daily-navigate', { detail: page }));
-              }}>{dailyLabel(language, key)}</button>)}
-            {settings}
-          </div>
-        </details>
-        <button type="button" className="daily-module-trigger" onClick={onBack}>{inLanguage(language, 'মডিউল', 'मॉड्यूल', 'Modules')}</button>
-      </header>
-      <DailyLedgerContent owner={owner} web={web} language={language}/>
+    return <section className="daily-scene daily-shell-scene">
+      <DailyLedgerContent owner={owner} web={web} language={language} shell={shell}/>
     </section>;
 }
 
@@ -246,12 +225,13 @@ function App() {
         document.title = languagePresentation[language].title;
     }, [language]);
     useEffect(() => {
-        window.history.replaceState({ khataView: view }, '');
+        const dailyState = view === 'daily' && window.history.state?.khataView === 'daily' ? window.history.state : {};
+        window.history.replaceState({ ...dailyState, khataView: view }, '');
         function onBack(event: PopStateEvent) {
             const target = (event.state as {
                 khataView?: View;
             } | null)?.khataView;
-            clearGuide();
+            if (view !== 'daily' || target !== 'daily') clearGuide();
             // Browser history uses the same access policy as button navigation.
             setSwitchLogin(false);
             setView(resolveKhataView(target, signedIn, guestUiEnabled, guestEntered.current, dailyEntry));
@@ -385,8 +365,14 @@ function App() {
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
       <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={setHints} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
-      {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene
-        owner={sessionId} web={dailyWebEntry} language={language} onBack={mainHome} settings={<>{menuLanguage()}<button type="button" onClick={() => openSettings('help')}>{settingsLabel('help', language)}</button></>}/>}
+      {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene owner={sessionId} web={dailyWebEntry} language={language}
+        shell={{onHome:mainHome,onModule:navigate,onBackup:()=>openSettings('drive-backup'),onHelp:()=>openSettings('help'),
+          modules:[{id:'daily',label:inLanguage(language,'দৈনিক হিসাব','दैनिक हिसाब','Daily Ledger')},
+            {id:'khata',label:t('khata')},{id:'lottery',label:t('lot')},
+            {id:'results',label:inLanguage(language,'লটারি রেজাল্ট','लॉटरी नतीजे','Lottery Results')},
+            {id:'customer',label:shareCopy(language,'title')}],
+          settings:<>{menuLanguage()}{(['profile','appearance','security'] as const).map(setting=>
+            <button key={setting} type="button" onClick={()=>openSettings(setting)}>{settingsLabel(setting,language)}</button>)}</>}}/>}
 
       {signedIn && sessionId && isSettingsView(view) && <section className={`scene light-scene active profile-page settings-page${['profile', 'security', 'drive-backup', 'help'].includes(view) ? ' settings-flat' : ''}`} aria-labelledby="settings-title">
         <header className="settings-header">

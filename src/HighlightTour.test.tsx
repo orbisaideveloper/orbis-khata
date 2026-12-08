@@ -30,7 +30,7 @@ it.each([
   ['lottery', '<div class="lottery-module"><header class="lottery-company-bar"><select aria-label="Organization"></select></header><div aria-label="Accounting workspace sections">Sections</div></div>', ['Organization', 'Accounting workspace sections', 'Accounting workspace sections']],
   ['customer', '<section class="customer-view"><p class="customer-intro">Shared accounts</p><header class="customer-heading"><button>Back to modules</button><button>Refresh</button></header><form class="customer-period"><p>Period</p></form></section>', ['Shared accounts', 'form', 'Refresh']],
   ['results', '<div class="results-controls">Draw date and time</div><div class="ticket-search">Ticket</div><p class="results-disclaimer">Official gazette</p>', ['Draw date and time', 'Ticket', 'Official gazette']],
-  ['daily', '<div class="daily-home-heading">Ledger month</div><button class="daily-home-actions">Income</button><nav class="daily-tab-bar" aria-label="Ledger navigation"></nav>', ['Ledger month', 'Income', 'Ledger navigation']],
+  ['daily', '<div class="daily-home-heading">Ledger month</div><nav class="daily-tab-bar" aria-label="Ledger navigation"></nav><button class="ms-card">Budget card</button>', ['Ledger month', 'Ledger navigation', 'Budget card']],
 ] as const)('%s highlights every step, then removes all tutorial UI without activating targets', (view, html, labels) => {
   const click = vi.fn()
   const wrapper = render(<main><div onClick={click} dangerouslySetInnerHTML={{ __html: html }}/><Fixture view={view}/></main>)

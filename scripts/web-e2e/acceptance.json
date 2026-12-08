@@ -840,6 +840,38 @@
       ],
       "evidence": "central.json",
       "dependency": "Physical font scaling and TalkBack require a device"
+    },
+    {
+      "id": "central-daily-shell-01",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger approved shell: real routes, period and safe shortcuts",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "White framed-free shell with three cards and four shortcuts, monthly/range figures, actual page history, keyboard drawer, account context before existing receipt/payment, exact synthetic posting count and old record/category retention.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android IME, TalkBack and system-safe-area acceptance remain separate"
+    },
+    {
+      "id": "central-daily-shell-02",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger approved shell: three languages, narrow screen and launcher",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Narrow Pixel/desktop fixtures with Bengali, Hindi and English, fixed bottom bar, real module switching and browser history.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android IME, TalkBack and system-safe-area acceptance remain separate"
     }
   ]
 }

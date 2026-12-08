@@ -18,7 +18,7 @@ export type HouseholdFlow =
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void; onPersonEdit?: (command: Command) => void; onPersonDelete?: (command: Command) => void; historyPersonId?: string; onBackToHistory?: () => void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void; onPersonEdit?: (command: Command) => void; onPersonDelete?: (command: Command) => void; personSelection?: string; initialDirection?: LoanDirection; onPersonSelect?: (id:string) => void; historyPersonId?: string; onBackToHistory?: () => void }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -159,12 +159,12 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
   </div>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, onPersonEdit, onPersonDelete, historyPersonId, onBackToHistory }: Props) {
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, onPersonEdit, onPersonDelete, personSelection, initialDirection, onPersonSelect, historyPersonId, onBackToHistory }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
   const [selectedBill, setSelectedBill] = useState<string>()
-  const [direction, setDirection] = useState<LoanDirection>()
+  const [direction, setDirection] = useState<LoanDirection | undefined>(initialDirection)
   const [selectedPerson, setSelectedPerson] = useState<string>()
   const openGroup = (key?: BillGroup, id?: string) => {
     setSelectedBill(id)
@@ -182,7 +182,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
   const totalPaid = currentBills.reduce((sum, row) => sum + row.paid, 0n)
   const activeBills = monthBills.filter(row => groupTypes.includes(row.billType) && (!selectedBill || row.command.id === selectedBill))
   if (screen === 'people') {
-    const person = persons.find(row => row.id === (historyPersonId ?? selectedPerson))
+    const person = persons.find(row => row.id === (historyPersonId ?? personSelection ?? selectedPerson))
     if (person) return <section className="daily-panel daily-person-page">
       <div className="daily-print-person">
         <div className="daily-statement-title">
@@ -200,7 +200,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
     </section>
     return <section className="daily-panel">
       <PeopleRows persons={persons} loans={loans} language={language} direction={direction}
-        onDirection={setDirection} onAdd={() => onAction({ kind: 'person' })} onSelect={setSelectedPerson}/>
+        onDirection={setDirection} onAdd={() => onAction({ kind: 'person' })} onSelect={onPersonSelect ?? setSelectedPerson}/>
     </section>
   }
   return <section className="daily-panel">

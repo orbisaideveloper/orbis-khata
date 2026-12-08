@@ -1096,3 +1096,15 @@
 .daily-home-balance .daily-home-kpis dd { white-space: nowrap; overflow-x: auto; }
 .daily-hero-amounts > div { min-inline-size: 0; overflow-wrap: anywhere; }
 .daily-hero-amounts > div:nth-child(2) { color: #984b10; }
+
+html:has(.daily-shell-scene), body:has(.daily-shell-scene), #root:has(.daily-shell-scene) { margin: 0; background: #fff; }
+body .phone[data-view="daily"]:has(.daily-shell-scene) { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+body .phone[data-view="daily"] > .daily-shell-scene { flex: 1; min-height: 0; padding: 0; container-type: normal; }
+.daily-shell-scene .module-shell { height: 100%; color-scheme: light; }
+.ms-period-area.daily-home-heading { display: flow-root; padding: 0; background: none; border-radius: 0; }
+.daily-shell-inner { background: #fff; }
+.daily-shell-inner .daily-v3-content:empty { display: none; }
+.daily-shell-inner .daily-form { scroll-margin-bottom: .5rem; }
+.ms-business-note { line-height: 1.6; color: #666; }
+
+.daily-shell-inner .daily-entry-popup { max-height: calc(var(--ms-viewport, 100dvh) - 32px); }

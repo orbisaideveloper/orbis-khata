@@ -1,0 +1,47 @@
+{
+  "scope": "Approved Daily Ledger unified shell Phase 01",
+  "functional": [
+    "central-daily-shell-01",
+    "central-daily-shell-02",
+    "DB-01",
+    "DB-09",
+    "DB-11",
+    "DB-12"
+  ],
+  "visual": {
+    "profiles": [
+      "central-mobile",
+      "central-desktop",
+      "320px"
+    ],
+    "captures": [
+      "approved-shell-home.png",
+      "approved-shell-menu.png",
+      "approved-shell-bn.png",
+      "approved-shell-hi.png",
+      "approved-shell-en.png"
+    ],
+    "checks": [
+      "flat white canvas",
+      "three visible home cards",
+      "title centered",
+      "four stable bottom controls",
+      "no horizontal overflow"
+    ]
+  },
+  "language": {
+    "codes": [
+      "bn",
+      "en",
+      "hi"
+    ],
+    "scenario": "central-daily-shell-02",
+    "font": "Noto Bengali / Devanagari and system English; installed system font scaling pending"
+  },
+  "android": {
+    "scenario": "KH-AND-DAILY-001",
+    "browserBridge": "central-daily-shell-01",
+    "physicalStatus": "pending"
+  },
+  "unavailable": "Separate business collection, expense journal, business statement and isolated business totals (no misleading household fallback)"
+}
