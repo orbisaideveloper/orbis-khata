@@ -1,3 +1,6 @@
+import { BusinessEntryForm, type BusinessDraft } from './BusinessEntryForm'
+import { businessText } from './business-copy'
+import { businessHistory, projectBusinessRows } from './business-accounts'
 import { LedgerDocumentActions } from './LedgerDocumentActions'
 import type { PartyCorrection } from './party-correction'
 import { personOpeningCommands, type PersonOpening } from './person-opening'
@@ -14,7 +17,7 @@ import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, bu
 import { displayAmount, label, locale, type LedgerKey } from './copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
-import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
+import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, post, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore, CategoryStore } from './ledger-store'
 import './daily-ledger.css'
 import type { DailyLedgerShellProps, LedgerContext, LedgerLayer } from './DailyLedgerShell'
@@ -1340,13 +1343,18 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
+  const [businessDraft, setBusinessDraft] = useState<BusinessDraft>()
+  const [businessDeleteId, setBusinessDeleteId] = useState<string>()
   const {location,open:openLedger} = useLedgerNavigation(Boolean(shell))
   const {page,section} = location
   const [layer,setLayer] = useState<LedgerLayer>()
   const [personSelection,setPersonSelection] = useState<string>()
   const onShellHome = shell?.onHome
   function setPage(target:LedgerPage, targetSection?:LedgerSection) {
+    if (pendingLedgerEntry()) return
+    setBusinessDeleteId(undefined)
     setFlow(undefined)
+    setBusinessDraft(undefined)
     setBudgetCategory(undefined)
     setBillGroup(undefined)
     setHistoryPersonId(undefined)
@@ -1363,6 +1371,12 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   const [billGroup, setBillGroup] = useState<BillGroup>()
   const [historyPersonId, setHistoryPersonId] = useState<string>()
   useEffect(() => {
+    const draftOpen = Boolean(businessDraft || flow)
+    function closeDraft() {
+      if (pendingLedgerEntry()) return
+      if (businessDraft) setBusinessDraft(undefined)
+      else setFlow(undefined)
+    }
     function back(event: Event) {
       if (event.defaultPrevented || document.querySelector('.workspace-menu[open]')) return
       if (layer) { setLayer(undefined); event.preventDefault(); return }
@@ -1372,9 +1386,9 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       }
       const dateDialog = document.querySelector<HTMLDialogElement>('.daily-home-heading dialog[open]')
       if (dateDialog) dateDialog.close()
-      else if (flow) {
-        if (!pendingLedgerEntry()) setFlow(undefined)
-      } else if (!closeLedgerDetail({personSelection, historyPersonId, billGroup, budgetCategory, page}, {
+      else if (businessDeleteId) setBusinessDeleteId(undefined)
+      else if (draftOpen) closeDraft()
+      else if (!closeLedgerDetail({personSelection, historyPersonId, billGroup, budgetCategory, page}, {
         person: setPersonSelection, history: setHistoryPersonId, bills: setBillGroup, budget: setBudgetCategory,
       })) {
         if (onShellHome) window.history.back()
@@ -1387,6 +1401,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       const target = (event as CustomEvent<LedgerPage>).detail
       if (!ledgerPages.includes(target) || pendingLedgerEntry()) return
       setFlow(undefined)
+      setBusinessDraft(undefined)
+      setBusinessDeleteId(undefined)
       setBudgetCategory(undefined)
       setBillGroup(undefined)
       setHistoryPersonId(undefined)
@@ -1401,8 +1417,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       window.removeEventListener('orbis-daily-back', back)
       window.removeEventListener('orbis-native-back', back)
     }
-  }, [flow, page, billGroup, budgetCategory, historyPersonId, personSelection, layer, onShellHome, openLedger])
-  useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow, historyPersonId])
+  }, [flow, businessDraft, businessDeleteId, page, billGroup, budgetCategory, historyPersonId, personSelection, layer, onShellHome, openLedger])
+  useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow, businessDraft?.original?.id, historyPersonId])
   const [saved, setSaved] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [shareStatus, setShareStatus] = useState<'pending' | 'failed'>()
@@ -1447,14 +1463,48 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   function startFromContext(direction:'receive'|'payment',context:LedgerContext) {
     if (pendingLedgerEntry()) return
     setSaved(false)
+    if (context === 'business') {
+      if (store.businessAccounts && !refreshFailed) {
+        if (page !== 'business') openLedger('business')
+        setBusinessDraft(prior=>({ ...prior, direction }))
+      }
+      return
+    }
     setFlow({kind:direction==='receive'?'income':'expense',shellContext:context})
   }
-  const renderShell = (content:ReactNode, journal?:readonly Entry[]) => shell && Shell ?
-    <Shell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
+  function renderShell(content:ReactNode, journal?:readonly Entry[]) {
+    if (!shell || !Shell) return content
+    const editable = Boolean(store.businessAccounts && journal && !refreshFailed)
+    const lookup = (id:string) => journal && businessHistory(journal).find(command => command.id === id)
+    return <Shell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
+      businessRows={store.businessAccounts && journal && !refreshFailed ? projectBusinessRows(journal) : undefined}
+      businessEntry={businessDraft?.direction} businessWritable={editable && !flow}
+      onBusinessEdit={editable ? id => {
+        const original = lookup(id)
+        if (original) { setSaved(false); setBusinessDraft({ direction: original.direction, original }) }
+      } : undefined}
+      onBusinessDelete={editable ? id => { if (lookup(id)) { setSaved(false); setBusinessDeleteId(id) } } : undefined}
       open={setPage} onBack={()=>window.dispatchEvent(new Event('orbis-daily-back',{cancelable:true}))}
-      onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}} onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow)}>{content}</Shell>
-    : content
+      onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}}
+      onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow || businessDeleteId)}>{content}
+      {businessDeleteId && <BusinessDeletePrompt language={language} onCancel={()=>setBusinessDeleteId(undefined)}
+        onContinue={()=>{setFlow({kind:'reversal',originalId:businessDeleteId,confirmDelete:true});setBusinessDeleteId(undefined)}}/>}
+    </Shell>
+  }
   if (!entries || entries==='failed') return renderShell(loadNotice)
+
+  if (businessDraft) return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language}
+    onDirection={direction => setBusinessDraft(prior => prior && { ...prior, direction })}
+    write={async (command, correction) => {
+      const saved = correction ? await persistEntryInput(store, {command, correction}) : await store.save(command)
+      if (JSON.stringify(normalize(saved.command)) !== JSON.stringify(normalize(command))) throw new Error('DAILY_WEB_RESPONSE_INVALID')
+      const original = businessDraft.original
+      const reversal = correction && original && entries.find(row => row.command.id === original.id)
+      const additions = reversal ? [saved, post(normalize(correction.reversal), reversal)] : [saved]
+      setEntries(prior => Array.isArray(prior) ? [...additions, ...prior.filter(row =>
+        additions.every(added => added.command.id !== row.command.id))] : prior)
+    }}
+    onDone={()=>{setBusinessDraft(undefined);setSaved(true);setAttempt(value=>value+1)}}/>,entries)
 
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
@@ -1602,8 +1652,24 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   return renderShell(content,entries)
 }
 
+function BusinessDeletePrompt({language,onCancel,onContinue}:Readonly<{
+  language:Language;onCancel:()=>void;onContinue:()=>void
+}>) {
+  const b = (key:Parameters<typeof businessText>[1])=>businessText(language,key)
+  return <EntrySurface modal title={b('deleteQuestion')}>
+    <section className="daily-panel">
+      <h2>{b('deleteQuestion')}</h2>
+      <p>{b('deleteImpact')}</p>
+      <div className="daily-actions">
+        <button type="button" onClick={onCancel}>{b('cancel')}</button>
+        <button type="button" onClick={onContinue}>{b('continue')}</button>
+      </div>
+    </section>
+  </EntrySurface>
+}
+
 function pendingLedgerEntry() {
-  return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open]'))
+  return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open], .dl-business-entry fieldset:disabled'))
 }
 
 function closeLedgerDetail(state: Readonly<{page: LedgerPage; personSelection?: string; historyPersonId?: string; billGroup?: BillGroup; budgetCategory?: string}>,

@@ -1,0 +1,47 @@
+.module-shell[data-page="business-entry"] .ms-content {
+  max-width: 960px;
+  padding-block: max(8px, env(safe-area-inset-top)) 5px;
+}
+.module-shell[data-page="business-entry"] .ms-header { padding-bottom: 6px; }
+.module-shell[data-page="business-entry"] .ms-header h1 { font-size: 18px; line-height: 1.2; }
+.dl-business-entry { padding-block: 12px 4px; }
+.dl-business-entry fieldset { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
+.dl-be-title { display: flex; align-items: center; gap: 5px; }
+.dl-be-directions { margin: 10px 0; }
+.dl-be-directions button { flex: 1; border: 0; font-family: inherit; color: inherit; }
+.dl-be-field { display: grid; gap: 5px; margin: 12px 0; font-size: 12px; color: #555; min-inline-size: 0; }
+.dl-be-field :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding: 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 7px;
+  background: #fff;
+  color: #202124;
+  font: inherit;
+  font-size: 14px;
+}
+.dl-be-field textarea { resize: vertical; min-block-size: 60px; }
+.dl-be-party { display: grid; grid-template-columns: minmax(0, 1fr) 28px; }
+.dl-be-party button { background: #fff; border: 0; font: inherit; color: inherit; }
+.dl-be-amount { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.dl-be-amount output { display: flex; align-items: center; min-block-size: 40px; color: #202124;
+  font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.dl-be-amount output[data-tone="green"] { color: #176b4b; }
+.dl-be-amount output[data-tone="red"] { color: #a33e36; }
+.dl-be-options, .dl-be-inline { border: 1px solid #d9d9d9; border-radius: 7px; }
+.dl-be-options { max-block-size: 160px; overflow: auto; }
+.dl-be-options button { display: block; width: 100%; text-align: start; min-block-size: 42px; }
+.dl-be-inline { padding: 0 10px 10px; }
+.dl-be-save {
+  width: 100%;
+  background: #202124;
+  color: #fff;
+  border: 0;
+  border-radius: 7px;
+  min-block-size: 44px;
+  margin-block-start: 8px;
+  font: inherit;
+}

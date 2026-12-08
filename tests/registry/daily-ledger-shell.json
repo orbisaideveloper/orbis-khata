@@ -6,7 +6,10 @@
     "DB-01",
     "DB-09",
     "DB-11",
-    "DB-12"
+    "DB-12",
+    "central-daily-business-v1",
+    "central-daily-business-v1-write",
+    "DB-13"
   ],
   "visual": {
     "profiles": [
@@ -19,14 +22,18 @@
       "approved-shell-menu.png",
       "approved-shell-bn.png",
       "approved-shell-hi.png",
-      "approved-shell-en.png"
+      "approved-shell-en.png",
+      "batch2-receive.png",
+      "batch2-payment.png",
+      "business-form-geometry.json"
     ],
     "checks": [
       "flat white canvas",
       "three visible home cards",
       "title centered",
       "four stable bottom controls",
-      "no horizontal overflow"
+      "no horizontal overflow",
+      "Amount and Last Balance aligned on one line; matching rectangular category fields; locked reference comparison for Receive and Payment"
     ]
   },
   "language": {
@@ -40,8 +47,8 @@
   },
   "android": {
     "scenario": "KH-AND-DAILY-001",
-    "browserBridge": "central-daily-shell-01",
+    "browserBridge": "central-daily-shell-01 and central-daily-business-v1-write",
     "physicalStatus": "pending"
   },
-  "unavailable": "Separate business collection, expense journal, business statement and isolated business totals (no misleading household fallback)"
+  "unavailable": "Business Statements remain outside the approved two batches"
 }

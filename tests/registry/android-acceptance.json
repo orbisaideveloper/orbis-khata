@@ -189,6 +189,16 @@
       "status": "planned",
       "browserEvidence": ["central-daily-shell-01", "central-daily-shell-02"],
       "blocker": "Physical Android signed candidate and isolated fixture required; browser-dispatched native event and viewport resize are not device certification."
+    },
+    {
+      "id": "KH-AND-DAILY-002",
+      "area": "Daily Ledger Business Accounts",
+      "flow": "Installed debug or separately authorized signed build: receive and pay offline, open draft then system Back, language/font and physical IME, edit to zero, confirm deletion, restart, encrypted backup restore on isolated test-only profile.",
+      "status": "planned",
+      "browserEvidence": [
+        "central-daily-business-v1-write"
+      ],
+      "blocker": "Physical APK UI and SQLCipher-device testing pending; disposable SQLite and a browser event are not physical-device tests."
     }
   ]
 }

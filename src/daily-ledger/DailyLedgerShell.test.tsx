@@ -38,12 +38,13 @@ function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={})
   return {links,store,list,save,journal,view}
 }
 
-it('routes the exact menu groups to existing panels, keeps business inactive, and hands off canonical settings, backup, and help',async()=>{
+it('routes the exact menu groups to existing panels, keeps business writes inactive, and hands off canonical settings, backup, and help',async()=>{
   const {links,save,view}=setup([person()])
   await screen.findByRole('region',{name:'Current cash'})
   const selectSection=(section:string,action:string)=>{
     menu()
     const heading=within(layers()).getByText(section,{selector:'summary',exact:true})
+    fireEvent.click(heading)
     fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:action}))
   }
   selectSection('Monthly Budget','Budget overview')
@@ -71,8 +72,17 @@ it('routes the exact menu groups to existing panels, keeps business inactive, an
   selectSection('Simple Business Accounts','Business overview')
   expect(screen.getByText(/Separate business records and statements/)).toBeVisible()
   menu()
-  const disabled=within(within(layers()).getByText('Simple Business Accounts',{selector:'summary'}).closest('details')!)
-  for(const name of ['Collections','Expenses','Transaction history','Business statement']) expect(disabled.getByRole('button',{name})).toBeDisabled()
+  const disabled=within(layers()).getByText('Simple Business Accounts',{selector:'summary'}).closest('details')!
+  expect(disabled).not.toHaveAttribute('open')
+  expect(within(layers()).queryByRole('button',{name:/Home/})).toBeNull()
+  fireEvent.click(within(disabled).getByText('Simple Business Accounts'))
+  expect(within(disabled).getByRole('button',{name:'Business statement'})).toBeDisabled()
+  fireEvent.click(within(disabled).getByRole('button',{name:'Collections'}))
+  expect(screen.getByRole('button',{name:'Collections'})).toHaveAttribute('aria-pressed','true')
+  expect(screen.getByRole('button',{name:'+ Collection'})).toBeDisabled()
+  expect(screen.getByRole('button',{name:'+ Expense'})).toBeDisabled()
+  expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent('—')
+  menu()
   clickIn(/Reports/)
   expect(nav().getByRole('button',{name:'Reports'})).toHaveAttribute('aria-current','page')
   menu();clickIn(/Backup & Restore/)
@@ -83,7 +93,7 @@ it('routes the exact menu groups to existing panels, keeps business inactive, an
   expect(screen.getByText('Existing account settings')).toBeVisible()
   clickIn('Opening balance')
   expect(screen.getByRole('button',{name:/Opening balance · Cash/})).toBeVisible()
-  menu();clickIn(/Home/)
+  fireEvent.click(nav().getByRole('button',{name:'Home'}))
   expect(screen.getByRole('region',{name:'Current cash'})).toBeVisible()
   click('Modules');clickIn(/Daily Ledger/)
   expect(links.onModule).not.toHaveBeenCalled()
@@ -133,6 +143,7 @@ it('selects the exact transaction context before any write and preserves the sin
   const groupAction=(group:string,label:string)=>{
     menu()
     const heading=within(layers()).getByText(group,{selector:'summary',exact:true})
+    fireEvent.click(heading)
     fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:label}))
   }
   groupAction('Monthly Budget','Income')

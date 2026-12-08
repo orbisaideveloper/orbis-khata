@@ -1,0 +1,30 @@
+.module-shell[data-page="business"] .ms-content { max-width: 960px; padding-top: max(8px,env(safe-area-inset-top)); }
+.module-shell[data-page="business"] .ms-header { padding-bottom: 6px; }
+.module-shell[data-page="business"] .ms-header h1 { font-size: 18px; line-height: 1.2; }
+.dl-business .ms-summary { padding-block: 10px; }
+.dl-business .ms-cash { margin-bottom: 10px; }
+.dl-business .ms-metric .ms-badge { width: 12px; height: 12px; background: transparent; }
+.dl-business .ms-metric .ms-badge svg { width: 12px; height: 12px; }
+.dl-business-actions { display: flex; gap: 10px; margin: 10px 0; }
+.module-shell .dl-business-actions button { flex: 1; min-height: 36px; padding: 8px; background: #fff; border: 1px solid #ddd; border-radius: 7px; font: inherit; }
+.module-shell .dl-business-actions button:disabled { opacity: 1; color: #61676c; }
+.dl-business-filter { margin: 10px 0; }
+.module-shell .dl-business-filter button { flex: 1; min-width: 0; border: 0; color: inherit; font-family: inherit; white-space: normal; overflow-wrap: anywhere; }
+.dl-business-row { display: grid; grid-template-columns: 72px minmax(0,1fr) auto 12px; gap: 8px; align-items: center; width: 100%; min-height: 34px; padding: 6px 0; border: 0; border-bottom: 1px solid #eee; background: #fff; color: inherit; text-align: start; font: inherit; font-variant-numeric: tabular-nums; }
+.dl-business-row :is(strong,span:nth-child(3)) { text-align: end; }
+.dl-business-columns,.dl-business-row time { color: #666; font-size: 12px; }
+.dl-business-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-business-details { background: #f7f7f7; padding: 12px; }
+.dl-business-detail-head,.dl-business-details dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dl-business-detail-head button,.dl-business-detail-actions button { min-width: 24px; min-height: 24px; background: #fff; border: 0; font: inherit; color: inherit; }
+.dl-business-detail-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px; }
+.dl-business-detail-actions button { min-width: 34px; min-height: 36px; background: transparent; }
+.dl-business-detail-actions button:last-child { color: #a33e36; }
+.dl-business-details dl { margin: 0; }
+.dl-business-details dl > div { margin: 7px 0; }
+.dl-business-details dt { color: #666; }
+.dl-business-details dd { margin: 0; text-align: end; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 350px) {
+  .module-shell[data-page="business"] .ms-header h1 { font-size: 15px; }
+  .dl-business-row { grid-template-columns: 61px minmax(0,1fr) auto 10px; gap: 4px; }
+}

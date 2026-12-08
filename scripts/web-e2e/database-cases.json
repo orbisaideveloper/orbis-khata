@@ -58,5 +58,10 @@
     "id": "DB-12",
     "title": "reconciles seeded receipts, payments, transfers, retries and month boundaries against SQL",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-13",
+    "title": "posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers",
+    "evidence": "database-evidence.json"
   }
 ]

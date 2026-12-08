@@ -1,3 +1,21 @@
+## 2026-12-08 IST — Daily Ledger Business Accounts, locked Design V1
+
+Batch 1 reuses the approved Daily Ledger shell. Batch 2 adds a separate
+business cash scope, with explicit party/category/sub-category references and
+an optional bill number. Existing household and budget rows are not re-tagged.
+Receive and Payment each write one canonical operation; confirmed deletion
+appends a reversal, and edits reverse and replace under one owner transaction.
+No migration is necessary with the existing journal JSON and posting schema.
+
+The new reader contract must be understood before writing Business Accounts
+records. Existing encrypted archives still open; old clients must upgrade
+before reading new records or restoring a new business archive. Never roll back
+writers against journals that contain unreadable new command kinds. Sync v2 is
+paused/OFF; writer/receipt/feed mapping is deferred. Production deployment,
+production data mutation and Play publication are separate approvals. See
+`tests/registry/daily-ledger-shell.json` for verification mappings and the
+canonical Daily Ledger START HERE in Google Drive for run/artifact evidence.
+
 ## 2026-12-08 IST — Strict Sonar and Android Back corrective batch
 
 On `c7f473d`, Full Web E2E #49 and Source Recovery #21 passed. Quality #358

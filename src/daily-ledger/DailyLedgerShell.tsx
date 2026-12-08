@@ -4,13 +4,14 @@ import { today } from '../accounting/model'
 import { ApplicationShell, BottomShortcuts, ExpandableNavigation, ModuleCard, ModuleHeader,
   ModuleSwitcher, NavigationAction, PeriodSelector, ShellDialog, SummaryMetrics, type Metric } from '../module-shell/ModuleShell'
 import {displayAmount, label, locale} from './copy'
-import {validDate, type Entry} from './journal'
+import {validDate, type BusinessDirection, type Entry} from './journal'
+import {BusinessOverview, type BusinessFilter, type BusinessRow} from './BusinessOverview'
 import {shellText} from './shell-copy'
 import {periodEnd, shellSummary} from './shell-summary'
 import type {LedgerPage, LedgerSection, LedgerShellLinks} from './shell-navigation'
 
 export type LedgerLayer = 'menu'|'modules'|'month'|'range'|'receive'|'payment'|'settings'
-export type LedgerContext = 'budget'|'dues'|'newDues'
+export type LedgerContext = 'budget'|'dues'|'newDues'|'business'
 type Period = Readonly<{mode:'month'|'range'; month:string; from:string; through:string}>
 
 function shiftMonth(value:string, offset:number) {
@@ -49,20 +50,26 @@ function DateForm({type, period, max, language, onApply}: Readonly<{
 
 export type DailyLedgerShellProps = Readonly<{
   children:ReactNode; language:Language; page:LedgerPage; entries:readonly Entry[]|undefined
-  links:LedgerShellLinks; layer:LedgerLayer|undefined; setLayer:(layer?:LedgerLayer)=>void
+  businessRows?:readonly BusinessRow[]; businessEntry?: BusinessDirection; onBusinessEdit?:(id:string)=>void;
+  onBusinessDelete?:(id:string)=>void; businessWritable?:boolean; links:LedgerShellLinks; layer:LedgerLayer|undefined; setLayer:(layer?:LedgerLayer)=>void
   open:(page:LedgerPage,section?:LedgerSection)=>void; onBack:()=>void; onHome:()=>void
   onTransaction:(direction:'receive'|'payment',context:LedgerContext)=>void; onMonth:(month:string)=>void; busy:boolean
 }>
 
 export function DailyLedgerShell({children, language, page, entries, links, layer, setLayer, open, onBack,
-  onTransaction, onMonth, busy, onHome}: DailyLedgerShellProps) {
+  onTransaction, onMonth, busy, onHome, businessRows, businessEntry, onBusinessEdit, onBusinessDelete, businessWritable}: DailyLedgerShellProps) {
   const day = today()
   const [period,setPeriod] = useState<Period>(() => ({mode:'month', month:day.slice(0,7),from:day.slice(0,7)+'-01',through:day}))
+  const [businessFilter,setBusinessFilter] = useState<BusinessFilter>('all')
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language,key)
   const t = (key: Parameters<typeof label>[1]) => label(language,key)
   const close = () => setLayer()
   const home = () => { close(); onHome() }
   function show(target:LedgerPage, section?:LedgerSection) { close(); open(target,section) }
+  function showBusiness(filter:BusinessFilter) {
+    setBusinessFilter(filter)
+    show('business')
+  }
   function month(value:string) {
     if(value<=day.slice(0,7) && validDate(value+'-01')) {
       setPeriod(prior=>({...prior,month:value}))
@@ -74,6 +81,10 @@ export function DailyLedgerShell({children, language, page, entries, links, laye
     close()
     onTransaction(direction,context)
   }
+  const businessShortcuts = Boolean(businessEntry || (page === 'business' && businessWritable))
+  const bottomTransaction = (direction:BusinessDirection) =>
+    businessShortcuts ? transaction(direction,'business') : setLayer(direction)
+  const mainPage = !businessEntry
   const budget = s('budget'), dues = s('dues'), business = s('business')
   const groups = [
     { label:budget, actions:[
@@ -94,9 +105,11 @@ export function DailyLedgerShell({children, language, page, entries, links, laye
       {label:s('history'),run:()=>show('history','duesHistory')},
     ]},
     {label:business,actions:[
-      {label:s('businessOverview'),run:()=>show('business')},
-      ...(['collections','expenses','statement'] as const).map(key=>({label:s(key),run:()=>show('business'),disabled:true})),
-      {label:s('history'),run:()=>show('business'),disabled:true},
+      {label:s('businessOverview'),run:()=>showBusiness('all')},
+      {label:s('collections'),run:()=>showBusiness('collection')},
+      {label:s('expenses'),run:()=>showBusiness('expense')},
+      {label:s('history'),run:()=>showBusiness('all')},
+      {label:s('statement'),run:close,disabled:true},
     ]},
   ]
   const common = [
@@ -112,7 +125,7 @@ export function DailyLedgerShell({children, language, page, entries, links, laye
   const pageTitle = ({budget, people:dues, business, reports:t('reportsTab'), bills:t('monthlyBills'), history:t('allHistory'),
     savings:t('savingsTitle'), categories:s('categories'), balances:t('opening')})[page as Exclude<LedgerPage,'home'>] ?? 'ORBIS '+t('title')
   let layerContent:ReactNode
-  if(layer==='menu') layerContent=modal(t('title'),<ExpandableNavigation groups={groups} common={common} home={{label:t('homeTab'),run:home}}/>,true)
+  if(layer==='menu') layerContent=modal(t('title'),<ExpandableNavigation groups={groups} common={common}/>,true)
   if(layer==='settings') layerContent=modal(s('settings'),<>{links.settings}
     <NavigationAction action={{label:t('opening'),run:()=>show('balances')}}/></>)
   if(layer==='modules') layerContent=modal(s('modules'),links.modules.map(item=><NavigationAction key={item.id} action={{
@@ -127,16 +140,17 @@ export function DailyLedgerShell({children, language, page, entries, links, laye
   if(layer==='receive'||layer==='payment') layerContent=modal(s(layer)+' · '+s('context'),<>
     <NavigationAction action={{label:budget,run:()=>transaction(layer,'budget')}}/>
     <NavigationAction action={{label:dues,run:()=>transaction(layer,'dues')}}/>
-    <NavigationAction action={{label:business,run:close,disabled:true}}/><p>{s('businessPending')}</p>
+    <NavigationAction action={{label:business,run:()=>transaction(layer,'business'),disabled:!businessWritable}}/>{!businessWritable&&<p>{s('businessPending')}</p>}
   </>)
-  return <ApplicationShell page={page} header={<ModuleHeader title={pageTitle} menu={{label:s('menu'),run:()=>{if(!busy)setLayer('menu')}}} back={{label:s('back'),run:onBack}}/>}
+  const surface = businessEntry ? {id:page+'-entry', title:s(businessEntry)} : {id:page,title:pageTitle}
+  return <ApplicationShell page={surface.id} header={<ModuleHeader title={surface.title} menu={{label:s('menu'),run:()=>{if(!busy&&!businessEntry)setLayer('menu')}}} back={{label:s('back'),run:onBack}}/>}
     bottom={<BottomShortcuts label={s('shortcuts')} inactive={busy} actions={[
       {icon:'home',label:t('homeTab'),current:page==='home',run:home},
-      {icon:'receive',label:s('receive'),run:()=>setLayer('receive'),disabled:!entries},
-      {icon:'payment',label:s('payment'),run:()=>setLayer('payment'),disabled:!entries},
+      {icon:'receive',label:s('receive'),run:()=>bottomTransaction('receive'),current:businessEntry==='receive',disabled:!entries},
+      {icon:'payment',label:s('payment'),run:()=>bottomTransaction('payment'),current:businessEntry==='payment',disabled:!entries},
       {icon:'reports',label:t('reportsTab'),current:page==='reports',run:()=>show('reports'),disabled:!entries},
     ]}/>} layer={layerContent}>
-    {page==='home' && <PeriodSelector mode={period.mode} month={{label:s('month'),run:()=>setPeriod(p=>({...p,mode:'month'}))}}
+    {mainPage && hasPeriod(page) && <PeriodSelector mode={period.mode} month={{label:s('month'),run:()=>setPeriod(p=>({...p,mode:'month'}))}}
       range={{label:s('range'),run:()=>setPeriod(p=>({...p,mode:'range'}))}}
       date={{label:s(period.mode==='month'?'selectMonth':'range'),run:()=>setLayer(period.mode)}}
       selection={period.mode==='month'?monthText:shortDate(period.from)+' – '+shortDate(period.through)}
@@ -144,21 +158,32 @@ export function DailyLedgerShell({children, language, page, entries, links, laye
       after={{label:s('next'),run:()=>month(shiftMonth(period.month,1)),disabled:period.month===day.slice(0,7)}}
       today={<>{s('today')} · <time dateTime={day}>{shortDate(day)}</time></>}
       switcher={<ModuleSwitcher action={{label:s('modules'),run:()=>setLayer('modules')}}/>}/>}
-    {page==='home' && entries && <ShellOverview entries={entries} language={language} period={period} day={day} open={show}/>}
-    {page==='business' && <p className="ms-business-note">{s('businessPending')}</p>}
+    {mainPage && page==='home' && entries && <ShellOverview entries={entries} language={language} period={period} day={day} businessRows={businessRows} open={target=>{if(target==='business') showBusiness('all'); else show(target)}}/>}
+    {mainPage && page==='business' && <BusinessOverview key={period.mode+period.month+period.from+period.through} language={language}
+      onReceive={businessWritable ? ()=>transaction('receive','business') : undefined}
+      onPayment={businessWritable ? ()=>transaction('payment','business') : undefined}
+      onEdit={onBusinessEdit} onDelete={onBusinessDelete}
+      businessRows={businessRows} filter={businessFilter} onFilter={setBusinessFilter} from={period.mode==='month'?period.month+'-01':period.from}
+      through={period.mode==='month'?periodEnd(period.month,day):period.through}/>}
     {children}
   </ApplicationShell>
 }
 
+const hasPeriod = (page:LedgerPage) => page==='home' || page==='business'
 const sBackup = (language:Language) => ({bn:'ব্যাকআপ ও রিস্টোর',en:'Backup & Restore',hi:'बैकअप और बहाली'})[language]
 const sHelp = (language:Language) => ({bn:'সহায়তা ও টিউটোরিয়াল',en:'Help & Tutorials',hi:'सहायता और ट्यूटोरियल'})[language]
-function ShellOverview({entries,language,period,day,open}:Readonly<{
-  entries:readonly Entry[];language:Language;period:Period;day:string;open:(page:LedgerPage)=>void
+function ShellOverview({entries,language,period,day,open,businessRows}:Readonly<{
+  entries:readonly Entry[];language:Language;period:Period;day:string;businessRows?:readonly BusinessRow[];open:(page:LedgerPage)=>void
 }>) {
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language,key)
   const from = period.mode==='month'?period.month+'-01':period.from
   const through = period.mode==='month'?periodEnd(period.month,day):period.through
   const totals=shellSummary(entries,from,through)
+  const personal=shellSummary(entries.filter(({command})=>command.kind!=='businessCash'),from,through)
+  const businessPeriod = businessRows?.filter(row => row.date >= from && row.date <= through)
+  const collections = businessPeriod?.reduce((sum,row)=>row.kind==='collection'?sum+row.minor:sum,0n)
+  const expenses = businessPeriod?.reduce((sum,row)=>row.kind==='expense'?sum+row.minor:sum,0n)
+  const businessAmounts = [collections, expenses, collections===undefined||expenses===undefined?undefined:collections-expenses]
   const metric=(label:string,value:bigint,tone?:Metric['tone'],symbol?:Metric['symbol']):Metric=>({label,value:displayAmount(value,language),tone,symbol})
   const receivable=metric(s('receivable'),totals.receivable,'green','＋')
   const payable=metric(s('payable'),totals.payable,'red','−')
@@ -167,9 +192,9 @@ function ShellOverview({entries,language,period,day,open}:Readonly<{
       metric(s('in'),totals.income,'green','receive'),metric(s('out'),totals.expense,undefined,'payment'),receivable,payable,
     ]}/>
     <ModuleCard title={s('budget')} icon="budget" onOpen={()=>open('budget')}
-      stats={[metric(s('income'),totals.income),metric(s('expenses'),totals.expense),metric(s('balance'),totals.income-totals.expense,'green')]}/>
+      stats={[metric(s('income'),personal.income),metric(s('expenses'),personal.expense),metric(s('balance'),personal.income-personal.expense,'green')]}/>
     <ModuleCard title={s('dues')} icon="dues" onOpen={()=>open('people')} stats={[receivable,payable]}/>
     <ModuleCard title={s('business')} icon="business" onOpen={()=>open('business')}
-      stats={(['collections','expenses','surplus'] as const).map(key=>({label:s(key),value:'—'}))}/>
+      stats={(['collections','expenses','surplus'] as const).map((key,index)=>({label:s(key),value:businessAmounts[index]===undefined?'—':displayAmount(businessAmounts[index],language)}))}/>
   </>
 }

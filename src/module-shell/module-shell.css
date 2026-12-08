@@ -60,8 +60,6 @@
 .ms-drawer-body summary { font-weight: 650; cursor: pointer; }
 .module-shell .ms-drawer-body button { display: block; width: 100%; text-align: start; padding: 12px 8px; min-height: 44px; }
 .module-shell .ms-drawer-body details button { padding-inline-start: 20px; color: #555; }
-.ms-drawer-foot { border-top: 1px solid #eee; padding-top: 10px; }
-.module-shell .ms-drawer-foot button { background: #f5f5f5; border-radius: 8px; width: 100%; min-height: 44px; }
 @media (max-width: 350px) {
   .ms-content { padding-inline: max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right)); }
   .module-shell .ms-header h1 { font-size: 16px; }

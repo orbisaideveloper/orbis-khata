@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { emptyStatementRelay } from './statement-relay-fixture';
 import { expect, test, type Page } from '@playwright/test';
+import { assertBusinessReferences } from '../src/daily-ledger/business-accounts';
 import { post, type Command, type Entry } from '../src/daily-ledger/journal';
 // These test-only protocol responses prove browser wiring, never live Auth or SQL.
 const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' };
@@ -804,7 +805,7 @@ test('flat profile and security fit Bengali and Hindi at enlarged tablet text', 
 });
 
 type ReceiptFixture = {revision:string;entry:Entry;categoryId?:string};
-function dailyFixture() {
+function dailyFixture(businessAccounts=false) {
     const personId='4e7fa555-3457-4cb6-b362-df8dbee4bf95', categoryId='ee915555-3457-4cb6-b362-df8dbee4bf95';
     const command=(id:string,date:string)=>({version:1 as const,id,date,note:''});
     const source:Command[]=[
@@ -819,20 +820,28 @@ function dailyFixture() {
     const before=structuredClone(records);
     const writes:Command[]=[];
     return { before, records, writes, personId, answer(input:Record<string,unknown>) {
-        if (input.action==='list') return {records,through:String(records.length),nextCursor:null,categoryMaster:true,atomicTransactionCorrection:true,atomicPartyCorrection:true};
+        if (input.action==='list') return {records,through:String(records.length),nextCursor:null,categoryMaster:true,atomicTransactionCorrection:true,atomicPartyCorrection:true,businessAccounts};
         if (input.action==='categoryList') return {version:1,records:[{id:categoryId,name:'Fixture groceries',parentId:null,revision:1,retired:false}]};
+        function append(next:Command, atomic=false) {
+            expect(next).not.toHaveProperty('shellContext');
+            expect(records.some(row=>row.entry.command.id===next.id)).toBe(false);
+            assertBusinessReferences(next,records.map(row=>row.entry),atomic);
+            const target=next.kind==='loanRepay'?next.obligationId:next.kind==='reversal'?next.originalId:undefined;
+            const row={revision:String(records.length+1),entry:post(next,records.find(r=>r.entry.command.id===target)?.entry)};
+            writes.push(next);
+            records.push(row);
+            return row;
+        }
+        if (businessAccounts && input.action==='savePartyCorrection') {
+            append(input.reversal as Command,true);
+            return append(input.replacement as Command,true);
+        }
         expect(input.action).toBe('save');
-        const next=input.command as Command;
-        expect(next).not.toHaveProperty('shellContext');
-        expect(records.some(row=>row.entry.command.id===next.id)).toBe(false);
-        writes.push(next);
-        const row={revision:String(records.length+1),entry:post(next,next.kind==='loanRepay'?records.find(r=>r.entry.command.id===next.obligationId)?.entry:undefined)};
-        records.push(row);
-        return row;
+        return append(input.command as Command);
     }};
 }
-async function openDailyShell(page:Page) {
-    const daily=dailyFixture();
+async function openDailyShell(page:Page,business=false) {
+    const daily=dailyFixture(business);
     await backend(page,undefined,undefined,daily);
     await page.clock.setFixedTime(new Date('2026-12-08T06:30:00Z'));
     await page.route(/https:\/\/data\.example\.test\/orbis-lottery-(live|ticket\/document)(?:\?.*)?$/u,route=>route.fulfill({
@@ -871,7 +880,7 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     expect(Math.abs(geometry.bottom[1]+geometry.bottom[3]-geometry.height)).toBeLessThan(2);
     await fits(page);
     writeFileSync(info.outputPath('approved-shell-geometry.json'),JSON.stringify(geometry,null,2));
-    await page.screenshot({path:info.outputPath('approved-shell-home.png')});
+    await page.screenshot({scale:'css',path:info.outputPath('approved-shell-home.png')});
     await shell.getByRole('button',{name:'Previous month'}).click();
     await expect(shell.locator('.ms-cash')).toHaveText('₹1,000.00');
     await shell.getByRole('button',{name:'Next month'}).click();
@@ -904,13 +913,15 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     await expect(menu.getByRole('button',{name:/Backup & Restore/})).toBeVisible();
     await expect(menu.getByRole('button',{name:/Help & Tutorials/})).toBeVisible();
     const budget=menu.locator('summary').filter({hasText:/^Monthly Budget$/}).locator('..');
-    await budget.locator('summary').press('Enter');
+    await expect(menu.locator('details[open]')).toHaveCount(0);
+    await expect(menu.getByRole('button',{name:/Home/})).toHaveCount(0);
     await expect(budget.getByRole('button',{name:'Budget overview'})).toBeHidden();
     await budget.locator('summary').press('Enter');
     await expect(budget.getByRole('button',{name:'Budget overview'})).toBeVisible();
+    await budget.locator('summary').press('Enter');
     await menu.getByRole('button',{name:'Close',exact:true}).focus();
     await menu.getByRole('button',{name:'Close',exact:true}).evaluate(e=>(e as HTMLElement).blur());
-    await page.screenshot({path:info.outputPath('approved-shell-menu.png')});
+    await page.screenshot({scale:'css',path:info.outputPath('approved-shell-menu.png')});
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await shell.getByRole('button',{name:'Open navigation'}).click();
@@ -919,6 +930,7 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     await page.mouse.click(page.viewportSize()!.width-4,100);
     await expect(menu).toHaveCount(0);
     await shell.getByRole('button',{name:'Open navigation'}).click();
+    await page.getByRole('dialog').getByText('Monthly Budget',{exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Savings',exact:true}).click();
     await expect(shell.locator('.daily-savings-overview')).toBeVisible();
     await shell.getByRole('button',{name:'Back',exact:true}).click();
@@ -964,6 +976,16 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     expect(daily.records.slice(0,daily.before.length)).toEqual(daily.before);
     await shell.locator('.ms-card').nth(2).click();
     await expect(shell.locator('.ms-business-note')).toContainText('not available yet');
+    await expect(shell.getByRole('region',{name:'Net cash profit'})).toContainText('—');
+    await expect(shell.getByRole('button',{name:'+ Collection',exact:true})).toBeDisabled();
+    await expect(shell.getByRole('button',{name:'+ Expense',exact:true})).toBeDisabled();
+    await shell.getByRole('button',{name:'Expenses',exact:true}).click();
+    await expect(shell.getByRole('button',{name:'Expenses',exact:true})).toHaveAttribute('aria-pressed','true');
+    await fits(page);
+    await page.screenshot({scale:'css',path:info.outputPath('v1-business-real-unavailable.png')});
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await expect(shell.locator('.ms-card')).toHaveCount(3);
+    await shell.locator('.ms-card').nth(2).click();
     await bar.getByRole('button',{name:'Home',exact:true}).click();
     await expect(shell.locator('.ms-card')).toHaveCount(3);
     await bar.getByRole('button',{name:'Home',exact:true}).click();
@@ -998,4 +1020,157 @@ test('Daily Ledger approved shell: three languages, narrow screen and launcher',
     await expect(main).toHaveAttribute('data-view','results');
     await page.goBack();
     await expect(main).toHaveAttribute('data-view','daily');
+});
+
+test('Daily Ledger Business V1: approved read-only overview and expanded details', async ({page},info) => {
+    await page.clock.setFixedTime(new Date('2026-12-08T06:30:00Z'));
+    await page.setViewportSize(info.project.name==='central-mobile'?{width:390,height:844}:{width:1024,height:768});
+    await page.goto('/e2e-central/fixtures/daily-business-v1.html');
+    const business=page.getByRole('region',{name:'Business overview'});
+    await expect(business.getByRole('region',{name:'Net cash profit'})).toContainText('₹9,000');
+    await expect(business.getByText('₹12,500')).toBeVisible();
+    await expect(business.getByText('₹3,500')).toBeVisible();
+    await expect(business.getByRole('button',{name:'+ Collection',exact:true})).toBeDisabled();
+    await expect(business.getByRole('button',{name:'+ Expense',exact:true})).toBeDisabled();
+    const first=business.getByRole('button',{name:/Shiba/});
+    await expect(first).toContainText('Shiba');
+    await expect(business.getByRole('button',{name:/Cattle feed/})).toContainText('−₹1,500');
+    await expect(first).toHaveCSS('border-top-width','0px');
+    await expect(first).toHaveCSS('border-bottom-width','1px');
+    await expect(first).toHaveCSS('padding-top','6px');
+    await expect(business.getByRole('button',{name:'All',exact:true})).toHaveCSS('border-top-width','0px');
+    await fits(page);
+    const geometry=await page.evaluate(()=>{
+        const box=(element:Element)=>{const r=element.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+        const row=(q:string)=>Array.from(document.querySelector(q)!.children).slice(0,3).map(box);
+        const query=(q:string)=>box(document.querySelector(q)!);
+        return {columns:row('.dl-business-columns'),entry:row('button.dl-business-row'),title:query('.ms-header h1'),
+            header:query('.ms-header'),content:query('.ms-content'),footer:query('.ms-bottom')};
+    });
+    expect(Math.abs(geometry.columns[0][0]-geometry.entry[0][0])).toBeLessThan(1);
+    expect(Math.abs(geometry.columns[1][0]-geometry.entry[1][0])).toBeLessThan(1);
+    expect(geometry.entry[2][0]+geometry.entry[2][2]).toBeLessThanOrEqual(geometry.columns[2][0]+geometry.columns[2][2]+2);
+    expect(geometry.content[2]).toBeLessThanOrEqual(960);
+    expect(Math.abs(geometry.header[0]+geometry.header[2]/2-geometry.title[0]-geometry.title[2]/2)).toBeLessThan(1);
+    writeFileSync(info.outputPath('v1-business-geometry.json'),JSON.stringify(geometry,null,2));
+    await page.screenshot({scale:'css',path:info.outputPath('v1-business-comparison.png')});
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(first).toHaveAttribute('aria-expanded','true');
+    await expect(business.getByText('Cow milk')).toBeVisible();
+    await page.screenshot({scale:'css',path:info.outputPath('v1-details-comparison.png')});
+    await business.getByRole('button',{name:'Close',exact:true}).click();
+    await expect(first).toHaveAttribute('aria-expanded','false');
+    await expect(first).toBeFocused();
+    await business.getByRole('button',{name:'Expenses',exact:true}).click();
+    await expect(business.getByRole('button',{name:/Shiba/})).toHaveCount(0);
+    await expect(business.getByText('₹9,000')).toBeVisible();
+    await page.getByRole('button',{name:'Previous month'}).click();
+    await expect(business.getByText('No transactions in this period.')).toBeVisible();
+    await expect(page.getByRole('navigation').getByRole('button')).toHaveCount(4);
+});
+
+test('Daily Ledger Business V1: Receive and Payment use one entry with verified layout, edit and delete', async ({page},info) => {
+    await page.setViewportSize(info.project.name==='central-mobile'?{width:390,height:844}:{width:1024,height:768});
+    const daily=await openDailyShell(page,true);
+    const shell=page.locator('.module-shell'), form=shell.locator('.dl-business-entry');
+    await shell.locator('.ms-card').nth(2).click();
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await expect(shell.getByRole('heading',{name:'Receive',exact:true})).toBeVisible();
+    await expect(form.getByLabel('Last Balance')).toHaveText('—');
+    await form.getByLabel('Amount (₹)',{exact:true}).fill('6000');
+    await form.getByRole('button',{name:'+ Add party',exact:true}).click();
+    await form.getByLabel('Add party',{exact:true}).fill('Shiba');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await expect(form.getByLabel('Received from')).toHaveValue('Shiba');
+    await expect(form.getByLabel('Last Balance')).toHaveText('₹0');
+    await form.getByLabel('Category',{exact:true}).selectOption('add');
+    await form.getByLabel('Add category',{exact:true}).fill('Milk collection');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await expect(form.getByLabel('Category',{exact:true}).locator('option:checked')).toHaveText('Milk collection');
+    await expect(form.getByLabel('Amount (₹)',{exact:true})).toHaveValue('6000');
+    await form.getByRole('button',{name:'Save receipt',exact:true}).click();
+    await expect(shell.getByRole('button',{name:/Shiba.*₹6,000/})).toBeVisible();
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await form.getByRole('searchbox',{name:'Received from',exact:true}).fill('Sh');
+    await form.getByRole('button',{name:'Shiba',exact:true}).press('Enter');
+    await form.getByLabel('Category',{exact:true}).selectOption({label:'Milk collection'});
+    await form.getByLabel('Amount (₹)',{exact:true}).fill('2000');
+    await expect(form.getByLabel('Last Balance')).toHaveText('₹6,000');
+    await fits(page);
+    const bounds=await page.evaluate(()=>{
+        const rect=(selector:string)=>{const r=document.querySelector(selector)!.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+        return {amount:rect('.dl-be-amount input'),balance:rect('.dl-be-amount output'),category:rect('.dl-be-field select'),
+            bottom:rect('.ms-bottom'),height:innerHeight,background:getComputedStyle(document.querySelector('.module-shell')!).backgroundColor};
+    });
+    expect(Math.abs(bounds.amount[1]-bounds.balance[1])).toBeLessThan(2);
+    expect(bounds.balance[0]).toBeGreaterThan(bounds.amount[0]+bounds.amount[2]);
+    expect(Math.abs(bounds.bottom[1]+bounds.bottom[3]-bounds.height)).toBeLessThan(2);
+    expect(bounds.background).toBe('rgb(255, 255, 255)');
+    await expect(form.getByRole('button',{name:'Receive',exact:true})).toHaveCSS('border-top-width','0px');
+    const saveBounds=await form.getByRole('button',{name:'Save receipt',exact:true}).boundingBox();
+    if(info.project.name==='central-mobile') expect(saveBounds!.y+saveBounds!.height).toBeLessThanOrEqual(bounds.bottom[1]);
+    const originalViewport=page.viewportSize()!;
+    await page.setViewportSize({width:originalViewport.width,height:540});
+    const footer=shell.locator('.ms-bottom');
+    const anchored=await footer.boundingBox();
+    await form.getByRole('button',{name:'Save receipt',exact:true}).scrollIntoViewIfNeeded();
+    expect(await footer.boundingBox()).toEqual(anchored);
+    await page.setViewportSize(originalViewport);
+    await shell.locator('.ms-scroll').evaluate(node=>{node.scrollTop=0});
+    writeFileSync(info.outputPath('business-form-geometry.json'),JSON.stringify(bounds,null,2));
+    await page.screenshot({scale:'css',path:info.outputPath('batch2-receive.png')});
+    await form.getByRole('button',{name:'Payment',exact:true}).click();
+    await expect(shell.getByRole('heading',{name:'Payment',exact:true})).toBeVisible();
+    await shell.getByRole('navigation').getByRole('button',{name:'Receive',exact:true}).click();
+    await expect(shell.getByRole('heading',{name:'Receive',exact:true})).toBeVisible();
+    await shell.getByRole('navigation').getByRole('button',{name:'Payment',exact:true}).click();
+    await expect(form.getByLabel('Paid to')).toHaveValue('Shiba');
+    await expect(form.getByLabel('Amount (₹)',{exact:true})).toHaveValue('2000');
+    await expect(form.getByLabel('Category',{exact:true}).getByRole('option',{name:'Milk collection'})).toHaveCount(0);
+    await form.getByLabel('Category',{exact:true}).selectOption('add');
+    await form.getByLabel('Add category',{exact:true}).fill('Cattle feed');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await form.getByLabel('Sub-category (Optional)',{exact:true}).selectOption('add');
+    await form.getByLabel('Add sub-category',{exact:true}).fill('Transport');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await expect(form.getByLabel('Sub-category (Optional)',{exact:true}).locator('option:checked')).toHaveText('Transport');
+    await form.getByLabel('Note (Optional)',{exact:true}).fill('Test note');
+    await form.getByLabel('Bill / Reference No. (Optional)',{exact:true}).fill('TEST-2000');
+    await form.locator('input[inputmode=decimal]').focus();
+    await shell.locator('.ms-scroll').evaluate(node=>{node.scrollTop=0});
+    await page.screenshot({scale:'css',path:info.outputPath('batch2-payment.png')});
+    await form.getByRole('button',{name:'Save payment',exact:true}).click();
+    await expect(shell.getByRole('region',{name:'Net cash profit'}).locator('.ms-cash')).toHaveText('₹4,000');
+    await expect(shell.getByRole('button',{name:/Shiba.*−₹2,000/})).toBeVisible();
+    await shell.getByRole('button',{name:/Shiba.*−₹2,000/}).click();
+    await expect(shell.getByText('TEST-2000')).toBeVisible();
+    await shell.getByRole('button',{name:'Edit',exact:true}).click();
+    await expect(form.getByLabel('Last Balance')).toHaveText('₹6,000');
+    await form.getByLabel('Amount (₹)',{exact:true}).fill('0');
+    await form.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(shell.getByRole('region',{name:'Net cash profit'}).locator('.ms-cash')).toHaveText('₹6,000');
+    await shell.getByRole('button',{name:/Shiba.*₹0/}).click();
+    await shell.getByRole('button',{name:'Delete',exact:true}).click();
+    const before=daily.writes.length;
+    await expect(page.getByRole('dialog',{name:'Delete this business entry?'})).toBeVisible();
+    expect(daily.writes).toHaveLength(before);
+    await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(daily.writes).toHaveLength(before);
+    await shell.getByRole('button',{name:'Delete',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Continue',exact:true}).click();
+    await expect(page.getByRole('dialog',{name:'Cancel this transaction?'})).toBeVisible();
+    expect(daily.writes).toHaveLength(before);
+    await page.getByRole('dialog').getByRole('button',{name:'Confirm Delete',exact:true}).click();
+    await expect(shell.getByRole('button',{name:/Shiba.*₹0/})).toHaveCount(0);
+    expect(daily.writes.filter(row=>row.kind==='businessCash')).toHaveLength(3);
+    expect(daily.writes.filter(row=>row.kind==='reversal')).toHaveLength(2);
+    await shell.getByRole('button',{name:'+ Expense',exact:true}).click();
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await expect(form).toHaveCount(0);
+    await expect(shell.getByRole('button',{name:'+ Expense',exact:true})).toBeVisible();
+    await shell.getByRole('navigation').getByRole('button',{name:'Home',exact:true}).click();
+    await expect(shell.locator('.ms-summary .ms-cash')).toHaveText('₹7,080.00');
+    await expect(shell.locator('.ms-card').nth(0)).toContainText('₹800.00');
+    expect(daily.records.slice(0,daily.before.length)).toEqual(daily.before);
 });

@@ -1,10 +1,11 @@
+import { assertBusinessReferences } from './business-accounts.ts'
 import { applyPartyCorrection, partyCorrectionCommands } from './party-correction.ts'
 import { personOpeningCommands, type PersonOpening } from './person-opening.ts'
 import { type CategoryChange, type CategoryRecord } from './category-master.ts'
 import { GatewayRejection } from '../accounting/gateway-admission.ts'
 import { needsHouseholdHistory, postHousehold } from './household.ts'
 import { matchesRemoteLedgerGrant } from './integration-contracts.ts'
-import { isOpeningDue, normalize, post, validDate, validId, type Command, type Entry } from './journal.ts'
+import { isBusinessCommand, isOpeningDue, normalize, post, validDate, validId, type Command, type Entry } from './journal.ts'
 import { dailyWebInput, type AuditEvent, type AuditPage, type Page, type Receipt } from './web-contract.ts'
 
 type LedgerGrant = NonNullable<Parameters<typeof matchesRemoteLedgerGrant>[0]>
@@ -33,7 +34,7 @@ export interface DailyLedgerDatabase {
 const commandErrors = new Set([
   'DAILY_COMMAND_INVALID', 'DAILY_CORRECTION_INVALID', 'DAILY_OCCURRENCE_EXISTS', 'DAILY_OCCURRENCE_MONTH',
   'DAILY_OPENING_EXISTS', 'DAILY_OPENING_SOURCE_REQUIRED', 'DAILY_REFERENCE_INVALID', 'DAILY_REVERSAL_INVALID',
-  'DAILY_SAVINGS_EXCEEDS_BANK', 'DAILY_AMOUNT_INVALID', 'DAILY_RECURRING_DATE_INVALID', 'DAILY_SETTLEMENT_EXISTS', 'DAILY_SETTLEMENT_LIMIT',
+  'DAILY_SAVINGS_EXCEEDS_BANK', 'DAILY_AMOUNT_INVALID', 'DAILY_BUSINESS_DUPLICATE', 'DAILY_RECURRING_DATE_INVALID', 'DAILY_SETTLEMENT_EXISTS', 'DAILY_SETTLEMENT_LIMIT',
 ])
 
 function validate<T>(work: () => T): T {
@@ -62,7 +63,7 @@ async function digestCommand(command: Command) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function appendCommand(journal: LockedJournal, command: Command, currentDay: string) {
+async function appendCommand(journal: LockedJournal, command: Command, currentDay: string, atomicCorrection = false) {
   const digest = await digestCommand(command)
   const existing = await journal.find(command.id)
   if (existing) {
@@ -72,7 +73,8 @@ async function appendCommand(journal: LockedJournal, command: Command, currentDa
   if (!validDate(currentDay) || command.date > currentDay) throw new GatewayRejection(422, 'DAILY_DATE_INVALID')
   const original = command.kind === 'reversal' ? (await journal.find(command.originalId))?.entry : undefined
   const needsHistory = needsHouseholdHistory(command) || Boolean(original && needsHouseholdHistory(original.command))
-  const history = needsHistory ? await journal.history() : []
+  const history = needsHistory || isBusinessCommand(command) ? await journal.history() : []
+  validate(() => assertBusinessReferences(command, history, atomicCorrection))
   const entry = validate(() => needsHistory
     ? postHousehold(command, history, currentDay, original)
     : post(command, original))
@@ -177,8 +179,11 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
     isOpeningDue(command.kind) || command.kind === 'bankSavings')) {
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
+  if (input.businessAccounts !== true && page.records.some(({ entry }) => isBusinessCommand(entry.command))) {
+    throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
+  }
   const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const,
+  return { ...snapshot, businessAccounts: true as const, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const,
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 
@@ -190,7 +195,7 @@ function saveCorrection(db: DailyLedgerDatabase, owner: string, input: Record<st
   const day = businessDay()
   return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
     async id => (await journal.find(id))?.entry, command => categoryId && command.kind !== 'reversal'
-      ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day))))
+      ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day, true))))
 }
 
 export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined, principal: DailyLedgerPrincipal,

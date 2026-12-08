@@ -57,7 +57,7 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner }
+      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106' }
       const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
@@ -422,3 +422,39 @@ it.skipIf(!fixtureUrl)('reconciles seeded receipts, payments, transfers, retries
   for (const [day, total] of Object.entries(periodExpected)) expect(periodActual[day] ?? '0').toBe(total)
   expect(await session('randomized').list()).toHaveLength(size)
 }, 35_000)
+
+it.skipIf(!fixtureUrl)('posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers', async () => {
+  const actor = 'business-owner'
+  const opening = session(actor)
+  const foreign = session('browser-other')
+  const header = () => ({ version: 1 as const, id: crypto.randomUUID(), date: when, note: '' })
+  const person = { ...header(), kind: 'businessParty', name: 'Fixture party' } as const
+  const parent = { ...header(), kind: 'businessCategory', direction: 'payment', name: 'Fixture cost' } as const
+  const child = { ...header(), kind: 'businessCategory', direction: 'payment', name: 'Stock', parentId: parent.id } as const
+  const payment = { ...header(), kind: 'businessCash', direction: 'payment', partyId: person.id, categoryId: parent.id,
+    subcategoryId: child.id, amountMinor: '503', reference: 'INV-5' } as const
+  await opening.list()
+  await foreign.list()
+  expect(opening.businessAccounts).toBe(true)
+  for (const item of [person, parent, child]) await opening.save(item)
+  await expect(foreign.save(payment)).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  const [first, replay] = await Promise.all([opening.save(payment), opening.save(payment)])
+  expect(first).toEqual(replay)
+  const reversal = { ...header(), kind: 'reversal', originalId: payment.id } as const
+  const replacement = { ...payment, ...header(), date: '2026-11-27', amountMinor: '400', correctionOf: payment.id }
+  const correct = opening.savePartyCorrection!
+  await expect(correct({ reversal, replacement: { ...replacement, subcategoryId: parent.id } })).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  expect((await opening.list()).find(row => row.command.id === reversal.id)).toBeUndefined()
+  await correct({ reversal, replacement })
+  const reopened = await session(actor).list()
+  expect(reopened.filter(item => item.command.id === payment.id)).toHaveLength(1)
+  expect(reopened.filter(item => [payment.id, replacement.id, reversal.id].includes(item.command.id))
+    .flatMap(item => item.postings).filter(item => item.account === 'cash').reduce((sum, item) => sum + BigInt(item.delta), 0n)).toBe(-400n)
+  const [stored] = await admin!<{count:string;net:string}[]>`
+    SELECT count(*)::text AS count, sum(amount_minor)::text AS net FROM orbis_daily_ledger.postings
+    WHERE owner_id = ${'018d0000-0000-7000-8000-000000000106'}::uuid
+      AND operation_id IN (${payment.id}::uuid,${replacement.id}::uuid,${reversal.id}::uuid) AND account = 'cash'`
+  expect(stored).toEqual({count:'3',net:'-400'})
+  expect((await call(actor, { action: 'list', openingBalances: true, after: '0' })).status).toBe(409)
+  expect((await foreign.list()).some(item => item.command.id === person.id)).toBe(false)
+})

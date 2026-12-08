@@ -18,7 +18,14 @@ export function loanDirection(kind: 'borrow' | 'lend' | OpeningDueKind) {
   return kind
 }
 
-export type Command = Header & (
+export type BusinessDirection = 'receive' | 'payment'
+export type BusinessParty = Header & Readonly<{ kind: 'businessParty'; name: string; detail?: string }>
+export type BusinessCategory = Header & Readonly<{ kind: 'businessCategory'; direction: BusinessDirection; name: string; parentId?: string }>
+export type BusinessCash = Header & Readonly<{ kind: 'businessCash'; direction: BusinessDirection; amountMinor: string;
+  partyId: string; categoryId: string; subcategoryId?: string; reference?: string; correctionOf?: string }>
+export type BusinessCommand = BusinessParty | BusinessCategory | BusinessCash
+
+export type Command = BusinessCommand | (Header & (
   | Readonly<{ kind: 'opening'; wallet: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: OpeningDueKind; personId: string; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'bankSavings'; amountMinor: string }>
@@ -33,11 +40,11 @@ export type Command = Header & (
   | (Readonly<{ kind: 'bill'; correctionOf?: string }> & BillTerms)
   | (Readonly<{ kind: 'billSeries'; anchorDay?: number }> & BillTerms)
   | Readonly<{ kind: 'billOccurrence'; seriesId: string }>
-)
+))
 type Posting = Readonly<{ id: string; account: Account; delta: string }>
 export type Entry = Readonly<{ command: Command; postings: readonly Posting[] }>
 
-export const validId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value)
+export const validId = (value: string) => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value)
 export const validDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/u.test(date) &&
   Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date
 const wallet = (value: unknown): value is Wallet => value === 'cash' || value === 'bank'
@@ -65,7 +72,7 @@ function normalizeBill(input: BillCommand, header: Header, correction: { correct
   return { ...terms, kind: input.kind, anchorDay: anchor }
 }
 
-function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'transfer' | 'budget' | OpeningDueKind | 'bankSavings' }>,
+function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'transfer' | 'budget' | OpeningDueKind | 'bankSavings' | 'businessCash' }>,
   header: Header, correction: { correctionOf?: string }): Command {
   if (!wallet(input.wallet)) throw new Error('DAILY_COMMAND_INVALID')
   const { kind, amountMinor } = input
@@ -94,6 +101,7 @@ function normalizeWallet(input: Exclude<AmountCommand, BillCommand | { kind: 'tr
 
 function normalizeAmount(input: AmountCommand, header: Header, correction: { correctionOf?: string }): Command {
   const { kind, amountMinor } = input
+  if (input.kind === 'businessCash') return normalizeBusinessCash(input, header, correction)
   if (kind === 'bankSavings' && amountMinor === '0') return { ...header, kind, amountMinor }
   if (typeof amountMinor !== 'string' || !/^[1-9]\d{0,11}$/u.test(amountMinor)) throw new Error('DAILY_AMOUNT_INVALID')
   switch (kind) {
@@ -139,6 +147,52 @@ function normalizePerson(input: Extract<Command, { kind: 'person' }>, header: He
     ...(phone === undefined ? {} : { phone }), ...(address === undefined ? {} : { address }) }
 }
 
+function businessDirection(direction: BusinessDirection) {
+  if (direction !== 'receive' && direction !== 'payment') throw new Error('DAILY_COMMAND_INVALID')
+  return direction
+}
+
+function businessOptional(value: unknown, max: number) {
+  const field = optionalContact(value, max)
+  if (field && /[\p{Cc}\p{Cf}]/u.test(field)) throw new Error('DAILY_COMMAND_INVALID')
+  return field
+}
+
+function businessName(value: unknown) {
+  const name = businessOptional(value, 80)
+  if (!name) throw new Error('DAILY_COMMAND_INVALID')
+  return name
+}
+
+function normalizeBusinessCash(input: BusinessCash, header: Header, correction: { correctionOf?: string }): BusinessCash {
+  if (!validId(input.partyId) || !validId(input.categoryId) ||
+    (input.subcategoryId !== undefined && !validId(input.subcategoryId))) throw new Error('DAILY_REFERENCE_INVALID')
+  if (typeof input.amountMinor !== 'string' ||
+    (!/^[1-9]\d{0,11}$/u.test(input.amountMinor) && !(input.amountMinor === '0' && correction.correctionOf))) {
+    throw new Error('DAILY_AMOUNT_INVALID')
+  }
+  const reference = businessOptional(input.reference, 80)
+  return { ...header, kind: 'businessCash', direction: businessDirection(input.direction), amountMinor: input.amountMinor,
+    partyId: input.partyId, categoryId: input.categoryId, ...(input.subcategoryId && { subcategoryId: input.subcategoryId }),
+    ...(reference && { reference }), ...correction }
+}
+
+function normalizeBusinessMaster(input: BusinessParty | BusinessCategory, header: Header): Command {
+  if (input.kind === 'businessParty') {
+    const detail = businessOptional(input.detail, 80)
+    return { ...header, kind: input.kind, name: businessName(input.name), ...(detail && { detail }) }
+  }
+  if (input.parentId !== undefined && (!validId(input.parentId) || input.parentId === input.id)) {
+    throw new Error('DAILY_REFERENCE_INVALID')
+  }
+  return { ...header, kind: input.kind, direction: businessDirection(input.direction), name: businessName(input.name),
+    ...(input.parentId && { parentId: input.parentId }) }
+}
+
+export function isBusinessCommand(command: Command): command is BusinessCommand {
+  return command.kind === 'businessParty' || command.kind === 'businessCategory' || command.kind === 'businessCash'
+}
+
 export function normalize(input: Command): Command {
   if (input.version !== 1 || !validId(input.id) || !validDate(input.date) ||
       typeof input.note !== 'string' || input.note.length > 240) throw new Error('DAILY_COMMAND_INVALID')
@@ -153,6 +207,9 @@ export function normalize(input: Command): Command {
     throw new Error('DAILY_COMMAND_INVALID')
   }
   switch (kind) {
+    case 'businessParty':
+    case 'businessCategory':
+      return normalizeBusinessMaster(input, header)
     case 'person':
       return normalizePerson(input, header)
     case 'billOccurrence':
@@ -166,6 +223,8 @@ export function normalize(input: Command): Command {
 
 const child = (id: string, slot: number) => id + ':' + slot
 function postCount(command: Command) {
+  if (command.kind === 'businessParty' || command.kind === 'businessCategory' ||
+      (command.kind === 'businessCash' && command.amountMinor === '0')) return 0
   return command.kind === 'budget' || command.kind === 'person' || command.kind === 'bill' ||
     command.kind === 'billSeries' || command.kind === 'billOccurrence' || command.kind === 'bankSavings' ? 0 : 2
 }
@@ -179,7 +238,7 @@ function postReversal(command: Extract<Command, { kind: 'reversal' }>, original?
   if (!original) throw new Error('DAILY_REVERSAL_INVALID')
   if (original.command.id !== command.originalId || original.command.kind === 'reversal' ||
       command.date < original.command.date) throw new Error('DAILY_REVERSAL_INVALID')
-  if (!original.postings.length && original.command.kind !== 'bill' && original.command.kind !== 'billOccurrence') {
+  if (!original.postings.length && original.command.kind !== 'bill' && original.command.kind !== 'billOccurrence' && original.command.kind !== 'businessCash') {
     throw new Error('DAILY_REVERSAL_INVALID')
   }
   return { command, postings: original.postings.map((row, i) => ({
@@ -189,6 +248,13 @@ function postReversal(command: Extract<Command, { kind: 'reversal' }>, original?
 
 export function post(command: Command, original?: Entry): Entry {
   switch (command.kind) {
+    case 'businessParty':
+    case 'businessCategory':
+      return { command, postings: [] }
+    case 'businessCash':
+      if (command.amountMinor === '0') return { command, postings: [] }
+      return command.direction === 'receive' ? pair(command, 'cash', 'income', command.amountMinor)
+        : pair(command, 'expense', 'cash', command.amountMinor)
     case 'budget':
     case 'person':
     case 'bill':

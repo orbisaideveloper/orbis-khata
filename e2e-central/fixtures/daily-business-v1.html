@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Daily Ledger Batch 1 visual fixture</title></head>
+<body style="margin:0"><div id="root"></div><script type="module">
+import {createElement, useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {DailyLedgerShell} from '../../src/daily-ledger/DailyLedgerShell'
+const records = [
+ ['08','Shiba',2000,'collection','Milk collection','Cow milk','Milk collection'],
+ ['07','Shyam Da',5000,'collection'],
+ ['07','Cattle feed',1500,'expense'],
+ ['06','Gopal',500,'expense'],
+ ['05','Bikash',3000,'collection'],
+ ['04','Medicine',800,'expense'],
+ ['03','Raju',2500,'collection'],
+ ['02','Electricity',700,'expense'],
+].map(([day,name,amount,kind,category,subcategory,note],i)=>({
+ id:String(i+1),date:'2026-12-'+day,name,minor:BigInt(amount)*100n,kind,category,subcategory,note,
+}))
+function Fixture(){
+ const [layer,setLayer]=useState()
+ const [page,open]=useState('business')
+ return createElement(DailyLedgerShell,{page,language:'en',entries:[],businessRows:records,
+  links:{modules:[],onModule(){},onHome(){},onBackup(){},onHelp(){},settings:null},
+  layer,setLayer,open,onBack(){open('home')},onHome(){open('home')},onTransaction(){},onMonth(){},busy:false})
+}
+createRoot(document.getElementById('root')).render(createElement(Fixture))
+</script></body></html>

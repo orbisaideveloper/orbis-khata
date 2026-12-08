@@ -843,3 +843,43 @@ it('rolls back a cash correction when the replacement category cannot be recorde
   expect(projection.balance.cash).toBe(7500n)
   expect(projection.month.expense).toBe(2500n)
 })
+
+it('isolates business accounts, restores encrypted history and posts atomic corrections exactly once', async () => {
+  const local = await openDailyLedger(sqlite(), codec, owner, noop)
+  const other = await openDailyLedger(sqlite(), codec, crypto.randomUUID(), noop)
+  const header = () => ({ ...base, id: crypto.randomUUID() })
+  const party = { ...header(), kind: 'businessParty', name: 'Anu' } as const
+  const category = { ...header(), kind: 'businessCategory', direction: 'receive', name: 'Orders' } as const
+  const subcategory = { ...header(), kind: 'businessCategory', direction: 'receive', name: 'Local', parentId: category.id } as const
+  const sale = { ...header(), kind: 'businessCash', direction: 'receive', partyId: party.id, categoryId: category.id,
+    subcategoryId: subcategory.id, amountMinor: '9500', reference: 'INV-1' } as const
+  await local.save(cash)
+  await local.save(party)
+  await local.save({ ...party, id: crypto.randomUUID(), detail: 'North' })
+  await expect(local.save({ ...party, id: crypto.randomUUID(), name: ' ANU ' })).rejects.toThrow('DAILY_BUSINESS_DUPLICATE')
+  await local.save(category)
+  await local.save(subcategory)
+  await expect(other.save(sale)).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  await expect(local.save({ ...sale, direction: 'payment' })).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  await expect(local.save({ ...sale, subcategoryId: category.id })).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  const first = await local.save(sale)
+  expect(await local.save(sale)).toEqual(first)
+  expect(first.postings.map(row => [row.account, row.delta])).toEqual([['cash', '9500'], ['income', '-9500']])
+  const zero = { ...sale, id: crypto.randomUUID(), amountMinor: '0', date: '2026-11-25', correctionOf: sale.id }
+  await expect(local.save(zero)).rejects.toThrow('DAILY_CORRECTION_INVALID')
+  const cancellation = reversal(sale.id)
+  const wrong = { ...zero, categoryId: crypto.randomUUID() }
+  await expect(local.savePartyCorrection({ reversal: cancellation, replacement: wrong })).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  expect((await local.list()).some(row => row.command.id === cancellation.id)).toBe(false)
+  const corrected = await local.savePartyCorrection({ reversal: cancellation, replacement: zero })
+  expect(corrected.postings).toEqual([])
+  expect(await local.savePartyCorrection({ reversal: cancellation, replacement: zero })).toEqual(corrected)
+  await local.save({ ...reversal(zero.id), date: zero.date })
+  expect(summarize(await local.list(), date).balance.cash).toBe(10000n)
+  const key = generateFinancialBackupKey()
+  const archive = await local.exportBackup(key)
+  const restored = await openDailyLedger(sqlite(), codec, owner, noop)
+  expect((await restored.restoreBackup(archive, key)).inserted).toBe((await local.list()).length)
+  expect(await restored.list()).toEqual(await local.list())
+  await expect(other.restoreBackup(archive, key)).rejects.toThrow()
+})

@@ -52,7 +52,7 @@ export function ApplicationShell({header, children, bottom, layer, page}: Readon
   const frame = useKeyboardViewport()
   const scroll = useRef<HTMLDivElement>(null)
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0 }, [page])
-  return <div className="module-shell" ref={frame}>
+  return <div className="module-shell" data-page={page} ref={frame}>
     <div className="ms-scroll" ref={scroll}><div className="ms-content">{header}{children}</div></div>
     {bottom}{layer}
   </div>
@@ -111,15 +111,15 @@ export function ShellDialog({ title, close, closeLabel, children, drawer = false
   </dialog>
 }
 
-export function ExpandableNavigation({groups, common, home}: Readonly<{
-  groups: readonly Group[]; common: readonly Action[]; home:Action
+export function ExpandableNavigation({groups, common}: Readonly<{
+  groups: readonly Group[]; common: readonly Action[]
 }>) {
-  return <><div className="ms-drawer-body">
-    {groups.map(group => <details key={group.label} open>
+  return <div className="ms-drawer-body">
+    {groups.map(group => <details key={group.label}>
       <summary>{group.label}</summary>{group.actions.map(action => <NavigationAction key={action.label} action={action}/>)}
     </details>)}
     {common.map(action => <NavigationAction key={action.label} action={action} arrow/>)}
-  </div><div className="ms-drawer-foot"><button type="button" onClick={home.run}>⌂ &nbsp; {home.label}</button></div></>
+  </div>
 }
 
 export function NavigationAction({action,arrow}: Readonly<{action:Action;arrow?:boolean}>) {
@@ -135,7 +135,7 @@ export function BottomShortcuts({label, actions, inactive}: Readonly<{label:stri
 
 export function SummaryMetrics({cash, metrics}: Readonly<{cash:Metric;metrics:readonly Metric[]}>) {
   return <section className="ms-summary" aria-label={cash.label}>
-    <div className="ms-muted">{cash.label}</div><div className="ms-cash">{cash.value}</div>
+    <div className="ms-muted">{cash.label}</div><div className="ms-cash" data-tone={cash.tone}>{cash.value}</div>
     <dl className="ms-grid">{metrics.map(metric => <div className="ms-metric" key={metric.label}>
       <dt><span aria-hidden="true" className="ms-badge" data-tone={metric.tone}>{metric.symbol==='receive'||metric.symbol==='payment' ? <ShellIcon kind={metric.symbol}/> : metric.symbol}</span>{metric.label}</dt>
       <dd data-tone={metric.tone}>{metric.value}</dd>

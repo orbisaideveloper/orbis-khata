@@ -1,6 +1,9 @@
 import type { Language } from '../i18n'
 
 const labels = {
+  businessParty: ['ব্যবসার পার্টি', 'व्यवसाय का पक्ष', 'Business party'],
+  businessCategory: ['ব্যবসার বিভাগ', 'व्यवसाय श्रेणी', 'Business category'],
+  businessCash: ['ব্যবসার লেনদেন', 'व्यवसाय का लेन-देन', 'Business transaction'],
   choosePerson: ['ব্যক্তি বাছুন', 'व्यक्ति चुनें', 'Choose person'],
   chooseLoan: ['ধার বাছুন', 'उधार चुनें', 'Choose loan'],
   loanAction: ['ধারের ধরন', 'उधार का प्रकार', 'Loan action'],

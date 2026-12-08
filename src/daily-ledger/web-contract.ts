@@ -11,7 +11,7 @@ export type AuditPage = Readonly<{ records: readonly AuditEvent[]; nextCursor: s
 export type CategoryPage = Readonly<{ version: 1; records: readonly CategoryRecord[] }>
 
 export type Receipt = Readonly<{ revision: string; digest: string; entry: Entry; categoryId?: string }>
-export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; categoryMaster?: true; categorySchemaAvailable?: boolean }>
+export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; categoryMaster?: true; categorySchemaAvailable?: boolean; businessAccounts?: true }>
 
 export function validRevision(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,18})$/u.test(value) &&
@@ -56,7 +56,8 @@ export function dailyWebInput(input: Record<string, unknown>) {
       return pageInput(input, ['action', 'after', 'through'])
     case 'list':
       return (input.openingBalances === undefined || input.openingBalances === true) &&
-        pageInput(input, ['action', 'after', 'through', 'openingBalances'])
+        (input.businessAccounts === undefined || input.businessAccounts === true) &&
+        pageInput(input, ['action', 'after', 'through', 'openingBalances', 'businessAccounts'])
     default:
       return false
   }

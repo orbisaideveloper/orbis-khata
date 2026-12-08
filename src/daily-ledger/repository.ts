@@ -1,3 +1,4 @@
+import { assertBusinessReferences } from './business-accounts'
 import { applyPartyCorrection, partyCorrectionCommands, type PartyCorrection } from './party-correction'
 import { categoryAssignmentSchema, categoryMasterSchema } from './native-category-master'
 import { type CategoryAssignment, type CategoryRecord } from './category-master'
@@ -7,7 +8,7 @@ import type { SqlitePort } from '../local-db/sqlite-repository'
 import type { NativeRecordCodec } from '../offline-integration/native-transactional-sync-store'
 import { exportDailyLedgerArchive, openDailyLedgerArchive, sha256, type BackupRow } from './backup'
 import { needsHouseholdHistory, postHousehold } from './household'
-import { envelope, normalize, post, validId, type Command, type Entry } from './journal'
+import { envelope, isBusinessCommand, normalize, post, validId, type Command, type Entry } from './journal'
 
 type Row = { operation: string; sealed_hex: string }
 type CategoryRow = Omit<CategoryRecord, 'retired'> & { retired: 0 | 1 }
@@ -148,7 +149,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     return source.filter(link => !destination.some(row => row.operationId === link.operationId))
   }
 
-  async function saveLocked(command: Command) {
+  async function saveLocked(command: Command, atomicCorrection = false) {
     guard()
     const prior = await db.get<{ digest: string }>('SELECT digest FROM personal_ledger_outbox_v1 WHERE owner=? AND operation=?', [owner, command.id])
     if (prior) {
@@ -164,7 +165,10 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     const originalRow = reverses ? await find(reverses) : undefined
     const original = originalRow ? await read(originalRow) : undefined
     const checked = needsHouseholdHistory(command) || (original && needsHouseholdHistory(original.command))
-    const entry = checked ? postHousehold(command, await list(), today(), original) : post(command, original)
+    const history = checked || isBusinessCommand(command) ? await list() : []
+    if (isBusinessCommand(command) && command.date > today()) throw new Error('DAILY_DATE_INVALID')
+    assertBusinessReferences(command, history, atomicCorrection)
+    const entry = checked ? postHousehold(command, history, today(), original) : post(command, original)
     const wire = JSON.stringify(envelope(owner, command, entry.postings.length))
     await write({ entry, wire, digest: await sha256(wire) })
     return entry
@@ -286,7 +290,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
         const row = await find(id)
         return row ? read(row) : undefined
       }, command => input.categoryId && command.kind !== 'reversal'
-        ? saveCategorizedLocked(command, input.categoryId) : saveLocked(command)))
+        ? saveCategorizedLocked(command, input.categoryId) : saveLocked(command, true)))
     },
     savePersonOpening(input: PersonOpening) {
       guard()

@@ -9,6 +9,7 @@ export interface CategoryStore {
 }
 
 export interface LedgerStore {
+  readonly businessAccounts?: boolean
   readonly openingBalances?: boolean
   readonly atomicTransactionCorrection?: boolean
   readonly linkedCashCorrections?: boolean

@@ -3,7 +3,7 @@ import { normalize, validId, type Command, type Entry } from './journal.ts'
 export type PartyCorrection = Readonly<{ reversal: Command; replacement: Command; categoryId?: string }>
 
 function supportsTransactionCorrection(command: Command) {
-  return ['income', 'expense', 'transfer', 'opening', 'billPay',
+  return ['income', 'expense', 'businessCash', 'transfer', 'opening', 'billPay',
     'borrow', 'lend', 'openingReceivable', 'openingPayable', 'loanRepay'].includes(command.kind)
 }
 

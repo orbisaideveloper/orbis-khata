@@ -888,6 +888,38 @@
       ],
       "evidence": "central.json",
       "dependency": "Physical Android IME, TalkBack and system-safe-area acceptance remain separate"
+    },
+    {
+      "id": "central-daily-business-v1",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger Business V1: approved read-only overview and expanded details",
+      "preconditions": "Isolated visual-only explicit business records; not a production store",
+      "expected": "Read-only compact dated rows, signed totals and exact period, keyboard-expand and close, expense filter, shared shell and same-size mobile/tablet screenshots.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Dedicated live business data and financial writes are outside Batch 1; physical Android remains separate."
+    },
+    {
+      "id": "central-daily-business-v1-write",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger Business V1: Receive and Payment use one entry with verified layout, edit and delete",
+      "preconditions": "Synthetic Central + Daily Ledger fixtures, no live account writes",
+      "expected": "Shared form, inline stable party and direction-specific category creation, date-wise balances, atomic zero edit, confirmed reversal, unchanged budget history, responsive geometry and Android-shaped Back.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "DB-13 verifies actual gateway/PostgreSQL; physical Android and font scaling are separate."
     }
   ]
 }

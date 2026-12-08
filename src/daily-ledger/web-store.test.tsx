@@ -166,3 +166,20 @@ it.each([
 ])('validates the exact opening dues payload before accepting it %#', (due, accepted) => {
   expect(dailyWebInput({ action: 'savePersonOpening', person: {}, due })).toBe(accepted)
 })
+
+it('falls back to a legacy gateway without letting it store unknown Business Accounts commands', async () => {
+  const request = vi.fn()
+    .mockRejectedValueOnce(new Error('KHATA_INPUT_INVALID'))
+    .mockResolvedValueOnce({ through:'0', nextCursor:null, records:[], atomicPartyCorrection:true, atomicTransactionCorrection:true })
+  const store = webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>)
+  expect(await store.list()).toEqual([])
+  expect(request.mock.calls.map(([input])=>input)).toEqual([
+    {action:'list',after:'0',openingBalances:true,businessAccounts:true,through:undefined},
+    {action:'list',after:'0',openingBalances:true,through:undefined},
+  ])
+  expect(store.openingBalances).toBe(true)
+  expect(store.businessAccounts).toBe(false)
+  await expect(store.save({version:1,id:owner,date:today(),kind:'businessParty',name:'Fixture',note:''})).rejects
+    .toThrow('DAILY_WEB_UPGRADE_REQUIRED')
+  expect(request).toHaveBeenCalledTimes(2)
+})

@@ -1,5 +1,29 @@
 {
   "files": {
+    "src/daily-ledger/business-overview.css": {
+      "blob": "5420ad20292f0525a26246218c6128f73a6fa8a1",
+      "behavior": "Scope compact overview rows, typography and expanded layout to Business V1 without redesigning Ledger Home.",
+      "scenarios": [
+        "central-daily-business-v1"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
+    },
+    "src/daily-ledger/BusinessOverview.tsx": {
+      "blob": "e25959caa45a2cabbad0558c7881cdc758a722ed",
+      "behavior": "Business-only totals/rows and open, edit, reverse from details.",
+      "scenarios": [
+        "central-daily-business-v1",
+        "central-daily-business-v1-write"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessOverview.test.tsx",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
     "src/App.tsx": {
       "blob": "5c8bc25dab4341d7390149a96af84c96e9b5941d",
       "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide. The replay callback accepts only tutorial destinations; its current JSX fingerprint maps to the existing Help and module replay journeys.",
@@ -156,20 +180,18 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "21199e84d8f6ac0b7e625d808253452a70db4e89",
-      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
+      "blob": "3bc5473a4c617370f64a450365c945c9560b73c4",
+      "behavior": "Authenticated native scope reuses encrypted SQLite writer and atomic correction.",
       "scenarios": [
-        "central-daily-shell-01",
-        "central-daily-shell-02",
-        "central-account-08"
+        "central-daily-business-v1-write",
+        "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/AndroidDailyLedger.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/business-accounts.test.ts",
+        "tests/daily-ledger/repository.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
@@ -484,20 +506,18 @@
       "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "7ea40aa1104c572eb0c1d20a25549345c4a8309d",
-      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
+      "blob": "713f92f3d6dea4966a47433f114f845e65a5c60a",
+      "behavior": "Integrates Business Accounts form and shortcuts with existing signed-in shell and Back.",
       "scenarios": [
-        "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-business-v1-write",
+        "central-daily-shell-01"
       ],
       "tests": [
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/shell-summary.test.ts",
-        "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/module-shell/ModuleShell.test.tsx"
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -524,36 +544,37 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/DailyLedgerShell.tsx": {
-      "blob": "870f4f574bb1c18d53ccb6b84b0ccd445da0ad8b",
-      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
+      "blob": "274792645a976309beee2eba15431c8460389856",
+      "behavior": "Separates personal budget vs business totals and keeps compact shared navigation.",
       "scenarios": [
-        "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-business-v1",
+        "central-daily-business-v1-write",
+        "central-daily-shell-01"
       ],
       "tests": [
-        "src/daily-ledger/shell-summary.test.ts",
-        "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/module-shell/ModuleShell.test.tsx"
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/shell-copy.ts": {
-      "blob": "f54ece97a4384f0c95c92b99ab447933dd87d923",
-      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
+      "blob": "31745848ce5e041fbf7ef494acea8e4627d15168",
+      "behavior": "Add Bengali, English and Hindi labels for Business V1 without changing existing journal categories.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
+        "central-daily-business-v1",
         "DB-01",
         "DB-09",
         "DB-12"
       ],
       "tests": [
         "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/module-shell/ModuleShell.test.tsx"
+        "src/daily-ledger/BusinessOverview.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
     },
     "src/daily-ledger/shell-navigation.ts": {
       "blob": "3a00cb2fbbaea443f4497dadebe08f79ec00f6af",
@@ -588,29 +609,30 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/module-shell/ModuleShell.tsx": {
-      "blob": "d395ab0fb90c1c3be345ac063686100e1780eec5",
-      "behavior": "Apply the native light-dismiss policy before showModal without an unknown JSX attribute. ShellDialog tests verify ordering and cancel/Close; central-daily-shell-01 verifies actual Escape and backdrop dismissal and central-daily-shell-02 verifies narrow localized shell navigation.",
+      "blob": "9bbd86089be05d7f0edd3d3c4d89fc9ef009b03f",
+      "behavior": "Initially collapse the drawer groups, remove duplicate Home and expose unchanged shared summary with optional tone.",
       "scenarios": [
         "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-shell-02",
+        "central-daily-business-v1"
       ],
       "tests": [
         "src/daily-ledger/DailyLedgerShell.test.tsx",
         "src/module-shell/ModuleShell.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
     },
     "src/module-shell/module-shell.css": {
-      "blob": "35b34ebe47ba173eff1a9ec98f0d1d1fc2276eb8",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "122d9767b4926596c4e0d5b4cc7e4381f23f108a",
+      "behavior": "Remove styling for the retired drawer Home; retain the original shared Home and fixed bottom shortcuts.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
       "tests": [],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
     },
     "android/app/src/main/AndroidManifest.xml": {
       "blob": "a81ef22591f4e6bb1afd99240b9bf2dce098956f",
@@ -892,6 +914,182 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/daily-ledger/BusinessEntryForm.tsx": {
+      "blob": "cc729bfffcffbb38278a3c2a939b2ddb6ca0973c",
+      "behavior": "Shared direction-aware editor and inline masters, deliberate writes and stable retries.",
+      "scenarios": [
+        "central-daily-business-v1-write"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/backup.ts": {
+      "blob": "81a4655a6ceb6148c656a4ab5405e390ac64ebb6",
+      "behavior": "Authenticates and validates business master/cash references inside the existing encrypted archive.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/business-accounts.ts": {
+      "blob": "af89eba9e8f0cc940f361d864cedc4fb7c8d5097",
+      "behavior": "Scope-specific reference validation, stable IDs, append-only edit checks and exact party balance.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/business-accounts.test.ts",
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/business-copy.ts": {
+      "blob": "684446b4e7136e8aa4b2e65bb0cbc6f47205bc7b",
+      "behavior": "Bengali, Hindi and English field and retry labels for the existing module shell.",
+      "scenarios": [
+        "DB-13",
+        "central-daily-business-v1-write"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and localized labels only; no Sync v2 activation."
+    },
+    "src/daily-ledger/business-entry.css": {
+      "blob": "b493f92f8b7efb0db5fd318d213f585d8964744e",
+      "behavior": "Locked V1 field geometry, borderless switches and fixed footer without covering Save.",
+      "scenarios": [
+        "central-daily-business-v1-write"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and localized labels only; no Sync v2 activation."
+    },
+    "src/daily-ledger/copy.ts": {
+      "blob": "dbde73db027066a54ff845dcb46c0c1b1e20a861",
+      "behavior": "Existing history views have translated labels for new journal commands.",
+      "scenarios": [
+        "DB-13",
+        "central-daily-business-v1-write"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and localized labels only; no Sync v2 activation."
+    },
+    "src/daily-ledger/household.ts": {
+      "blob": "28d3dfff5f8cbbe1abe8f48f3f649b1677fafe8e",
+      "behavior": "Business corrections bypass the household correction classifier after separate business validation.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/business-accounts.test.ts",
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/journal.ts": {
+      "blob": "a326c7241c386c41bff2b469209b63015b9f6a06",
+      "behavior": "Additive canonical journal kinds; cash pairs and deterministic child IDs, zero edits use no postings.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/business-accounts.test.ts",
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/ledger-store.ts": {
+      "blob": "7d2d987064897a780df456a7c0c5c0eaee47a5a5",
+      "behavior": "Clients advertise business writer support without changing the legacy store surface.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/web-store.test.tsx",
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/party-correction.ts": {
+      "blob": "deb08d4b6605b67af109282a45b4f3d1cbd68ab6",
+      "behavior": "Uses the same owner transaction for reversing and replacing a business entry.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/repository.ts": {
+      "blob": "f86fe94c7bafc0121ecce438f62269a5e93144f2",
+      "behavior": "Validate business references under the native transaction and keep the encrypted outbox atomic.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "tests/daily-ledger/repository.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/server-service.ts": {
+      "blob": "f4fb75458f384ebe1b11e2551ee7fb58c92ad7b5",
+      "behavior": "Validate authenticated owner references and reject stale readers before exposing new kinds.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/web-store.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/web-contract.ts": {
+      "blob": "be43e2bbc1649200373bf9474b92bb1e9dc33745",
+      "behavior": "Capability-negotiated read contract protects existing unfrozen browser clients.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/web-store.test.tsx"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+    },
+    "src/daily-ledger/web-store.ts": {
+      "blob": "68848ccd8feace89919db8c2d4781e5a2f93dc86",
+      "behavior": "Fallback for older gateways; no business write until capability negotiation has succeeded.",
+      "scenarios": [
+        "DB-13"
+      ],
+      "tests": [
+        "src/daily-ledger/web-store.test.tsx"
+      ],
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     }
   }
 }

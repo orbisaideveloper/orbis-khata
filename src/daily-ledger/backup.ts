@@ -1,3 +1,4 @@
+import { assertBusinessReferences } from './business-accounts'
 import { type CategoryAssignment, type CategoryRecord } from './category-master'
 import { financialBackupCodec } from '../sync/financial-backup'
 import { needsHouseholdHistory, postHousehold } from './household'
@@ -40,6 +41,7 @@ function restoreEntry(row: BackupRow, accepted: ReadonlyMap<string, Entry>, reve
     if (reversed.has(command.originalId)) throw new Error('DAILY_BACKUP_DUPLICATE')
     reversed.add(command.originalId)
   }
+  assertBusinessReferences(command, accepted.values(), true)
   const original = command.kind === 'reversal' ? accepted.get(command.originalId) : undefined
   const needsHistory = needsHouseholdHistory(command) || (original && needsHouseholdHistory(original.command))
   if (!needsHistory) return post(command, original)

@@ -17,6 +17,7 @@ export default function AndroidDailyLedger({ owner, language, shell }: Readonly<
     atomicTransactionCorrection: true,
     categoryAssignments: () => readNativeCategoryAssignments(owner),
     saveCategorized: (command, categoryId) => saveNativeCategorizedLedger(owner, command, categoryId),
+    businessAccounts: true,
     categoryMaster: { list: () => readNativeCategoryMaster(owner),
       save: change => saveNativeCategoryMaster(owner, change) },
     savePartyCorrection: input => saveNativePartyCorrection(owner, input),
