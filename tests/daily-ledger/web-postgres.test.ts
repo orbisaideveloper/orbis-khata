@@ -301,7 +301,13 @@ it.skipIf(!fixtureUrl)('keeps party correction atomic, retry-safe and owner-scop
   expect((await web.list()).find(row => row.command.id === replacement.id)?.command).toEqual(replacement)
 })
 
-it.skipIf(process.env.KHATA_WEB_BACKEND_BROWSER !== '1')('saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL', async () => {
+// Full Web E2E owns DB-11 and requires its browser-database evidence.
+// Khata Quality runs the PostgreSQL checks below without registering this Chromium case.
+if (process.env.KHATA_WEB_BACKEND_BROWSER === '1') {
+  it('saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL', browserGatewayAcceptance, 45_000)
+}
+
+async function browserGatewayAcceptance() {
   if (!admin) throw new Error('The browser gateway requires a fresh loopback PostgreSQL fixture')
   const { chromium, expect: browserExpect } = await import('@playwright/test')
   const { createServer } = await import('vite')
@@ -365,7 +371,7 @@ it.skipIf(process.env.KHATA_WEB_BACKEND_BROWSER !== '1')('saves and edits throug
       await recordEvidence('browser-database', { expected: { cash: '9901', events: 3 }, actual: { cash: result[0].total, events: audit.events } })
     } finally { await browser.close() }
   } finally { await server.close() }
-}, 45_000)
+}
 
 it.skipIf(!fixtureUrl)('reconciles seeded receipts, payments, transfers, retries and month boundaries against SQL', async () => {
   const fc = await import('fast-check')

@@ -849,7 +849,7 @@
     "src/daily-ledger/DailyLedgerShell.tsx#fd9d6846cecdbffa": ["central-daily-shell-01","central-daily-shell-02"],
     "src/daily-ledger/HouseholdPanel.tsx#ce299d6234827df7": ["central-daily-shell-01","central-daily-shell-02"],
     "src/module-shell/ModuleShell.tsx#12b633bf561438fe": ["central-daily-shell-01","central-daily-shell-02"],
-    "src/module-shell/ModuleShell.tsx#3e919e38eb0b6543": ["central-daily-shell-01","central-daily-shell-02"],
+    "src/module-shell/ModuleShell.tsx#0baddf90568525eb": ["central-daily-shell-01","central-daily-shell-02"],
     "src/module-shell/ModuleShell.tsx#4e9ced838b8087f7": ["central-daily-shell-01","central-daily-shell-02"],
     "src/module-shell/ModuleShell.tsx#5f2c8f4aeb3b8238": ["central-daily-shell-01","central-daily-shell-02"],
     "src/module-shell/ModuleShell.tsx#62b5342d3e882ffb": ["central-daily-shell-01","central-daily-shell-02"],

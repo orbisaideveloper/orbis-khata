@@ -96,8 +96,7 @@ export function ShellDialog({ title, close, closeLabel, children, drawer = false
   const id = useId()
   useEffect(() => { ref.current?.showModal?.() }, [])
   return <dialog ref={ref} open={typeof HTMLDialogElement!=='undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined} className={drawer?'ms-drawer':'ms-dialog'} aria-labelledby={id}
-    onCancel={event => { event.preventDefault(); close() }}
-    onClick={event => { if (event.target===event.currentTarget) close() }}>
+    closedby="any" onCancel={event => { event.preventDefault(); close() }}>
     <div className={drawer?'ms-drawer-inner':'ms-dialog-inner'}>
       <div className="ms-dialog-head"><strong id={id}>{title}</strong>
         <button type="button" className="ms-iconbtn" aria-label={closeLabel} onClick={close}>×</button></div>

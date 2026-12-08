@@ -41,4 +41,5 @@ const copy = {
   balance:['Balance','অবশিষ্ট','बाकी'],
   shortcuts:['Daily Ledger shortcuts','দৈনিক হিসাবের শর্টকাট','दैनिक हिसाब के शॉर्टकट'],
 } as const
-export const shellText = (language: Language, key: keyof typeof copy) => copy[key][language==='en'?0:language==='bn'?1:2]
+const languageIndex = {en: 0, bn: 1, hi: 2} as const satisfies Record<Language, number>
+export const shellText = (language: Language, key: keyof typeof copy) => copy[key][languageIndex[language]]

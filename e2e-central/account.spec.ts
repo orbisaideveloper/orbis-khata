@@ -879,6 +879,11 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await shell.getByRole('button',{name:'Open navigation'}).click();
+    await expect(menu).toBeVisible();
+    // Exercise native light-dismiss without attaching pointer listeners to the dialog.
+    await page.mouse.click(page.viewportSize()!.width-4,100);
+    await expect(menu).toHaveCount(0);
+    await shell.getByRole('button',{name:'Open navigation'}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Savings',exact:true}).click();
     await expect(shell.locator('.daily-savings-overview')).toBeVisible();
     await shell.getByRole('button',{name:'Back',exact:true}).click();

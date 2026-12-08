@@ -477,8 +477,8 @@
       "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "0bb875e72a15c4f216db0f25df19a93632d2597a",
-      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
+      "blob": "7ea40aa1104c572eb0c1d20a25549345c4a8309d",
+      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
@@ -486,10 +486,11 @@
       "tests": [
         "src/daily-ledger/DailyLedger.test.tsx",
         "src/daily-ledger/shell-summary.test.ts",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/module-shell/ModuleShell.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -516,8 +517,8 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/DailyLedgerShell.tsx": {
-      "blob": "cac05e78c89200bcc44729e54b4b7f81773fb95d",
-      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
+      "blob": "870f4f574bb1c18d53ccb6b84b0ccd445da0ad8b",
+      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
@@ -527,12 +528,12 @@
         "src/daily-ledger/DailyLedgerShell.test.tsx",
         "src/module-shell/ModuleShell.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
     },
     "src/daily-ledger/shell-copy.ts": {
-      "blob": "768bf27ee0f85d192eedc076ad19f789e97803d9",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "f54ece97a4384f0c95c92b99ab447933dd87d923",
+      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -540,9 +541,12 @@
         "DB-09",
         "DB-12"
       ],
-      "tests": [],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "tests": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/module-shell/ModuleShell.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
     },
     "src/daily-ledger/shell-navigation.ts": {
       "blob": "3a00cb2fbbaea443f4497dadebe08f79ec00f6af",
@@ -577,15 +581,18 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/module-shell/ModuleShell.tsx": {
-      "blob": "944c54aaec1a14d3b9550e3efbcf2991395fe4c7",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "012ed69a81666a621a6a501e05a4ca97fc1f6431",
+      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
-      "tests": [],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "tests": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/module-shell/ModuleShell.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation and accessibility refactor only; no schema, store, identity, payload, backup, writer, receipt, feed or activation changes."
     },
     "src/module-shell/module-shell.css": {
       "blob": "35b34ebe47ba173eff1a9ec98f0d1d1fc2276eb8",

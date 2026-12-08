@@ -1,4 +1,4 @@
-import {useState, type FormEvent, type ReactNode} from 'react'
+import {useState, type SubmitEvent, type ReactNode} from 'react'
 import type { Language } from '../i18n'
 import { today } from '../accounting/model'
 import { ApplicationShell, BottomShortcuts, ExpandableNavigation, ModuleCard, ModuleHeader,
@@ -25,17 +25,17 @@ function DateForm({type, period, max, language, onApply}: Readonly<{
   const [invalid, setInvalid] = useState(false)
   const t = (key: Parameters<typeof label>[1]) => label(language,key)
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language,key)
-  function apply(event:FormEvent<HTMLFormElement>) {
+  function apply(event:SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const value = String(data.get('start')??'')
+    const value = data.get('start')
     if(type==='month') {
-      if(validDate(value+'-01') && value<=max.slice(0,7)) onApply(value)
+      if(typeof value === 'string' && validDate(value+'-01') && value<=max.slice(0,7)) onApply(value)
       else setInvalid(true)
       return
     }
-    const end = String(data.get('end')??'')
-    if(validDate(value) && validDate(end) && value<=end && end<=max) onApply(value,end)
+    const end = data.get('end')
+    if(typeof value === 'string' && typeof end === 'string' && validDate(value) && validDate(end) && value<=end && end<=max) onApply(value,end)
     else setInvalid(true)
   }
   return <form onSubmit={apply}>

@@ -26,7 +26,7 @@ it('fits a focused editor to a reduced keyboard viewport without treating pinch 
   expect(root.style.getPropertyValue('--ms-viewport')).toBe('')
 })
 
-it('keeps clicks within the modal open; supports an explicit close, native cancel and backdrop dismissal',()=>{
+it('keeps clicks within the modal open; delegates backdrop dismissal to the dialog and handles its native cancel event',()=>{
   const close=vi.fn()
   render(<ShellDialog title="Panel" closeLabel="Close panel" close={close}><p>Body</p></ShellDialog>)
   const dialog=screen.getByRole('dialog')
@@ -34,6 +34,6 @@ it('keeps clicks within the modal open; supports an explicit close, native cance
   expect(close).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button',{name:'Close panel'}))
   fireEvent(dialog,new Event('cancel',{cancelable:true}))
-  fireEvent.click(dialog)
-  expect(close).toHaveBeenCalledTimes(3)
+  expect(dialog).toHaveAttribute('closedby','any')
+  expect(close).toHaveBeenCalledTimes(2)
 })

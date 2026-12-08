@@ -1370,19 +1370,13 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
         event.preventDefault()
         return
       }
-      function closeCurrentDetail() {
-        if (personSelection) setPersonSelection(undefined)
-        else if (historyPersonId && page==='history') setHistoryPersonId(undefined)
-        else if (page==='bills' && billGroup) setBillGroup(undefined)
-        else if (page==='budget' && budgetCategory) setBudgetCategory(undefined)
-        else return false
-        return true
-      }
       const dateDialog = document.querySelector<HTMLDialogElement>('.daily-home-heading dialog[open]')
       if (dateDialog) dateDialog.close()
       else if (flow) {
         if (!pendingLedgerEntry()) setFlow(undefined)
-      } else if (!closeCurrentDetail()) {
+      } else if (!closeLedgerDetail({personSelection, historyPersonId, billGroup, budgetCategory, page}, {
+        person: setPersonSelection, history: setHistoryPersonId, bills: setBillGroup, budget: setBudgetCategory,
+      })) {
         if (onShellHome) window.history.back()
         else if (page !== 'home') openLedger('home')
         else return
@@ -1563,13 +1557,15 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
         </section>}
       </>
   }
+  const direction = section === 'receivable' ? 'lend' : undefined
+  const peopleDirection = section === 'payable' ? 'borrow' : direction
   function renderPanels(journal:readonly Entry[]) {
     return <>
       {page === 'home' && !shell && renderHome(journal)}
       {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page+section} initialDirection={section === 'receivable' ? 'lend' : section === 'payable' ? 'borrow' : undefined}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page+section} initialDirection={peopleDirection}
         onPersonSelect={shell ? setPersonSelection : undefined} personSelection={personSelection} onBackToHistory={personSelection ? ()=>setPersonSelection(undefined) : undefined} screen={page} group={billGroup} onGroup={setBillGroup} entries={journal} day={asOf} language={language} onAction={start}
         onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry}/>}
       {page==='people' && shell && !personSelection && <div className="daily-actions">
@@ -1591,7 +1587,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     </>
   }
 
-  const content = <div className={shell ? 'daily-ledger daily-shell-inner' : page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'} lang={language}>
+  const legacyClass = page === 'home' ? 'daily-ledger daily-v3 daily-home' : 'daily-ledger daily-v3'
+  const content = <div className={shell ? 'daily-ledger daily-shell-inner' : legacyClass} lang={language}>
     <div className="daily-v3-content" inert={modalEntry} aria-hidden={modalEntry || undefined}>
       {saved && <output>{t(savedLabel)}</output>}
       {refreshFailed && <div role="alert">{t('refreshFailed')}
@@ -1607,4 +1604,14 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
 
 function pendingLedgerEntry() {
   return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open]'))
+}
+
+function closeLedgerDetail(state: Readonly<{page: LedgerPage; personSelection?: string; historyPersonId?: string; billGroup?: BillGroup; budgetCategory?: string}>,
+  clear: Readonly<Record<'person' | 'history' | 'bills' | 'budget', (value: undefined) => void>>) {
+  if (state.personSelection) clear.person(undefined)
+  else if (state.historyPersonId && state.page === 'history') clear.history(undefined)
+  else if (state.billGroup && state.page === 'bills') clear.bills(undefined)
+  else if (state.budgetCategory && state.page === 'budget') clear.budget(undefined)
+  else return false
+  return true
 }

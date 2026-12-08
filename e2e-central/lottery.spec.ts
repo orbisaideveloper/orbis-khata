@@ -97,14 +97,21 @@ test('independent lottery creates masters, saves daily formulas, receives split 
 await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabel('More options').click();await header.getByText('Settings',{exact:true}).click();await expect(header.getByRole('combobox')).toBeVisible();
  await header.getByRole('combobox').selectOption('bn');await expect(header.getByRole('heading',{level:1})).toHaveText('ORBIS · লটারি');await expect(page.getByRole('button',{name:/^কমিশন/})).toBeVisible();await header.getByRole('combobox').selectOption('en');await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'Simple · blue',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','blue');await page.getByRole('button',{name:'Glass · green',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','glass');await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();
  await header.getByLabel('More options').click();await expect(header.getByRole('checkbox',{name:'Tutorial'})).toBeVisible();await header.getByLabel('More options').click();
- await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(100);expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
+ // Appearance navigation can remount Lottery while its dashboard data is still loading.
+ await expect.poll(()=>page.evaluate(()=>{
+  const root=document.scrollingElement;
+  return root ? root.scrollHeight-root.clientHeight : 0;
+ })).toBeGreaterThan(100);
+ await page.evaluate(()=>window.scrollTo({top:document.scrollingElement!.scrollHeight,behavior:'instant'}));
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(100);
+ expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);await page.screenshot({path:test.info().outputPath('lottery-home.png')});
  // Combined money: cash 100 + 30, bank 50, PWD 20 = 200; the cash ledger remains 130.
  const combinedMoney=page.getByRole('button',{name:/^Cash.*₹200.00/});
  await expect(combinedMoney).toBeVisible();
  await combinedMoney.click();await page.getByRole('button',{name:/^Cash.*₹130.00/}).click();await expect(page.getByRole('table').getByText('Test seller',{exact:true})).toHaveCount(2);
  await expect(page.getByRole('table').getByText('₹130.00',{exact:true}).last()).toBeVisible();
- await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
+ await page.evaluate(()=>window.scrollTo({top:document.scrollingElement!.scrollHeight,behavior:'instant'}));expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
  await page.screenshot({path:test.info().outputPath('lottery-cash.png'),fullPage:true});
  await page.getByRole('button',{name:/Back/}).click();await page.getByRole('button',{name:/Back/}).click();
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0);const periods=page.getByLabel('Dashboard period');expect((await periods.boundingBox())!.height).toBeLessThan(65);await expect(periods.getByRole('button',{name:'3 Days',exact:true})).toHaveCount(0);

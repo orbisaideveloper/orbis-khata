@@ -1,3 +1,13 @@
+## 2026-12-08 IST — Daily Ledger Phase 01: Quality #353 / Full Web E2E #43
+
+Global coverage passed. Quality stopped at ten Sonar findings in the new shell.
+Resolve the findings without changing the UI contract and retain native
+dialog dismissal. Full Web E2E stopped on an older Lottery sticky-header
+assertion that measured scroll before the restored dashboard was scrollable.
+Keep the same scroll and position assertions, waiting for actual layout.
+DB-11 runs once under Full Web E2E with required Chromium/PostgreSQL evidence;
+Quality still runs the database-only tests without collecting a browser skip.
+
 ## 2026-12-08 IST — Daily Ledger Phase 01: Quality #352 / Full Web E2E #42
 
 The published Phase 01 tree had two independent failures: new shell callbacks
