@@ -11,9 +11,10 @@ vi.mock('./client', () => ({ authClient: { auth } }))
 vi.mock('../profile/CommonAccountProfile',()=>({CommonAccountProfile:()=> <h2>Private profile editor</h2>}))
 vi.mock('../daily-ledger/WebDailyLedger', async () => {
   const { default: Ledger } = await import('../daily-ledger/DailyLedger')
+  const { DailyLedgerShell } = await import('../daily-ledger/DailyLedgerShell')
   const fixture = { list: async () => [], save: async () => { throw new Error('read-only fixture') } }
   return { default: ({ owner,language,shell }: { owner:string;language:Language;shell:LedgerShellLinks }) =>
-    <><h2>Daily Ledger for {owner}</h2><Ledger store={fixture} language={language} shell={shell}/></> }
+    <><h2>Daily Ledger for {owner}</h2><Ledger store={fixture} language={language} shell={shell} shellView={DailyLedgerShell}/></> }
 })
 vi.mock('./CompanyGate', () => ({ CompanyGate: ({ userId }: { userId: string }) => <p>Books for {userId}</p> }))
 vi.mock('./AccountForm', () => ({ AccountForm: ({ recovery, onRecovered }: { recovery?: boolean; onRecovered: () => void }) => <button onClick={onRecovered}>{recovery ? 'Finish recovery' : 'Account form'}</button> }))

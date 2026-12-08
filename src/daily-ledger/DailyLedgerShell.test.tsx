@@ -1,0 +1,181 @@
+import {act, cleanup, fireEvent, render, screen, within} from '@testing-library/react'
+import {afterEach, beforeEach, expect, it, vi} from 'vitest'
+import DailyLedger from './DailyLedger'
+import {DailyLedgerShell} from './DailyLedgerShell'
+import type {LedgerShellLinks} from './shell-navigation'
+import {post, type Command, type Entry} from './journal'
+import type {LedgerStore} from './ledger-store'
+import {today} from '../accounting/model'
+
+const header = () => ({id:crypto.randomUUID(),version:1 as const,note:'Synthetic evidence',date:today()})
+const person = () => post({...header(),kind:'person',name:'Synthetic Person'})
+const currency='₹'
+const layers = () => screen.getByRole('dialog')
+const nav = () => within(screen.getByRole('navigation',{name:'Daily Ledger shortcuts'}))
+const click = (name: string|RegExp, scope = screen) => fireEvent.click(scope.getByRole('button',{name}))
+const clickIn = (name: string|RegExp) => fireEvent.click(within(layers()).getByRole('button',{name}))
+const menu = () => click('Open navigation')
+const back = () => window.dispatchEvent(new Event('orbis-native-back',{cancelable:true}))
+
+beforeEach(()=>{window.history.replaceState({khataView:'daily'},'')})
+afterEach(()=>{cleanup();vi.restoreAllMocks();window.history.replaceState(null,'','/')})
+
+function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={}) {
+  const links:LedgerShellLinks={
+    onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:<p>Existing account settings</p>,
+    modules:[{id:'daily',label:'Daily Ledger'},{id:'khata',label:'Khata Boi'}],
+  }
+  const journal=[...initial]
+  const save=vi.fn(async(command:Command)=>{
+    const original=command.kind==='loanRepay'?journal.find(row=>row.command.id===command.obligationId):undefined
+    const entry=post(command,original)
+    journal.unshift(entry)
+    return entry
+  })
+  const list=vi.fn(async()=>[...journal])
+  const store:LedgerStore={list,save,...overrides}
+  const view=render(<DailyLedger store={store} language="en" shell={links} shellView={DailyLedgerShell}/>)
+  return {links,store,list,save,journal,view}
+}
+
+it('routes the exact menu groups to existing panels, keeps business inactive, and hands off canonical settings, backup, and help',async()=>{
+  const {links,save,view}=setup([person()])
+  await screen.findByRole('region',{name:'Current cash'})
+  const selectSection=(section:string,action:string)=>{
+    menu()
+    const heading=within(layers()).getByText(section,{selector:'summary',exact:true})
+    fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:action}))
+  }
+  selectSection('Monthly Budget','Budget overview')
+  expect(view.container.querySelector('.daily-budget-dashboard')).toBeVisible()
+  fireEvent.click(nav().getByRole('button',{name:'Home'}))
+  expect(screen.getByRole('region',{name:'Current cash'})).toBeVisible()
+  selectSection('Monthly Budget','Categories')
+  expect(screen.getByRole('button',{name:'Budget categories'})).toBeVisible()
+  selectSection('Monthly Budget','Monthly bills')
+  expect(view.container.querySelector('.daily-panel')).toBeVisible()
+  selectSection('Monthly Budget','Savings')
+  expect(screen.getByRole('button',{name:'Set savings amount'})).toBeVisible()
+  selectSection('Monthly Budget','Transaction history')
+  expect(view.container.querySelector('.daily-history-scroll')??view.container.querySelector('.daily-ledger-filters')).toBeInTheDocument()
+  selectSection('Debts & Dues','Receivables')
+  expect(view.container.querySelector('button[data-direction="lend"]')).toHaveAttribute('aria-pressed','true')
+  selectSection('Debts & Dues','Payables')
+  expect(view.container.querySelector('button[data-direction="borrow"]')).toHaveAttribute('aria-pressed','true')
+  selectSection('Debts & Dues','People')
+  click(/Synthetic Person/)
+  expect(view.container.querySelector('.daily-person-page')).toBeVisible()
+  act(()=>{expect(back()).toBe(false)})
+  expect(view.container.querySelector('.daily-person-page')).toBeNull()
+  selectSection('Debts & Dues','Transaction history')
+  selectSection('Simple Business Accounts','Business overview')
+  expect(screen.getByText(/Separate business records and statements/)).toBeVisible()
+  menu()
+  const disabled=within(within(layers()).getByText('Simple Business Accounts',{selector:'summary'}).closest('details')!)
+  for(const name of ['Collections','Expenses','Transaction history','Business statement']) expect(disabled.getByRole('button',{name})).toBeDisabled()
+  clickIn(/Reports/)
+  expect(nav().getByRole('button',{name:'Reports'})).toHaveAttribute('aria-current','page')
+  menu();clickIn(/Backup & Restore/)
+  menu();clickIn(/Help & Tutorials/)
+  expect(links.onBackup).toHaveBeenCalledOnce()
+  expect(links.onHelp).toHaveBeenCalledOnce()
+  menu();clickIn(/Settings/)
+  expect(screen.getByText('Existing account settings')).toBeVisible()
+  clickIn('Opening balance')
+  expect(screen.getByRole('button',{name:/Opening balance · Cash/})).toBeVisible()
+  menu();clickIn(/Home/)
+  expect(screen.getByRole('region',{name:'Current cash'})).toBeVisible()
+  click('Modules');clickIn(/Daily Ledger/)
+  expect(links.onModule).not.toHaveBeenCalled()
+  click('Modules');clickIn('Khata Boi')
+  expect(links.onModule).toHaveBeenCalledWith('khata')
+  click('Home')
+  expect(links.onHome).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('sets and validates monthly and custom periods using existing journal entries; ignores invalid route state',async()=>{
+  const {view,save}=setup([post({...header(),kind:'income',wallet:'cash',amountMinor:'100500'})])
+  expect(await screen.findByText(currency+'1,005.00',{selector:'.ms-cash'})).toBeVisible()
+  const prev=screen.getByRole('button',{name:'Previous month'})
+  fireEvent.click(prev)
+  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹0.00')
+  click('Next month')
+  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹1,005.00')
+  click(/^Select month,/)
+  const month=layers().querySelector('input[type=month]')!
+  fireEvent.change(month,{target:{value:'2025-01'}})
+  clickIn('Apply')
+  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹0.00')
+  click('Date range')
+  click(/^Date range,/)
+  const from=layers().querySelector('input[name=start]')!, to=layers().querySelector('input[name=end]')!
+  fireEvent.change(from,{target:{value:'2025-12-31'}})
+  fireEvent.change(to,{target:{value:'2025-12-01'}})
+  clickIn('Apply')
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose a valid date range.')
+  fireEvent.change(to,{target:{value:today()}})
+  clickIn('Apply')
+  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹1,005.00')
+  act(()=>{
+    window.history.replaceState({khataView:'daily',dailyLocation:{page:'not-a-route'}},'')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  expect(screen.getByRole('heading',{name:'ORBIS Daily Ledger'})).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('selects the exact transaction context before any write and preserves the single receipt',async()=>{
+  const who=person()
+  const original=post({...header(),kind:'borrow',wallet:'cash',amountMinor:'3000',personId:who.command.id})
+  const {save,view}=setup([original,who])
+  await screen.findByRole('region',{name:'Current cash'})
+  const groupAction=(group:string,label:string)=>{
+    menu()
+    const heading=within(layers()).getByText(group,{selector:'summary',exact:true})
+    fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:label}))
+  }
+  groupAction('Monthly Budget','Income')
+  expect(view.container.querySelector('form[data-flow=income]')).toBeVisible()
+  act(()=>{expect(back()).toBe(false)})
+  groupAction('Monthly Budget','Expenses')
+  expect(view.container.querySelector('form[data-flow=expense]')).toBeVisible()
+  act(()=>{back()})
+  groupAction('Debts & Dues','Receive payment')
+  expect(within(layers()).getByRole('button',{name:'Save'})).toBeDisabled()
+  act(()=>{back()})
+  groupAction('Debts & Dues','Make payment')
+  act(()=>{back()})
+  fireEvent.click(nav().getByRole('button',{name:'Receive'}))
+  clickIn('Monthly Budget')
+  act(()=>{back()})
+  fireEvent.click(nav().getByRole('button',{name:'Payment'}))
+  expect(within(layers()).getByRole('button',{name:'Simple Business Accounts'})).toBeDisabled()
+  clickIn('Debts & Dues')
+  const form=view.container.querySelector<HTMLFormElement>('.daily-form')!
+  const saveButton=within(form).getByRole('button',{name:'Save'})
+  expect(saveButton).toBeDisabled()
+  fireEvent.change(form.querySelector('select')!,{target:{value:who.command.id}})
+  expect(saveButton).toBeDisabled()
+  fireEvent.change(form.querySelectorAll('select')[1],{target:{value:original.command.id}})
+  fireEvent.change(form.querySelector('[name=amount]')!,{target:{value:'5.50'}})
+  await act(async()=>{fireEvent.click(saveButton);fireEvent.click(saveButton)})
+  expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'loanRepay',obligationId:original.command.id,amountMinor:'550'}))
+  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹24.50')
+})
+
+it('retries a failed list without exposing a write and closes overlays on native Back',async()=>{
+  const list=vi.fn<LedgerStore['list']>().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([])
+  const h=setup([],{list})
+  await screen.findByRole('alert')
+  expect(nav().getByRole('button',{name:'Receive'})).toBeDisabled()
+  click('Try again')
+  await screen.findByRole('region',{name:'Current cash'})
+  menu()
+  act(()=>{expect(back()).toBe(false)})
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const historyBack=vi.spyOn(window.history,'back').mockImplementation(()=>{})
+  click('Back')
+  expect(historyBack).toHaveBeenCalledOnce()
+  expect(h.save).not.toHaveBeenCalled()
+})

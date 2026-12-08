@@ -150,8 +150,8 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "8cc92eac680728a00487b5726c854e8114322dbc",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "21199e84d8f6ac0b7e625d808253452a70db4e89",
+      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -159,10 +159,11 @@
       ],
       "tests": [
         "src/daily-ledger/AndroidDailyLedger.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx"
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
@@ -461,32 +462,34 @@
       "blob": "7bd273fde45382bf59e2980b685e0749d5b8733f"
     },
     "src/daily-ledger/WebDailyLedger.tsx": {
-      "blob": "583363486589abb31488efb936f00bd97fabf982",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "ca514bb7f20a96746ebcfdf0a733037ebd13a905",
+      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
       "tests": [
         "src/daily-ledger/web-store.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/auth/AppSession.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "8b3dc84ade9996a4efb0df0b76927f27c6d94281",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "0bb875e72a15c4f216db0f25df19a93632d2597a",
+      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
       "tests": [
         "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/shell-summary.test.ts"
+        "src/daily-ledger/shell-summary.test.ts",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -513,17 +516,19 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/DailyLedgerShell.tsx": {
-      "blob": "f1fa8deebf66703184d6eac459453eaadb3b80c1",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "cac05e78c89200bcc44729e54b4b7f81773fb95d",
+      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
       "tests": [
-        "src/daily-ledger/shell-summary.test.ts"
+        "src/daily-ledger/shell-summary.test.ts",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/module-shell/ModuleShell.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/shell-copy.ts": {
       "blob": "768bf27ee0f85d192eedc076ad19f789e97803d9",
@@ -540,8 +545,8 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/shell-navigation.ts": {
-      "blob": "40104b9e75fcf7860cd184da3c37057283ae4dbc",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "3a00cb2fbbaea443f4497dadebe08f79ec00f6af",
+      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -549,9 +554,11 @@
         "DB-09",
         "DB-12"
       ],
-      "tests": [],
+      "tests": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
+      ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
     },
     "src/daily-ledger/shell-summary.ts": {
       "blob": "ec0fabf4848838a6cd49a309e892412ab31ccb4d",

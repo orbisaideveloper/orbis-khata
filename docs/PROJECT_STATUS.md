@@ -1,3 +1,13 @@
+## 2026-12-08 IST — Daily Ledger Phase 01: Quality #352 / Full Web E2E #42
+
+The published Phase 01 tree had two independent failures: new shell callbacks
+were under-tested (89.35% functions, 89.80% statements globally); and the
+isolated offline preview imported the authenticated app shell through shared
+ledger code. Inject the shell from the authenticated entry points only. The
+preview allowlist stays unchanged. Add direct tests for menu routes, period
+validation, transaction context, keyboard viewport, and dialog dismissal.
+No design, authorisation, data, workflow, or quality-gate change.
+
 ## 2026-12-08 IST — Daily Ledger approved unified shell / Phase 01
 
 Local-only candidate. Signed-in Daily Ledger uses the approved edge-to-edge

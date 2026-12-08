@@ -7,7 +7,7 @@ import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
 import type { CategoryAssignment, CategoryRecord } from './category-master'
 import { categoryTotals } from './category-report'
-import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SubmitEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
 import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, budgets, customBudgetNote, yearlyBudgets } from './budget'
@@ -17,8 +17,8 @@ import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdP
 import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore, CategoryStore } from './ledger-store'
 import './daily-ledger.css'
-import { DailyLedgerShell, type LedgerContext, type LedgerLayer } from './DailyLedgerShell'
-import { ledgerPages, useLedgerNavigation, type LedgerPage, type LedgerSection, type LedgerShellLinks } from './shell-navigation'
+import type { DailyLedgerShellProps, LedgerContext, LedgerLayer } from './DailyLedgerShell'
+import type { LedgerLocation, LedgerPage, LedgerSection, LedgerShellLinks } from './shell-navigation'
 
 const ledgerTabs = {
   home: 'homeTab', budget: 'budgetTab', bills: 'billsTab', people: 'peopleTab', reports: 'reportsTab',
@@ -43,6 +43,7 @@ type Props = Readonly<{
   store: LedgerStore
   language: Language
   shell?: LedgerShellLinks
+  shellView?: ComponentType<DailyLedgerShellProps>
   preview?: boolean
   web?: boolean
   separateBackup?: boolean
@@ -1309,7 +1310,32 @@ function opensEntryModal(flow: Flow | undefined) {
   return flow?.kind === 'income' || flow?.kind === 'expense' || (flow?.kind === 'reversal' && Boolean(flow.confirmDelete))
 }
 
-export default function DailyLedger({ store, language, shell, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
+const ledgerPages = ['home','budget','bills','people','reports','history','business','savings','categories','balances'] as const satisfies readonly LedgerPage[]
+
+function currentLocation(): LedgerLocation {
+  const state = window.history.state as {khataView?:unknown; dailyLocation?:LedgerLocation}|null
+  const route = state?.khataView==='daily' ? state.dailyLocation : undefined
+  return route && ledgerPages.includes(route.page) ? route : {page:'home'}
+}
+
+function useLedgerNavigation(inApp: boolean) {
+  const [location, setLocation] = useState<LedgerLocation>(() => inApp ? currentLocation() : {page:'home'})
+  useEffect(() => {
+    if (!inApp) return
+    const pop = () => setLocation(currentLocation())
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [inApp])
+  function open(page:LedgerPage, section?:LedgerSection) {
+    if (page===location.page && section===location.section) return
+    const next = {page, section}
+    if (inApp) window.history.pushState({khataView:'daily',dailyLocation:next}, '')
+    setLocation(next)
+  }
+  return {location, open}
+}
+
+export default function DailyLedger({ store, language, shell, shellView: Shell, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
   const t = text(language)
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
   const [attempt, setAttempt] = useState(0)
@@ -1429,10 +1455,10 @@ export default function DailyLedger({ store, language, shell, preview = false, w
     setSaved(false)
     setFlow({kind:direction==='receive'?'income':'expense',shellContext:context})
   }
-  const renderShell = (content:ReactNode, journal?:readonly Entry[]) => shell ?
-    <DailyLedgerShell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
+  const renderShell = (content:ReactNode, journal?:readonly Entry[]) => shell && Shell ?
+    <Shell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
       open={setPage} onBack={()=>window.dispatchEvent(new Event('orbis-daily-back',{cancelable:true}))}
-      onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}} onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow)}>{content}</DailyLedgerShell>
+      onHome={shellHome} onTransaction={(direction,context)=>{if(journal) startFromContext(direction,context)}} onMonth={month=>setHomeDate(month+'-01')} busy={Boolean(flow)}>{content}</Shell>
     : content
   if (!entries || entries==='failed') return renderShell(loadNotice)
 

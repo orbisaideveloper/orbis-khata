@@ -47,13 +47,15 @@ function DateForm({type, period, max, language, onApply}: Readonly<{
   </form>
 }
 
-export function DailyLedgerShell({children, language, page, entries, links, layer, setLayer, open, onBack,
-  onTransaction, onMonth, busy, onHome}: Readonly<{
+export type DailyLedgerShellProps = Readonly<{
   children:ReactNode; language:Language; page:LedgerPage; entries:readonly Entry[]|undefined
   links:LedgerShellLinks; layer:LedgerLayer|undefined; setLayer:(layer?:LedgerLayer)=>void
   open:(page:LedgerPage,section?:LedgerSection)=>void; onBack:()=>void; onHome:()=>void
   onTransaction:(direction:'receive'|'payment',context:LedgerContext)=>void; onMonth:(month:string)=>void; busy:boolean
-}>) {
+}>
+
+export function DailyLedgerShell({children, language, page, entries, links, layer, setLayer, open, onBack,
+  onTransaction, onMonth, busy, onHome}: DailyLedgerShellProps) {
   const day = today()
   const [period,setPeriod] = useState<Period>(() => ({mode:'month', month:day.slice(0,7),from:day.slice(0,7)+'-01',through:day}))
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language,key)

@@ -865,6 +865,6 @@
     "src/module-shell/ModuleShell.tsx#ffc8bd1ea8a23299": ["central-daily-shell-01","central-daily-shell-02"],
     "src/daily-ledger/DailyLedger.tsx#0c0b4f0a8c03d629": ["central-daily-shell-01","central-daily-shell-02"],
     "src/daily-ledger/DailyLedger.tsx#11995ea045f0ad60": ["central-daily-shell-01","central-daily-shell-02"],
-    "src/daily-ledger/DailyLedger.tsx#27b17cceeea0eb81": ["central-daily-shell-01","central-daily-shell-02"]
+    "src/daily-ledger/DailyLedger.tsx#9016fe183342b0e1": ["central-daily-shell-01","central-daily-shell-02"]
   }
 }

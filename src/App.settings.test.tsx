@@ -24,8 +24,9 @@ vi.mock('./native-local/DriveBackupPanel', () => ({
 }))
 vi.mock('./daily-ledger/AndroidDailyLedger', async () => {
   const { default: Ledger } = await import('./daily-ledger/DailyLedger')
+  const { DailyLedgerShell } = await import('./daily-ledger/DailyLedgerShell')
   const store = { list: async () => [], save: async () => { throw new Error('read-only fixture') } }
-  return { default: ({language,shell}: {language:Language;shell:LedgerShellLinks}) => <Ledger language={language} store={store} shell={shell}/> }
+  return { default: ({language,shell}: {language:Language;shell:LedgerShellLinks}) => <Ledger language={language} store={store} shell={shell} shellView={DailyLedgerShell}/> }
 })
 
 afterEach(() => {
