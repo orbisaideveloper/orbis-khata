@@ -1,54 +1,45 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { isModuleTour, type HighlightView } from './highlight-steps'
 
-const preferenceKey = 'orbis-interactive-onboarding-v2:automatic'
-const visitKey = (owner: string | null, view: HighlightView) =>
-  `orbis-interactive-onboarding-v2:${owner ?? 'welcome'}:${view}`
+// This preference is intentionally separate from all historical first-run and hints flags.
+const preferenceKey = 'orbis-interactive-onboarding-v3:manual'
 
-function read(key: string) {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-
-function write(key: string, value: string) {
-  try { localStorage.setItem(key, value) } catch { /* The in-memory choice still works. */ }
+function readEnabled() {
+  try { return localStorage.getItem(preferenceKey) === 'on' } catch { return false }
 }
 
 export function useOnboarding(owner: string | null, view: string) {
-  const [automatic, setAutomatic] = useState(() => read(preferenceKey) !== 'off')
-  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set())
-  const [request, setRequest] = useState<{ owner: string | null; view: HighlightView } | null>(null)
-  const unseen = (target: HighlightView) => {
-    const key = visitKey(owner, target)
-    return !visited.has(key) && read(key) !== 'seen'
-  }
-  function remember(target: HighlightView) {
-    const key = visitKey(owner, target)
-    write(key, 'seen')
-    setVisited(current => new Set(current).add(key))
-  }
+  const [enabled, setPreference] = useState(readEnabled)
+  const [request, setRequest] = useState<{ owner: string; view: HighlightView } | null>(null)
+  const clear = useCallback(() => setRequest(null), [])
+
+  if (request && request.owner !== owner) clear()
+
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.storageArea !== localStorage || (event.key !== preferenceKey && event.key !== null)) return
+      const next = readEnabled()
+      if (!next) clear()
+      setPreference(next)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [clear])
+
   function route(target: string, manual: boolean) {
-    if (owner && view === 'workspace' && target !== view) remember('workspace')
-    const firstEntry = owner ? isModuleTour(target) : view === 'welcome' && target === 'login'
-    if (manual && owner && (target === 'workspace' || isModuleTour(target))) {
+    if (enabled && manual && owner && view === 'help' && (target === 'workspace' || isModuleTour(target))) {
       setRequest({ owner, view: target })
-    } else if (automatic && target !== view && firstEntry && (target === 'login' || isModuleTour(target)) && unseen(target)) {
-      remember(target)
-      setRequest({ owner, view: target })
-    } else if (target !== view) {
-      setRequest(null)
+    } else {
+      clear()
     }
   }
-  function dismiss() {
-    if (view === 'workspace') remember(view)
-    setRequest(null)
+
+  function setEnabled(next: boolean) {
+    if (!next) clear()
+    setPreference(next)
+    try { localStorage.setItem(preferenceKey, next ? 'on' : 'off') } catch { /* The runtime choice still works. */ }
   }
-  function setEnabled(enabled: boolean) {
-    if (!enabled) dismiss()
-    setAutomatic(enabled)
-    write(preferenceKey, enabled ? 'on' : 'off')
-  }
-  const requested = request?.owner === owner && request.view === view ? request.view : null
-  const introduction = owner && view === 'workspace' && automatic && unseen(view) ? view : null
-  const clear = useCallback(() => setRequest(null), [])
-  return { automatic, setEnabled, clear, route, dismiss, active: requested ?? introduction }
+
+  const active = enabled && request?.owner === owner && request.view === view ? request.view : null
+  return { enabled, setEnabled, clear, route, active }
 }

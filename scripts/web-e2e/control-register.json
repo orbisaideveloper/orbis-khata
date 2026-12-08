@@ -649,8 +649,6 @@
     "src/lottery-results/LotteryResults.tsx#b3b92c65ad6cd312": {"occurrences":1,"kind":"unmapped"},
     "src/lottery-results/LotteryResults.tsx#c70e13e4afbc8bfc": {"occurrences":1,"kind":"unmapped"},
     "src/lottery-results/LotteryResults.tsx#e9d69e9a1fc2f3ba": {"occurrences":1,"kind":"unmapped"},
-    "src/lottery-results/ResultSheet.tsx#2a8f3c4f2f3d4e23": {"occurrences":1,"kind":"unmapped"},
-    "src/lottery-results/ResultSheet.tsx#4cf2585f5b37a1bf": {"occurrences":1,"kind":"unmapped"},
     "src/lottery-results/ResultSheet.tsx#8a5ce176f99cb585": {"occurrences":1,"kind":"unmapped"},
     "src/lottery-results/ResultSheet.tsx#bf0fcdb484067d94": {"occurrences":1,"kind":"unmapped"},
     "src/lottery-results/ResultSheet.tsx#d518058bd0faa1dc": {"occurrences":1,"kind":"unmapped"},
@@ -753,14 +751,9 @@
     "src/theme.tsx#1f9d49ff99f4ce25": {"occurrences":1,"kind":"unmapped"}
   },
   "mapped": {
-    "src/App.tsx#1b4ebf9ae506f8f8": ["central-account-07","central-account-12"],
-    "src/App.tsx#2a983a1cb1905e50": ["central-account-07"],
-    "src/App.tsx#b33d5a239868ac18": ["central-account-07"],
     "src/HighlightTour.tsx#25740830bcc7cddc": ["central-account-07","central-account-12"],
     "src/HighlightTour.tsx#97cedeaeb4e9b051": ["central-account-07","central-account-12"],
     "src/HighlightTour.tsx#d304d0eb6c572ddf": ["central-account-07","central-account-12"],
-    "src/TutorialGuide.tsx#466568e4a1ab4d3b": ["central-account-07"],
-    "src/TutorialGuide.tsx#b189471ccdf5f681": ["central-account-07"],
     "src/WorkspaceMenu.tsx#79a18bc086d0b4e0": ["central-account-07"],
     "src/native-local/DriveBackupPanel.tsx#019a96ec633da429": ["central-account-09"],
     "src/App.tsx#434d4adc61337358": ["central-account-11"],
@@ -807,7 +800,6 @@
     "src/demo/InvoicePage.tsx#61e49e03bb04fd0b": ["central-bill-advance-01"],
     "src/demo/InvoicePage.tsx#0e4db7f31fdfc8b6": ["central-bill-advance-01"],
     "src/demo/InvoicePage.tsx#9b36ca647cdd166d": ["central-bill-advance-01"],
-    "src/App.tsx#6020ec75f8da30f1": ["central-account-08"],
     "src/App.tsx#8335428ead597fb8": ["central-account-08"],
     "src/WorkspaceMenu.tsx#5fb20dad27494c65": ["central-account-08"],
     "src/WorkspaceMenu.tsx#80c6f3be931a2bf7": ["central-account-08"],
@@ -865,6 +857,16 @@
     "src/module-shell/ModuleShell.tsx#ffc8bd1ea8a23299": ["central-daily-shell-01","central-daily-shell-02"],
     "src/daily-ledger/DailyLedger.tsx#0c0b4f0a8c03d629": ["central-daily-shell-01","central-daily-shell-02"],
     "src/daily-ledger/DailyLedger.tsx#11995ea045f0ad60": ["central-daily-shell-01","central-daily-shell-02"],
-    "src/daily-ledger/DailyLedger.tsx#9016fe183342b0e1": ["central-daily-shell-01","central-daily-shell-02"]
+    "src/daily-ledger/DailyLedger.tsx#9016fe183342b0e1": ["central-daily-shell-01","central-daily-shell-02"],
+    "src/App.tsx#91600bdba1fd0294": ["central-account-12","central-lottery-01"],
+    "src/App.tsx#a24e9606b8f7e1da": ["central-account-07","central-account-08"],
+    "src/App.tsx#d17ba2fd76a11c97": ["central-account-07","central-account-12"],
+    "src/App.tsx#f7c5865017e7076d": ["central-account-07","central-account-12"],
+    "src/TutorialGuide.tsx#36808523555e82e0": ["central-account-07","central-account-12"],
+    "src/TutorialGuide.tsx#da98aa9608ed384f": ["central-account-07","central-account-12"],
+    "src/lottery-results/ResultSheet.tsx#09292ab83bea094d": ["central-lottery-results-01","central-lottery-results-02"],
+    "src/lottery-results/ResultSheet.tsx#0b44b96c78c659cc": ["central-lottery-results-01","central-lottery-results-02"],
+    "src/lottery-results/ResultSheet.tsx#516cd2c42b60f516": ["central-lottery-results-01","central-lottery-results-02"],
+    "src/lottery-results/ResultSheet.tsx#cd0835501afa7e55": ["central-lottery-results-01","central-lottery-results-02"]
   }
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lottery_pdf_back">Back</string>
+    <string name="lottery_pdf_title">Lottery result PDF</string>
+    <string name="lottery_pdf_sambad">Lottery Sambad PDF</string>
+    <string name="lottery_pdf_gazette">Official Gazette PDF</string>
+    <string name="lottery_pdf_draw">%1$s · %2$s IST</string>
+    <string name="lottery_pdf_retry">Retry</string>
+    <string name="lottery_pdf_previous">Previous</string>
+    <string name="lottery_pdf_next">Next</string>
+    <string name="lottery_pdf_page">Page %1$d of %2$d</string>
+    <string name="lottery_pdf_zoom_in">Zoom in</string>
+    <string name="lottery_pdf_zoom_out">Zoom out</string>
+    <string name="lottery_pdf_save">Download</string>
+    <string name="lottery_pdf_share">Share</string>
+    <string name="lottery_pdf_loading">Loading the original PDF…</string>
+    <string name="lottery_pdf_pending">This draw PDF is not published yet. Try again after publication.</string>
+    <string name="lottery_pdf_invalid">The result source or PDF could not be verified.</string>
+    <string name="lottery_pdf_offline">No internet connection and no recent PDF is available for this draw.</string>
+    <string name="lottery_pdf_cached">Saved offline copy. Corrections could not be checked.</string>
+    <string name="lottery_pdf_failed">The original PDF could not be downloaded. Please retry.</string>
+    <string name="lottery_pdf_render_failed">The original PDF could not be displayed safely. Please retry.</string>
+    <string name="lottery_pdf_saving">Saving the original PDF…</string>
+    <string name="lottery_pdf_saved">Original PDF saved.</string>
+    <string name="lottery_pdf_save_failed">Could not save the original PDF.</string>
+    <string name="lottery_pdf_share_failed">Could not share the original PDF.</string>
+    <string name="lottery_pdf_slot1">1 PM</string>
+    <string name="lottery_pdf_slot6">6 PM</string>
+    <string name="lottery_pdf_slot8">8 PM</string>
+</resources>

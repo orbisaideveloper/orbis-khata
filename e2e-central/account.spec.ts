@@ -178,6 +178,8 @@ test('same signup source on mobile/desktop; session reload and gateway ownership
     const state = await backend(page);
     await openLogin(page);
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    const tour = page.locator('[data-tour-highlight], .orbis-tour-panel');
+    await expect(tour).toHaveCount(0);
     await page.getByLabel('First name', { exact: true }).fill('Test');
     await page.getByLabel('Last name', { exact: true }).fill('Customer');
     await page.locator('input[name="email"]').fill('customer@example.test');
@@ -186,10 +188,12 @@ test('same signup source on mobile/desktop; session reload and gateway ownership
     await page.getByRole('form', { name: 'Create account', exact: true }).getByRole('button', { name: 'Create account', exact: true }).click();
     await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible();
     expect(state.paths).toContain('signup');
+    await expect(tour).toHaveCount(0);
     await page.reload();
     await expect(page.getByText(customer.displayId, { exact: true })).toBeVisible();
     expect(state.paths).toContain('session');
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await expect(tour).toHaveCount(0);
     await page.getByLabel('Company name', { exact: true }).fill('Test shop');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Company', exact: true })).toContainText('Test shop');
@@ -307,11 +311,10 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const initialPicker = page.getByRole('combobox', { name: 'ভাষা নির্বাচন' });
-    await expect(initialPicker).toHaveAttribute('data-tour-highlight', '');
+    await expect(initialPicker).not.toHaveAttribute('data-tour-highlight');
     await expect(initialPicker).toHaveValue('');
     await expect(initialPicker).toHaveAccessibleDescription(/Choose your language/);
     await expect(initialPicker).toHaveCSS('animation-name', 'none');
-    await expect(initialPicker).toHaveCSS('box-shadow', /rgba?\(/);
     await fits(page);
     await initialPicker.selectOption('hi');
     await page.reload();
@@ -320,13 +323,33 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await page.locator('select.lang').selectOption('en');
     await page.getByRole('button', { name: 'Get started →', exact: true }).click();
     const panel = page.getByRole('complementary');
-    await expect(panel).toHaveAccessibleName('Sign-in guide');
-    await expect(panel.getByRole('heading')).toBeFocused();
-    await panel.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByRole('form', { name: 'Log in', exact: true })).toHaveAttribute('data-tour-highlight', '');
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator('[data-tour-highlight]')).toHaveCount(0);
     await page.locator('input[name="email"]').fill('customer@example.test');
     await page.locator('input[name="password"]').fill('test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(page.locator('main')).toHaveAttribute('data-view', 'workspace');
+    await expect(panel).toHaveCount(0);
+    const help = async () => {
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
+    };
+    const toggle = page.getByRole('switch', { name: 'Tutorials' });
+    const launcher = page.getByRole('button', { name: 'Choose a module guide', exact: true });
+    await help();
+    await expect(toggle).not.toBeChecked();
+    await expect(launcher).toBeDisabled();
+    await expect(toggle).toHaveCSS('appearance', 'none');
+    const switchBox = await toggle.boundingBox();
+    expect(switchBox).not.toBeNull();
+    expect(switchBox!.width).toBeGreaterThan(switchBox!.height);
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(toggle).toBeChecked();
+    await expect(panel).toHaveCount(0);
+    await fits(page);
+    await page.screenshot({ path: test.info().outputPath('help-tutorial-switch.png'), fullPage: true });
+    await launcher.click();
     await expect(panel).toHaveAccessibleName('Choose a module guide');
     await expect(panel).toContainText('Choose any available module that fits your needs.');
     await expect(page.locator('.modules')).toHaveAttribute('data-tour-highlight', '');
@@ -340,31 +363,16 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await page.reload();
     await expect(panel).toHaveCount(0);
 
-    const help = async () => {
-        await page.getByLabel('More options', { exact: true }).click();
-        await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
-    };
     await help();
-    const automatic = page.getByRole('switch', { name: 'Automatic tutorials' });
-    await expect(automatic).toBeChecked();
-    await expect(automatic).toHaveCSS('appearance', 'none');
-    const switchBox = await automatic.boundingBox();
-    expect(switchBox).not.toBeNull();
-    expect(switchBox!.width).toBeGreaterThan(switchBox!.height);
-    await automatic.focus();
-    await page.keyboard.press('Space');
-    await expect(automatic).not.toBeChecked();
-    await fits(page);
-    await page.screenshot({ path: test.info().outputPath('help-tutorial-switch.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Choose a module guide', exact: true }).click();
+    await expect(toggle).toBeChecked();
+    await launcher.click();
     await panel.getByRole('button', { name: 'Next', exact: true }).click();
     await panel.getByRole('button', { name: 'Finish', exact: true }).click();
     await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
-    await help();
-    await expect(automatic).not.toBeChecked();
-    await automatic.check();
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await expect(panel).toHaveCount(0);
+    await help();
+    await page.getByRole('button', { name: 'Khata guide', exact: true }).click();
     await expect(panel).toHaveAccessibleName('Khata guide');
     await expect(panel).toHaveCSS('position', 'static');
     await expect(panel).toHaveCSS('background-color', 'rgb(247, 250, 255)');
@@ -408,9 +416,20 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await page.getByRole('button', { name: 'Khata guide', exact: true }).click();
     await expect(panel).toHaveAccessibleName('Khata guide');
     await expect(panel).toContainText('Choose an existing company.');
+    // Another tab disabling this preference must tear down the running guide immediately.
+    await page.evaluate(() => {
+        const key = 'orbis-interactive-onboarding-v3:manual';
+        localStorage.setItem(key, 'off');
+        dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+    });
+    await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
+    await help();
+    await expect(toggle).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Khata guide', exact: true })).toBeDisabled();
+
 });
 
-test('each selected module starts independently without reopening a dismissed guide', async ({ page }) => {
+test('each module stays quiet until its own guide is manually opened', async ({ page }) => {
     const state = await backend(page);
     const publicHeaders = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
     await page.route('https://data.example.test/orbis-lottery-live', route => {
@@ -430,6 +449,11 @@ test('each selected module starts independently without reopening a dismissed gu
 
     await login(page);
     const panel = page.getByRole('complementary');
+    await page.getByLabel('More options', { exact: true }).click();
+    await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
+    await page.getByRole('switch', { name: 'Tutorials' }).check();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+
     for (const [module, title] of [
         ['customer', 'Customer View guide'],
         ['results', 'Lottery Results guide'],
@@ -437,6 +461,10 @@ test('each selected module starts independently without reopening a dismissed gu
     ] as const) {
         const moduleButton = page.locator(`[data-workspace-card="${module}"] button.module`);
         await moduleButton.click();
+        await expect(panel).toHaveCount(0);
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
+        await page.getByRole('button', { name: title, exact: true }).click();
         await expect(panel).toHaveAccessibleName(title);
         await expect(panel.getByText('Step 1 of 3.', { exact: true })).toBeVisible();
         if (module === 'results') {
@@ -809,8 +837,7 @@ async function openDailyShell(page:Page) {
     await login(page);
     await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
     const tour=page.getByRole('complementary',{name:'Daily Ledger guide'});
-    await expect(tour).toBeVisible();
-    await tour.getByRole('button',{name:'Skip',exact:true}).click();
+    await expect(tour).toHaveCount(0);
     await expect(page.locator('.ms-cash')).toHaveText('₹1,080.00');
     return daily;
 }

@@ -121,10 +121,10 @@ describe('owner-approved final UI: Welcome → Login → Workspace → Khata Boi
     expect(screen.getByRole('combobox', { name: 'भाषा चुनें' })).toHaveValue('hi')
   })
 
-  it('highlights the welcome picker and persists an explicit choice of the default Bengali', () => {
+  it('keeps the welcome picker quiet and persists an explicit choice of the default Bengali', () => {
     const first = render(<App />)
     const picker = screen.getByRole('combobox', { name: 'ভাষা নির্বাচন' })
-    expect(picker).toHaveAttribute('data-tour-highlight')
+    expect(picker).not.toHaveAttribute('data-tour-highlight')
     expect(picker).toHaveAccessibleDescription(/Choose your language/)
     fireEvent.change(picker, { target: { value: 'bn' } })
     expect(picker).not.toHaveAttribute('data-tour-highlight')

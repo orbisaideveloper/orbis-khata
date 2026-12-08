@@ -3,63 +3,83 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { useOnboarding } from './onboarding'
 import { isModuleTour } from './highlight-steps'
 
+const manualKey = 'orbis-interactive-onboarding-v3:manual'
 beforeEach(() => localStorage.clear())
 
-it('stores per-owner/per-module visits and does not open another owner’s pending guide', () => {
-  const guide = renderHook(({ owner, view }) => useOnboarding(owner, view), { initialProps: { owner: 'one', view: 'workspace' } })
-  act(() => guide.result.current.route('khata', false))
+it('ignores historical startup flags and never starts from ordinary navigation even when enabled', () => {
+  localStorage.setItem('orbis-interactive-onboarding-v2:automatic', 'on')
+  localStorage.setItem('orbis-khata-tutorial-v1', 'on')
+  const guide = renderHook(({ owner, view }) => useOnboarding(owner, view), {
+    initialProps: { owner: null as string | null, view: 'welcome' },
+  })
+  expect(guide.result.current.enabled).toBe(false)
+  act(() => guide.result.current.setEnabled(true))
+  for (const view of ['login', 'workspace', 'khata', 'lottery', 'customer', 'daily', 'results']) {
+    act(() => guide.result.current.route(view, false))
+    guide.rerender({ owner: view === 'login' ? null : 'one', view })
+    expect(guide.result.current.active).toBeNull()
+  }
+  guide.unmount()
+  const restored = renderHook(() => useOnboarding('one', 'results'))
+  expect(restored.result.current.enabled).toBe(true)
+  expect(restored.result.current.active).toBeNull()
+})
+
+it('requires explicit ON, Help, valid target and the initiating signed-in owner', () => {
+  const guide = renderHook(({ owner, view }) => useOnboarding(owner, view), { initialProps: { owner: 'one', view: 'help' } })
+  act(() => guide.result.current.route('khata', true))
+  guide.rerender({ owner: 'one', view: 'khata' })
+  expect(guide.result.current.active).toBeNull()
+  act(() => guide.result.current.setEnabled(true))
+  act(() => guide.result.current.route('khata', true))
+  expect(guide.result.current.active).toBeNull()
+  guide.rerender({ owner: 'one', view: 'help' })
+  act(() => guide.result.current.route('khata', true))
   guide.rerender({ owner: 'one', view: 'khata' })
   expect(guide.result.current.active).toBe('khata')
   guide.rerender({ owner: 'two', view: 'khata' })
   expect(guide.result.current.active).toBeNull()
-  guide.rerender({ owner: 'two', view: 'workspace' })
-  act(() => guide.result.current.route('khata', false))
-  guide.rerender({ owner: 'two', view: 'khata' })
-  expect(guide.result.current.active).toBe('khata')
-  act(() => guide.result.current.dismiss())
-  guide.rerender({ owner: 'two', view: 'workspace' })
-  act(() => guide.result.current.route('khata', false))
-  guide.rerender({ owner: 'two', view: 'khata' })
+  guide.rerender({ owner: 'one', view: 'khata' })
   expect(guide.result.current.active).toBeNull()
 })
 
-it('keeps off across remount; allows Help-only replay without authorizing a route', () => {
-  const open = () => renderHook(({ view }) => useOnboarding('one', view), { initialProps: { view: 'help' } })
-  const initial = open()
-  act(() => initial.result.current.setEnabled(false))
-  initial.unmount()
-  const guide = open()
-  expect(guide.result.current.automatic).toBe(false)
-  act(() => guide.result.current.route('khata', false))
-  guide.rerender({ view: 'khata' })
-  expect(guide.result.current.active).toBeNull()
-  guide.rerender({ view: 'help' })
-  act(() => guide.result.current.route('daily', true))
-  // A denied or redirected route cannot display this requested module's tutorial.
+it('closes immediately on OFF, persists it, and never resumes on another ON', () => {
+  const guide = renderHook(({ view }) => useOnboarding('one', view), { initialProps: { view: 'help' } })
+  act(() => guide.result.current.setEnabled(true))
+  act(() => guide.result.current.route('workspace', true))
   guide.rerender({ view: 'workspace' })
+  expect(guide.result.current.active).toBe('workspace')
+  act(() => guide.result.current.setEnabled(false))
   expect(guide.result.current.active).toBeNull()
-  guide.rerender({ view: 'help' })
-  act(() => guide.result.current.route('khata', true))
-  guide.rerender({ view: 'khata' })
-  expect(guide.result.current.active).toBe('khata')
+  expect(localStorage.getItem(manualKey)).toBe('off')
+  guide.unmount()
+  const restored = renderHook(() => useOnboarding('one', 'workspace'))
+  expect(restored.result.current.enabled).toBe(false)
+  act(() => restored.result.current.setEnabled(true))
+  expect(restored.result.current.active).toBeNull()
 })
 
-it('remains one-time in the same runtime when storage is unavailable', () => {
-  const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+it('honors OFF from another tab and works in memory when storage is unavailable', () => {
+  localStorage.setItem(manualKey, 'on')
+  const guide = renderHook(({ view }) => useOnboarding('one', view), { initialProps: { view: 'help' } })
+  act(() => guide.result.current.route('customer', true))
+  guide.rerender({ view: 'customer' })
+  expect(guide.result.current.active).toBe('customer')
+  act(() => {
+    localStorage.setItem(manualKey, 'off')
+    window.dispatchEvent(new StorageEvent('storage', { key: manualKey, storageArea: localStorage }))
+  })
+  expect(guide.result.current.enabled).toBe(false)
+  expect(guide.result.current.active).toBeNull()
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
   try {
-    const guide = renderHook(({ view }) => useOnboarding('one', view), { initialProps: { view: 'workspace' } })
-    act(() => guide.result.current.route('customer', false))
-    guide.rerender({ view: 'customer' })
-    expect(guide.result.current.active).toBe('customer')
-    act(() => guide.result.current.dismiss())
-    guide.rerender({ view: 'workspace' })
-    act(() => guide.result.current.route('customer', false))
-    guide.rerender({ view: 'customer' })
+    act(() => guide.result.current.setEnabled(true))
+    expect(guide.result.current.enabled).toBe(true)
     expect(guide.result.current.active).toBeNull()
-  } finally { storage.mockRestore() }
+  } finally { write.mockRestore() }
 })
 
-it('recognizes exactly the implemented module guides and excludes shell screens and unknown routes', () => {
+it('recognizes exactly the implemented module guide destinations', () => {
   const modules = ['khata', 'lottery', 'customer', 'daily', 'results']
   const otherViews = ['workspace', 'login', 'welcome', 'help', 'farm', 'Khata', '']
   expect(modules.filter(isModuleTour)).toEqual(modules)

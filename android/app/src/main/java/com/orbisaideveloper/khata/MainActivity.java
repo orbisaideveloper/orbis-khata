@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbisDriveBridge.class);
         registerPlugin(OrbisGoogleIdentity.class);
         registerPlugin(OrbisLedgerPrint.class);
+        registerPlugin(OrbisLotteryPdf.class);
         super.onCreate(savedInstanceState);
         playUpdates = new PlayUpdates(this, registerForActivityResult(
             new ActivityResultContracts.StartIntentSenderForResult(), result -> {

@@ -11,9 +11,11 @@ import { ResultSheet } from './ResultSheet'
 import { LiveDraw } from './LiveDraw'
 import { TicketSearch } from './TicketSearch'
 import type { TicketInput } from './ticket'
+import { usesNativeLotteryPdf } from './native-pdf'
 
 export function LotteryResults({ language, onBack, onSelect, menuControl }: Readonly<{ language: Language; onBack: () => void; onSelect?: (module: ModuleTarget) => void; menuControl?: ReactNode }>) {
-  const feed = useResultFeed()
+  const nativePdf = usesNativeLotteryPdf()
+  const feed = useResultFeed(false, nativePdf)
   const [selection, setSelection] = useState(currentDraw)
   const [scannedTicket, setScannedTicket] = useState<TicketInput>()
   const selectScannedTicket = (ticket: TicketInput) => { setScannedTicket(ticket); setSelection({ date: ticket.date, slot: ticket.slot }) }
@@ -30,7 +32,7 @@ export function LotteryResults({ language, onBack, onSelect, menuControl }: Read
     <div className="results-controls"><label><CalendarDays size={18} aria-hidden="true"/><input aria-label={copy('ড্রয়ের তারিখ', 'ड्रॉ की तारीख', 'Draw date')} type="date" value={date} max={indiaDate()} onChange={event => { setScannedTicket(undefined); setSelection(value => ({ ...value, date: event.target.value })) }}/></label><label><Clock3 size={18} aria-hidden="true"/><select aria-label={copy('ড্রয়ের সময় (ভারতীয় সময়)', 'ड्रॉ का समय (भारतीय समय)', 'Draw time (IST)')} value={slot} onChange={event => { setScannedTicket(undefined); setSelection(value => ({ ...value, slot: event.target.value as DrawSlot })) }}>{drawSlots.map(value => <option value={value} key={value}>{{ '1pm': '1 PM', '6pm': '6 PM', '8pm': '8 PM' }[value]}</option>)}</select></label></div>
     <TicketSearch key={date + slot} date={date} slot={slot} language={language} onDrawChange={selectScannedTicket} initialTicket={scannedTicket}/>
     <LiveDraw language={language}/>
-    <ResultSheet key={'pdf:' + date + slot} document={document} date={date} slot={slot} language={language}/>
+    <ResultSheet key={'pdf:' + date + slot} document={document} date={date} slot={slot} language={language} nativePdf={nativePdf}/>
     <p className="results-disclaimer" role="note"><ShieldAlert size={19} aria-hidden="true"/><span>{copy('ফল লটারি সংবাদের তথ্য অনুযায়ী দেখানো হচ্ছে। পুরস্কারের টাকা দেওয়া বা দাবি করার আগে মূল সরকারি গ্যাজেটের সঙ্গে মিলিয়ে নিন।', 'नतीजे लॉटरी संवाद की जानकारी पर आधारित हैं। इनाम देने या दावा करने से पहले मूल सरकारी गज़ट से मिलाएँ।', 'Results use Lottery Sambad data. Verify with the original official gazette before paying or claiming a prize.')}</span></p>
     <div className="results-ad-slot" data-ad-slot="results-footer"/>
     <p className="results-privacy">{copy('স্ক্যান ফোনেই হয়। কোনো ছবি আপলোড হয় না।', 'स्कैन फ़ोन पर होता है। तस्वीर अपलोड नहीं होती।', 'Scans stay on your device. No photo is uploaded.')}</p>

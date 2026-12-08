@@ -9,7 +9,7 @@ const copy = {
     en: { menu: 'More options', profile: 'Account & profile', tutorial: 'Tutorial', logout: 'Log out' },
     hi: { menu: 'अन्य विकल्प', profile: 'अकाउंट और प्रोफ़ाइल', tutorial: 'ट्यूटोरियल', logout: 'लॉग आउट' },
 };
-export function WorkspaceMenu({ language, tutorial, onTutorial, onProfile, onLogout, signedIn, onBooks, demo = false, enhanced = false, settings, actions, production = false, onMainHome, onAppearance, appMenu = false, moduleMenu = false, onSettings }: Readonly<{
+export function WorkspaceMenu({ language, tutorial = false, onTutorial, onProfile, onLogout, signedIn, onBooks, demo = false, enhanced = false, settings, actions, production = false, onMainHome, onAppearance, appMenu = false, moduleMenu = false, onSettings }: Readonly<{
     appMenu?:boolean;
     onSettings?: (page: SettingsView) => void;
     moduleMenu?:boolean;
@@ -19,8 +19,8 @@ export function WorkspaceMenu({ language, tutorial, onTutorial, onProfile, onLog
     settings?:ReactNode;
     actions?:ReactNode;
     language: Language;
-    tutorial: boolean;
-    onTutorial: (enabled: boolean) => void;
+    tutorial?: boolean;
+    onTutorial?: (enabled: boolean) => void;
     demo?: boolean;
     enhanced?: boolean;
     onBooks?: (page: BooksPage) => void;
@@ -61,7 +61,7 @@ export function WorkspaceMenu({ language, tutorial, onTutorial, onProfile, onLog
       {actions}
       {settings&&<details className="workspace-settings"><summary>{inLanguage(language,'সেটিংস','सेटिंग्स','Settings')}</summary><div>{settings}</div></details>}
       {!moduleMenu && <small className="workspace-version">{inLanguage(language,'ভার্সন','वर्ज़न','Version')}: {releaseVersion()}</small>}
-      <label className="tutorial-menu-row"><span>{appMenu ? inLanguage(language,'ব্যবহারের নির্দেশনা দেখান','इस्तेमाल के संकेत दिखाएँ','Show tutorial hints') : t.tutorial}</span><input type="checkbox" checked={tutorial} onChange={event => onTutorial(event.target.checked)}/><span className="tutorial-check" aria-hidden="true">{tutorial ? '✓' : ''}</span></label>
+      {demo && onTutorial && <label className="tutorial-menu-row"><span>{t.tutorial}</span><input type="checkbox" checked={tutorial} onChange={event => onTutorial(event.target.checked)}/><span className="tutorial-check" aria-hidden="true">{tutorial ? '✓' : ''}</span></label>}
       {!demo && !moduleMenu && <button type="button" onClick={onLogout}>{t.logout}</button>}
       </>}
     </div>

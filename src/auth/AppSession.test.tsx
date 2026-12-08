@@ -76,10 +76,11 @@ it('persists the Help switch and keeps replay and the profile private',async()=>
  expect(screen.queryByRole('button',{name:'Parties'})).toBeNull()
  expect(screen.queryByRole('link',{name:'Privacy Policy'})).toBeNull()
  fireEvent.click(screen.getByRole('button',{name:'Help & Tutorials'}))
- const toggle = screen.getByRole('switch',{name:'Automatic tutorials'})
- expect(toggle).toBeChecked()
+ const toggle = screen.getByRole('switch',{name:'Tutorials'})
+ expect(toggle).not.toBeChecked()
+ expect(screen.getByRole('button', { name: 'Choose a module guide' })).toBeDisabled()
  fireEvent.click(toggle)
- expect(localStorage.getItem('orbis-interactive-onboarding-v2:automatic')).toBe('off')
+ expect(localStorage.getItem('orbis-interactive-onboarding-v3:manual')).toBe('on')
  fireEvent.click(screen.getByRole('button', { name: 'Choose a module guide' }))
  expect(screen.getByText('Choose any available module that fits your needs.')).toBeVisible()
  fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
@@ -143,11 +144,12 @@ it('opens Help from a gated Daily Ledger and lists its real replay entry', async
   expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
   fireEvent.click(screen.getByRole('button', { name: /Help & Tutorials/ }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Tutorials' }))
   fireEvent.click(screen.getByRole('button', { name: 'Daily Ledger guide' }))
   expect(await screen.findByRole('complementary', { name: 'Daily Ledger guide' })).toBeVisible()
 })
 
-it.each(['bn', 'hi', 'en'] as const)('persists %s throughout real sign-in, workspace and module guidance', async language => {
+it.each(['bn', 'hi', 'en'] as const)('persists %s through sign-in, workspace and intentional module guidance', async language => {
   const owner = '01234567-89ab-7def-8123-456789abcdef'
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
   state.session = null
@@ -157,12 +159,21 @@ it.each(['bn', 'hi', 'en'] as const)('persists %s throughout real sign-in, works
   fireEvent.click(screen.getByRole('button', { name: translations[language].start }))
   expect(screen.getByRole('button', { name: 'Account form' })).toBeVisible()
   expect(screen.getByRole('heading', { name: translations[language].back })).toBeVisible()
-  expect(screen.getByRole('complementary', { name: guideTitles.login[language] })).toBeVisible()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   state.session = { user: { id: owner } }
   app.rerender(<App />)
   expect(screen.getByRole('combobox')).toHaveValue(language)
-  expect(screen.getByRole('complementary', { name: guideTitles.workspace[language] })).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: /দৈনিক হিসাব|दैनिक हिसाब|Daily accounts/ }))
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  const help = () => {
+    fireEvent.click(screen.getByLabelText(/আরও বিকল্প|अन्य विकल्प|More options/))
+    fireEvent.click(screen.getByRole('button', { name: /সহায়তা ও টিউটোরিয়াল|सहायता और ट्यूटोरियल|Help & Tutorials/ }))
+  }
+  help()
+  const toggle = screen.getByRole('switch', { name: /^(টিউটোরিয়াল|ट्यूटोरियल|Tutorials)$/ })
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: guideTitles.daily[language] }))
   const daily = await screen.findByRole('complementary', { name: guideTitles.daily[language] })
   expect(daily.querySelector('h2')).toHaveFocus()
   fireEvent.click(within(daily).getByRole('button', { name: tourCopy[language].skip }))
@@ -176,5 +187,9 @@ it.each(['bn', 'hi', 'en'] as const)('persists %s throughout real sign-in, works
   act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
   fireEvent.click(screen.getByRole('button', { name: new RegExp(translations[language].khata) }))
   expect(screen.getByText('Books for ' + owner)).toBeVisible()
+  expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  help()
+  expect(screen.getByRole('switch', { name: /^(টিউটোরিয়াল|ट्यूटोरियल|Tutorials)$/ })).toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: guideTitles.khata[language] }))
   expect(screen.getByRole('complementary', { name: guideTitles.khata[language] })).toBeVisible()
 })

@@ -95,3 +95,58 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await expect(page.locator('.results-disclaimer')).toContainText('मूल सरकारी गज़ट')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+test('Android bridge opens exact draw PDFs without a browser while keeping the selected draw', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-21T15:00:00Z'))
+  await page.addInitScript(() => {
+    const requests: Array<{plugin: string; method: string; options: unknown}> = []
+    Object.assign(window, {
+      androidBridge: {},
+      orbisTestPdfCalls: requests,
+      Capacitor: {
+        PluginHeaders: [{name:'OrbisLotteryPdf',methods:[{name:'open',rtype:'promise'}]}],
+        nativePromise: async (plugin: string, method: string, options: unknown) => { requests.push({plugin,method,options}) },
+      },
+    })
+    localStorage.setItem('orbis-khata-ui-language-v1','en')
+    const customer = {orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
+    localStorage.setItem('orbis.central.customer.v1', JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}))
+  })
+  await page.route('https://admin.example.test/**', route => route.fulfill({json:{version:'orbis.customer.v1',customer:{orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}}}))
+  // The Chromium fixture tests the real PDF adapter, not the device's encrypted sign-in or keystore.
+  await page.route('**/src/native-local/route.ts*', route => route.fulfill({
+    contentType:'application/javascript', body:'export const androidLocalFirst = () => false',
+  }))
+  const raw = 'https://raw.githubusercontent.com/orbisaideveloper/orbis-khata/main/public/lottery-results/documents.json'
+  const date = '2026-11-20'
+  const data = {
+    schema: 1,
+    documents: [
+      {date, slot:'6pm', officialSource:'sikkim-6pm', sambadUrl:'https://sambad.com/api-files/lottery-sambad-6pm-20-11-2026-m587io.pdf'},
+      {date, slot:'8pm', officialUrl:'https://nagalandlotteries.com/old_results/EN201126.PDF', sambadUrl:'https://sambad.com/api-files/lottery-sambad-8pm-20-11-2026-HlMwJS.pdf'},
+    ],
+  }
+  await page.route(raw, route => route.fulfill({json:data}))
+  await page.route('https://data.example.test/**', route => route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'content-type'},json:{date:'2026-11-21',slot:'8pm',sambadUrl:null,video:null}}))
+  const seen: string[] = []
+  page.on('popup', popup => {seen.push(popup.url())})
+  await page.goto('/')
+  await page.getByRole('button', {name:/^Lottery results\s*Check/}).click()
+  await page.getByLabel('Draw date').fill(date)
+  await page.getByLabel('Draw time (IST)').selectOption('8pm')
+  await page.getByRole('button',{ name:'Lottery Sambad PDF for this draw'}).click()
+  const gazette = page.getByRole('button',{name:'Original official gazette for this draw'})
+  await gazette.click()
+  await page.getByLabel('Draw time (IST)').selectOption('6pm')
+  await gazette.click()
+  const nativeCalls = await page.evaluate(() => Reflect.get(window,'orbisTestPdfCalls'))
+  expect(nativeCalls).toEqual([
+    {plugin:'OrbisLotteryPdf', method:'open', options:{date, slot:'8pm', source:'sambad', url:data.documents[1].sambadUrl, language:'en'}},
+    {plugin:'OrbisLotteryPdf', method:'open', options:{date, slot:'8pm', source:'gazette', url:data.documents[1].officialUrl, language:'en'}},
+    {plugin:'OrbisLotteryPdf', method:'open', options:{date, slot:'6pm', source:'sikkim-gazette', language:'en'}},
+  ])
+  expect(seen).toEqual([])
+  await expect(page.getByRole('article',{name:'Draw result PDFs'}).getByRole('link')).toHaveCount(0)
+  await expect(page.getByLabel('Draw date')).toHaveValue(date)
+  await expect(page.getByLabel('Draw time (IST)')).toHaveValue('6pm')
+})

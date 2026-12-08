@@ -54,3 +54,18 @@ it('retains a recovered selected-draw link when the older public manifest has no
   expect(cachedDocuments().find(row => row.date === recovered.date && row.slot === recovered.slot)?.sambadUrl).toBe(recovered.sambadUrl)
   expect(cachedDocuments().find(row => row.date === recovered.date && row.slot === '8pm')).toBeUndefined()
 })
+
+it('prefers corrected publisher metadata over recovered history on Android without losing other recovered draws', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-21T12:00:00Z'))
+  const old = {...record, sambadUrl: 'https://sambad.com/older.pdf'}
+  const recovered = {date:'2026-11-21', slot:'6pm', sambadUrl:'https://sambad.com/recovered.pdf'}
+  rememberDocument(old)
+  rememberDocument(recovered)
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({schema: 1, documents:[record]})))
+  const currentDrawLink = (rows: ReturnType<typeof cachedDocuments>) => rows.find(row => row.date === record.date && row.slot === record.slot)?.sambadUrl
+  expect(currentDrawLink(await refreshDocuments(new AbortController().signal, true))).toBe(record.sambadUrl)
+  expect(currentDrawLink(cachedDocuments(true))).toBe(record.sambadUrl)
+  expect(cachedDocuments(true)).toContainEqual(recovered)
+  expect(currentDrawLink(cachedDocuments())).toBe(old.sambadUrl)
+})

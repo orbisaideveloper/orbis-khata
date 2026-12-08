@@ -30,11 +30,15 @@ export function parseDocuments(input: unknown, today = indiaDate()): DrawDocumen
   }).filter(row => { const days = (Date.parse(today) - Date.parse(row.date)) / 86400000; return days >= 0 && days < 30 })
 }
 
-export function cachedDocuments(): DrawDocument[] {
-  try { return mergeDocuments(parseDocuments(JSON.parse(localStorage.getItem(key) ?? JSON.stringify(seed))), recoveredDocuments()) }
-  catch { return mergeDocuments(parseDocuments(seed), recoveredDocuments()) }
+function withRecovered(published: DrawDocument[], preferPublished: boolean) {
+  const recovered = recoveredDocuments()
+  return preferPublished ? mergeDocuments(recovered, published) : mergeDocuments(published, recovered)
 }
 
+export function cachedDocuments(preferPublished = false): DrawDocument[] {
+  try { return withRecovered(parseDocuments(JSON.parse(localStorage.getItem(key) ?? JSON.stringify(seed))), preferPublished) }
+  catch { return withRecovered(parseDocuments(seed), preferPublished) }
+}
 
 export function rememberDocument(row: DrawDocument): DrawDocument {
   const verified = parseDocuments({ schema: 1, documents: [row] })[0]
@@ -63,12 +67,13 @@ function saveDocuments(documents: DrawDocument[], storageKey = key) {
   try { localStorage.setItem(storageKey, JSON.stringify({ schema: 1, documents })) } catch { /* Session-only when storage is unavailable. */ }
 }
 
-export async function refreshDocuments(signal: AbortSignal): Promise<DrawDocument[]> {
+export async function refreshDocuments(signal: AbortSignal, preferPublished = false): Promise<DrawDocument[]> {
   const response = await fetch('https://raw.githubusercontent.com/orbisaideveloper/orbis-khata/main/public/lottery-results/documents.json', { signal, cache: 'no-store', credentials: 'omit', redirect: 'error' })
   if (!response.ok) throw new Error('DOCUMENT_DOWNLOAD_UNAVAILABLE')
   const body = await response.text()
   if (body.length > 100000) throw new Error('DOCUMENT_FEED_TOO_LARGE')
-  const documents = mergeDocuments(parseDocuments(JSON.parse(body)), recoveredDocuments())
-  saveDocuments(documents)
+  const published = parseDocuments(JSON.parse(body))
+  const documents = withRecovered(published, preferPublished)
+  saveDocuments(preferPublished ? published : documents)
   return documents
 }

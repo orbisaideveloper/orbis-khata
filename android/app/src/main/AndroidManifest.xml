@@ -27,6 +27,30 @@
 
         </activity>
 
+        <activity
+            android:name=".LotteryPdfActivity"
+            android:process=":lotteryPdfViewer"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar" />
+
+        <service
+            android:name=".LotteryPdfRenderService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":lotteryPdfRender" />
+
+        <provider
+            android:name=".LotteryPdfShareProvider"
+            android:authorities="${applicationId}.lotterypdf"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/lottery_pdf_paths" />
+        </provider>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

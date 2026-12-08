@@ -38,7 +38,7 @@ const onLedgerRestored = () => window.dispatchEvent(new Event('khata-refresh'));
 import { TutorialGuide } from './TutorialGuide';
 import { HighlightTour } from './HighlightTour';
 import { useOnboarding } from './onboarding';
-import { TutorialContext, readTutorial, saveTutorial } from './tutorial';
+import { TutorialContext } from './tutorial';
 import { authClient } from './auth/client';
 import { useAccount } from './auth/useAccount';
 import { androidLocalFirst } from './native-local/route';
@@ -192,12 +192,12 @@ function App() {
     const mainHome = () => navigate('workspace');
     const openSettings = (page: SettingsView) => navigate(page);
     const showAppearance = () => openSettings('appearance');
-    const [tutorial, setTutorial] = useState(readTutorial);
     const [switchLogin,setSwitchLogin]=useState(false);
     const { sessionId, view:accountView, setView } = useAccountView(account);
     const view=switchLogin&&!sessionId?'login':accountView;
     const onboarding = useOnboarding(sessionId, view);
     const clearGuide = onboarding.clear;
+    const tutorial = Boolean(onboarding.active);
     const [languagePreference, setLanguagePreference] = useState(readSavedLanguage);
     const language = languagePreference ?? 'bn';
     const promptForLanguage = view === 'welcome' && !languagePreference;
@@ -213,8 +213,7 @@ function App() {
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];
     const menuLanguage = () => <label className="module-language"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker(true)}</label>;
-    const setHints = (enabled: boolean) => { setTutorial(enabled); saveTutorial(enabled); };
-    const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} onSettings={openSettings} enhanced production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} tutorial={tutorial} onTutorial={setHints} onProfile={() => openSettings('profile')} onLogout={() => { void logout(); }}/>;
+    const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} onSettings={openSettings} enhanced production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} onProfile={() => openSettings('profile')} onLogout={() => { void logout(); }}/>;
     const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => {
         const back = <button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button>;
         return <header className="bar">{back}<span className="pill">{t(pillKey)}</span>{signedIn ? menu() : languagePicker(true)}</header>;
@@ -277,7 +276,7 @@ function App() {
         if (target === 'workspace' && view === 'login') {
             guestEntered.current = true;
         }
-        onboarding.route(target, replayGuide);
+        onboarding.route(target, replayGuide && next === target);
         if (promptForLanguage && target === 'login') {
             setLanguagePreference(language);
             saveLanguage(language);
@@ -297,7 +296,7 @@ function App() {
     function languagePicker(light = false) {
         return (<select className={`lang${light ? ' light' : ''}`} aria-label={languagePresentation[language].pickerLabel}
         aria-describedby={promptForLanguage ? 'welcome-language-hint' : undefined}
-        data-tour-highlight={promptForLanguage ? '' : undefined} value={promptForLanguage ? '' : language}
+        value={promptForLanguage ? '' : language}
         onChange={event => {
             const selected = languageOptions.find(option => option.code === event.target.value);
             if (!selected) return;
@@ -318,7 +317,7 @@ function App() {
       {syncConflict && <output className="books-hint sync-conflict">{syncConflict} · {inLanguage(language, 'ফোনে আলাদা পরিবর্তন আছে। সিঙ্ক থেমেছে।', 'फ़ोन पर अलग बदलाव हैं। सिंक रुका है।', 'Local changes detected. Sync paused.')}</output>}
       {logoutError && <p role="alert">{accountCopy[language].error}</p>}
       {onboarding.active && <HighlightTour key={`${sessionId}:${onboarding.active}`} view={onboarding.active}
-        language={language} onDismiss={onboarding.dismiss}/>}
+        language={language} onDismiss={clearGuide}/>}
       {view === 'welcome' && (<section className="scene welcome active" aria-label={t('h1a')}>
           <header className="top">
             {renderBrand('brand')}
@@ -363,7 +362,7 @@ function App() {
         </section>)}
 
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
-      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} tutorial={tutorial} onTutorial={setHints} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
+      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene owner={sessionId} web={dailyWebEntry} language={language}
         shell={{onHome:mainHome,onModule:navigate,onBackup:()=>openSettings('drive-backup'),onHelp:()=>openSettings('help'),
@@ -397,8 +396,8 @@ function App() {
           <p>ORBIS Khata Boi · {releaseVersion()}</p>
           <PrivacyLinks language={language} detailed/>
         </div>}
-        {view === 'help' && <TutorialGuide language={language} automatic={onboarding.automatic} daily={dailyEntry}
-          onAutomatic={onboarding.setEnabled} onReplay={target => navigate(target, true)}/>}
+        {view === 'help' && <TutorialGuide language={language} enabled={onboarding.enabled} daily={dailyEntry}
+          onEnabled={onboarding.setEnabled} onReplay={target => navigate(target, true)}/>}
       </section>}
 
       {view === 'khata' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active" aria-label={t('khata')}>

@@ -1,3 +1,13 @@
+## 2026-12-08 IST — P0 native Lottery PDF and manual Tutorials
+
+Android result openings use a private native viewer and isolated renderer for
+the untouched result PDF, with separate official GET/POST handling. Web links,
+the collector and 30-second publication discovery remain intact. Tutorials
+default OFF, ignore historical flags and start only from an explicit selection
+in signed-in Help & Tutorials. Existing tour content and presentation remain.
+See [Android PDF verification](LOTTERY_PDF_ANDROID.md). No financial, identity,
+backup, offline-accounting, production or Sync v2 change.
+
 ## 2026-12-08 IST — Daily Ledger: Quality #355 Knip repair
 
 Knip caught the orphaned local-only JSX wrapper on d6079b8. Registering it as

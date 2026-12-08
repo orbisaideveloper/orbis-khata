@@ -1,8 +1,8 @@
 {
   "files": {
     "src/App.tsx": {
-      "blob": "f13d77e1f823c415408ebb266f34e9899da6aa2c",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes.",
+      "blob": "f8478f5bac3e5f856a0c0b04f79485c213aa5369",
+      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -11,14 +11,19 @@
         "central-account-09",
         "central-account-10",
         "central-account-11",
-        "central-account-13"
+        "central-account-13",
+        "central-account-07",
+        "central-account-12",
+        "central-account-01",
+        "central-lottery-01"
       ],
       "tests": [
         "src/App.settings.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/auth/AppSession.test.tsx",
+        "src/App.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
@@ -95,8 +100,8 @@
       "syncReason": "Customer View projection delivery only; no owner commands, operation IDs, receipts or unified feed writes"
     },
     "src/TutorialGuide.tsx": {
-      "blob": "a0f07e789ec821d9cb7cac5e94cbf01d184595f0",
-      "behavior": "Present accessible persisted automatic toggle and Help-only module replay entries.",
+      "blob": "18e0f419d0075e087f397595bd19e87bcc6fd913",
+      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
       "scenarios": [
         "central-account-07",
         "central-account-12"
@@ -105,7 +110,7 @@
         "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/auth/GoogleAccountButton.tsx": {
       "blob": "012787c688ea684e3de34a871f7d5b6107ef3582",
@@ -136,18 +141,18 @@
       ]
     },
     "src/WorkspaceMenu.tsx": {
-      "blob": "b625c14f31d989ab6323215d5e3f3a4fd84903a8",
-      "behavior": "Expose the existing Help & Tutorials route from signed-in module menus without changing business routes.",
+      "blob": "e309ebd7cb732649fd074fd88f67d211a2fd61bf",
+      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
       "scenarios": [
         "central-account-07",
         "central-account-12"
       ],
       "tests": [
-        "src/auth/AppSession.test.tsx",
-        "src/WorkspaceMenu.test.tsx"
+        "src/WorkspaceMenu.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
       "blob": "21199e84d8f6ac0b7e625d808253452a70db4e89",
@@ -405,18 +410,17 @@
       "syncReason": "Local presentation and guide preference only. No identity/session policy, financial writer, accounting data, receipt, feed, archive or Sync v2 contract changes."
     },
     "src/onboarding.ts": {
-      "blob": "ac30172bfcbfcf02bfc3adc871b8d965ffb1c331",
-      "behavior": "Remember guide visits by owner and module; preserve an explicit automatic toggle and deny requests for stale accounts/routes.",
+      "blob": "8c789eed5cc4b913a556c65e88c1c64735236b66",
+      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
       "scenarios": [
         "central-account-07",
         "central-account-12"
       ],
       "tests": [
-        "src/onboarding.test.ts",
-        "src/auth/AppSession.test.tsx"
+        "src/onboarding.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/auth/AccountForm.tsx": {
       "blob": "80027b4a97a3f32be82007f910d7f398d6b39fbc",
@@ -604,6 +608,287 @@
       "tests": [],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+    },
+    "android/app/src/main/AndroidManifest.xml": {
+      "blob": "a81ef22591f4e6bb1afd99240b9bf2dce098956f",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": {
+      "blob": "911e61701d1995c41d070ec232a0ddf7fb1eed7c",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/lottery-results/LotteryResults.tsx": {
+      "blob": "c66d0e17cb41a1be2fe29ecc763fcd32755d30bb",
+      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/document-feed.test.ts",
+        "src/lottery-results/useResultFeed.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/lottery-results/ResultSheet.tsx": {
+      "blob": "137f2650d470cab8af7cb595d3ccb28a6a577dfb",
+      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/document-feed.test.ts",
+        "src/lottery-results/useResultFeed.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/lottery-results/document-feed.ts": {
+      "blob": "b89dd606826621534f456751906d19065277d2ec",
+      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/document-feed.test.ts",
+        "src/lottery-results/useResultFeed.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/lottery-results/useResultFeed.ts": {
+      "blob": "89e395789dd3f269d7701e328bb5d82cd2fe8d47",
+      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/document-feed.test.ts",
+        "src/lottery-results/useResultFeed.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/tutorial.ts": {
+      "blob": "23d43a843106c4159d372a4eb64df5c6ed65b169",
+      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
+      "scenarios": [
+        "central-account-07",
+        "central-account-12"
+      ],
+      "tests": [
+        "src/WorkspaceMenu.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfActivity.java": {
+      "blob": "7fae2e83ea78882e6f079a932dd6a8bf95099a23",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfCache.java": {
+      "blob": "8d8b158cd0e3343b2400f3df1f3c17248ab18b94",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfFiles.java": {
+      "blob": "aebaa8a97749719624f190aaca175ae3bed0f845",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfPageView.java": {
+      "blob": "4a02b35a023a3464009eab25ff42112498a1db4f",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfRenderService.java": {
+      "blob": "d663781c7be90449bc169d7cc4fe52d0c0a6f617",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfRenderSpec.java": {
+      "blob": "89cd582e342f829e11ef1eb18344398b0b93c2c1",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfRenderer.java": {
+      "blob": "3f6af2ee3340ac9453f9bfb2c799b8c7580d8649",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfRequest.java": {
+      "blob": "9ab50daba5734dc103c5f78f121e343dab845de5",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfShareProvider.java": {
+      "blob": "9b733930dfa5ac628d95d48334af590867b7c0ee",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/OrbisLotteryPdf.java": {
+      "blob": "4eb63a3db703f2a1363e5fbda698a83e1307d983",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/res/values-bn/lottery_pdf.xml": {
+      "blob": "4800aca83024d82685f27e8866a77f3090453ff5",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/res/values-hi/lottery_pdf.xml": {
+      "blob": "e0b3f00e493ebac3bb982e822474023d952a881b",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/res/values/lottery_pdf.xml": {
+      "blob": "0e81447a948b6fa3b3a83c4c4d4146e8139d56b4",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "android/app/src/main/res/xml/lottery_pdf_paths.xml": {
+      "blob": "b28d9cc0c56649819ef535692a9112ebdf02f0be",
+      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "scenarios": [
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+    },
+    "src/lottery-results/native-pdf.ts": {
+      "blob": "ce2ea2d50d3cbfdb6173c49d95d18b986e368115",
+      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/document-feed.test.ts",
+        "src/lottery-results/useResultFeed.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     }
   }
 }

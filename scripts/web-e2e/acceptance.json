@@ -9,7 +9,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "same signup source on mobile/desktop; session reload and gateway ownership",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "same signup source on mobile/desktop; session reload and gateway ownership",
+      "expected": "same signup source on mobile/desktop; session reload and gateway ownership; no automatic tutorial on sign-up, reload, or first module.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -256,6 +256,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-results-02",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "Android bridge opens exact draw PDFs without a browser while keeping the selected draw",
+      "preconditions": "Synthetic Capacitor bridge in Chromium, same public Lottery Results entry",
+      "expected": "Native bridge receives selected original Sambad and separate Nagaland GET and Sikkim POST; no popup or external link; date and draw stay selected.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Real Android renderer, native cache and physical devices are verified separately"
     },
     {
       "id": "central-lottery-01",
@@ -737,7 +753,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Explicit language persists. Walk through accessible sign-in, choose any module, and create a fixture company using existing setup. Validate guide cleanup, distinct Previous step, keyboard toggle, Escape, reduced motion, panel border and text wrapping, its 480px width limit and viewport fit, genuine bill controls and Help-only replay.",
+      "expected": "Historical auto flags do not opt in. Explicit language, manual toggle, keyboard navigation, dismissal, persistence, reduced motion and Help-only replay keep existing tutorial content and styles.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -751,9 +767,9 @@
       "module": "onboarding",
       "file": "account.spec.ts",
       "spec": "e2e-central/account.spec.ts",
-      "title": "each selected module starts independently without reopening a dismissed guide",
+      "title": "each module stays quiet until its own guide is manually opened",
       "preconditions": "Synthetic authenticated browser fixture; separate module entry paths",
-      "expected": "Each first-open guide; real interior pixels at two full-fill pulse phases, still reduced-motion fill and clean native Back, revisit and accounting non-mutation.",
+      "expected": "Each module stays quiet before manual entry. Actual full-fill pulse frames, reduced-motion still fill, Android-style Back, revisits and accounting non-mutation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
