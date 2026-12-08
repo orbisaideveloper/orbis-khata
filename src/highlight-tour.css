@@ -4,9 +4,7 @@
   border: 1px solid #b7cbeb;
   border-radius: .9rem;
   box-shadow: 0 .25rem .9rem #214a7e1a;
-}
 
-.orbis-tour-panel {
   /* No backdrop or fixed layer: never intercept a module's controls. */
   max-inline-size: 30rem;
   margin: .65rem max(.75rem, calc((100% - 30rem) / 2));

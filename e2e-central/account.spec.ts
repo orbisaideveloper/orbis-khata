@@ -362,6 +362,14 @@ test('workspace help supports keyboard guidance, skip and replay', async ({ page
     await expect(panel).toHaveAccessibleName('Khata guide');
     await expect(panel).toHaveCSS('position', 'static');
     await expect(panel).toHaveCSS('background-color', 'rgb(247, 250, 255)');
+    await expect(panel).toHaveCSS('max-inline-size', '480px');
+    await expect(panel).toHaveCSS('overflow-wrap', 'anywhere');
+    await expect(panel).toHaveCSS('border-top-width', '1px');
+    const panelBox = await panel.boundingBox();
+    expect(panelBox).not.toBeNull();
+    expect(panelBox!.width).toBeLessThanOrEqual(480);
+    expect(panelBox!.x).toBeGreaterThanOrEqual(0);
+    expect(panelBox!.x + panelBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await expect(panel.getByRole('heading')).toBeFocused();
     await expect(panel.getByRole('button', { name: 'Previous step', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(1);

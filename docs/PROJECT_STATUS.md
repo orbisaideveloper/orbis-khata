@@ -1,3 +1,11 @@
+## 2026-12-08 IST — Khata Quality #350 / duplicate tutorial selector
+
+Strict Sonar reported one `css:S4666` for adjacent `.orbis-tour-panel`
+blocks. Consolidate the declarations without changing the cascade,
+full-target pulse or print/reduced-motion behavior. The local Setup 01 CSS
+preflight now runs the matching duplicate-selector rule on changed CSS.
+Hosted certification remains separate. No data, deployment or Sync v2 change.
+
 ## 2026-12-08 IST — Settings visual fidelity correction
 
 Seven settings screens use a flat white canvas. Profile actions and Drive recovery

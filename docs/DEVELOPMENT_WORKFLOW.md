@@ -17,6 +17,23 @@
 6. **Never run full repository coverage or the full `khata verify` certification in Setup 01.** Full coverage/general CI/Sonar is GitHub Actions' job. Do not weaken, skip or misrepresent CI gates to get a pass.
 7. If a high-risk test is impossible locally, report **BLOCKED / NOT TESTED**, exact risk and best next action; don't claim green or repeat the same unproductive attempt.
 
+### Local CSS preflight (before an approved push)
+
+Use Node.js 24 as in Khata Quality. When changing CSS, run Stylelint's
+`no-duplicate-selectors` check (the rule behind Sonar `css:S4666`) against
+**every changed source stylesheet**, then run the mapped browser tests. Example:
+
+```sh
+npm exec --yes --package=stylelint@18.2.0 -- stylelint \
+  --config scripts/quality/stylelint-local.json src/highlight-tour.css
+```
+
+Pass additional changed CSS paths in the same command; do not use auto-fix or
+suppress findings. This tool installs into npm's cache, not the app's
+dependency tree (set `npm_config_cache` to a writable cache on a restricted
+computer). The local rule and browser evidence do not replace hosted Sonar,
+the strict overall metrics, the Full Web suite or real Android verification.
+
 ## 3. Approval, GitHub and external environments
 
 Present pre-push report with scope, exact diff/files, baseline SHA, risks, migration/Edge impact, local tests and limitations. **Only after explicit owner permission**, push exactly reviewed changes from local source. Never force-push to solve a mismatch. Docs-only temporary direct GitHub write exceptions must be separately explicitly authorized and must not become the default setup.

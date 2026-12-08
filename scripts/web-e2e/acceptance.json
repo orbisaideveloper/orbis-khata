@@ -737,7 +737,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "workspace help supports keyboard guidance, skip and replay",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Explicit language persists. Walk through accessible sign-in, choose any module, and create a fixture company using existing setup. Validate guide cleanup, distinct Previous step, keyboard toggle, Escape, reduced motion, responsive screenshots, genuine bill controls and Help-only replay.",
+      "expected": "Explicit language persists. Walk through accessible sign-in, choose any module, and create a fixture company using existing setup. Validate guide cleanup, distinct Previous step, keyboard toggle, Escape, reduced motion, panel border and text wrapping, its 480px width limit and viewport fit, genuine bill controls and Help-only replay.",
       "profiles": [
         "central-mobile",
         "central-desktop"

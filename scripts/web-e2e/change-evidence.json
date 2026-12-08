@@ -370,8 +370,8 @@
       "syncReason": "Read-only UI guidance and local preferences only; no identity policy, financial writer, schema, backup, receipt or feed changes."
     },
     "src/highlight-tour.css": {
-      "blob": "f61a2cc0ad1fd2f2e814eb6eba918179fe6c9ab8",
-      "behavior": "Switch from outline to full-target slow inset fill under text, with reduced-motion, flat Help and checked or disabled switch affordance.",
+      "blob": "37f277701de8b39cb563db04a624ee30cead0466",
+      "behavior": "Consolidate the adjacent tutorial panel selector without changing any declaration or cascade. Mapped mobile and desktop checks cover panel fit, styling, keyboard, highlight pulse and reduced motion.",
       "scenarios": [
         "central-account-07",
         "central-account-09",
