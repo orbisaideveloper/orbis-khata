@@ -1,3 +1,12 @@
+## 2026-12-08 IST — Daily Ledger: Quality #354 strict JSX rule
+
+Standard Sonar, 1,729 Quality tests (no skips), coverage and Full Web E2E #44
+passed on `d75370e`. Strict Sonar rejected the HTML `closedby` attribute
+when authored as a JSX prop (S6747). Apply the same native light-dismiss
+policy through the dialog DOM before opening. Preserve the existing Close,
+Escape, backdrop and navigation behavior. No workflow, gate, backend, data
+or Sync v2 changes.
+
 ## 2026-12-08 IST — Daily Ledger Phase 01: Quality #353 / Full Web E2E #43
 
 Global coverage passed. Quality stopped at ten Sonar findings in the new shell.

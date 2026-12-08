@@ -37,3 +37,21 @@ it('keeps clicks within the modal open; delegates backdrop dismissal to the dial
   expect(dialog).toHaveAttribute('closedby','any')
   expect(close).toHaveBeenCalledTimes(2)
 })
+
+it('sets the native light-dismiss policy before opening a supported dialog',()=>{
+  const policies: Array<string | null> = []
+  const showModal = vi.fn(function (this: HTMLDialogElement) {
+    policies.push(this.getAttribute('closedby'))
+    this.setAttribute('open','')
+  })
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable:true, value:showModal })
+  try {
+    render(<ShellDialog title="Native panel" closeLabel="Close panel" close={vi.fn()}><p>Body</p></ShellDialog>)
+    expect(screen.getByRole('dialog',{name:'Native panel'})).toBeVisible()
+    expect(policies).toEqual(['any'])
+  } finally {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', descriptor)
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  }
+})

@@ -94,9 +94,15 @@ export function ShellDialog({ title, close, closeLabel, children, drawer = false
 }>) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  useEffect(() => { ref.current?.showModal?.() }, [])
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    // Set the HTML light-dismiss policy before opening the native dialog.
+    dialog.setAttribute('closedby', 'any')
+    dialog.showModal?.()
+  }, [])
   return <dialog ref={ref} open={typeof HTMLDialogElement!=='undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined} className={drawer?'ms-drawer':'ms-dialog'} aria-labelledby={id}
-    closedby="any" onCancel={event => { event.preventDefault(); close() }}>
+    onCancel={event => { event.preventDefault(); close() }}>
     <div className={drawer?'ms-drawer-inner':'ms-dialog-inner'}>
       <div className="ms-dialog-head"><strong id={id}>{title}</strong>
         <button type="button" className="ms-iconbtn" aria-label={closeLabel} onClick={close}>×</button></div>

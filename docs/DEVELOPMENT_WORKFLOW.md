@@ -34,6 +34,24 @@ dependency tree (set `npm_config_cache` to a writable cache on a restricted
 computer). The local rule and browser evidence do not replace hosted Sonar,
 the strict overall metrics, the Full Web suite or real Android verification.
 
+### Local JSX property preflight (before an approved push)
+
+When adding or changing JSX DOM attributes, run the React rule that backs Sonar
+`S6747` on the affected JSX/TSX files. Install the checker in a separate,
+reusable temporary directory, not in the app:
+
+```sh
+qa="${TMPDIR:-/tmp}/orbis-jsx-preflight"
+npm install --prefix "$qa" --cache "$qa/cache" --ignore-scripts --no-audit --no-fund \
+  eslint@9.39.5 eslint-plugin-react@7.37.5 @typescript-eslint/parser@8.74.0
+node scripts/quality/jsx-props-local.mjs "$qa" src/module-shell/ModuleShell.tsx
+```
+
+This is a targeted advisory check, not a substitute for Strict Sonar or the
+browser regression tests. If React supports a newer DOM feature but the
+analyzer rejects its JSX spelling, preserve its native behavior and verify
+the change in the browser; do not add rule suppressions.
+
 ## 3. Approval, GitHub and external environments
 
 Present pre-push report with scope, exact diff/files, baseline SHA, risks, migration/Edge impact, local tests and limitations. **Only after explicit owner permission**, push exactly reviewed changes from local source. Never force-push to solve a mismatch. Docs-only temporary direct GitHub write exceptions must be separately explicitly authorized and must not become the default setup.

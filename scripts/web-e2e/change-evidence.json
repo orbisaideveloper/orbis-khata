@@ -581,8 +581,8 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/module-shell/ModuleShell.tsx": {
-      "blob": "012ed69a81666a621a6a501e05a4ca97fc1f6431",
-      "behavior": "Remove verified Sonar findings without changing approved ledger routes or styling; preserve keyboard and native dialog dismissal.",
+      "blob": "d395ab0fb90c1c3be345ac063686100e1780eec5",
+      "behavior": "Apply the native light-dismiss policy before showModal without an unknown JSX attribute. ShellDialog tests verify ordering and cancel/Close; central-daily-shell-01 verifies actual Escape and backdrop dismissal and central-daily-shell-02 verifies narrow localized shell navigation.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
