@@ -264,3 +264,45 @@ it.each([422,401,409])('handles a %d response without converting an inconclusive
     expect(save).toHaveBeenCalledOnce()
   }
 })
+
+it('rejects a future month and keeps business cash separate from personal budget across a custom period',async ()=>{
+  const date='2026-12-07', inPeriod='2026-12-02'
+  const partyId=businessParty.id, categoryId=businessCategory.id
+  const receipt=(day:string,minor:string)=>post({...header(),date:day,kind:'businessCash',direction:'receive',
+    amountMinor:minor,partyId,categoryId})
+  const payCategory=post({...header(),kind:'businessCategory',direction:'payment',name:'Business expense'})
+  const payment=post({...header(),date:inPeriod,kind:'businessCash',direction:'payment',amountMinor:'800',partyId,categoryId:payCategory.command.id})
+  const personal=post({...header(),date:inPeriod,kind:'income',amountMinor:'700',wallet:'cash'})
+  vi.setSystemTime(new Date(date+'T09:00Z'))
+  try{
+    const data=[receipt(date,'2400'),receipt(inPeriod,'2000'),receipt('2026-11-07','4400'),payment,personal,payCategory,...businessJournal]
+    const {save}=setup(data,{businessAccounts:true})
+    await screen.findByRole('region',{name:'Current cash'})
+    const card=()=>screen.getByRole('button',{name:/Simple Business Accounts.*Collections/u})
+    expect(card()).toHaveTextContent('₹44.00')
+    expect(card()).toHaveTextContent('₹8.00')
+    expect(card()).toHaveTextContent('₹36.00')
+    expect(screen.getByRole('button',{name:/Monthly Budget.*Income/u})).toHaveTextContent('₹7.00')
+    click(/^Select month,/)
+    const month=layers().querySelector('input[type=month]')!
+    fireEvent.change(month,{target:{value:'2027-01'}})
+    fireEvent.submit(month.closest('form')!)
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a valid date range.')
+    expect(card()).toHaveTextContent('₹44.00')
+    clickIn('Close')
+    click('Date range')
+    click(/^Date range,/)
+    const from=layers().querySelector('input[name=start]')!, through=layers().querySelector('input[name=end]')!
+    fireEvent.change(from,{target:{value:'2026-12-01'}})
+    fireEvent.change(through,{target:{value:inPeriod}})
+    clickIn('Apply')
+    expect(card()).toHaveTextContent('₹20.00')
+    expect(card()).toHaveTextContent('₹12.00')
+    fireEvent.click(card())
+    expect(screen.queryByRole('region',{name:'Current cash'})).toBeNull()
+    expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent(/Net cash profit₹12Total collections₹20Total expenses₹8/u)
+    fireEvent.click(nav().getByRole('button',{name:'Payment'}))
+    expect(await screen.findByRole('button',{name:'Save payment'})).toBeVisible()
+    expect(save).not.toHaveBeenCalled()
+  }finally{vi.useRealTimers()}
+})

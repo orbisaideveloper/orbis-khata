@@ -121,3 +121,45 @@ it('requests explicit linking with the verified central bearer and refuses an id
   expect(fetchImpl.mock.calls[2][1].headers.authorization).toBe('Bearer access')
   expect([...saved.values()].join()).not.toContain(input.idToken)
 })
+
+it('denies signed-out linking locally without calling Central or retaining credentials', async () => {
+  const { client, fetchImpl, saved } = fixture()
+  const input = { nonce: 'A'.repeat(43), idToken: 'synthetic-proof' }
+  await expect(client.googleChallenge(true)).rejects.toMatchObject({ code: 'CUSTOMER_LOGIN_REQUIRED' })
+  await expect(client.authenticateGoogle(input, true)).rejects.toMatchObject({ code: 'CUSTOMER_LOGIN_REQUIRED' })
+  expect(fetchImpl).not.toHaveBeenCalled()
+  expect(saved.size).toBe(0)
+})
+
+it('switches a Google login to the verified new principal without acting as the previous owner', async () => {
+  const other = { orbisIdentityId: '22222222-2222-7222-8222-222222222222', displayId: 'ORB-U-2345678A' }
+  const challenge = {clientId:'123-fixture.apps.googleusercontent.com', nonce:'A'.repeat(43), nonceDigest:'a'.repeat(64)}
+  const { client, fetchImpl, saved } = fixture([response, challenge, {...response,customer:other,session:{...response.session,accessToken:'new-access'}}])
+  await client.authenticate('login',{identifier:'fixture@example.test',password:'local-fixture'})
+  const input={nonce:(await client.googleChallenge(false)).nonce,idToken:'synthetic-proof'}
+  await expect(client.authenticateGoogle(input,false)).resolves.toMatchObject({customer:other,accessToken:'new-access'})
+  for (const [,init] of fetchImpl.mock.calls.slice(1)) expect(init.headers).not.toHaveProperty('authorization')
+  expect(JSON.parse([...saved.values()][0]).customer).toEqual(other)
+  expect([...saved.values()].join()).not.toContain(input.idToken)
+})
+
+it.each([null,[],{nonce:3},{nonce:'wrong'},{nonce:'A'.repeat(43),nonceDigest:'too-short'},
+  {nonce:'A'.repeat(43),nonceDigest:'a'.repeat(64),clientId:'unrelated.example.test'}])
+('rejects an invalid Google challenge before keeping any identity %s', async (payload) => {
+  const {client, saved}=fixture([payload])
+  await expect(client.googleChallenge(false)).rejects.toMatchObject({code:'CUSTOMER_RESPONSE_INVALID'})
+  expect(client.snapshot()).toBeNull()
+  expect(saved.size).toBe(0)
+})
+
+it('does not restore a Google response that arrives after sign-out', async () => {
+  const {client,fetchImpl,saved}=fixture()
+  let respond!: (value:Response)=>void
+  fetchImpl.mockImplementationOnce(()=>new Promise<Response>(resolve=>{respond=resolve}))
+  const pending=client.authenticateGoogle({nonce:'A'.repeat(43),idToken:'synthetic-proof'},false)
+  await client.logout()
+  respond(Response.json(response))
+  await expect(pending).rejects.toMatchObject({code:'CUSTOMER_OPERATION_CANCELLED'})
+  expect(client.snapshot()).toBeNull()
+  expect(saved.size).toBe(0)
+})

@@ -861,6 +861,15 @@ it('recovers an unavailable ledger and reports when a monthly share fails', asyn
   expect(save).not.toHaveBeenCalled()
 })
 
+async function openMonthlyReports(month: string) {
+  render(<DailyLedger owner={owner} language="en"/>)
+  const nav=await screen.findByRole('navigation',{name:'Daily Ledger navigation'})
+  fireEvent.click(within(nav).getByRole('button',{name:'Reports'}))
+  const input=screen.getByLabelText('Report month')
+  fireEvent.change(input,{target:{value:month}})
+  return input
+}
+
 it('exports monthly and annual reports for the chosen historical period', async () => {
   const year = String(Number(today().slice(0, 4)) - 1)
   const date = year + '-10-10'
@@ -870,10 +879,7 @@ it('exports monthly and annual reports for the chosen historical period', async 
   const exporter = await import('../accounting/ledger-export')
   const save = vi.spyOn(exporter, 'exportLedger').mockResolvedValue(undefined)
   try {
-    render(<DailyLedger owner={owner} language="en"/>)
-    const nav = await screen.findByRole('navigation', { name: 'Daily Ledger navigation' })
-    fireEvent.click(within(nav).getByRole('button', { name: 'Reports' }))
-    fireEvent.change(screen.getByLabelText('Report month'), { target: { value: date.slice(0, 7) } })
+    await openMonthlyReports(date.slice(0, 7))
     fireEvent.click(screen.getByRole('button', { name: 'Download statement' }))
     await act(async () => {})
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
@@ -911,4 +917,145 @@ it('opens a historical home date without modifying the current journal', async (
   fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-02' } })
   expect(view.container.querySelector('.daily-home-date time')).toHaveAttribute('datetime', '2026-02-28')
   expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+})
+
+it('pages a dated bank and cash history; exports a filtered total without replacing period balances',async ()=>{
+  const date='2026-11-27'
+  const row=(index:number)=>{
+    const kind=index%2===0?'income':'expense'
+    return post({version:1,id:crypto.randomUUID(),date,note:index===20?'Last settled receipt':`Synthetic entry ${index}`,
+      wallet:index%2===0?'cash':'bank',kind,amountMinor:index===20?'2900':'100'})
+  }
+  vi.mocked(readNativeDailyLedger).mockResolvedValue(Array.from({length:21},(_,i)=>row(i)))
+  const exporter=await import('../accounting/ledger-export')
+  const exported=vi.spyOn(exporter,'exportLedger').mockResolvedValue(undefined)
+  try {
+    const view=render(<DailyLedger owner={owner} language="en"/>)
+    fireEvent.click(await screen.findByRole('button',{name:/All transactions/u}))
+    expect(view.container.querySelectorAll('tr.daily-print-only')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button',{name:'Show more'}))
+    expect(view.container.querySelectorAll('tr.daily-print-only')).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('From date'),{target:{value:'2026-11-25'}})
+    fireEvent.change(screen.getByLabelText('Through date'),{target:{value:'2026-11-28'}})
+    fireEvent.change(screen.getByRole('searchbox'),{target:{value:'settled receipt'}})
+    expect(screen.getByRole('row',{name:/Last settled receipt/u})).toBeVisible()
+    expect(screen.queryByRole('row',{name:/Synthetic entry 1/u})).toBeNull()
+    fireEvent.click(screen.getByRole('button',{name:'Print ledger'}))
+    await act(async ()=>{})
+    expect(exported).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      from:'2026-11-25',to:'2026-11-28',
+      rows:[expect.arrayContaining([date,'Money received · Last settled receipt','₹29.00','—'])],
+      totals:expect.arrayContaining([expect.stringMatching(/Closing.*29[.]00/u),expect.stringMatching(/Filtered/u)]),
+    }),'print')
+    expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  } finally {exported.mockRestore()}
+})
+
+it('rejects a future cash date, then transfers only the confirmed amount from bank to cash',async ()=>{
+  const current=today()
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([])
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner,input)=>post(input))
+  const view=render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Transfer between my accounts'}))
+  const form=view.container.querySelector('form[data-flow=transfer]')!
+  expect(form).toBeVisible()
+  const field=(name:string)=>form.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+  fireEvent.change(field('amount'),{target:{value:'8.25'}})
+  fireEvent.change(field('date'),{target:{value:'2099-01-01'}})
+  fireEvent.submit(form)
+  expect(screen.getByRole('alert')).toHaveTextContent(/date/ui)
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  fireEvent.change(field('date'),{target:{value:current}})
+  fireEvent.change(form.querySelector('select')!,{target:{value:'bank'}})
+  fireEvent.submit(form)
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner,expect.objectContaining({
+    kind:'transfer',date:current,amountMinor:'825',from:'bank',to:'cash',
+  }))
+})
+
+it('does not resubmit an ambiguous wallet write when the same canonical receipt appears before retry',async ()=>{
+  const entries:Entry[]=[]
+  vi.mocked(readNativeDailyLedger).mockImplementation(async ()=>[...entries])
+  vi.mocked(saveNativeDailyLedger).mockRejectedValueOnce(new Error('offline acknowledgement'))
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Money received'}))
+  fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'5.44'}})
+  fireEvent.click(screen.getByRole('button',{name:'Save'}))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save could not be confirmed')
+  const [,command]=vi.mocked(saveNativeDailyLedger).mock.calls[0]
+  entries.unshift(post(command))
+  fireEvent.click(screen.getByRole('button',{name:'Try again'}))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner,expect.objectContaining({id:command.id,amountMinor:'544'}))
+  expect(entries).toHaveLength(1)
+})
+
+it('does not reconcile a categorized receipt until the exact matching category assignment is visible',async ()=>{
+  const {default:Ledger}=await import('./DailyLedger')
+  const categoryId=crypto.randomUUID(), otherCategoryId=crypto.randomUUID()
+  const categories=[{id:categoryId,parentId:null,revision:1,retired:false,name:'Milk feed'}]
+  const journal:Entry[]=[]
+  const links:{operationId:string;categoryId:string}[]=[]
+  const write=vi.fn(async (input:Parameters<typeof post>[0])=>{
+    journal.unshift(post(input))
+    links.push({operationId:input.id,categoryId:otherCategoryId})
+    throw Error('lost normalized acknowledgement')
+  })
+  const ordinary=vi.fn()
+  render(<Ledger language="en" store={{
+    save:ordinary,list:async ()=>[...journal],saveCategorized:write,
+    categoryAssignments:async ()=>[...links],
+    categoryMaster:{list:async ()=>categories,save:vi.fn()},
+  }}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Money paid'}))
+  const picker=await screen.findByRole('combobox',{name:'Custom category'})
+  await screen.findByRole('option',{name:'Milk feed'})
+  fireEvent.change(picker,{target:{value:categoryId}})
+  fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'19.20'}})
+  fireEvent.click(screen.getByRole('button',{name:'Save'}))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save could not be confirmed')
+  expect(write).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'expense',categoryLabel:'Milk feed',amountMinor:'1920'}),categoryId)
+  links[0].categoryId=categoryId
+  fireEvent.click(screen.getByRole('button',{name:'Try again'}))
+  await screen.findByText('Saved on this phone')
+  expect(write).toHaveBeenCalledOnce()
+  expect(journal).toHaveLength(1)
+  expect(ordinary).not.toHaveBeenCalled()
+})
+
+it('prints one scoped month showing parent and child category totals without treating imports as new postings',async ()=>{
+  const date='2026-11-06'
+  const base={version:1 as const,date,note:'Current synthetic matched category'}
+  const first=post({...base,id:crypto.randomUUID(),kind:'expense',wallet:'cash',category:'food',amountMinor:'725'})
+  const second=post({...base,id:crypto.randomUUID(),kind:'expense',wallet:'bank',category:'other',amountMinor:'1890'})
+  const other=post({...base,id:crypto.randomUUID(),date:'2026-10-06',kind:'expense',wallet:'cash',category:'travel',amountMinor:'9999'})
+  const parent={id:crypto.randomUUID(),name:'Farm supplies',parentId:null,revision:1,retired:false}
+  const child={...parent,id:crypto.randomUUID(),name:'Milk feed',parentId:parent.id}
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([first,second,other])
+  vi.mocked(readNativeCategoryMaster).mockResolvedValue([parent,child])
+  vi.mocked(readNativeCategoryAssignments).mockResolvedValue([
+    {operationId:first.command.id,categoryId:child.id},
+    {operationId:second.command.id,categoryId:parent.id},
+    {operationId:other.command.id,categoryId:child.id},
+  ])
+  const exporter=await import('../accounting/ledger-export')
+  const exported=vi.spyOn(exporter,'exportLedger').mockResolvedValue(undefined)
+  try{
+    const month=await openMonthlyReports('2026-11')
+    fireEvent.change(month,{target:{value:''}})
+    expect(month).toHaveValue('2026-11')
+    const categories=await screen.findByRole('region',{name:'Custom category'})
+    expect(categories).toHaveTextContent('Farm supplies › Milk feed₹7.25')
+    expect(categories).toHaveTextContent('Farm supplies₹18.90')
+    expect(categories).not.toHaveTextContent('99.99')
+    fireEvent.click(screen.getByRole('button',{name:'Print'}))
+    await act(async()=>{})
+    expect(exported).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      from:'2026-11-01',to:'2026-11-30',
+      rows:expect.arrayContaining([['Farm supplies › Milk feed','₹7.25'],['Farm supplies','₹18.90']]),
+      totals:expect.arrayContaining([expect.stringContaining('₹26.15')]),
+    }),'print')
+    expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  }finally{exported.mockRestore()}
 })

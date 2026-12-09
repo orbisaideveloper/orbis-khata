@@ -55,3 +55,37 @@ it('retains paid cash bills in customer history without inventing an outstanding
  expect(rows).toHaveLength(1)
  expect(rows[0]).toMatchObject({kind:'cash_sale',amount:'0',value:'300'})
 })
+
+it('projects a paid purchase at zero due while a signed opening credit remains separate',()=>{
+ const s=snapshot()
+ s.parties[0]={...s.parties[0],opening_side:'advance',opening_amount:'125'}
+ s.entries=[{...s.entries[0],id:'purchase',kind:'purchase',debit_account:'purchases',credit_account:'cash',amount_minor:'700'},
+  {...s.entries[0],id:'other-tenant',company:'33333333-3333-4333-8333-333333333333'},
+  {...s.entries[0],id:'cash-only',kind:'payment',debit_account:'cash',credit_account:'bank'}]
+ const result=khataProjection(s,scope)
+ expect(result.rows.map(row=>[row.id,row.kind,row.amount,row.value])).toEqual([
+   ['opening:'+scope.party,'opening','-125',undefined],['purchase:cash','cash_purchase','0','700']])
+})
+
+it('refuses a partial expense history with a missing reversal parent instead of publishing a guessed balance',()=>{
+ const s=snapshot()
+ s.parties[0].kind='expense'
+ s.parties[0].opening_amount='0'
+ s.entries=[]
+ s.expenses=[{id:'reversal',company:scope.company,date:'2026-11-21',kind:'reversal',amount:'100',category:'Staff',payee:'Party',method:null,parent:'missing',reference:'E9',note:''}]
+ expect(()=>khataProjection(s,scope)).toThrow('SHARE_SOURCE_INVALID')
+ expect(s.expenses[0].parent).toBe('missing')
+ expect(()=>khataProjection(s,{...scope,company:'no-company'})).toThrow('SHARE_SOURCE_UNAVAILABLE')
+})
+
+it('records paid expense history without payable and reverses a real settlement into the original due',()=>{
+ const s=snapshot()
+ s.parties[0].kind='expense'
+ s.parties[0].opening_side='none'
+ s.entries=[]
+ const charge={id:'paid',company:scope.company,date:'2026-11-21',kind:'charge' as const,amount:'120',category:'Staff',payee:'Party',method:'cash' as const,parent:null,reference:'E1',note:''}
+ s.expenses=[charge,{...charge,id:'settled',kind:'payment',amount:'90',parent:'original',reference:'E2'},
+  {...charge,id:'undo',kind:'reversal',amount:'90',parent:'settled',reference:'E3'}]
+ const rows=khataProjection(s,scope).rows
+ expect(rows.map(row=>[row.kind,row.amount,row.value])).toEqual([['cash_charge','0','120'],['payment','-90','90'],['reversal','90','90']])
+})

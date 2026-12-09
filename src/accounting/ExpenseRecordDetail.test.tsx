@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ExpenseRecordDetail } from './ExpenseRecordDetail';
+import { exportLedger } from './ledger-export';
+vi.mock('./ledger-export', () => ({ exportLedger: vi.fn() }));
 import { BookServicesContext, type BookServices } from '../books-services';
 import { defaultSettings } from './workspace-contract';
 const company = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
@@ -14,3 +16,61 @@ it('edits expense lines and reconciles their exact amount before confirmation', 
 it('deletes only after both confirmations', async () => { mount('delete'); await screen.findByText('Power office'); fireEvent.click(screen.getByRole('button', { name: 'Delete' })); await waitFor(() => expect(changed).toHaveBeenCalled()); expect(window.confirm).toHaveBeenCalledTimes(2); });
 it('handles entries without lines and keeps cancellation safe', async () => { request.mockImplementation(async (_op, p) => p.action === 'settings' ? defaultSettings() : { expense, lines: null }); mount(); await screen.findByText('Power office'); fireEvent.click(screen.getByRole('button', { name: 'Edit' })); fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } }); vi.mocked(window.confirm).mockReturnValue(false); fireEvent.click(screen.getByRole('button', { name: 'Review & save' })); expect(changed).not.toHaveBeenCalled(); });
 it('shows failures rather than claiming a financial correction succeeded', async () => { request.mockRejectedValue(Error('offline')); mount(); await screen.findByRole('alert'); expect(changed).not.toHaveBeenCalled(); });
+
+it('exports exact old-rate and precise-rate lines, a canonical effective date, and sanitized fallback labels', async () => {
+    request.mockImplementation(async (_op, p) => p.action === 'settings' ? defaultSettings() : {
+        expense: { ...expense, date: '2026-10-20', effective_date: '2026-10-19', reference: '', payee: '', amount: '1',
+            amount_minor: '254', method: 'bank', note: '' },
+        lines: [
+            { description: 'Legacy units', quantity: '1500000', unit: 'kg', rate: '100' },
+            { description: 'Precise units', quantity: '2000000', unit: 'kg', rate: '52', unit_rate: '0.525' },
+        ],
+    });
+    mount();
+    await screen.findByRole('button', { name: 'Power' });
+    expect(screen.getByText(/Less \/ discount:/)).toHaveTextContent('₹0.01');
+    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
+    await waitFor(() => expect(exportLedger).toHaveBeenCalledWith({
+        name: 'Expense · '+id+' · Power', from: '2026-10-19', to: '2026-10-19',
+        headings: ['Description', 'Quantity', 'Unit', 'Rate', 'Amount'],
+        rows: [['Legacy units', '1.5', 'kg', '₹1.00', '₹1.50'], ['Precise units', '2', 'kg', '0.525', '₹1.05']],
+        totals: ['Total', '₹2.54', 'bank'],
+    }, 'xlsx'));
+    expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
+});
+
+it('retains an expense payment parent and amount in minor units; second confirmation can cancel', async () => {
+    request.mockImplementation(async (_op, p) => p.action === 'settings' ? defaultSettings() : p.action === 'detail' ? {
+        expense: { ...expense, kind: 'payment', method: 'bank', parent_id: 'original-charge', parent: 'legacy-charge' }, lines: null,
+    } : { ok: true });
+    mount('edit');
+    const amount = await screen.findByLabelText('Amount');
+    fireEvent.change(amount, { target: { value: '17.53' } });
+    vi.mocked(window.confirm).mockReturnValueOnce(true).mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Review & save' }));
+    expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
+    expect(amount).toHaveValue('17.53');
+    fireEvent.click(screen.getByRole('button', { name: 'Review & save' }));
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce());
+    expect(request).toHaveBeenCalledWith('workspace', expect.objectContaining({ company, target: id, type: 'expense',
+        replacement: expect.objectContaining({ command: expect.objectContaining({ amount: '1753', parent: 'original-charge', method: 'bank' }), lines: [] }),
+    }));
+});
+
+it('rejects a discount that would eliminate the charged amount before confirmation or writing', async () => {
+    mount('edit');
+    fireEvent.change(await screen.findByLabelText('Less / discount'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review & save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/discount|not saved/i);
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
+    expect(changed).not.toHaveBeenCalled();
+});
+
+it('does not expose edit or delete when a detail response is missing the scoped record', async () => {
+    request.mockImplementation(async (_op, p) => p.action === 'settings' ? defaultSettings() : null);
+    mount();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Entry unavailable');
+    expect(screen.queryByRole('button', { name: /Edit|Delete/ })).not.toBeInTheDocument();
+    expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
+});

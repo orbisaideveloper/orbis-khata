@@ -98,3 +98,37 @@ it('retires and restores companies without touching another tenant', async () =>
 it('corrects expense bills and their linked payments atomically',async()=>{const id=crypto.randomUUID(),command={id,company,date:'2026-10-20',kind:'charge',amount:'10000',category:'Power',payee:'Power',method:null,parent:null,reference:'E1',note:''};await demoRequest('expense-post',command);await demoRequest('expense-post',{...command,id:crypto.randomUUID(),kind:'payment',amount:'4000',method:'bank',parent:id});const replacementId=crypto.randomUUID();const replacement={company,action:'expense',id:replacementId,command:{...command,id:replacementId,amount:'8000'},lines:[{description:'Power',quantity:'1000000',unit:'',rate:'8000',unit_rate:'80'}]};expect(workspaceInput(replacement)).toBe(true);await req({action:'correct',id:crypto.randomUUID(),target:id,type:'expense',reason:'Correct power',replacement});const expenses=await demoRequest<any>('expense-report',range);expect(expenses.bills).toHaveLength(1);expect(expenses.bills[0].due).toBe('8000');await expect(req({action:'correct',id:crypto.randomUUID(),target:id,type:'expense',reason:'Again',replacement:null})).rejects.toThrow('RECORD_ALREADY_CORRECTED');await expect(req({...replacement,id:crypto.randomUUID(),command:{...replacement.command,id:crypto.randomUUID(),amount:'1'}})).rejects.toThrow('INVALID_EXPENSE_TOTAL');});
 it('rejects unsafe settings and mutation fields without changing valid settings',()=>{const s=defaultSettings();for(const bad of [{...s,accounts:[...s.accounts,{id:'x',name:'',kind:'bank',channel:'',active:true}]},{...s,accounts:[...s.accounts,{id:'x',name:'Name',kind:'other',channel:'',active:true}]},{...s,numbering:{...s.numbering,sale:'<unsafe>'}},{...s,next:{...s.next,sale:'100000000'}}])expect(validSettings(bad)).toBe(false);expect(workspaceInput({company,action:'payment',id:party,party,kind:'receipt',date:'bad',amount:'1',account:'cash',reference:'',note:''})).toBe(false);expect(workspaceInput({company,action:'accounts',from:'2026-10-01',to:'2026-10-28'})).toBe(true);});
 it('edits a used party opening balance without losing bills, payments or changing account identity',async()=>{const original=bill();await req({action:'bill',bill:original,paid:'10000',account:'cash',roundoff:'0'});const {demoMasters}=await import('../demo/store');const partyRow=demoMasters(company).parties.find(p=>p.id===party)!;saveDemoParty({...partyRow,opening_side:'due',opening_amount:'650000',opening_date:'2026-10-01'});const report=await demoRequest<Report>('report',range);expect(report.entries.filter(v=>v.kind==='purchase')).toHaveLength(1);expect(report.parties.find(p=>p.id===party)?.receivable).toBe('650000');expect(report.parties.find(p=>p.id===party)?.payable).toBe('190000');expect(()=>saveDemoParty({...partyRow,kind:'supplier'})).toThrow('OPENING_ALREADY_USED');});
+
+it('rejects branch-specific mutations with a different company or unsupported nested document type',()=>{
+  const sale=bill('sale')
+  const document={company,action:'bill',bill:sale,paid:'0',account:'cash',roundoff:'0'}
+  const correction={company,action:'correct',id:crypto.randomUUID(),target:sale.id,type:'voucher',reason:'Adjust reference'}
+  expect(workspaceInput({company,action:'invoice-save',command:document})).toBe(true)
+  expect(workspaceInput({company,action:'invoice-save',command:document,production:true})).toBe(false)
+  const purchase={...document,bill:bill('purchase')}
+  expect(workspaceInput({company,action:'invoice-save',command:purchase,production:true})).toBe(true)
+  expect(workspaceInput({...correction,replacement:document})).toBe(true)
+  expect(workspaceInput({...correction,replacement:{company,action:'settings'}})).toBe(false)
+  expect(workspaceInput({...correction,replacement:{...document,company:warehouse,bill:{...sale,company:warehouse}}})).toBe(false)
+  expect(workspaceInput({...correction,replacement:{...document,bill:{...sale,company:warehouse}}})).toBe(false)
+  expect(workspaceInput({...correction,replacement:{...document,paid:'-1'}})).toBe(false)
+})
+
+it('bounds expense discounts, production setting and the fiscal reference date independently',()=>{
+  const id = crypto.randomUUID()
+  const expense={company,action:'expense',id,
+    command:{id,company,date:'2026-12-01',kind:'charge',amount:'100',category:'Power',payee:'Meter',method:null,parent:null,reference:'EXP1',note:''},
+    lines:[{description:'Power',quantity:'1000000',unit:'',rate:'100',unit_rate:'1'}]}
+  expect(workspaceInput({...expense,discount:'0'})).toBe(true)
+  expect(workspaceInput({...expense,discount:'100'})).toBe(true)
+  for(const value of [-1,'-1','1.01','01','1000000000000']) {
+    expect(workspaceInput({...expense,discount:value})).toBe(false)
+  }
+  expect(validSettings({...defaultSettings(),production:'enabled'})).toBe(false)
+  expect(validSettings({...defaultSettings(),production:false})).toBe(true)
+  const fiscal={company,action:'number-preview',id,kind:'expense',date:'2026-03-31'}
+  expect(workspaceInput(fiscal)).toBe(true)
+  expect(workspaceInput({...fiscal,date:'no date'})).toBe(false)
+  expect(workspaceInput({...fiscal,date:123})).toBe(false)
+  expect(workspaceInput({company,action:'accounts',from:'2026-12-31',to:'2026-12-01'})).toBe(false)
+})

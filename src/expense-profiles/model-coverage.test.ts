@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { emptyProfiles, runProfiles, type ExpenseProfile } from './model'
+import { expect, it, vi } from 'vitest'
+import { emptyProfiles, profileBalance, profileCommand, runProfiles, type ExpenseProfile } from './model'
 
 const company = '11111111-1111-4111-8111-111111111111'
 const operationId = '22222222-2222-4222-8222-222222222222'
@@ -52,4 +52,48 @@ it('does not create a variable bill after the work schedule is stopped', async (
     id: billId, profileId, date: '2026-11-20', amount: '10000',
   } }, fakePost)).rejects.toThrow('SCHEDULE_STOPPED')
   expect(state.bills).toBeUndefined()
+})
+
+it.each([
+  {label:'not an expense profile',action:'save', field:'profile',value:null},
+  {label:'malformed category reference',action:'save',field:'profile',value:{...profile,categoryId:'missing'}},
+  {label:'invalid subcategory',action:'save',field:'profile',value:{...profile,subcategory:1}},
+  {label:'no actual bill',action:'bill', field:'bill',value:null},
+  {label:'no payment',action:'pay', field:'payment',value:null},
+  {label:'unsupported command',action:'rewrite', field:'id',value:profileId},
+])('rejects $label against the public expense profile contract',({action,field,value})=>{
+  const id=action==='save'?{id:profileId}:{}
+  expect(profileCommand({company,operationId,action,...id,[field]:value})).toBe(false)
+})
+
+it('preserves as-of balance after dated voids of a bill and a scheduled payment, including separately paid profiles',async ()=>{
+  const start={...profile,opening:'400',openingDate:'2026-11-07'}
+  const otherProfileId=unusedCategoryId
+  const paymentId='77777777-7777-4777-8777-777777777777'
+  const state={...emptyProfiles(),profiles:[start],categories:[{id:categoryId,name:'Housing'}],
+    bills:[{id:billId,profileId,date:'2026-11-08',amount:'1300'},{id:unusedCategoryId,profileId:otherProfileId,date:'2026-11-08',amount:'99999'}],
+    payments:[{id:paymentId,profileId,date:'2026-11-09',amount:'450',method:'bank' as const},
+      {id:unusedCategoryId,profileId:otherProfileId,date:'2026-11-09',amount:'300',method:'cash' as const}]}
+  const post=vi.fn().mockResolvedValue(null)
+  expect(profileBalance(state,start,'2026-11-06')).toBe(0n)
+  expect(profileBalance(state,start,'2026-11-08')).toBe(1700n)
+  expect(profileBalance(state,start,'2026-11-09')).toBe(1250n)
+  await expect(runProfiles(state,{company,operationId,action:'void',id:paymentId,date:'2026-11-08'},post)).rejects.toThrow('PROFILE_PAYMENT_NOT_FOUND')
+  await expect(runProfiles(state,{company,operationId,action:'bill-void',id:billId,date:'2026-11-07'},post)).rejects.toThrow('PROFILE_BILL_NOT_FOUND')
+  expect(post).not.toHaveBeenCalled()
+  const afterVoid=await runProfiles(state,{company,operationId,action:'void',id:paymentId,date:'2026-11-12'},post)
+  const afterCancel=await runProfiles(afterVoid,{company,operationId,action:'bill-void',id:billId,date:'2026-11-13'},post)
+  expect(profileBalance(afterCancel,start,'2026-11-11')).toBe(1250n)
+  expect(profileBalance(afterCancel,start,'2026-11-12')).toBe(1700n)
+  expect(profileBalance(afterCancel,start,'2026-11-13')).toBe(400n)
+  expect(post).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'reversal',parent:paymentId,amount:'450'}))
+})
+it('cannot pay an unknown profile or delete an unrecognized ID and never posts a journal entry',async ()=>{
+  const state=emptyProfiles(), post=vi.fn()
+  await expect(runProfiles(state,{company,operationId,action:'delete',id:profileId},post)).rejects.toThrow('PROFILE_NOT_FOUND')
+  await expect(runProfiles(state,{company,operationId,action:'pay',payment:{
+    id:billId,profileId,date:'2026-11-11',amount:'4200',method:'bank',
+  }},post)).rejects.toThrow('INVALID_PROFILE_PAYMENT')
+  expect(state).toEqual(emptyProfiles())
+  expect(post).not.toHaveBeenCalled()
 })

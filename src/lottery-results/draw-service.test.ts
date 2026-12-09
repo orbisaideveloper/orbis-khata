@@ -55,3 +55,42 @@ it('reads a fragmented PDF signature and rejects a truncated stream', async () =
     expect(result.draw.prizes).toHaveLength(6)
   }
 })
+
+it('returns a ready API result with no PDF when the stored PDF field is absent', async ()=>{
+  const fetchImpl = vi.fn()
+  const cached=normalizeDraw(drawFixture(),date,slot)
+  const load=createDrawService({rpc:async ()=>({state:'ready',payload:cached}),token:()=>'',fetchImpl})
+  await expect(load(date,slot)).resolves.toEqual({draw:cached,pdf:null})
+  expect(fetchImpl).not.toHaveBeenCalled()
+})
+it.each([
+  {status:401, reason:'PROVIDER_AUTH', wait:300},
+  {status:403, reason:'PROVIDER_AUTH', wait:300},
+  {status:429, reason:'PROVIDER_LIMIT', wait:300},
+  {status:503, reason:'UPSTREAM_UNAVAILABLE', wait:30},
+])('preserves the dated cached draw rather than treating provider status $status as no prize',async ({status,reason,wait})=>{
+  const cached=normalizeDraw(drawFixture(),date,slot)
+  const rpc=vi.fn().mockResolvedValueOnce({state:'claim',lease:'known',payload:cached}).mockResolvedValueOnce(true)
+  const fetchImpl = vi.fn().mockResolvedValue(new Response(null,{status}))
+  const load=createDrawService({rpc,fetchImpl,token:()=> 'fixture-only'})
+  await expect(load(date,slot)).resolves.toEqual({draw:cached,pdf:null})
+  expect(rpc).toHaveBeenNthCalledWith(2,'lottery_draw_finish',{p_date:date,p_slot:slot,p_lease:'known',p_payload:null,p_pdf:null,p_reason:reason,p_wait:wait})
+})
+it.each([' ','x'.repeat(4097)])('does not fetch when the configured provider credential is missing or oversized (%#)',async token=>{
+  const rpc=vi.fn().mockResolvedValueOnce({state:'claim',lease:'known'}).mockResolvedValueOnce(true)
+  const fetchImpl = vi.fn()
+  await expect(createDrawService({rpc,fetchImpl,token:()=>token})(date,slot)).rejects.toThrow('TICKET_UNAVAILABLE')
+  expect(fetchImpl).not.toHaveBeenCalled()
+  expect(rpc.mock.calls[1][1]).toMatchObject({p_payload:null,p_reason:'PROVIDER_AUTH',p_wait:300})
+})
+it.each([
+  new Response(null,{status:404}),
+  new Response(null),
+  new Response('%PDF-',{headers:{'content-length':'12000001'}}),
+])('keeps valid results intact when PDF is missing, bodyless, or oversized (%#)',async pdfResponse=>{
+  const rpc = vi.fn().mockResolvedValueOnce({state:'claim',lease:'known'}).mockResolvedValueOnce(true)
+  const fetchImpl = vi.fn().mockResolvedValueOnce(Response.json({success:true,data:drawFixture()})).mockResolvedValueOnce(pdfResponse)
+  const result=await createDrawService({rpc,fetchImpl,token:()=>'fixture-only'})(date,slot,true)
+  expect(result).toEqual({draw:normalizeDraw(drawFixture(),date,slot),pdf:null})
+  expect(rpc.mock.calls[1][1]).toMatchObject({p_reason:'PDF_PENDING',p_pdf:null})
+})

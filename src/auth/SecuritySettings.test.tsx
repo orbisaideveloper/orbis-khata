@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen} from '@testing-library/react'
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
 import {SecuritySettings} from './SecuritySettings'
 const api=vi.hoisted(()=>({status:vi.fn(),update:vi.fn(),challenge:vi.fn()}))
@@ -17,6 +17,13 @@ beforeEach(()=>{
 })
 afterEach(cleanup)
 function mount(){return render(<SecuritySettings actor={actor} language="en"/>)}
+async function submitGooglePassword(){
+ fireEvent.click(screen.getByRole('button',{name:'Verify with Google'}))
+ await screen.findByText(/Google confirmation received/u)
+ fireEvent.change(screen.getByLabelText('New password',{exact:true}),{target:{value:'newer-pass'}})
+ fireEvent.change(screen.getByLabelText('Confirm new password'),{target:{value:'newer-pass'}})
+ fireEvent.click(screen.getByRole('button',{name:'Set Password'}))
+}
 it('displays linked emails from Central, not inferred contact; changes only with current password and matching confirmation',async()=>{
  mount()
  await screen.findByText('verified@example.test')
@@ -38,11 +45,7 @@ it('keeps setting the first password disabled until Google confirmation, and sub
  mount()
  fireEvent.click(await screen.findByRole('button',{name:'Set Password'}))
  expect(screen.getByLabelText('New password',{exact:true})).toBeDisabled()
- fireEvent.click(screen.getByRole('button',{name:'Verify with Google'}))
- await screen.findByText(/Google confirmation received/u)
- fireEvent.change(screen.getByLabelText('New password',{exact:true}),{target:{value:'newer-pass'}})
- fireEvent.change(screen.getByLabelText('Confirm new password'),{target:{value:'newer-pass'}})
- fireEvent.click(screen.getByRole('button',{name:'Set Password'}))
+ await submitGooglePassword()
  await screen.findByText('Password saved.')
  expect(api.challenge).toHaveBeenCalledWith(actor,expect.any(AbortSignal))
  expect(api.update).toHaveBeenCalledExactlyOnceWith(actor,'newer-pass',{nonce:'challenge-nonce',idToken:'synthetic-google-proof'},expect.any(AbortSignal))
@@ -66,4 +69,52 @@ it('does not offer Google password setup before a Google identity has actually b
  expect(await screen.findByRole('button',{name:'Set Password'})).toBeDisabled()
  expect(screen.getByText('Link your Google account before setting a password.')).toBeVisible()
  expect(api.update).not.toHaveBeenCalled()
+})
+
+it('routes account switching through its own action without submitting or linking again',async()=>{
+ const alternate=vi.fn()
+ render(<SecuritySettings actor={actor} language="en" onOtherAccount={alternate}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Sign in with another Google account'}))
+ expect(alternate).toHaveBeenCalledTimes(1)
+ expect(screen.queryByRole('button',{name:'Link Google account'})).toBeNull()
+ expect(api.update).not.toHaveBeenCalled()
+})
+
+it('clears a failed first-password draft and requires a new Google proof before retry',async()=>{
+ api.status.mockResolvedValue({passwordSet:false,googleAccounts:[{email:'verified@example.test'}]})
+ api.update.mockRejectedValueOnce(new Error('private provider message'))
+ mount()
+ fireEvent.click(await screen.findByRole('button',{name:'Set Password'}))
+ await submitGooglePassword()
+ expect(await screen.findByText('Password change was not confirmed. Verify again.')).toBeVisible()
+ expect(screen.getByLabelText('New password',{exact:true})).toBeDisabled()
+ expect(screen.getByLabelText('New password',{exact:true})).toHaveValue('')
+ expect(screen.queryByText('private provider message')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Verify with Google'}))
+ await screen.findByText(/Google confirmation received/u)
+ expect(api.challenge).toHaveBeenCalledTimes(2)
+ expect(api.update).toHaveBeenCalledTimes(1)
+})
+
+it('disables leaving during submission and aborts pending saves when the settings unmount',async()=>{
+ let complete!: ()=>void
+ api.update.mockImplementationOnce(()=>new Promise<void>(resolve=>{complete=resolve}))
+ const layout=mount()
+ fireEvent.click(await screen.findByRole('button',{name:'Change Password'}))
+ const current=screen.getByLabelText('Current password')
+ fireEvent.click(screen.getByRole('button',{name:'Show passwords'}))
+ expect(current).toHaveAttribute('type','text')
+ fireEvent.click(screen.getByRole('button',{name:'Show passwords'}))
+ expect(current).toHaveAttribute('type','password')
+ fireEvent.change(current,{target:{value:'current-fixture'}})
+ fireEvent.change(screen.getByLabelText('New password',{exact:true}),{target:{value:'newer-pass'}})
+ fireEvent.change(screen.getByLabelText('Confirm new password'),{target:{value:'newer-pass'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save Password'}))
+ expect(screen.getByRole('button',{name:'Back to Security & sign-in'})).toBeDisabled()
+ const operation=api.update.mock.lastCall?.[3] as AbortSignal
+ expect(operation.aborted).toBe(false)
+ layout.unmount()
+ expect(operation.aborted).toBe(true)
+ await act(async()=>{complete()})
+ expect(api.status).toHaveBeenCalledTimes(1)
 })

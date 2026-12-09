@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
+import { GatewayRejection } from '../accounting/gateway-admission'
+import { normalize, post, type Entry } from './journal'
 import { applyCategoryChange, type CategoryRecord, type CategoryChange } from './category-master'
 import { executeDailyLedgerWeb, type DailyLedgerDatabase, type DailyLedgerPrincipal } from './server-service'
 
@@ -74,4 +76,81 @@ it('fails closed for missing database, invalid owner and malformed mutation', as
     .rejects.toMatchObject({ status: 503, code: 'DAILY_WEB_UPGRADE_REQUIRED' })
   expect(categoryList).not.toHaveBeenCalled()
   expect(categorySave).not.toHaveBeenCalled()
+})
+
+it.each([
+  [new GatewayRejection(403,'DAILY_ACCESS_DENIED'),403,'DAILY_ACCESS_DENIED'],
+  [new Error('DAILY_CATEGORY_REFERENCE_INVALID'),422,'DAILY_CATEGORY_REFERENCE_INVALID'],
+  [new Error('unavailable database'),undefined,'unavailable database'],
+] as const)('preserves genuine gateway and category rejections while not relabeling infrastructure errors %#',async (reason,status,code)=>{
+  const categorySave=vi.fn().mockRejectedValue(reason)
+  const {db}=database()
+  const result=executeDailyLedgerWeb({...db,categorySave},principal,{action:'categorySave',change:draft},day)
+  if (status===undefined) await expect(result).rejects.toBe(reason)
+  else await expect(result).rejects.toMatchObject({status,code})
+  expect(categorySave).toHaveBeenCalledWith(owner,draft)
+})
+
+it.each([{name:42},{retire:'false'},{id:123},null])('rejects malformed category data before a database mutation %#',async change=>{
+  const {db,categorySave}=database()
+  await expect(executeDailyLedgerWeb(db,principal,{action:'categorySave',change:change===null?null:{...draft,...change}},day))
+    .rejects.toMatchObject({status:400})
+  expect(categorySave).not.toHaveBeenCalled()
+})
+
+const command=normalize({version:1,id:'018d0000-0000-7000-8000-000000000019',date:'2026-11-28',kind:'expense',
+  wallet:'bank',amountMinor:'750',categoryLabel:'Food',note:''})
+const input={action:'saveCategorized',command,categoryId:draft.id}
+
+function journalFixture(overrides:Partial<Parameters<Parameters<DailyLedgerDatabase['write']>[1]>[0]> = {}) {
+  const receipt = {entry:post(command),revision:'1',digest:'fixture'}
+  const journal={
+    find:vi.fn(async ()=>undefined),
+    history:async ():Promise<readonly Entry[]>=>[],
+    append:vi.fn(async (entry:Entry,digest:string)=>({...receipt,entry,digest})),
+    category:vi.fn(async ()=>({id:draft.id,name:'Food',retired:false,revision:1,parentId:null})),
+    findCategoryAssignment:vi.fn(async ()=>undefined),
+    tagCategory:vi.fn(async ()=>undefined),
+    ...overrides,
+  }
+  const withOwner:DailyLedgerDatabase['write'] = async (actor,work)=>{
+    expect(actor).toBe(owner)
+    return work(journal)
+  }
+  return {journal,db:{write:withOwner,page:vi.fn()} satisfies DailyLedgerDatabase}
+}
+
+it('requires the new category sidecar contract; it never falls through to an uncategorized posting',async ()=>{
+  const {journal,db}=journalFixture({tagCategory:undefined})
+  await expect(executeDailyLedgerWeb(db,principal,input,day)).rejects.toMatchObject({status:503,code:'DAILY_WEB_UPGRADE_REQUIRED'})
+  expect(journal.append).not.toHaveBeenCalled()
+})
+
+it.each([
+  undefined,
+  {id:draft.id,name:'Food',retired:true,revision:2,parentId:null},
+  {id:draft.id,name:'Different category',retired:false,revision:3,parentId:null},
+])('refuses a stale, retired or unrecognized category without a financial entry %#',async category=>{
+  const {journal,db}=journalFixture({category:async ()=>category})
+  await expect(executeDailyLedgerWeb(db,principal,input,day)).rejects.toMatchObject({status:422,code:'DAILY_CATEGORY_REFERENCE_INVALID'})
+  expect(journal.append).not.toHaveBeenCalled()
+  expect(journal.tagCategory).not.toHaveBeenCalled()
+})
+
+it('rejects a stale sidecar association when a financial operation already exists',async ()=>{
+  const {journal,db}=journalFixture({find:async ()=>({entry:post(command),revision:'1',digest:'existing'}),
+    findCategoryAssignment:async ()=>other})
+  await expect(executeDailyLedgerWeb(db,principal,input,day)).rejects.toMatchObject({status:409,code:'DAILY_CATEGORY_REFERENCE_CONFLICT'})
+  expect(journal.append).not.toHaveBeenCalled()
+  expect(journal.tagCategory).not.toHaveBeenCalled()
+})
+
+it('binds the valid category tag to the same canonical financial operation and owner',async ()=>{
+  const {journal,db}=journalFixture()
+  await expect(executeDailyLedgerWeb(db,principal,input,day)).resolves.toMatchObject({
+    entry:{command,postings:[{account:'expense',delta:'750'},{account:'bank',delta:'-750'}]},categoryId:draft.id,
+  })
+  expect(journal.append).toHaveBeenCalledOnce()
+  expect(journal.tagCategory).toHaveBeenCalledExactlyOnceWith(command.id,draft.id)
+  expect(vi.mocked(journal.append).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(journal.tagCategory!).mock.invocationCallOrder[0])
 })

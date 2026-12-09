@@ -62,3 +62,28 @@ it('reads extra expense pages only when needed for three recent payments, keepin
  const empty=vi.fn(async()=>({...expenses,count:101}));expect(await recentExpenseEntries(first,empty)).toEqual([]);expect(empty).toHaveBeenCalledTimes(2);
  const offline=vi.fn(async()=>{throw Error('offline');});await expect(recentExpenseEntries(first,offline)).rejects.toThrow('offline');expect(offline).toHaveBeenCalledOnce();
 });
+
+it('keeps unnamed expense liabilities separated by category, without assigning them to an anonymous party', () => {
+  const unsettled = { ...expenses, bills: [
+    { ...bill, id: 'travel', payee: '', category: 'Travel', due: '1200' },
+    { ...bill, id: 'rent', payee: '', category: 'Rent', due: '420' },
+    { ...bill, id: 'unrelated-credit', payee: '', category: 'Travel', due: '-800' },
+  ] };
+  const payable = dueRows(report, unsettled, 'payable');
+  const fromExpenses = payable.filter(row => row.type === 'expense');
+  expect(fromExpenses).toEqual([
+    { id: 'expense-payee:["","Rent"]', name: 'Rent', type: 'expense', amount: '420', category: 'Rent' },
+    { id: 'expense-payee:["","Travel"]', name: 'Travel', type: 'expense', amount: '1200', category: 'Travel' },
+  ]);
+  expect(overviewAmount(report, unsettled, 'payable')).toBe(4620n);
+});
+
+it('uses the category ledger for unnamed paid expenses while keeping cash and bank movements separate', () => {
+  const payment = { id: 'p', effective_date: '2026-10-11', kind: 'payment' as const, amount: '300', category: 'Rent', payee: '', method: 'bank' as const, parent_id: 'e1', reverses_id: null, reference: 'PAY', note: '', reversed: false };
+  const input = { ...expenses, entries: [payment, { ...payment, id: 'cash', method: 'cash' as const, amount: '100' }] };
+  expect(moneyRows(report, input, 'bank')).toEqual([
+    { id: 'expense:p', date: '2026-10-11', name: 'Rent', amount: '-300', reference: 'PAY', kind: 'payment',
+      account: 'bank', ledger: { id: 'expense-payee::Rent', name: 'Rent', type: 'expense', category: 'Rent' } },
+  ]);
+  expect(moneyRows(report, input, 'cash').map(row => [row.id, row.amount])).toEqual([['expense:cash','-100']]);
+});

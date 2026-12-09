@@ -44,3 +44,61 @@ it('corrects a saved bill settlement using exact minor units without persisting 
  request.mockImplementation((op,p)=>p.action==='detail'?Promise.resolve({voucher:{...voucher,kind:'sale'},bill:{id,company,kind:'sale',date:'2026-10-20',party:id,code:'',name:'',unit:'',reference:'S1',note:'',total:'10000',roundoff:'0',lines:[{item:id,warehouse:id,to:null,quantity:'1000000',rate:'10000',unit_rate:'100'}]},payments:[{amount_minor:'2500',account:'cash'}],item_names:{[id]:'Milk'}}):original(op,p));
  mount('edit');expect(await screen.findByLabelText('Received / paid')).toHaveValue('25.00');fireEvent.change(screen.getByLabelText('Received / paid'),{target:{value:'40'}});fireEvent.click(screen.getByRole('button',{name:'Review & save changes'}));await waitFor(()=>expect(changed).toHaveBeenCalled());const correction=request.mock.calls.find(([,p])=>p.action==='correct')?.[1];expect(correction.replacement.paid).toBe('4000');expect(correction.replacement.bill.lines[0]).not.toHaveProperty('key');
 });
+
+it.each(['sale','purchase'] as const)('shows exact historical %s quantity, amounts and partial settlement without a write',async kind=>{
+    const original=request.getMockImplementation() as (op:string,input:{action:string})=>Promise<unknown>;
+    request.mockImplementation(async (op,p)=>p.action==='detail'?{
+      voucher:{...voucher,kind,party_name:'Original trader',amount_minor:'12500',reference:'D-08'},
+      bill:{...voucher,kind,party:id,company,total:'12500',roundoff:'-2500',
+        lines:[{item:'Stored item',warehouse:id,to:null,quantity:'1500000',rate:'10000'}]},
+      company_name:'Owner shop',payments:[{amount_minor:'4500',account:'bank'},{amount_minor:'1750',account:'bank'}],
+    }:original(op,p));
+    mount();
+    expect(await screen.findByRole('button',{name:'Original trader'})).toBeVisible();
+    expect(screen.getByRole('heading',{name:'Owner shop',level:2})).toBeVisible();
+    const historicalCells=screen.getByRole('button',{name:'Stored item'}).closest('tr');
+    expect(historicalCells).toHaveTextContent('1.5');
+    expect(historicalCells).toHaveTextContent('150.00');
+    expect(screen.getByText(/Remaining:.*62.50/u)).toBeVisible();
+    fireEvent.click(screen.getByText('Print preview'));
+    expect(screen.getByText(kind==='sale'?/Sales invoice/u:/Purchase invoice/u)).toBeInTheDocument();
+    expect(request.mock.calls.some(([,p])=>p.action==='correct')).toBe(false);
+});
+
+it('retains the legacy discount and blocks concurrent save/delete during one exact correction',async ()=>{
+    const original=request.getMockImplementation() as (op:string,input:{action:string})=>Promise<unknown>;
+    let complete!:()=>void;
+    request.mockImplementation(async (op,p)=>{
+      if (p.action==='correct') return new Promise(resolve=>{complete=()=>resolve({ok:true});});
+      if (p.action==='detail') return {voucher:{...voucher,kind:'sale',reference:'LEGACY',amount_minor:'9750'},
+        bill:{kind:'sale',party:id,roundoff:'-250',total:'9750',
+          lines:[{item:id,warehouse:id,to:null,quantity:'1000000',rate:'10000'}]},
+        payments:[{amount_minor:'2500',account:'bank'}]};
+      return original(op,p);
+    });
+    mount('edit');
+    expect(await screen.findByLabelText('Less / discount')).toHaveValue('2.50');
+    expect(screen.getByLabelText('Rate')).toHaveValue('100.00');
+    const save=screen.getByRole('button',{name:'Review & save changes'});
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    fireEvent.click(save);
+    expect(request.mock.calls.some(([,p])=>p.action==='correct')).toBe(false);
+    fireEvent.click(save);
+    await waitFor(()=>expect(save).toBeDisabled());
+    expect(screen.getByRole('button',{name:'Delete'})).toBeDisabled();
+    expect(request.mock.calls.filter(([,p])=>p.action==='correct')).toHaveLength(1);
+    expect(request).toHaveBeenCalledWith('workspace',expect.objectContaining({
+      replacement:expect.objectContaining({roundoff:'-250',paid:'2500',account:'bank',
+        bill:expect.objectContaining({reference:'LEGACY',lines:[expect.objectContaining({rate:'10000',quantity:'1000000'})]})}),
+    }));
+    complete();
+    await waitFor(()=>expect(changed).toHaveBeenCalledOnce());
+});
+
+it('shows a recovery message for a completed read without a voucher; no delete controls are exposed',async ()=>{
+    const original=request.getMockImplementation() as (op:string,input:{action:string})=>Promise<unknown>;
+    request.mockImplementation((op,p)=>p.action==='detail'?Promise.resolve({voucher:null}):original(op,p));
+    mount();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load or save this entry. Retry.');
+    expect(screen.queryByRole('button',{name:'Delete'})).toBeNull();
+});

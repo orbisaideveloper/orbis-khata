@@ -35,3 +35,22 @@ resolve or explicitly document every scoped report gap; separately approve the
 stable control scopes, authorized reference access, matching states and limits.
 Do not require report-only steps as GitHub status checks. Revert only these
 pilot additions if needed; preserve independent quality and security controls.
+
+## Replaying linked financial evidence without rerunning a suite
+
+The final report selects the exact-SHA push run from the Quality workflow.
+An in-progress Quality run can already have an immutable financial artifact:
+coverage and observation finish before downstream Chromium and Sonar. Only
+completed regression assertions with the expected run/attempt and input
+digests can contribute. A missing artifact, ambiguous or newer unmatched
+attempt, or mismatched source stays blocked, not passed. This does not certify
+Quality, Sonar, a financial release, or any later run.
+
+For retrospective reconciliation, verify the exact GitHub workflow IDs, run
+attempts and artifact archive digests, then extract the individual
+`omair-recovery.json` from each verified archive. Invoke the existing join with
+`GITHUB_SHA`, `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT` set to the Full Web run,
+and `OMAIR_QUALITY_RUN_ID` and `OMAIR_QUALITY_RUN_ATTEMPT` set to the Quality run.
+Compare the two joined report input digests and source digests to the verified
+records. Keep OP-01 synthetic acceptance separate from rollout and physical
+acceptance. Do not rerun expensive tests just to join compatible archives.

@@ -51,3 +51,37 @@ it('keeps a verified provider row with no exposed email',async()=>{
  mocks.fetch.mockResolvedValue(Response.json({version:'orbis.customer.security.v1',passwordSet:false,googleAccounts:[{email:null}]}))
  await expect(readSecurityStatus('fixture',signal)).resolves.toEqual({passwordSet:false,googleAccounts:[{email:null}]})
 })
+
+it.each(['http://central.example.test','https://user@central.example.test','https://central.example.test/other',
+ 'https://central.example.test/?next=other','https://central.example.test/#other'])
+('does not send account proof to an unapproved endpoint origin form %s',async(base)=>{
+ vi.stubEnv('VITE_ORBIS_CUSTOMER_API_URL',base)
+ await expect(readSecurityStatus('fixture',signal)).rejects.toThrow('SECURITY_UNAVAILABLE')
+ expect(mocks.fetch).not.toHaveBeenCalled()
+})
+
+it('rejects revoked, oversized, and nonobject status responses without assuming a password state',async()=>{
+ for(const response of [new Response('denied',{status:403}),new Response('x'.repeat(65537)),Response.json([]),Response.json(null)]){
+  mocks.fetch.mockResolvedValueOnce(response)
+  await expect(readSecurityStatus('fixture',signal)).rejects.toThrow('SECURITY_UNAVAILABLE')
+ }
+})
+
+it('stops a password change on a cancelled session and requires an explicit server acknowledgement',async()=>{
+ const cancelled=new AbortController()
+ cancelled.abort()
+ await expect(updateSecurityPassword('fixture','synthetic',{currentPassword:'synthetic-old'},cancelled.signal))
+  .rejects.toThrow('SECURITY_SESSION_CHANGED')
+ expect(mocks.fetch).not.toHaveBeenCalled()
+ mocks.fetch.mockResolvedValueOnce(Response.json({passwordUpdated:false}))
+ await expect(updateSecurityPassword('fixture','synthetic',{currentPassword:'synthetic-old'},signal))
+  .rejects.toThrow('SECURITY_UNAVAILABLE')
+ expect(mocks.fetch).toHaveBeenCalledTimes(1)
+})
+
+it.each([{}, {clientId:'unrelated.example.test',nonce:'N'.repeat(43),nonceDigest:'a'.repeat(64)}])
+('refuses unusable Google proof input from Central %s',async(payload)=>{
+ mocks.fetch.mockResolvedValueOnce(Response.json(payload))
+ await expect(googlePasswordChallenge('fixture',signal)).rejects.toThrow('SECURITY_UNAVAILABLE')
+ expect(mocks.fetch.mock.calls[0][0]).toContain('/password/google-challenge')
+})

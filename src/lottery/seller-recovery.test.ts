@@ -234,3 +234,53 @@ it('does not guess which authoritative seller row to use when readback is ambigu
  expect(f.api.updateDailySellerDraft).not.toHaveBeenCalled()
  await expectRetainedSeller(f)
 })
+
+it('retains a committed draft and local operation if the owner switches before acknowledgement', async () => {
+ const f=await fixture()
+ let reads=0
+ const read=async()=>{
+  reads++
+  return f.read()
+ }
+ const active=()=>reads<2
+ await expect(recoverSellerEntry({...f.context,read,active},f.record,'retry')).rejects.toThrow('RECOVERY_SCOPE_INVALID')
+ expect((await f.read()).draftSales).toHaveLength(1)
+ await expectRetainedSeller(f)
+ await expect(recoverSellerEntry(f.context,f.record,'retry')).resolves.toBe('confirmed')
+ expect(f.api.saveDailySellerDraft).toHaveBeenCalledOnce()
+ expect((await f.read()).draftSales).toHaveLength(1)
+})
+
+it('does not send a seller draft when the scope becomes inactive after its authoritative lookup', async () => {
+ const f=await fixture()
+ const active=vi.fn().mockReturnValueOnce(true).mockReturnValue(false)
+ await expect(recoverSellerEntry({...f.context,active},f.record,'retry')).rejects.toThrow('RECOVERY_SCOPE_INVALID')
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ expect((await f.read()).draftSales).toEqual([])
+ await expectRetainedSeller(f)
+})
+
+it('repairs acknowledgement without reapplying already matching reviewed phone values', async () => {
+ const f=await fixture()
+ const original=await f.store.getSellerSyncOperation!(f.scope,f.record.occurredAt,f.record.partyId)
+ await f.run('createDailySellerDraft',{organizationId:f.scope.organizationId,partyId:f.row.partyId,
+  occurredAt:f.record.occurredAt,dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',
+  eveningReturnQuantity:'0',commissionPaise:'200',operationId:original!.operationId,expectedVersion:0})
+ const before=await f.read()
+ await expect(recoverSellerEntry(f.context,f.record,'keep-local',before.draftSales[0])).resolves.toBe('confirmed')
+ expect(await f.read()).toEqual(before)
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ expect(f.api.updateDailySellerDraft).not.toHaveBeenCalled()
+ expect(await f.store.listPendingOutbox(f.scope)).toEqual([])
+ expect(await f.store.listSellerRecoveryCopies!(f.scope)).toHaveLength(1)
+})
+
+it('does not create a replacement draft for reviewed local values without a durable operation', async () => {
+ const f=await fixture()
+ const getSellerSyncOperation=async()=>null
+ await expect(recoverSellerEntry({...f.context,store:{...f.store,getSellerSyncOperation}},f.record,'keep-local',null))
+  .rejects.toThrow('RECOVERY_OPERATION_MISSING')
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ expect((await f.read()).draftSales).toEqual([])
+ await expectRetainedSeller(f)
+})

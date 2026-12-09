@@ -1,8 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AndroidLedgerLocalBackup from './AndroidLedgerLocalBackup'
 import * as native from '../native-local/runtime'
-import { shareFile } from '../native/share-file'
+import { shareCancelled, shareFile } from '../native/share-file'
 
 vi.mock('../native-local/runtime', () => ({
   exportNativeDailyLedgerBackup: vi.fn(), verifyNativeDailyLedgerBackup: vi.fn(),
@@ -19,7 +19,8 @@ const view = () => {
 }
 const enterCode = () => fireEvent.change(screen.getByRole('textbox', { name: 'Daily Ledger restore recovery code' }), { target: { value: code } })
 
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+beforeEach(() => { vi.resetAllMocks(); vi.mocked(shareCancelled).mockReturnValue(false) })
+afterEach(cleanup)
 
 it('never exports until the recovery code is separately acknowledged, then verifies before sharing', async () => {
   vi.mocked(native.exportNativeDailyLedgerBackup).mockResolvedValue(bytes)
@@ -67,4 +68,121 @@ it('never restores from a file rejected by authenticated inspection', async () =
   fireEvent.click(screen.getByRole('button', { name: 'Preview restore' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Backup or restore was not verified')
   expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})
+
+function chooseArchive(archive: File) {
+  fireEvent.change(screen.getByLabelText('Encrypted backup file'),{target:{files:[archive]}})
+}
+const preview = () => fireEvent.click(screen.getByRole('button',{name:'Preview restore'}))
+const confirm = () => {
+  fireEvent.click(screen.getByRole('checkbox',{name:'I reviewed the restore preview and confirm'}))
+  fireEvent.click(screen.getByRole('button',{name:'Confirm restore'}))
+}
+const previewResult = (toRestore: number, newerLocalRows: number) => ({
+  manifest:{} as never, toRestore,newerLocalRows, toRestoreCategories:0,newerLocalCategories:0,
+  toRestoreCategoryLinks:0,newerLocalCategoryLinks:0,
+})
+const validArchive = () => {
+  const file=new File([bytes],'fixture.orbisdaily')
+  Object.defineProperty(file,'arrayBuffer',{value:async ()=>bytes.buffer.slice(0)})
+  return file
+}
+
+it.each([0,32*1024*1024+2049])('rejects an empty or oversized archive without reading its bytes (%d)',async size=>{
+  view()
+  enterCode()
+  const read=vi.fn()
+  const file=new File([],'fixture.orbisdaily')
+  Object.defineProperties(file,{size:{value:size},arrayBuffer:{value:read}})
+  chooseArchive(file)
+  preview()
+  await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('not verified'))
+  expect(read).not.toHaveBeenCalled()
+  expect(native.previewNativeDailyLedgerRestore).not.toHaveBeenCalled()
+  expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})
+
+it('revokes confirmation if the file or recovery code changes, or when a new export code is generated',async ()=>{
+  vi.mocked(native.previewNativeDailyLedgerRestore).mockResolvedValue(previewResult(1,2))
+  view()
+  enterCode()
+  chooseArchive(validArchive())
+  preview()
+  await screen.findByText(/Additional local records: 2/u)
+  fireEvent.click(screen.getByRole('checkbox',{name:'I reviewed the restore preview and confirm'}))
+  fireEvent.change(screen.getByRole('textbox',{name:'Daily Ledger restore recovery code'}),{target:{value:' '}})
+  expect(screen.queryByRole('button',{name:'Confirm restore'})).toBeNull()
+  expect(screen.getByRole('button',{name:'Preview restore'})).toBeDisabled()
+  enterCode()
+  preview()
+  await screen.findByText(/To restore: 1/u)
+  fireEvent.change(screen.getByLabelText('Encrypted backup file'),{target:{files:[]}})
+  expect(screen.queryByRole('button',{name:'Confirm restore'})).toBeNull()
+  expect(screen.getByRole('button',{name:'Preview restore'})).toBeDisabled()
+  chooseArchive(validArchive())
+  preview()
+  await screen.findByText(/To restore: 1/u)
+  fireEvent.click(screen.getByRole('button',{name:'Generate secure code'}))
+  expect(screen.queryByRole('button',{name:'Confirm restore'})).toBeNull()
+  expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})
+
+it('rechecks the preview after confirmation and never writes when signed-owner data changed',async ()=>{
+  vi.mocked(native.previewNativeDailyLedgerRestore)
+    .mockResolvedValueOnce(previewResult(1,0)).mockResolvedValueOnce(previewResult(2,1))
+  view()
+  enterCode()
+  chooseArchive(validArchive())
+  preview()
+  await screen.findByText(/To restore: 1/u)
+  confirm()
+  await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('not verified'))
+  expect(native.previewNativeDailyLedgerRestore).toHaveBeenCalledTimes(2)
+  expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button',{name:'Confirm restore'})).toBeNull()
+})
+
+it('checks liveness before carrying a reviewed archive to the data writer',async ()=>{
+  let resolve!: (result: ReturnType<typeof previewResult>)=>void
+  const pending=new Promise<ReturnType<typeof previewResult>>(yes=>{resolve=yes})
+  vi.mocked(native.previewNativeDailyLedgerRestore).mockResolvedValueOnce(previewResult(1,0)).mockReturnValueOnce(pending)
+  const {unmount}=view()
+  enterCode()
+  chooseArchive(validArchive())
+  preview()
+  await screen.findByText(/To restore: 1/u)
+  confirm()
+  unmount()
+  await act(async()=>resolve(previewResult(1,0)))
+  expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})
+
+it('does not share an archive on an unmounted view after native verification resolves',async ()=>{
+  const {unmount}=view()
+  let resolve!:()=>void
+  vi.mocked(native.exportNativeDailyLedgerBackup).mockResolvedValue(bytes)
+  vi.mocked(native.verifyNativeDailyLedgerBackup).mockReturnValueOnce(new Promise(yes=>{resolve=()=>yes({} as never)}))
+  fireEvent.click(screen.getByRole('button',{name:'Generate secure code'}))
+  fireEvent.click(screen.getByRole('checkbox',{name:'I saved the recovery code separately'}))
+  fireEvent.click(screen.getByRole('button',{name:'Save encrypted backup file'}))
+  await waitFor(()=>expect(native.verifyNativeDailyLedgerBackup).toHaveBeenCalledOnce())
+  unmount()
+  await act(async()=>resolve())
+  expect(shareFile).not.toHaveBeenCalled()
+})
+
+it('treats a cancelled share differently from a failed backup and makes no fictitious success claim',async ()=>{
+  vi.mocked(native.exportNativeDailyLedgerBackup).mockResolvedValue(bytes)
+  vi.mocked(native.verifyNativeDailyLedgerBackup).mockResolvedValue({} as never)
+  const cancellation=new DOMException('Cancelled','AbortError')
+  vi.mocked(shareCancelled).mockReturnValue(true)
+  vi.mocked(shareFile).mockRejectedValueOnce(cancellation)
+  view()
+  fireEvent.click(screen.getByRole('button',{name:'Generate secure code'}))
+  fireEvent.click(screen.getByRole('checkbox',{name:'I saved the recovery code separately'}))
+  const save=screen.getByRole('button',{name:'Save encrypted backup file'})
+  fireEvent.click(save)
+  await waitFor(()=>expect(shareCancelled).toHaveBeenCalledWith(cancellation))
+  expect(save).toBeEnabled()
+  expect(screen.queryByRole('status')).toBeNull()
 })

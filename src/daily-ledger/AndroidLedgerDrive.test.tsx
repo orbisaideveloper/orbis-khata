@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { requestDriveRecovery } from '../accounting/api'
 import { authClient } from '../auth/client'
 import { connectDailyLedgerBackupDrive } from '../sync/drive-backup'
@@ -131,4 +131,34 @@ it('cancels a selected restore without applying any archive', async () => {
   expect(screen.queryByRole('button', { name: 'Confirm restore' })).toBeNull()
   expect(stubs.confirmRestore).not.toHaveBeenCalled()
   expect(onRestored).not.toHaveBeenCalled()
+})
+
+it.each([
+  [new Error('BACKUP_NEEDS_RECOVERY_LINK'),'Confirm the existing recovery link in Khata Backup first.'],
+  [new Error('DAILY_DRIVE_RESTORE_NEEDED'),'Drive has newer records. Preview them before backing up.'],
+  [new Error('ANDROID_DEVICE_CREDENTIAL_REQUIRED'),'Verify with the secure device screen lock.'],
+  [new Error('DAILY_BACKUP_HISTORY_CONFLICT'),'The copies differ or have changed. Open a fresh preview.'],
+  [new Error('DAILY_DRIVE_PREVIEW_CHANGED'),'The copies differ or have changed. Open a fresh preview.'],
+  [{message:'Unverified opaque provider data'},'Not verified. Check your connection and account, then try again.'],
+])('explains the restricted Drive restore failure without changing the ledger (%#)',async (reason,expectation)=>{
+  stubs.history.mockRejectedValueOnce(reason)
+  const restored=vi.fn()
+  open(restored)
+  fireEvent.click(screen.getByRole('button',{name:'Backup history'}))
+  expect(await screen.findByRole('status')).toHaveTextContent(expectation)
+  expect(screen.queryByRole('button',{name:'Confirm restore'})).toBeNull()
+  expect(stubs.confirmRestore).not.toHaveBeenCalled()
+  expect(restored).not.toHaveBeenCalled()
+})
+
+it('invalidates intermediate Drive history work on unmount rather than requesting a restore',async ()=>{
+  let reject!:()=>void
+  stubs.history.mockReturnValueOnce(new Promise((_ok,no)=>{reject=()=>no(new Error('DAILY_DRIVE_PREVIEW_CHANGED'))}))
+  const restored=vi.fn()
+  const {unmount}=open(restored)
+  fireEvent.click(screen.getByRole('button',{name:'Backup history'}))
+  unmount()
+  await act(async()=>reject())
+  expect(stubs.confirmRestore).not.toHaveBeenCalled()
+  expect(restored).not.toHaveBeenCalled()
 })

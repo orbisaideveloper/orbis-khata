@@ -5,6 +5,12 @@ const fixture = vi.hoisted(() => ({
   rows: new Map<string, Uint8Array>(),
   credential: vi.fn(),
   deviceLockStatus: vi.fn(),
+  encryptionConfigured: vi.fn(),
+  secretStored: vi.fn(),
+  databaseExists: vi.fn(),
+  keyStatus: vi.fn(),
+  createPassphrase: vi.fn(),
+  setEncryptionSecret: vi.fn(),
   request: vi.fn(),
   masters: vi.fn(),
   restore: vi.fn(),
@@ -18,14 +24,17 @@ const fixture = vi.hoisted(() => ({
 vi.mock('@capacitor-community/sqlite', () => ({
   CapacitorSQLite: {},
   SQLiteConnection: class {
-    async isInConfigEncryption() { return { result: true } }
-    async isSecretStored() { return { result: true } }
+    isInConfigEncryption() { return fixture.encryptionConfigured() }
+    isSecretStored() { return fixture.secretStored() }
+    isDatabase(name: string) { return fixture.databaseExists(name) }
+    setEncryptionSecret(secret: string) { return fixture.setEncryptionSecret(secret) }
   },
 }))
 vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({
     deviceLockStatus: fixture.deviceLockStatus,
-    status: async () => ({ nativePlatform: 'android', hardwareBacked: true, secretPresent: true }),
+    status: fixture.keyStatus,
+    getOrCreatePassphrase: fixture.createPassphrase,
   }),
 }))
 vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({}) }))
@@ -97,6 +106,10 @@ beforeEach(() => {
   fixture.outbox.clear()
   fixture.state = emptyDeviceLocalSnapshot()
   fixture.deviceLockStatus.mockResolvedValue({ secure: true })
+  fixture.encryptionConfigured.mockResolvedValue({ result: true })
+  fixture.secretStored.mockResolvedValue({ result: true })
+  fixture.databaseExists.mockResolvedValue({ result: false })
+  fixture.keyStatus.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: true, secretPresent: true })
   fixture.credential.mockResolvedValue(true)
   fixture.journal.mockResolvedValue({ changes: 1 })
 })
@@ -479,4 +492,159 @@ it('gates Daily Ledger recovery on the secure device lock, credential and curren
   expect(guard).toThrow('ANDROID_LOCAL_UNLOCK_REQUIRED')
   await runtime.enrollVerifiedCentralIdentity(actor, displayId)
   expect(guard).toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+})
+
+it('keeps empty native books unchanged if their pending outbox would be hidden by a restore', async () => {
+  const runtime = await import('./runtime')
+  const { encryptFinancialBackup, generateFinancialBackupKey, inspectFinancialBackup } = await import('../sync/financial-backup')
+  const key = generateFinancialBackupKey()
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const archived = { ...emptyDeviceLocalSnapshot(), companies: [demoCompany] }
+  const archive = await encryptFinancialBackup(actor, archived, key)
+  const before = new Map(fixture.rows)
+  fixture.outbox.set(actor, 'pending')
+  await expect(runtime.restoreNativeFinancialBackup(archive, actor, key)).rejects.toThrow('FINANCIAL_RESTORE_PENDING_CHANGES')
+  expect(fixture.state).toEqual(emptyDeviceLocalSnapshot())
+  expect(fixture.rows).toEqual(before)
+  expect(fixture.outbox.get(actor)).toBe('pending')
+  fixture.outbox.set(actor, 'synced')
+  await runtime.restoreNativeFinancialBackup(archive, actor, key)
+  await expect(inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key), actor, key)).resolves.toEqual(archived)
+})
+
+it('applies an authenticated selected posting once, atomically, without replacing unselected native books', async () => {
+  const { runtime, legacy, web } = await legacyCompanyFixture()
+  const { encryptFinancialBackup, generateFinancialBackupKey } = await import('../sync/financial-backup')
+  const key = generateFinancialBackupKey()
+  // A real previously known supplier and independent payment may be recovered.
+  // Exclude the new customer and linked receipt from this explicit selection.
+  const priorPayment = legacy.entries.find(row => row.id === 'payment')!
+  const toRestore = { ...priorPayment, id: 'historical-payment', amount_minor: '10000', reference: 'HISTORICAL-PAYMENT' }
+  const unselected = { ...priorPayment, id: 'unselected-payment', amount_minor: '15000', reference: 'UNSELECTED' }
+  const archive = await encryptFinancialBackup(actor, { ...legacy, entries: [...legacy.entries, toRestore, unselected] }, key)
+  const before = new Map(fixture.rows)
+  await expect(runtime.restoreNativeBackupSelection(archive, 'other-owner', key, [toRestore.id])).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+  await expect(runtime.restoreNativeBackupSelection(new Uint8Array(), actor, key, [])).resolves.toBeUndefined()
+  expect(fixture.rows).toEqual(before)
+  const preview = await runtime.openNativeFinancialBackupCopy(archive, actor, key)
+  expect(preview.find(book => book.id === web.company.id)?.selectable).toEqual([toRestore.id, unselected.id])
+  fixture.failManifest.mockImplementationOnce(() => { throw new Error('interrupted restore write') })
+  await expect(runtime.restoreNativeBackupSelection(archive, actor, key, [toRestore.id])).rejects.toThrow('interrupted restore write')
+  expect(fixture.rows).toEqual(before)
+  expect(fixture.state).toEqual(legacy)
+  await runtime.restoreNativeBackupSelection(archive, actor, key, [toRestore.id])
+  expect(fixture.state.companies).toEqual(legacy.companies)
+  expect(fixture.state.entries).toEqual([...legacy.entries, toRestore])
+  await expect(runtime.restoreNativeBackupSelection(archive, actor, key, [toRestore.id])).rejects.toThrow('FINANCIAL_RESTORE_SELECTION_CONFLICT')
+  expect(fixture.state.entries).toEqual([...legacy.entries, toRestore])
+})
+
+it('initializes a hardware-backed cipher once only on a genuinely new local database', async () => {
+  const runtime = await import('./runtime')
+  fixture.secretStored.mockResolvedValue({ result: false })
+  fixture.keyStatus.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: false, secretPresent: false })
+  const generated = { passphrase: 'a'.repeat(64), hardwareBacked: true }
+  fixture.createPassphrase.mockResolvedValue(generated)
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  expect(fixture.databaseExists).toHaveBeenCalledExactlyOnceWith('orbis-khata-local-primary')
+  expect(fixture.createPassphrase).toHaveBeenCalledOnce()
+  expect(fixture.setEncryptionSecret).toHaveBeenCalledExactlyOnceWith('a'.repeat(64))
+  expect(generated.passphrase).toBe('')
+  expect(runtime.nativeLocalActor()).toBe(actor)
+  expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['no encryption support', 'ANDROID_SQLCIPHER_NOT_CONFIGURED'],
+  ['non-Android provider', 'ANDROID_PLATFORM_REQUIRED'],
+  ['SQLite lost the key of an existing database', 'ANDROID_LOCAL_CIPHER_KEY_MISSING'],
+  ['SQLite lost a secret still present in secure hardware', 'ANDROID_LOCAL_CIPHER_KEY_MISSING'],
+  ['stored database secret lacks the hardware key', 'ANDROID_LOCAL_HARDWARE_KEY_MISSING'],
+  ['returned new key lacks hardware protection', 'ANDROID_KEYSTORE_NOT_HARDWARE_BACKED'],
+  ['returned new key has an invalid passphrase', 'ANDROID_KEYSTORE_NOT_HARDWARE_BACKED'],
+] as const)('fails closed during cipher setup for %s', async (state, code) => {
+  const runtime = await import('./runtime')
+  if (state === 'no encryption support') fixture.encryptionConfigured.mockResolvedValue({ result: false })
+  if (state === 'non-Android provider') fixture.keyStatus.mockResolvedValue({ nativePlatform: 'web', hardwareBacked: true, secretPresent: true })
+  if (state === 'SQLite lost the key of an existing database') {
+    fixture.secretStored.mockResolvedValue({ result: false })
+    fixture.keyStatus.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: false, secretPresent: false })
+    fixture.databaseExists.mockResolvedValue({ result: true })
+  }
+  if (state === 'SQLite lost a secret still present in secure hardware') fixture.secretStored.mockResolvedValue({ result: false })
+  if (state === 'stored database secret lacks the hardware key') fixture.keyStatus.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: false, secretPresent: true })
+  if (state === 'returned new key lacks hardware protection' || state === 'returned new key has an invalid passphrase') {
+    fixture.secretStored.mockResolvedValue({ result: false })
+    fixture.keyStatus.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: false, secretPresent: false })
+    fixture.createPassphrase.mockResolvedValue({ hardwareBacked: state === 'returned new key has an invalid passphrase', passphrase: 'bad' })
+  }
+  await expect(runtime.enrollVerifiedCentralIdentity(actor, displayId)).rejects.toThrow(code)
+  expect(runtime.nativeLocalActor()).toBeNull()
+  expect(localStorage.getItem(hint)).toBeNull()
+  expect(fixture.rows.size).toBe(0)
+  expect(fixture.setEncryptionSecret).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['invalid hint', 'ANDROID_LOCAL_IDENTITY_HINT_INVALID'],
+  ['unknown enrolled account', 'ANDROID_LOCAL_IDENTITY_NOT_ENROLLED'],
+  ['invalid device bridge status', 'ANDROID_DEVICE_LOCK_STATUS_INVALID'],
+  ['declined device credential', 'ANDROID_DEVICE_CREDENTIAL_REQUIRED'],
+] as const)('does not unlock offline books with %s', async (state, code) => {
+  const runtime = await import('./runtime')
+  localStorage.setItem(hint, state === 'invalid hint' ? 'bad-hint' : actor)
+  if (state === 'invalid device bridge status') fixture.deviceLockStatus.mockResolvedValue({ secure: 'yes' })
+  if (state === 'declined device credential') fixture.credential.mockResolvedValue(false)
+  await expect(runtime.restoreNativeOfflineIdentity()).rejects.toThrow(code)
+  expect(runtime.nativeLocalActor()).toBeNull()
+  expect(fixture.rows.size).toBe(0)
+  expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['getWorkspace', null, 'ANDROID_LOCAL_OPERATION_INVALID'],
+  ['lottery', null, 'LOTTERY_INPUT_INVALID'],
+  ['masters', null, 'ANDROID_LOCAL_COMPANY_REQUIRED'],
+  ['masters', { company: 'contains slash/' }, 'ANDROID_LOCAL_COMPANY_REQUIRED'],
+  ['post', [], 'ANDROID_LOCAL_OPERATION_INPUT_INVALID'],
+  ['post', null, 'ANDROID_LOCAL_OPERATION_INPUT_INVALID'],
+  ['create', { table: 'khata_companies', row: [] }, 'ANDROID_LOCAL_OPERATION_COMPANY_INVALID'],
+  ['create', { table: 'khata_parties', row: {} }, 'ANDROID_LOCAL_OPERATION_COMPANY_INVALID'],
+  ['create', { table: 'khata_parties', row: { company_id: 'invalid/company' } }, 'ANDROID_LOCAL_OPERATION_COMPANY_INVALID'],
+] as const)('keeps encrypted books unchanged after refusing malformed %s command %j', async (operation, input, code) => {
+  const runtime = await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const before = new Map(fixture.rows)
+  await expect(runtime.nativeLocalRequest(operation, input)).rejects.toThrow(code)
+  expect(fixture.rows).toEqual(before)
+  expect(fixture.request).not.toHaveBeenCalled()
+  expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('uses non-writing reads even if journal persistence is unavailable', async () => {
+  const runtime = await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const before = new Map(fixture.rows)
+  fixture.journal.mockRejectedValue(new Error('storage unavailable'))
+  fixture.request.mockImplementation((operation, input) => ({ operation, input }))
+  for (const [operation, input] of [['expense-profiles', { action: 'list' }], ['workspace', { action: 'number-preview' }]] as const) {
+    await expect(runtime.nativeLocalRequest(operation, input)).resolves.toEqual({ operation, input })
+  }
+  expect(fixture.rows).toEqual(before)
+  expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('rejects malformed native master changes without touching durable accounting', async () => {
+  const runtime = await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const before = new Map(fixture.rows)
+  for (const [company,id] of [['bad/company','valid'],['valid','bad/item']] as const) {
+    await expect(runtime.nativeLocalBooksServices.deleteParty(company,id)).rejects.toThrow('ANDROID_LOCAL_SCOPE_INVALID')
+    await expect(runtime.nativeLocalBooksServices.deleteItem(company,id)).rejects.toThrow('ANDROID_LOCAL_SCOPE_INVALID')
+  }
+  await expect(runtime.nativeLocalBooksServices.previous('valid','party','2026-12-09','unknown')).rejects.toThrow('ANDROID_LOCAL_PREVIOUS_INVALID')
+  await expect(runtime.nativeLocalBooksServices.previous('valid','bad/party','2026-12-09','sale')).rejects.toThrow('ANDROID_LOCAL_PREVIOUS_INVALID')
+  await expect(runtime.nativeLocalBooksServices.previous('bad/shop','party','2026-12-09','sale')).rejects.toThrow('ANDROID_LOCAL_PREVIOUS_INVALID')
+  expect(fixture.rows).toEqual(before)
+  expect(fixture.journal).not.toHaveBeenCalled()
 })

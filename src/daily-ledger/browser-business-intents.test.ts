@@ -104,3 +104,64 @@ it.each([
     await port.clear(command.id)
   }
 })
+
+it('fails closed when the persisted intent identity does not match the decrypted command',async ()=>{
+  const port=browserBusinessIntents(ownerB), command=cash(), wrong=cash().id
+  expect(await port.stage({command})).toBe(true)
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+    const request=indexedDB.open('orbis-daily-ledger-recovery-v1',1)
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+  })
+  async function overwriteId(id:string){
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction('business-intent','readwrite')
+      const store=tx.objectStore('business-intent')
+      const read=store.get(ownerB)
+      read.onsuccess=()=>{store.put({...read.result,id},ownerB)}
+      tx.oncomplete=()=>resolve()
+      tx.onabort=()=>reject(tx.error)
+    })
+  }
+  try {
+    await overwriteId(wrong)
+    await expect(port.read()).rejects.toThrow('DAILY_BUSINESS_INTENT_INVALID')
+    expect(await port.stage({command:cash()})).toBe(false)
+    await overwriteId(command.id)
+    expect((await port.read())?.command.id).toBe(command.id)
+  } finally {
+    db.close()
+    await port.clear(command.id)
+  }
+})
+
+it('keeps the existing outcome durable when an IndexedDB write transaction aborts',async ()=>{
+  const port=browserBusinessIntents(ownerB), command=cash()
+  expect(await port.stage({command})).toBe(true)
+  const transaction=IDBDatabase.prototype.transaction
+  const spy=vi.spyOn(IDBDatabase.prototype,'transaction').mockImplementationOnce(function(this:IDBDatabase,...args){
+    const tx=transaction.apply(this,args)
+    queueMicrotask(()=>tx.abort())
+    return tx
+  })
+  try {
+    await expect(port.clear(command.id)).rejects.toThrow('DAILY_BUSINESS_INTENT_STORAGE')
+    expect((await port.read())?.command.id).toBe(command.id)
+  } finally {
+    spy.mockRestore()
+    await port.clear(command.id)
+  }
+})
+
+it('does not discard an acknowledged intent when cleanup itself fails',async ()=>{
+  const command=cash()
+  const read=vi.fn().mockResolvedValue({command})
+  const clear=vi.fn().mockRejectedValueOnce(new Error('storage unavailable')).mockResolvedValueOnce(undefined)
+  const port = recoverBusinessIntent({read,clear,stage:vi.fn()})
+  port.acknowledge(command.id)
+  await expect(port.read()).rejects.toThrow('storage unavailable')
+  expect(read).toHaveBeenCalledTimes(1)
+  read.mockResolvedValueOnce({command}).mockResolvedValueOnce(undefined)
+  await expect(port.read()).resolves.toBeUndefined()
+  expect(clear.mock.calls).toEqual([[command.id],[command.id]])
+})

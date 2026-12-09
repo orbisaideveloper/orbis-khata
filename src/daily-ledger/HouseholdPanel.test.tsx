@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { HouseholdPanel, type BillGroup } from './HouseholdPanel'
 import { useState } from 'react'
 import { post, type Entry } from './journal'
@@ -134,4 +134,56 @@ it('downloads and shares the same full statement shown in print', async () => {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share statement' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Share statement' }))
   await waitFor(() => expect(exportStatement).toHaveBeenCalledWith(statement, 'share'))
+})
+
+it('filters a reversed payment in the displayed and exported settlement with the proper negative amount',async ()=>{
+  const common={version:1 as const,id:crypto.randomUUID(),date:'2026-11-11',note:''}
+  const bill=post({...common,kind:'bill',billType:'electricity',category:'home',amountMinor:'10000',dueDate:'2026-11-24'})
+  const payment=post({...common,id:crypto.randomUUID(),kind:'billPay',wallet:'cash',amountMinor:'1300',
+    obligationId:bill.command.id,date:'2026-11-18',note:'First attempt'},bill)
+  const reversal=post({...common,id:crypto.randomUUID(),kind:'reversal',originalId:payment.command.id,date:'2026-11-20',
+    note:'Cancelled settlement'},payment)
+  const current=post({...common,id:crypto.randomUUID(),kind:'billPay',wallet:'bank',amountMinor:'2300',
+    obligationId:bill.command.id,date:'2026-11-22',note:'Bank transfer'},bill)
+  const onAction=vi.fn()
+  render(<HouseholdPanel entries={[current,reversal,payment,bill]} day={date} language="en" screen="bills"
+    group="electricity" onAction={onAction} onGroup={()=>{}}/>)
+  expect(screen.getByText(/Outstanding.*77[.]00/u)).toBeVisible()
+  const filters=screen.getByRole('searchbox')
+  fireEvent.change(screen.getByLabelText('From date'),{target:{value:'2026-11-19'}})
+  fireEvent.change(screen.getByLabelText('Through date'),{target:{value:'2026-11-20'}})
+  expect(screen.queryByText('First attempt')).toBeNull()
+  expect(screen.queryByText('Bank transfer')).toBeNull()
+  expect(screen.getByText('Cancelled settlement')).toBeVisible()
+  fireEvent.click(screen.getByRole('button',{name:'Print'}))
+  await waitFor(()=>expect(exportStatement).toHaveBeenLastCalledWith(expect.objectContaining({
+    from:'2026-11-19',to:'2026-11-20',
+    rows:[expect.arrayContaining(['2026-11-20','−₹13.00'])],
+  }),'print'))
+  fireEvent.change(filters,{target:{value:'no match'}})
+  expect(screen.getByRole('button',{name:'Download settlement CSV'})).toBeDisabled()
+  expect(screen.getByRole('button',{name:'Print'})).toBeDisabled()
+  expect(onAction).not.toHaveBeenCalled()
+  fireEvent.change(filters,{target:{value:''}})
+  fireEvent.change(screen.getByLabelText('From date'),{target:{value:''}})
+  fireEvent.change(screen.getByLabelText('Through date'),{target:{value:''}})
+  const attempted=screen.getByText('First attempt').closest('li')!
+  expect(within(attempted).queryByRole('button',{name:'Reverse entry'})).toBeNull()
+  fireEvent.click(within(attempted).getByRole('button',{name:'Record corrected entry'}))
+  expect(onAction).toHaveBeenLastCalledWith({kind:'billPay',obligationId:bill.command.id,correctionOf:payment.command.id})
+})
+
+it('keeps cancelled bills separated from payable bills and exposes only the correct authorized action',()=>{
+  const common={version:1 as const,id:crypto.randomUUID(),date:'2026-11-11',note:'Original rent'}
+  const bill=post({...common,kind:'bill',billType:'rent',category:'home',amountMinor:'50000',dueDate:'2026-11-18'})
+  const reversal=post({...common,id:crypto.randomUUID(),kind:'reversal',date:'2026-11-13',originalId:bill.command.id},bill)
+  const onAction=vi.fn()
+  render(<HouseholdPanel entries={[reversal,bill]} day={date} language="en" screen="bills" group="rentEmi"
+    onAction={onAction} onGroup={()=>{}}/>)
+  expect(screen.queryByRole('button',{name:'Pay bill'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Record corrected entry'}))
+  expect(onAction).toHaveBeenCalledExactlyOnceWith({kind:'bill',correctionOf:bill.command.id})
+  fireEvent.change(screen.getByLabelText('Bill month'),{target:{value:'2026-10'}})
+  expect(screen.getByText('No bills for this month.')).toBeVisible()
+  expect(screen.queryByRole('button',{name:'Record corrected entry'})).toBeNull()
 })
