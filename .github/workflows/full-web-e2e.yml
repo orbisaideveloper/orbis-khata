@@ -5,6 +5,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      private_visual:
+        description: 'Opt in to the protected, report-only approved visual comparison'
+        type: boolean
+        default: false
+      reviewed_sha:
+        description: 'Exact reviewed main SHA (required for the protected visual comparison)'
+        type: string
+        required: false
   schedule:
     - cron: '30 20 * * *'
 permissions:
@@ -181,6 +190,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     needs: [isolated-browser, isolated-database]
+    permissions:
+      contents: read
+      actions: read
     if: always() && !cancelled()
     env:
       BROWSER_RESULT: ${{ needs.isolated-browser.result }}
@@ -214,3 +226,66 @@ jobs:
         run: |
           set -o pipefail
           node scripts/web-e2e/drive-report.mjs manifest/manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Reconcile exact-SHA financial evidence, without rerunning tests
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh api --method GET --hostname github.com "repos/$GITHUB_REPOSITORY/actions/workflows/quality.yml/runs" \
+            -f head_sha="$GITHUB_SHA" -f event=push -f status=completed -f per_page=10 > "$tmp/runs.json" || true
+          query='.workflow_runs | map(select(.head_sha == $sha and .head_branch == "main" and .conclusion == "success")) | .[0] | [.id,.run_attempt] | @tsv'
+          read -r run attempt < <(jq -r --arg sha "$GITHUB_SHA" "$query" "$tmp/runs.json") || true
+          if [[ "${run:-}" =~ ^[0-9]+$ && "${attempt:-}" =~ ^[0-9]+$ ]]; then
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "omair-finance-quality-$GITHUB_SHA-$attempt" --dir "$tmp" || true
+          fi
+          unset GH_TOKEN
+          export OMAIR_QUALITY_RUN_ID="${run:-}" OMAIR_QUALITY_RUN_ATTEMPT="${attempt:-}"
+          node scripts/omair/finance-join.mjs "$tmp/omair-recovery.json" evidence/database/omair-recovery.json "$RUNNER_TEMP/omair-finance.json"
+      - name: Publish report-only financial reconciliation
+        if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: omair-finance-cross-job
+          path: ${{ runner.temp }}/omair-finance.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  private-visual-diagnostic:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'orbisaideveloper/orbis-khata' && github.ref == 'refs/heads/main' && inputs.private_visual && inputs.reviewed_sha == github.sha && vars.ORBIS_VDCG_PRIVATE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: vdcg-owner-reviewed
+    timeout-minutes: 27
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-fund
+      - run: bash scripts/install-ci-chromium.sh
+      - name: Verify immutable reference and emit only a sanitized report
+        env:
+          PRIVATE_VISUAL_OPT_IN: ${{ inputs.private_visual }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          ORBIS_VDCG_APPROVED_HTML_B64: ${{ secrets.ORBIS_VDCG_APPROVED_HTML_B64 }}
+        run: node scripts/omair/visual-private.mjs "$RUNNER_TEMP/omair-vdcg-sanitized.json"
+      - uses: actions/upload-artifact@v5
+        if: always() && !cancelled()
+        with:
+          name: omair-vdcg-sanitized
+          path: ${{ runner.temp }}/omair-vdcg-sanitized.json
+          retention-days: 14
+          if-no-files-found: warn

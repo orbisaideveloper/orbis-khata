@@ -1,17 +1,18 @@
-import { useId, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { Store } from 'lucide-react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
-import { businessPartyBalance, businessHistory } from './business-accounts'
+import { BusinessIntentRejected, businessPartyBalance, businessHistory } from './business-accounts'
 import { businessText } from './business-copy'
 import { displayAmount, label } from './copy'
 import { normalize, parseAmount, validDate, type BusinessCash, type BusinessCategory, type BusinessDirection, type BusinessParty, type Entry, type Command } from './journal'
+import type { BusinessIntentRecovery } from './business-intent'
 import type { PartyCorrection } from './party-correction'
 import { shellText } from './shell-copy'
 import './business-entry.css'
 
 export type BusinessDraft = Readonly<{ direction: BusinessDirection; original?: BusinessCash }>
-type Write = (command: Command, correction?: PartyCorrection) => Promise<void>
+type Write = (command: Command, correction?: PartyCorrection, retrying?: boolean) => Promise<void>
 type Save = Readonly<{ command: Command; correction?: PartyCorrection; success: () => void }>
 type Inline = 'party' | 'category' | 'subcategory'
 
@@ -35,9 +36,9 @@ function BusinessBalance({label,amount,language}:Readonly<{label:string;amount?:
   return <output aria-label={label} data-tone={tone}>{amount===undefined?'—':displayAmount(amount,language).replace(/\.00$/u,'')}</output>
 }
 
-export function BusinessEntryForm({ draft, entries, language, onDirection, write, onDone }: Readonly<{
+export function BusinessEntryForm({ draft, entries, language, onDirection, write, onDone, intents }: Readonly<{
   draft: BusinessDraft; entries: readonly Entry[]; language: Language;
-  onDirection: (direction: BusinessDirection) => void; write: Write; onDone: () => void
+  onDirection: (direction: BusinessDirection) => void; write: Write; onDone: () => void; intents?: BusinessIntentRecovery
 }>) {
   const original = draft.original
   const day = today()
@@ -53,7 +54,8 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
   const [formDirection, setFormDirection] = useState(direction)
   const [name, setName] = useState('')
   const [detail, setDetail] = useState('')
-  const { busy, error, setError, pending, execute, retry } = useBusinessSave(write)
+  const { busy, error, setError, pending, execute, retry, loading, recovery, retryRead } =
+    useBusinessSave(write, intents, onDone)
   // A direction change from either nav discards only direction-specific controls.
   if (direction !== formDirection) {
     setFormDirection(direction)
@@ -90,7 +92,7 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending.current || inline) return
+    if (loading || pending.current || inline) return
     const fields = new FormData(event.currentTarget)
     if (!selected || !categoryId || !validDate(date) || date > day) { setError('invalid'); return }
     try {
@@ -120,9 +122,10 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
   const createTitle = b(inlineLabels[inline ?? 'party'])
   const saveKey = direction === 'receive' ? 'saveReceipt' : 'savePayment'
 
-  return <form className="dl-business-entry" onSubmit={submit} aria-label={s('business')}>
+  return <form className="dl-business-entry" onSubmit={submit} aria-label={s('business')}
+    data-pending-nav={busy || (!intents && error === 'failed')}>
     <strong className="dl-be-title"><Store size={18} aria-hidden="true"/>{s('business')}</strong>
-    <fieldset disabled={busy || error==='failed'}>
+    <fieldset disabled={loading || busy || error==='failed' || error==='intentStorage'}>
       <fieldset className="dl-be-direction-group" aria-label={s('businessType')}>
         <div className="ms-seg dl-be-directions">
           {(['receive','payment'] as const).map(value => <button key={value} type="button" aria-pressed={value === direction}
@@ -154,9 +157,10 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
       <button className="dl-be-save" type="submit" disabled={Boolean(inline)}>{b(original ? 'saveChanges' : saveKey)}</button>
     </fieldset>
     {error && <p role="alert">{b(error)}</p>}
-    {error === 'failed' && <button type="button" className="dl-be-save" disabled={busy}
-      onClick={retry}>{b('retrySave')}</button>}
-    {busy && <output>{label(language, 'loading')}</output>}
+    {recovery && <p>{recovery.command.date} · {s(recovery.command.direction)} · {displayAmount(BigInt(recovery.command.amountMinor), language)}</p>}
+    {(error === 'failed' || error === 'intentStorage') && <button type="button" className="dl-be-save"
+      disabled={loading || busy} onClick={error === 'intentStorage' ? retryRead : retry}>{b('retrySave')}</button>}
+    {(busy || loading) && <output>{label(language, 'loading')}</output>}
   </form>
 
   function renderAdd() {
@@ -182,34 +186,93 @@ function InlineBusinessFields({ title, name, detail, detailLabel, parent, add, c
   </div>
 }
 
-function useBusinessSave(write:Write) {
+function useBusinessSave(write: Write, intents: BusinessIntentRecovery | undefined, onDone: () => void) {
+  const complete = useRef(onDone)
+  useEffect(() => { complete.current = onDone }, [onDone])
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<'failed' | 'invalid' | 'duplicate'>()
+  const [error, setError] = useState<'failed' | 'invalid' | 'duplicate' | 'intentStorage'>()
+  const [loaded, setLoaded] = useState(!intents)
+  const [attempt, setAttempt] = useState(0)
+  const [recovery, setRecovery] = useState<Awaited<ReturnType<BusinessIntentRecovery['read']>>>()
   const pending = useRef<Save | undefined>(undefined)
   const running = useRef(false)
-  async function execute(intent: Save) {
-    if (running.current) return
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  useEffect(() => {
+    if (!intents) return
+    let current = true
+    void intents.read().then(intent => {
+      if (!current) return
+      pending.current = intent ? { ...intent, success: () => complete.current() } : undefined
+      setRecovery(intent)
+      setError(intent ? 'failed' : undefined)
+      setLoaded(true)
+    }, () => {
+      if (!current) return
+      setError('intentStorage')
+      setLoaded(true)
+    })
+    return () => { current = false }
+  }, [intents, attempt])
+
+  async function stageCash(intent: Save, retrying: boolean) {
+    if (!intents || intent.command.kind !== 'businessCash' || retrying) return true
+    try {
+      if (await intents.stage({ command: intent.command, correction: intent.correction })) return true
+      retryRead()
+    } catch { setError('intentStorage') }
+    return false
+  }
+
+  function finish(intent: Save) {
+    if (intents && intent.command.kind === 'businessCash') intents.acknowledge(intent.command.id)
+    pending.current = undefined
+    setRecovery(undefined)
+    intent.success()
+  }
+
+  async function reject(intent: Save, reason: unknown) {
+    if (intents && reason instanceof BusinessIntentRejected) {
+      try {
+        await intents.clear(intent.command.id)
+        pending.current = undefined
+        setRecovery(undefined)
+        setError('invalid')
+      } catch { setError('failed') }
+      return
+    }
+    if ((!intents || intent.command.kind !== 'businessCash') && reason instanceof Error &&
+        ['DAILY_BUSINESS_DUPLICATE', 'DAILY_REFERENCE_INVALID', 'DAILY_COMMAND_INVALID',
+          'DAILY_DATE_INVALID', 'DAILY_AMOUNT_INVALID'].includes(reason.message)) {
+      pending.current = undefined
+      setError(reason.message === 'DAILY_BUSINESS_DUPLICATE' ? 'duplicate' : 'invalid')
+    } else setError('failed')
+  }
+
+  async function execute(intent: Save, retrying = false) {
+    if (running.current || !loaded) return
     pending.current = intent
     running.current = true
     setBusy(true)
     setError(undefined)
     try {
-      await write(intent.command, intent.correction)
-      pending.current = undefined
-      intent.success()
+      if (!await stageCash(intent, retrying) || !mounted.current) return
+      await write(intent.command, intent.correction, retrying)
+      if (mounted.current) finish(intent)
     } catch (reason) {
-      if (reason instanceof Error && ['DAILY_BUSINESS_DUPLICATE', 'DAILY_REFERENCE_INVALID', 'DAILY_COMMAND_INVALID',
-        'DAILY_DATE_INVALID', 'DAILY_AMOUNT_INVALID'].includes(reason.message)) {
-        pending.current = undefined
-        setError(reason.message === 'DAILY_BUSINESS_DUPLICATE' ? 'duplicate' : 'invalid')
-      } else setError('failed')
+      if (mounted.current) await reject(intent, reason)
     } finally {
       running.current = false
       setBusy(false)
     }
   }
 
-  return { busy, error, setError, pending, execute, retry: () => { if (pending.current) void execute(pending.current) } }
+  function retryRead() { setLoaded(false); setAttempt(value => value + 1) }
+  return { busy, error, setError, pending, execute, loading: !loaded, recovery, retryRead,
+    retry: () => { if (pending.current) void execute(pending.current, true) } }
 }
 
 function BusinessPartyField({ title, find, add, expanded, value, options, onType, onToggle, onSelect, onAdd }: Readonly<{

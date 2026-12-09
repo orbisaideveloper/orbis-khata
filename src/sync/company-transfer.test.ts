@@ -2,13 +2,13 @@ import { expect, it } from 'vitest'
 import { checkImportedLedger, emptyDeviceLocalSnapshot, readDeviceLocalSnapshot } from '../demo/store'
 import { defaultSettings } from '../accounting/workspace-contract'
 import { emptyPartyDetails } from '../demo/master-model'
-import { companyProjection, companyProjectionText, isUnchangedCompanySubset, mergeCompanyExport, parseCompanyExport, withoutCompanyProjection } from './company-transfer'
+import { companyProjection, companyProjectionText, isUnchangedCompanySubset, mergeBackupCompanies, mergeCompanyExport, parseCompanyExport, withoutCompanyProjection } from './company-transfer'
 
 const company = 'company'
 const actor = 'actor'
 const party = { ...emptyPartyDetails, id: 'party', company, name: 'Customer', kind: 'customer', receivable: '0', payable: '0' }
-const sale = { id: 'sale', company, party_id: party.id, party_name: party.name, kind: 'sale', effective_date: '2026-11-16', amount_minor: '10000', debit_account: 'receivable', credit_account: 'sales', reference: 'S1', note: '', reversed: false }
-const payment = { ...sale, id: 'receipt', kind: 'receipt', amount_minor: '3500', debit_account: 'cash', credit_account: 'receivable' }
+const sale = { id: 'sale', company, party_id: party.id, party_name: party.name, kind: 'sale', effective_date: '2026-11-16', amount_minor: '10000', debit_account: 'receivable', credit_account: 'sales', reference: 'S1', note: '', reversed: false } as const
+const payment = { ...sale, id: 'receipt', kind: 'receipt', amount_minor: '3500', debit_account: 'cash', credit_account: 'receivable' } as const
 const archive = {
   ...emptyDeviceLocalSnapshot(),
   actor, company: { id: company, name: 'Web company' }, settings: null, unsupported: false,
@@ -77,4 +77,58 @@ it('rejects legacy counter rollback and changes to financial settings', () => {
   expect(isUnchangedCompanySubset(prior, rolledBack)).toBe(false)
   expect(isUnchangedCompanySubset(prior, differentSettings)).toBe(false)
   expect(isUnchangedCompanySubset(prior, unsupportedNext)).toBe(false)
+})
+
+it.each([
+  ['unsupported archive version',{version:2}], ['missing company object',{company:null}],
+  ['archive for another company',{company:{...archive.company,id:'other'}}],
+  ['non-string company name',{company:{...archive.company,name:7}}],
+  ['non-boolean compatibility flag',{unsupported:null}],
+  ['non-array stock documents',{documents:{}}], ['row without identity',{items:[{company}]}],
+  ['missing bill lines map',{expenseBillLines:null}], ['invalid settings',{settings:{version:2}}],
+  ['invalid reversal pair',{reversals:[['one']]}], ['non-string reversal reference',{reversals:[['one',2]]}],
+  ['orphan reversal',{reversals:[['outside','unrelated']]}],
+  ['numeric balance',{balances:{cash:3500}}], ['decimal minor balance',{balances:{cash:'35.25'}}],
+  ['entry party missing',{entries:[{...sale,party_id:'outside'}]}],
+  ['negative entry amount',{entries:[{...sale,amount_minor:'-8'}]}],
+  ['missing reversal target',{entries:[{...sale,reverses_id:'outside'}]}],
+  ['orphan payment link',{paymentLinks:{outside:{bill:sale.id,account:'cash'}}}],
+  ['malformed payment link',{paymentLinks:{receipt:null}}],
+  ['non-string payment account',{paymentLinks:{receipt:{bill:sale.id,account:0}}}],
+  ['orphan production route',{productionRoutes:{missing:{input:'outside'}}}],
+  ['cross-company numbering key',{fiscalCounters:{'other:sale:2026':'2'}}],
+  ['numeric numbering cursor',{fiscalCounters:{[company+':sale:2026']:2}}],
+  ['rolled-back numbering cursor',{fiscalCounters:{[company+':sale:2026']:'0'}}],
+] as const)('rejects %s without mutating the committed local snapshot', (_label, patch) => {
+  const before=readDeviceLocalSnapshot()
+  expect(()=>parseCompanyExport({...archive,...patch},company,actor)).toThrow('EXPORT_INVALID')
+  expect(readDeviceLocalSnapshot()).toEqual(before)
+})
+
+it('reconciles an unchanged backup exactly once and rejects retired companies and divergent records', () => {
+  const existing=mergeCompanyExport(emptyDeviceLocalSnapshot(),parseCompanyExport(archive,company,actor))
+  const duplicate=mergeBackupCompanies(existing,structuredClone(existing),actor)
+  expect(duplicate).toEqual(existing)
+  expect(()=>mergeBackupCompanies(existing,{...existing, entries:[{...sale,note:'Altered'},payment]},actor))
+    .toThrow('FINANCIAL_RESTORE_COMPANY_CONFLICT')
+  expect(()=>mergeBackupCompanies(emptyDeviceLocalSnapshot(),{...existing,entries:[sale,sale,payment]},actor))
+    .toThrow('FINANCIAL_RESTORE_COMPANY_CONFLICT')
+  expect(()=>mergeBackupCompanies(emptyDeviceLocalSnapshot(),{...existing,entries:[...existing.entries,{...sale,id:'unknown',company:'other'}]},actor))
+    .toThrow('FINANCIAL_RESTORE_COMPANY_CONFLICT')
+  expect(()=>mergeBackupCompanies(emptyDeviceLocalSnapshot(),{...existing,paymentLinks:{...existing.paymentLinks,foreign:{bill:null,account:'bank'}}},actor))
+    .toThrow('FINANCIAL_RESTORE_COMPANY_CONFLICT')
+  expect(()=>mergeBackupCompanies(emptyDeviceLocalSnapshot(),{...existing,deletedMasters:[{company,id:party.id,kind:'party'}]},actor))
+    .toThrow('FINANCIAL_RESTORE_COMPANY_CONFLICT')
+  checkImportedLedger(existing,company,archive.balances)
+})
+
+it('accepts a legacy numbering advance only with matching current company, voucher type and fiscal counter', () => {
+  const settings=defaultSettings()
+  const original=companyProjection(mergeCompanyExport(emptyDeviceLocalSnapshot(),parseCompanyExport({...archive,settings},company,actor)),company)
+  const newer={...settings,next:{...settings.next,sale:'5'}}
+  const key=company+':sale:2026'
+  const remote={...original,workspaceSettings:{[company]:newer},fiscalCounters:{[key]:'5'}}
+  expect(isUnchangedCompanySubset(original,remote)).toBe(true)
+  for (const fiscalCounters of [{[key]:'4'},{['other:sale:2026']:'5'},{[company+':purchase:2026']:'5'}])
+    expect(isUnchangedCompanySubset(original,{...remote,fiscalCounters})).toBe(false)
 })

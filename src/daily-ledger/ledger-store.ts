@@ -1,3 +1,4 @@
+import type { BusinessIntentRecovery } from './business-intent'
 import type { PartyCorrection } from './party-correction'
 import type { PersonOpening } from './person-opening'
 import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
@@ -10,6 +11,7 @@ export interface CategoryStore {
 
 export interface LedgerStore {
   readonly businessAccounts?: boolean
+  readonly businessIntents?: BusinessIntentRecovery
   readonly openingBalances?: boolean
   readonly atomicTransactionCorrection?: boolean
   readonly linkedCashCorrections?: boolean

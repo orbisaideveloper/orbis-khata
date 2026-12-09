@@ -60,3 +60,58 @@ it('reads cloud companies with the matching ORBIS session only', async () => {
     vi.doUnmock('../auth/client')
   }
 })
+
+it('refuses to recover an original Daily Ledger receipt with a revoked, absent, or different account', async () => {
+  vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+  const getSession=vi.fn()
+  vi.doMock('../auth/client',()=>({authClient:{auth:{getSession}}}))
+  const fetcher = vi.fn()
+  vi.stubGlobal('fetch',fetcher)
+  try {
+    const {requestOnlineDailyLedger}=await import('./api')
+    const input={action:'list',after:'0',businessAccounts:true}
+    const valid={user:{id:'first-owner'},access_token:'first.synthetic'}
+    for (const state of [
+      {data:{session:null},error:null},
+      {data:{session:valid},error:{code:'CUSTOMER_LOGIN_REQUIRED'}},
+      {data:{session:{...valid,user:{id:'different-owner'}}},error:null},
+      {data:{session:{...valid,access_token:''}},error:null},
+    ]) {
+      getSession.mockResolvedValueOnce(state)
+      await expect(requestOnlineDailyLedger('first-owner',input)).rejects.toThrow('AUTH_REQUIRED')
+    }
+    expect(fetcher).not.toHaveBeenCalled()
+    getSession.mockResolvedValue({data:{session:valid},error:null})
+    fetcher.mockResolvedValueOnce(Response.json({code:'DAILY_REFERENCE_INVALID'},{status:422}))
+    await expect(requestOnlineDailyLedger('first-owner',input)).rejects.toMatchObject({message:'DAILY_REFERENCE_INVALID',status:422})
+    fetcher.mockResolvedValueOnce(Response.json({code:'NOT_DAILY_'},{status:503}))
+    await expect(requestOnlineDailyLedger('first-owner',input)).rejects.toMatchObject({message:'KHATA_DATA_REQUEST_FAILED',status:503})
+    expect(fetcher.mock.calls.every(call=>call[1].headers.authorization==='Bearer first.synthetic')).toBe(true)
+  } finally {vi.doUnmock('../auth/client')}
+})
+
+it('never serves a previous token’s cached masters after an account switch or an older response completing', async () => {
+  let token: string | null='old-owner'
+  let finish:(value:Response)=>void=()=>{}
+  const delayed=new Promise<Response>(resolve=>{finish=resolve})
+  const fetchImpl=vi.fn<typeof fetch>()
+    .mockReturnValueOnce(delayed)
+    .mockResolvedValueOnce(Response.json({data:{company:'new'}}))
+    .mockResolvedValueOnce(Response.json({data:{company:'new after expiry'}}))
+  const client=createKhataDataClient({url:'https://data.example',token:async()=>token,fetchImpl})
+  const first=client('masters',{company:'sample'})
+  await vi.waitFor(()=>expect(fetchImpl).toHaveBeenCalledOnce())
+  token='new-owner'
+  const next=await client('masters',{company:'sample'})
+  expect(next).toEqual({company:'new'})
+  finish(Response.json({data:{company:'old'}}))
+  await expect(first).resolves.toEqual({company:'old'})
+  await expect(client('masters',{company:'sample'})).resolves.toEqual({company:'new'})
+  expect(fetchImpl).toHaveBeenCalledTimes(2)
+  token=null
+  await expect(client('masters',{company:'sample'})).rejects.toThrow('AUTH_REQUIRED')
+  token='new-owner'
+  await expect(client('masters',{company:'sample'})).resolves.toEqual({company:'new after expiry'})
+  expect(fetchImpl.mock.calls.map(([,opts]) => (opts?.headers as Record<string,string>).authorization))
+    .toEqual(['Bearer old-owner','Bearer new-owner','Bearer new-owner'])
+})

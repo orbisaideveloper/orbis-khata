@@ -40,3 +40,61 @@ it('offers a standalone posting but rejects a reversed or linked posting and a d
   const deleted = { ...current, deletedMasters: [{ company: company.id, kind: 'party' as const, id: party.id }] }
   expect(selectableBackupPostings(deleted, archived).size).toBe(0)
 })
+
+const local = () => ({...emptyDeviceLocalSnapshot(),companies:[company],parties:[party],warehouses:[warehouse],items:[item]})
+
+it.each([
+  ['no stable ID',{id:''}], ['unknown company',{company:'unknown'}], ['unknown party',{party_id:'unknown'}],
+  ['explicit reversal',{reversed:true}], ['reversal reference',{reverses_id:'older'}], ['bill-linked payment',{bill_id:'older'}],
+  ['settled amount metadata',{settled_minor:'25'}], ['decimal minor amount',{amount_minor:'1.5'}],
+  ['zero minor amount',{amount_minor:'0'}], ['wrong date format',{effective_date:'10/25/2026'}],
+  ['non-string reference',{reference:null}], ['wrong debit account',{debit_account:'bank'}],
+  ['wrong credit account',{credit_account:'payable'}],
+])('does not restore a standalone posting with %s', (_label, patch) => {
+  const current=local()
+  const archive = {...current,entries:[{...sale,...patch}]} as typeof current
+  expect(selectableBackupPostings(current,archive).size).toBe(0)
+  expect(()=>restoreSelectedBackupPostings(current,archive,[sale.id])).toThrow('FINANCIAL_RESTORE_SELECTION_CONFLICT')
+  expect(current.entries).toEqual([])
+})
+
+it.each([
+  ['purchase','purchases','payable'], ['receipt','cash','receivable'], ['receipt','bank','receivable'],
+  ['payment','payable','cash'], ['payment','payable','bank'],
+] as const)('restores a standalone %s under its original %s/%s accounts and exact amount', (kind,debit_account,credit_account) => {
+  const current=local()
+  const entry={...sale,kind,debit_account,credit_account}
+  const archive={...current,entries:[entry]}
+  expect(restoreSelectedBackupPostings(current,archive,[entry.id,entry.id]).entries).toEqual([entry])
+  expect(current.entries).toEqual([])
+})
+
+it('fails atomically on duplicate selected references even when both individual rows are offered', () => {
+  const current=local()
+  const archived={...current,entries:[sale,{...sale,id:'second',reference:' sale-1 '}]}
+  expect([...selectableBackupPostings(current,archived).keys()]).toEqual(['sale','second'])
+  expect(()=>restoreSelectedBackupPostings(current,archived,['sale','second'])).toThrow('FINANCIAL_RESTORE_SELECTION_CONFLICT')
+  expect(current.entries).toEqual([])
+  expect(current.documents).toEqual([])
+})
+
+it.each([
+  ['unknown item',{item:'unknown'}], ['unknown warehouse',{warehouse:'unknown'}],
+  ['different destination',{to:'elsewhere'}], ['invalid count',{quantity:'0'}],
+  ['invalid minor rate',{rate:'-1'}], ['inconsistent derived total',{rate:'99'}],
+])('does not offer a stock-dependent bill with %s', (_label, change) => {
+  const current=local()
+  const archive={...current, entries:[sale], documents:[{...bill,lines:[{...bill.lines[0],...change}]}]}
+  expect(selectableBackupPostings(current,archive).size).toBe(0)
+  expect(()=>restoreSelectedBackupPostings(current,archive,[sale.id])).toThrow('FINANCIAL_RESTORE_SELECTION_CONFLICT')
+  expect(current.documents).toEqual([])
+})
+
+it('does not allow selective restore to roll back a company’s known number range', () => {
+  const current=local()
+  const key=company.id+':sale:2026'
+  const archive={...current,entries:[sale],documents:[bill],fiscalCounters:{[key]:'5'}}
+  expect(selectableBackupPostings(current,archive).size).toBe(0)
+  expect(restoreSelectedBackupPostings({...current,fiscalCounters:{[key]:'6'}},archive,[sale.id]))
+    .toMatchObject({fiscalCounters:{[key]:'6'},entries:[sale],documents:[bill]})
+})

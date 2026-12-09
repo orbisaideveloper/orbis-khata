@@ -21,6 +21,7 @@ const copy = {
   savePayment: ['খরচ সেভ করুন', 'भुगतान सहेजें', 'Save payment'],
   saveChanges: ['পরিবর্তন সেভ করুন', 'बदलाव सहेजें', 'Save changes'],
   retrySave: ['একই এন্ট্রি আবার যাচাই করুন', 'उसी एंट्री को फिर जाँचें', 'Retry the same entry'],
+  intentStorage: ['আগের এন্ট্রি যাচাই করা যাচ্ছে না। আবার যাচাই করুন।', 'पिछली एंट्री की पुष्टि नहीं हो सकी। फिर जाँचें।', 'Could not check the saved entry. Try checking again.'],
   duplicate: ['এই নামে একই পরিচয় আগে থেকেই আছে।', 'इस नाम और पहचान की एंट्री पहले से है।', 'This name and detail already exist.'],
   invalid: ['তারিখ, পার্টি, ক্যাটাগরি ও পরিমাণ যাচাই করুন।', 'तारीख़, पक्ष, श्रेणी और राशि जाँचें।', 'Check the date, party, category and amount.'],
   failed: ['সেভ নিশ্চিত হয়নি। নতুন এন্ট্রি না করে একই চেষ্টা আবার করুন।', 'सहेजने की पुष्टि नहीं हुई। नई एंट्री के बजाय वही फिर आज़माएँ।', 'Save not confirmed. Retry the same entry rather than creating a new one.'],

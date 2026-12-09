@@ -66,9 +66,11 @@ export function createKhataDataClient(options: {
                 const error = new Error('KHATA_DATA_REQUEST_FAILED') as Error & {
                     code?: string;
                     reason?: string;
+                    status?: number;
                 };
                 error.code = typeof value.code === 'string' ? value.code : undefined;
                 error.reason = typeof value.reason === 'string' ? value.reason : undefined;
+                error.status = response.status;
                 throw error;
             }
             const failure = workspace ? workspaceFailure(value?.data) : undefined;
@@ -135,7 +137,9 @@ export async function requestOnlineDailyLedger<T>(actor: string, input: unknown)
     try { return await request<T>('daily-ledger', input); }
     catch (error) {
         if (error instanceof Error && 'code' in error && typeof error.code === 'string' &&
-            /^DAILY_[A-Z_]{1,64}$/u.test(error.code)) throw new Error(error.code);
+            /^DAILY_[A-Z_]{1,64}$/u.test(error.code)) {
+            throw Object.assign(new Error(error.code), { status: 'status' in error ? error.status : null });
+        }
         throw error;
     }
 }

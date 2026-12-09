@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BusinessEntryForm } from './BusinessEntryForm'
+import { BusinessIntentRejected } from './business-accounts'
+import type { BusinessIntent } from './business-intent'
 import { post, type BusinessCategory, type BusinessDirection, type Command } from './journal'
 
 afterEach(cleanup)
@@ -164,4 +166,104 @@ it('shows a negative balance and rejects a future date or invalid cash amount wi
   await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Check the date'))
   expect(screen.getByLabelText('Amount (₹)')).toHaveValue('1')
   expect(screen.queryByRole('button',{name:'Retry the same entry'})).toBeNull()
+})
+
+it('does not post while durable storage is unavailable', async () => {
+  const write = vi.fn()
+  const intents = {read: vi.fn().mockRejectedValue(new Error('storage unavailable')),
+    stage: vi.fn(), clear: vi.fn(), acknowledge: vi.fn()}
+  render(<BusinessEntryForm draft={{direction: 'receive'}} entries={[]} language="en"
+    onDirection={() => {}} write={write} onDone={() => {}} intents={intents}/>)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not check the saved entry')
+  expect(screen.getByRole('button', {name:'Save receipt'})).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', {name:'Retry the same entry'}))
+  await waitFor(() => expect(intents.read).toHaveBeenCalledTimes(2))
+  expect(write).not.toHaveBeenCalled()
+})
+
+function mountDurable(write = vi.fn(), overrides: Partial<{
+  read: () => Promise<BusinessIntent | undefined>
+  stage: (intent: BusinessIntent) => Promise<boolean>
+  clear: (id: string) => Promise<void>
+}> = {}) {
+  const intents = {
+    read: vi.fn(async (): Promise<BusinessIntent | undefined> => undefined),
+    stage: vi.fn(async () => true),
+    clear: vi.fn(async () => undefined),
+    acknowledge: vi.fn(),
+    ...overrides,
+  }
+  const done = vi.fn()
+  const view = render(<BusinessEntryForm draft={{direction:'receive'}} entries={journal} language="en"
+    onDirection={() => {}} write={write} onDone={done} intents={intents}/>)
+  return {write, intents, done, view}
+}
+
+async function stageReceipt(amount = '2.50') {
+  await waitFor(() => expect(screen.getByRole('button', {name:'Save receipt'})).toBeEnabled())
+  submit('Shiba · East')
+  fireEvent.change(screen.getByLabelText('Amount (₹)'), {target:{value:amount}})
+  fireEvent.change(screen.getByLabelText('Category'), {target:{value:category.id}})
+  submit('Save receipt')
+}
+
+it('fails closed when staging fails before sending a payment and allows editing when storage recovers', async () => {
+  const stage = vi.fn().mockRejectedValueOnce(Error('storage full')).mockResolvedValueOnce(true)
+  const {write, intents, done} = mountDurable(vi.fn().mockResolvedValue(undefined), {stage})
+  await stageReceipt()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not check the saved entry')
+  expect(write).not.toHaveBeenCalled()
+  expect(intents.acknowledge).not.toHaveBeenCalled()
+  submit('Retry the same entry')
+  await waitFor(() => expect(screen.getByRole('button', {name:'Save receipt'})).toBeEnabled())
+  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('2.50')
+  submit('Save receipt')
+  await waitFor(() => expect(done).toHaveBeenCalledOnce())
+  expect(write).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({amountMinor:'250'}), undefined, false)
+  expect(intents.acknowledge).toHaveBeenCalledWith(write.mock.calls[0][0].id)
+})
+
+it('shows the other open tab’s pending intent without posting the losing draft or generating a new retry ID', async () => {
+  const retained: BusinessIntent = {command:{...previous,id:crypto.randomUUID(),amountMinor:'450'}}
+  const read = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue(retained)
+  const {write, intents, done} = mountDurable(vi.fn().mockResolvedValue(undefined), {read, stage:vi.fn().mockResolvedValue(false)})
+  await stageReceipt()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save not confirmed')
+  expect(screen.getByRole('button', {name:'Save receipt'})).toBeDisabled()
+  expect(write).not.toHaveBeenCalled()
+  submit('Retry the same entry')
+  await waitFor(() => expect(done).toHaveBeenCalledOnce())
+  expect(write).toHaveBeenCalledExactlyOnceWith(retained.command, undefined, true)
+  expect(intents.stage).toHaveBeenCalledOnce()
+  expect(intents.acknowledge).toHaveBeenCalledExactlyOnceWith(retained.command.id)
+})
+
+it.each([true,false])('only returns to editing after a definitive no-write rejection and successful clear (%s)', async (cleared) => {
+  const clear = cleared ? vi.fn().mockResolvedValue(undefined) : vi.fn().mockRejectedValue(Error('storage failure'))
+  const {write, done, intents} = mountDurable(vi.fn().mockRejectedValue(new BusinessIntentRejected('DAILY_BUSINESS_NOT_POSTED')), {clear})
+  await stageReceipt()
+  expect(await screen.findByRole('alert')).toHaveTextContent(cleared ? 'Check the date' : 'Save not confirmed')
+  expect(write).toHaveBeenCalledOnce()
+  expect(clear).toHaveBeenCalledExactlyOnceWith(write.mock.calls[0][0].id)
+  expect(intents.acknowledge).not.toHaveBeenCalled()
+  expect(done).not.toHaveBeenCalled()
+  if (cleared) {
+    expect(screen.getByRole('button', {name:'Save receipt'})).toBeEnabled()
+  } else {
+    expect(screen.getByRole('button', {name:'Save receipt'})).toBeDisabled()
+    expect(screen.getByRole('button', {name:'Retry the same entry'})).toBeEnabled()
+  }
+})
+
+it('does not begin a financial write if the old owner form unmounts during staging', async () => {
+  let complete: (accepted: boolean) => void = () => {}
+  const stage = vi.fn(() => new Promise<boolean>(resolve => { complete = resolve }))
+  const {write, done, intents, view} = mountDurable(vi.fn().mockResolvedValue(undefined), {stage})
+  await stageReceipt()
+  expect(stage).toHaveBeenCalledOnce()
+  view.unmount()
+  await act(async () => { complete(true) })
+  expect(write).not.toHaveBeenCalled()
+  expect(intents.acknowledge).not.toHaveBeenCalled()
+  expect(done).not.toHaveBeenCalled()
 })

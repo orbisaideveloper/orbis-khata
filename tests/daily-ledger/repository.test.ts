@@ -883,3 +883,115 @@ it('isolates business accounts, restores encrypted history and posts atomic corr
   expect(await restored.list()).toEqual(await local.list())
   await expect(other.restoreBackup(archive, key)).rejects.toThrow()
 })
+
+const firstCatalogId = '9e24163d-6211-4be1-b7ab-66eb1d18fe17'
+const nextCatalogId = '9e24163d-6211-4be1-b7ab-66eb1d18fe18'
+const absentCatalogId = '9e24163d-6211-4be1-b7ab-66eb1d18fe19'
+const catalogParent = { id:firstCatalogId, name:'Household', parentId:null, revision:1, retired:false }
+const catalogChild = { ...catalogParent, id:nextCatalogId, name:'Groceries', parentId:firstCatalogId }
+
+it.each([
+  ['null record', [null]], ['non-UUID identity', [{...catalogParent,id:'bad'}]],
+  ['non-string name', [{...catalogParent,name:7}]], ['empty name', [{...catalogParent,name:''}]],
+  ['untrimmed name', [{...catalogParent,name:' Household '}]],
+  ['non-NFC name', [{...catalogParent,name:'Cafe\u0301'}]],
+  ['overlong name', [{...catalogParent,name:'a'.repeat(81)}]],
+  ['control in name', [{...catalogParent,name:'Bill\u0000note'}]],
+  ['non-UUID parent', [{...catalogChild,parentId:'wrong'}]],
+  ['non-integer revision', [{...catalogParent,revision:1.5}]],
+  ['zero revision', [{...catalogParent,revision:0}]],
+  ['non-boolean retirement', [{...catalogParent,retired:'false'}]],
+  ['duplicate stable ID', [catalogParent,{...catalogParent,name:'Same identity'}]],
+  ['duplicate case-insensitive active sibling', [catalogParent,{...catalogParent,id:nextCatalogId,name:'HOUSEHOLD'}]],
+  ['missing parent', [catalogChild]],
+  ['retired parent with active child', [{...catalogParent,retired:true},catalogChild]],
+  ['nested parent', [catalogParent,catalogChild,{...catalogChild,id:absentCatalogId,parentId:nextCatalogId,name:'Third level'}]],
+] as const)('refuses authenticated v2 category metadata with %s and preserves committed rows', async (_label, categories) => {
+  const db = await openDailyLedger(sqlite(),codec,owner,noop)
+  await db.save(cash)
+  const prior = await db.list()
+  const key = generateFinancialBackupKey()
+  const current = await openDailyLedgerArchive(owner, await db.exportBackup(key), key)
+  const candidate = await backupCipher.encrypt(owner, {
+    manifest:current.manifest, snapshot:{schemaVersion:2,protocolVersion:1,rows:current.rows,categories},
+  }, key)
+  await expect(db.restoreBackup(candidate,key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
+  expect(await db.list()).toEqual(prior)
+})
+
+it('keeps v1 category-free and v2 category links restricted to committed cash rows', async () => {
+  const db = await openDailyLedger(sqlite(),codec,owner,noop)
+  await db.save(cash)
+  await db.save(transfer())
+  const key = generateFinancialBackupKey()
+  const {manifest,rows} = await openDailyLedgerArchive(owner, await db.exportBackup(key), key)
+  const denied = (snapshot: object) => backupCipher.encrypt(owner, {manifest,snapshot}, key).then(bytes => db.restoreBackup(bytes,key))
+  await expect(denied({schemaVersion:1,protocolVersion:1,rows,categories:[]})).rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
+  await expect(denied({schemaVersion:1,protocolVersion:1,rows:'wrong'})).rejects.toThrow('DAILY_BACKUP_MANIFEST_INVALID')
+  await expect(denied({schemaVersion:2,protocolVersion:1,rows,categories:[catalogParent],assignments:'wrong'})).rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
+  const transferId=rows.find(r=>r.entry.command.kind==='transfer')?.entry.command.id
+  const validLink = {operationId:cash.id,categoryId:firstCatalogId}
+  for (const assignments of [
+    [null], [{...validLink,operationId:'invalid'}], [{...validLink,categoryId:'invalid'}],
+    [{...validLink,operationId:absentCatalogId}], [{...validLink,operationId:transferId}],
+    [{...validLink,categoryId:absentCatalogId}], [validLink,validLink], [validLink,validLink,validLink],
+  ]) {
+    await expect(denied({schemaVersion:2,protocolVersion:1,rows,categories:[catalogParent],assignments})).rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
+  }
+  expect((await db.list()).map(row=>row.command.id).sort()).toEqual(rows.map(row=>row.entry.command.id).sort())
+  const good = await exportDailyLedgerArchive(owner,rows,key,[catalogParent,catalogChild],[validLink])
+  expect(await openDailyLedgerArchive(owner,good,key)).toMatchObject({rows,categories:[catalogParent,catalogChild],assignments:[validLink]})
+})
+
+it('restores interrupted business intent from the owner’s SQLite, not from the committed backup', async () => {
+  directory = mkdtempSync(join(tmpdir(),'business-intent-'))
+  const file = join(directory,'synthetic.db')
+  const db = sqlite(file)
+  const person = {...base,id:crypto.randomUUID(),kind:'businessParty',name:'Synthetic buyer'} as const
+  const category = {...base,id:crypto.randomUUID(),kind:'businessCategory',direction:'receive',name:'Synthetic receipt'} as const
+  const receipt = {...base,id:crypto.randomUUID(),kind:'businessCash',direction:'receive',
+    partyId:person.id,categoryId:category.id,amountMinor:'250'} as const
+  const distinct = {...receipt,id:crypto.randomUUID()}
+  const ledger = await openDailyLedger(db,codec,owner,noop)
+  await ledger.save(person)
+  await ledger.save(category)
+  expect(await ledger.businessIntents.read()).toBeUndefined()
+  expect(await ledger.businessIntents.stage({command:receipt})).toBe(true)
+  expect(await ledger.businessIntents.stage({command:distinct})).toBe(false)
+  await ledger.businessIntents.clear(distinct.id)
+  expect(await ledger.businessIntents.read()).toEqual({command:receipt})
+  expect(await db.get('SELECT count(*) AS count FROM personal_ledger_outbox_v1')).toMatchObject({count:2})
+  const key = generateFinancialBackupKey()
+  const backup = await openDailyLedgerArchive(owner, await ledger.exportBackup(key), key)
+  expect(backup.rows.map(row=>row.entry.command.id)).toEqual([person.id,category.id])
+  raw?.close()
+  const reopened = sqlite(file)
+  const active = await openDailyLedger(reopened,codec,owner,noop)
+  const foreign = await openDailyLedger(reopened,codec,crypto.randomUUID(),noop)
+  expect(await foreign.businessIntents.read()).toBeUndefined()
+  const pending = await active.businessIntents.read()
+  expect(pending?.command).toEqual(receipt)
+  const first = await active.save(pending!.command)
+  expect(await active.save(pending!.command)).toEqual(first)
+  expect(await reopened.get('SELECT count(*) AS count FROM personal_ledger_outbox_v1')).toMatchObject({count:3})
+  await active.businessIntents.clear(receipt.id)
+  expect(await active.businessIntents.read()).toBeUndefined()
+  expect(await active.businessIntents.stage({command:distinct})).toBe(true)
+  await active.save(distinct)
+  expect(summarize(await active.list(),date).balance.cash).toBe(500n)
+  expect(await foreign.list()).toEqual([])
+})
+
+it('refuses a stored pending row whose sealed identity no longer matches the SQLite key', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db,codec,owner,noop)
+  const receipt = {...base,id:crypto.randomUUID(),kind:'businessCash',direction:'payment',
+    partyId:crypto.randomUUID(),categoryId:crypto.randomUUID(),amountMinor:'436'} as const
+  const wrongId = crypto.randomUUID()
+  const data = await codec.seal(JSON.stringify({command:receipt}), `orbis:daily-ledger:business-intent:v1:${owner}:${wrongId}`)
+  await db.run('INSERT INTO daily_business_intent_v1(owner,operation,sealed) VALUES(?,?,?)',[owner,wrongId,data])
+  await expect(ledger.businessIntents.read()).rejects.toThrow('DAILY_BUSINESS_INTENT_INVALID')
+  expect(await ledger.list()).toEqual([])
+  expect(await ledger.businessIntents.stage({command:receipt})).toBe(false)
+  expect(await db.get('SELECT operation FROM daily_business_intent_v1 WHERE owner=?',[owner])).toEqual({operation:wrongId})
+})

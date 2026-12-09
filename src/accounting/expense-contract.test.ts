@@ -17,3 +17,37 @@ it('bounds expense report queries and refuses ownership overrides',()=>{
   for(const change of [{offset:-1},{offset:1.2},{from:'2026-11-01'},{owner:'forged'}])expect(khataOperation({...envelope,input:{...envelope.input,...change}})).toBeNull()
   expect(expenseCommand(null)).toBeNull()
 })
+
+const line = {description:'Supplies',quantity:'2000000',rate:'50',unit:'box'}
+const bill = (lines: unknown, command: unknown = base) =>
+  khataOperation({version:'orbis.khata.data.v1',operation:'expense-bill',input:{command,lines}})
+
+it('accepts the exact sum of multiple invoice lines, including an explicitly free line', () => {
+  const lines = [line,{description:'Free sample',quantity:'1000000',rate:'0',unit:'each'}]
+  expect(bill(lines)).toEqual({operation:'expense-bill',input:{command:base,lines}})
+  expect(bill(lines,{...base,amount:'101'})).toBeNull()
+  expect(bill(lines,{...base,amount:'99'})).toBeNull()
+  expect(bill([{...line,unit_rate:'0.50'}])).not.toBeNull()
+  expect(bill([{...line,unit_rate:'unreadable decimal'}])).toBeNull()
+})
+
+it.each([
+  ['missing lines', null], ['no lines', []], ['more than 50 lines', Array.from({length:51},()=>line)],
+  ['null line', [null]], ['extra line data', [{...line,extra:'not a bill field'}]],
+  ['numeric description', [{...line,description:12}]], ['blank description', [{...line,description:' '}]],
+  ['long description', [{...line,description:'x'.repeat(121)}]], ['numeric quantity', [{...line,quantity:2}]],
+  ['zero quantity', [{...line,quantity:'0'}]], ['fractional quantity', [{...line,quantity:'1.5'}]],
+  ['numeric rate', [{...line,rate:50}]], ['negative rate', [{...line,rate:'-50'}]],
+  ['numeric unit', [{...line,unit:1}]], ['long unit', [{...line,unit:'x'.repeat(25)}]],
+  ['numeric optional rate', [{...line,unit_rate:0}]],
+] as const)('rejects an expense bill with %s before posting', (_label, lines) => {
+  expect(bill([line])).not.toBeNull()
+  expect(bill(lines)).toBeNull()
+})
+
+it('rejects an invalid command even when the expense lines reconcile', () => {
+  expect(bill([line], null)).toBeNull()
+  expect(bill([line], {...base,company:'wrong'})).toBeNull()
+  expect(khataOperation({version:'orbis.khata.data.v1',operation:'expense-bill',
+    input:{command:base,lines:[line],metadata:'not part of the contract'}})).toBeNull()
+})

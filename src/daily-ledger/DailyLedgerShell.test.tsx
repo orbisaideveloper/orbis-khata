@@ -5,6 +5,7 @@ import {DailyLedgerShell} from './DailyLedgerShell'
 import type {LedgerShellLinks} from './shell-navigation'
 import {post, type Command, type Entry} from './journal'
 import type {LedgerStore} from './ledger-store'
+import {recoverBusinessIntent, type BusinessIntent} from './business-intent'
 import {today} from '../accounting/model'
 
 const header = () => ({id:crypto.randomUUID(),version:1 as const,note:'Synthetic evidence',date:today()})
@@ -20,7 +21,7 @@ const back = () => window.dispatchEvent(new Event('orbis-native-back',{cancelabl
 beforeEach(()=>{window.history.replaceState({khataView:'daily'},'')})
 afterEach(()=>{cleanup();vi.restoreAllMocks();window.history.replaceState(null,'','/')})
 
-function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={}) {
+function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={}, web=false) {
   const links:LedgerShellLinks={
     onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:<p>Existing account settings</p>,
     modules:[{id:'daily',label:'Daily Ledger'},{id:'khata',label:'Khata Boi'}],
@@ -34,7 +35,7 @@ function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={})
   })
   const list=vi.fn(async()=>[...journal])
   const store:LedgerStore={list,save,...overrides}
-  const view=render(<DailyLedger store={store} language="en" shell={links} shellView={DailyLedgerShell}/>)
+  const view=render(<DailyLedger store={store} language="en" shell={links} shellView={DailyLedgerShell} web={web}/>)
   return {links,store,list,save,journal,view}
 }
 
@@ -189,4 +190,77 @@ it('retries a failed list without exposing a write and closes overlays on native
   click('Back')
   expect(historyBack).toHaveBeenCalledOnce()
   expect(h.save).not.toHaveBeenCalled()
+})
+
+const businessParty = {...header(),kind:'businessParty',name:'Synthetic receipt party'} as const
+const businessCategory = {...header(),kind:'businessCategory',direction:'receive',name:'Business income'} as const
+const businessJournal = [post(businessParty),post(businessCategory)]
+
+function inMemoryIntent() {
+  let retained: BusinessIntent | undefined
+  const clear=vi.fn(async (id:string) => {if (retained?.command.id===id) retained=undefined})
+  const get=()=>retained
+  const port = recoverBusinessIntent({
+    read:async()=>retained,
+    stage:async intent=>{if (retained) return false; retained=intent; return true},
+    clear,
+  })
+  return {get,port,clear}
+}
+
+async function openBusinessReceipt() {
+  await screen.findByRole('region',{name:'Current cash'})
+  fireEvent.click(nav().getByRole('button',{name:'Receive'}))
+  clickIn('Simple Business Accounts')
+  const save = await screen.findByRole('button',{name:'Save receipt'})
+  await screen.findByRole('button',{name:'Synthetic receipt party'})
+  click('Synthetic receipt party')
+  fireEvent.change(screen.getByLabelText('Amount (₹)'),{target:{value:'2.50'}})
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:businessCategory.id}})
+  return save
+}
+
+it('does not treat a mismatched receipt as a confirmed post and retries only the retained command', async () => {
+  const intent=inMemoryIntent()
+  const entries=[...businessJournal]
+  const save=vi.fn(async (command:Command)=>{
+    if (command.kind!=='businessCash') throw Error('not a cash command')
+    if (save.mock.calls.length===1) return post({...command,amountMinor:'750'})
+    const entry=post(command)
+    entries.unshift(entry)
+    return entry
+  })
+  setup(entries,{businessAccounts:true,businessIntents:intent.port, list:async()=>[...entries], save},true)
+  fireEvent.click(await openBusinessReceipt())
+  expect(await screen.findByRole('alert')).toHaveTextContent('Save not confirmed')
+  const original=intent.get()?.command
+  expect(original).toMatchObject({amountMinor:'250',partyId:businessParty.id})
+  expect(intent.clear).not.toHaveBeenCalled()
+  expect(entries).toHaveLength(2)
+  click('Retry the same entry')
+  expect(await screen.findByRole('button',{name:/Synthetic receipt party.*₹2.50/})).toBeVisible()
+  expect(save.mock.calls).toEqual([[original],[original]])
+  expect(entries.filter(row=>row.command.kind==='businessCash')).toHaveLength(1)
+})
+
+it.each([422,401,409])('handles a %d response without converting an inconclusive refusal into a new receipt', async status => {
+  const intent=inMemoryIntent()
+  const save=vi.fn().mockRejectedValue(Object.assign(Error('DAILY_REFERENCE_INVALID'),{status}))
+  const list=vi.fn(async()=>[...businessJournal])
+  setup(businessJournal,{businessAccounts:true,businessIntents:intent.port,list,save},true)
+  const button=await openBusinessReceipt()
+  fireEvent.click(button)
+  expect(await screen.findByRole('alert')).toHaveTextContent(status===422?'Check the date':'Save not confirmed')
+  const prior=save.mock.calls[0][0]
+  if (status===422) {
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(intent.clear).toHaveBeenCalledExactlyOnceWith(prior.id)
+    expect(intent.get()).toBeUndefined()
+    expect(button).toBeEnabled()
+  } else {
+    expect(intent.clear).not.toHaveBeenCalled()
+    expect(intent.get()?.command).toEqual(prior)
+    expect(button).toBeDisabled()
+    expect(save).toHaveBeenCalledOnce()
+  }
 })

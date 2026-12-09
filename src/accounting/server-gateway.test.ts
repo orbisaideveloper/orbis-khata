@@ -132,3 +132,128 @@ it.each([undefined, 'invalid', 'x'.repeat(257)])('denies Daily Ledger without a 
   expect(String(fetchImpl.mock.calls[0]?.[0])).toBe('https://admin.example.test/api/v1/customer/session')
   expect(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers).has('x-orbis-verification-key')).toBe(false)
 })
+
+it.each(['expense-report','inventory-report'])('requires exact date and paging boundaries for %s', operation => {
+  const input = {company:uuid,from:'2028-02-29',to:'2028-02-29',offset:0}
+  expect(khataOperation(envelope(operation, input))).toEqual({operation,input})
+  for (const patch of [
+    {company:123},{company:'not-a-company'},{from:'2027-02-29'},{to:'bad'},{to:'2028-02-28'},
+    {offset:'1'},{offset:-1},{offset:1.1},{offset:Number.MAX_SAFE_INTEGER+1},{metadata:'unexpected'},
+  ]) expect(khataOperation(envelope(operation,{...input,...patch}))).toBeNull()
+})
+
+it('accepts a bounded reversal but refuses malformed posted amounts, IDs and references', () => {
+  const post = {id:uuid,company:uuid,party:uuid,kind:'reversal',date:'2028-02-29',
+    amount:'999999999999',method:'bank',reference:'a'.repeat(80),note:'b'.repeat(500),reverses:uuid}
+  expect(khataOperation(envelope('post',post))).toEqual({operation:'post',input:post})
+  for (const patch of [
+    {id:'wrong'},{company:'wrong'},{party:7},{date:'2028-02-30'},{kind:'unknown'}, {amount:50},
+    {amount:'1000000000000'},{amount:'-1'},{reference:123},{reference:'a'.repeat(81)},
+    {note:null},{note:'b'.repeat(501)},{reverses:'bad'},{method:'card'},{currency:'not in this contract'},
+  ]) expect(khataOperation(envelope('post',{...post,...patch}))).toBeNull()
+})
+
+it('validates opening parties and item prices without inventing a missing cost or balance', () => {
+  const party = {id:uuid,company:uuid,name:'Opening party',kind:'both',phone:'',email:'',address:'',
+    credit_limit:'999999999999',credit_days:3650,opening_amount:'500',opening_side:'advance',
+    opening_date:'2028-02-29',opening_account:'receivable'}
+  for (const [operation,row,patches] of [
+    ['party-save',party,[{credit_days:-1},{credit_days:3651},{credit_days:1.5},{credit_days:'12'},
+      {credit_limit:'-1'},{opening_amount:null},{opening_amount:'0.25'},{opening_side:'other'},
+      {opening_date:5},{opening_date:'28/02/2028'},{opening_account:'other'},{name:' '},
+      {phone:'a'.repeat(31)},{email:null},{address:'a'.repeat(401)},{kind:'other'}]],
+    ['item-save',{id:uuid,company:uuid,name:'Free sample',code:'S',unit:'piece',default_rate:'0'},
+      [{name:' '},{code:2},{unit:' '},{unit:'x'.repeat(25)},{default_rate:'00'},{default_rate:-1},{default_rate:'1.20'}]],
+  ] as const) {
+    expect(khataOperation(envelope(operation,row))).toEqual({operation,input:row})
+    for (const patch of patches) expect(khataOperation(envelope(operation,{...row,...patch}))).toBeNull()
+  }
+  expect(khataOperation(envelope('party-save',{...party,credit_limit:null,credit_days:null,opening_date:''}))).not.toBeNull()
+  expect(khataOperation(envelope('item-save',{id:uuid,company:uuid,name:'Item',code:'',unit:'pc',default_rate:null}))).not.toBeNull()
+})
+
+const ledgerGrant = {version:'orbis.daily-ledger.web.v1',ownerId:principal.orbisIdentityId,
+  tier:'Plus',active:true,certified:true,capability:'webLedger'}
+const auditGrant = {...ledgerGrant,version:'orbis.daily-ledger.audit.v1',tier:'Premium',role:'owner',capability:'auditLedger'}
+
+function grantResponse(dailyLedger: unknown, dailyLedgerAudit: unknown) {
+  return createCentralVerifier({baseUrl:'https://admin.example.test', verificationKey:'local-only-fixture-key',
+    dailyLedgerCapability:true,fetchImpl:async()=>Response.json({
+      version:'orbis.customer.v1',customer:principal,dailyLedger,dailyLedgerAudit,
+    })})('fixture.bearer')
+}
+
+it('maps independently verified account-owned grants including Premium and delegated audit roles', async () => {
+  for (const role of ['owner','admin']) {
+    expect(await grantResponse({...ledgerGrant,tier:'Premium'},{...auditGrant,role})).toMatchObject({
+      dailyLedger:{tier:'Premium',grants:['webLedger'],scope:{scopeId:principal.orbisIdentityId}},
+      dailyLedgerAudit:{tier:'Premium',grants:['auditLedger'],scope:{scopeId:principal.orbisIdentityId}},
+    })
+  }
+  expect(await grantResponse(ledgerGrant,ledgerGrant)).toMatchObject({dailyLedger:{tier:'Plus',grants:['webLedger']}})
+  expect(await grantResponse(ledgerGrant,ledgerGrant)).not.toHaveProperty('dailyLedgerAudit')
+})
+
+it.each([
+  ['null', null,null], ['numeric', 99,99], ['absent version', {...ledgerGrant,version:undefined},{...auditGrant,version:undefined}],
+  ['wrong version', {...ledgerGrant,version:'v2'},{...auditGrant,version:'v2'}],
+  ['absent owner', {...ledgerGrant,ownerId:undefined},{...auditGrant,ownerId:undefined}],
+  ['different owner',{...ledgerGrant,ownerId:uuid},{...auditGrant,ownerId:uuid}],
+  ['missing tier', {...ledgerGrant,tier:undefined},{...auditGrant,tier:undefined}],
+  ['ineligible tier',{...ledgerGrant,tier:'Free'},{...auditGrant,tier:'Plus'}],
+  ['missing active',{...ledgerGrant,active:undefined},{...auditGrant,active:undefined}],
+  ['inactive',{...ledgerGrant,active:false},{...auditGrant,active:false}],
+  ['missing certification',{...ledgerGrant,certified:undefined},{...auditGrant,certified:undefined}],
+  ['uncertified',{...ledgerGrant,certified:false},{...auditGrant,certified:false}],
+  ['missing capability',{...ledgerGrant,capability:undefined},{...auditGrant,capability:undefined}],
+  ['irrelevant capability',{...ledgerGrant,capability:'different'},{...auditGrant,capability:'webLedger'}],
+] as const)('does not manufacture Daily Ledger or audit access from %s Central grant data', async (_label, web, audit) => {
+  expect(await grantResponse(web,audit)).toEqual(principal)
+})
+
+it.each([undefined,'member','guest'])('does not treat an audit grant with role %s as privileged', async role => {
+  const granted = await grantResponse(ledgerGrant,{...auditGrant,role})
+  expect(granted).toHaveProperty('dailyLedger.grants',['webLedger'])
+  expect(granted).not.toHaveProperty('dailyLedgerAudit')
+})
+
+it('keeps Daily Ledger snapshot cursors contiguous, bounded and fixed to a declared revision', () => {
+  const ok = [
+    {action:'list',after:'0'},
+    {action:'list',after:'0',openingBalances:true,businessAccounts:true},
+    {action:'audit',after:'9223372036854775807',through:'9223372036854775807'},
+    {action:'list',after:'199',through:'200'},
+  ]
+  const denied = [
+    {action:'list',after:'1'}, {action:'list',after:'001'}, {action:'list',after:0},
+    {action:'list',after:'0',openingBalances:false}, {action:'list',after:'0',businessAccounts:false},
+    {action:'list',after:'0',through:'9223372036854775808'}, {action:'list',after:'0',through:'99999999999999999999'},
+    {action:'audit',after:'201',through:'200'}, {action:'audit',after:'0',through:'1',businessAccounts:true},
+    {action:'list',after:'0',owner:uuid},
+  ]
+  for (const input of ok) expect(khataOperation(envelope('daily-ledger',input))).toEqual({operation:'daily-ledger',input})
+  for (const input of denied) expect(khataOperation(envelope('daily-ledger',input))).toBeNull()
+})
+
+it('checks the Daily Ledger save command envelope before relying on atomic database validation', () => {
+  const command = {version:1,id:uuid,kind:'person',date:'2026-12-01',name:'Synthetic person',note:''}
+  const due = {id:principal.orbisIdentityId,kind:'openingReceivable',amountMinor:'8500'}
+  const atomic = {action:'savePersonOpening',person:command,due}
+  const correction = {action:'savePartyCorrection',reversal:{id:uuid},replacement:{id:principal.orbisIdentityId}}
+  const ok = [
+    atomic,{...atomic,due:{...due,kind:'openingPayable'}},correction,{...correction,categoryId:uuid},
+    {action:'categorySave',change:{id:uuid}},{action:'saveCategorized',command,categoryId:uuid},
+    {action:'save',command},{action:'categoryList'},
+  ]
+  for (const input of ok) expect(khataOperation(envelope('daily-ledger',input))).toEqual({operation:'daily-ledger',input})
+  const badDue = [null,30,[],{...due,extra:1},{id:uuid,amountMinor:'1'},{...due,kind:'transfer'},
+    {...due,id:true},{...due,amountMinor:12},{id:uuid,kind:due.kind,expectedTotal:'1'}]
+  const denied = [
+    ...badDue.map(value=>({...atomic,due:value})), {...atomic,person:null}, {...atomic,outer:uuid},
+    {...correction,categoryId:null},{...correction,reversal:[]},{...correction,replacement:[]},{...correction,owner:uuid},
+    {action:'categorySave',change:[]},{action:'categorySave',change:{},extra:false},{action:'categoryList',extra:false},
+    {action:'saveCategorized',command,categoryId:0},{action:'saveCategorized',command:[],categoryId:uuid},
+    {action:'saveCategorized',command},{action:'save',command:[]},{action:'save',command,categoryId:uuid},{action:'unsupported'},
+  ]
+  for (const input of denied) expect(khataOperation(envelope('daily-ledger',input))).toBeNull()
+})

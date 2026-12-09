@@ -90,3 +90,9 @@ it.each([50_000, 330_000, 2_100_000, 3_000_000, 4_000_000, 6_000_000])(
   expect(fetchImpl).toHaveBeenCalledTimes(1)
  },
 )
+
+it('retains the actual gateway HTTP status alongside a bounded Daily Ledger refusal', async () => {
+  const fetchImpl = vi.fn().mockResolvedValue(Response.json({code:'DAILY_REFERENCE_INVALID'}, { status: 503 }))
+  const call = createKhataDataClient({ url: 'https://khata.example.test/data', token: async () => 'fixture', fetchImpl })
+  await expect(call('daily-ledger', {action:'save'})).rejects.toMatchObject({code:'DAILY_REFERENCE_INVALID',status:503})
+})

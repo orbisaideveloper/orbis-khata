@@ -61,3 +61,58 @@ it('keeps the known workspace size diagnostic and conceals unexpected error deta
 });
 
 it('returns the server-created party identity for a master invitation without a second account lookup',async()=>{bridge.request.mockResolvedValueOnce({id:'created-party'});expect(await api.createParty({name:'New seller'})).toEqual({id:'created-party'});});
+
+it('reads a specific history page without creating a pending financial operation', async () => {
+  bridge.request.mockResolvedValueOnce({rows:[{id:'historical'}],nextCursor:null})
+  const response = await lotteryFetch('/lottery/workspace/history?organizationId=own&cursor=revision-2')
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({rows:[{id:'historical'}],nextCursor:null})
+  expect(bridge.request).toHaveBeenCalledExactlyOnceWith('lottery',{
+    method:'getWorkspaceHistory',payload:{organizationId:'own',cursor:'revision-2'},
+  })
+  expect(sessionStorage).toHaveLength(0)
+})
+
+it('sends only the requested child category to the expense-category delete command', async () => {
+  bridge.request.mockResolvedValueOnce({deleted:true})
+  const response = await lotteryFetch('/lottery/expenses/categories/selected',{
+    method:'DELETE',body:JSON.stringify({organizationId:'own'}),
+  })
+  expect(await response.json()).toEqual({deleted:true})
+  expect(bridge.request).toHaveBeenCalledExactlyOnceWith('lottery',{
+    method:'deleteExpenseCategory',payload:{organizationId:'own',categoryId:'selected'},operationId:expect.any(String),
+  })
+  expect(sessionStorage).toHaveLength(0)
+})
+
+it('retains the original operation across conflicting versions, but never reuses it after an acknowledged save', async () => {
+  const submit = () => lotteryFetch('/lottery/payments',{method:'POST',body:JSON.stringify({organizationId:'own',amountPaise:'250'})})
+  bridge.request.mockResolvedValueOnce({lotteryError:'VERSION_CONFLICT',currentVersion:4})
+  const rejected = await submit()
+  expect(rejected.status).toBe(422)
+  expect(await rejected.json()).toEqual({error:{code:'VERSION_CONFLICT',currentVersion:4}})
+  const op = bridge.request.mock.calls[0][1].operationId
+  expect(sessionStorage).toHaveLength(1)
+  bridge.request.mockResolvedValueOnce({payment:{id:'receipt-1'}})
+  expect(await (await submit()).json()).toEqual({payment:{id:'receipt-1'}})
+  expect(bridge.request.mock.calls[1][1].operationId).toBe(op)
+  expect(sessionStorage).toHaveLength(0)
+  await submit()
+  expect(bridge.request.mock.calls[2][1].operationId).not.toBe(op)
+})
+
+it('does not reuse the signed-out owner’s uncertain operation after a profile switch', async () => {
+  const submit = () => lotteryFetch('/lottery/payments',{method:'POST',body:JSON.stringify({organizationId:'own',amountPaise:'250'})})
+  bridge.request.mockRejectedValueOnce(null)
+  const lost = await submit()
+  expect(await lost.json()).toEqual({error:{code:'LOTTERY_UNAVAILABLE'}})
+  const op = bridge.request.mock.calls[0][1].operationId
+  bridge.session.mockResolvedValueOnce({data:{session:null}})
+  expect((await submit()).status).toBe(401)
+  expect(bridge.request).toHaveBeenCalledOnce()
+  bridge.session.mockResolvedValueOnce({data:{session:{user:{id:'other-owner'}}}})
+  await submit()
+  expect(bridge.request.mock.calls[1][1].operationId).not.toBe(op)
+  await submit()
+  expect(bridge.request.mock.calls[2][1].operationId).toBe(op)
+})

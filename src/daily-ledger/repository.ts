@@ -1,3 +1,4 @@
+import { validateBusinessIntent, type BusinessIntent, type BusinessIntents } from './business-intent'
 import { assertBusinessReferences } from './business-accounts'
 import { applyPartyCorrection, partyCorrectionCommands, type PartyCorrection } from './party-correction'
 import { categoryAssignmentSchema, categoryMasterSchema } from './native-category-master'
@@ -18,6 +19,9 @@ const journal = `CREATE TABLE IF NOT EXISTS personal_ledger_journal_v1 (
   PRIMARY KEY(owner,operation), UNIQUE(owner,reverses),
   FOREIGN KEY(owner,reverses) REFERENCES personal_ledger_journal_v1(owner,operation)
 )`
+const businessIntentSchema = `CREATE TABLE IF NOT EXISTS daily_business_intent_v1 (
+  owner TEXT PRIMARY KEY NOT NULL, operation TEXT NOT NULL, sealed BLOB NOT NULL
+)`
 const outbox = `CREATE TABLE IF NOT EXISTS personal_ledger_outbox_v1 (
   owner TEXT NOT NULL, operation TEXT NOT NULL, digest TEXT NOT NULL, sealed BLOB NOT NULL,
   PRIMARY KEY(owner,operation), FOREIGN KEY(owner,operation) REFERENCES personal_ledger_journal_v1(owner,operation)
@@ -33,6 +37,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     guard()
     await db.run(journal)
     await db.run(outbox)
+    await db.run(businessIntentSchema)
     await db.run(categoryMasterSchema)
     await db.run(categoryAssignmentSchema)
     guard()
@@ -201,7 +206,38 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     return entry
   }
 
+  const intentAad = (id: string) => `orbis:daily-ledger:business-intent:v1:${owner}:${id}`
+  const businessIntents: BusinessIntents = {
+    async read() {
+      guard()
+      const row = await db.get<Row>('SELECT operation,hex(sealed) AS sealed_hex FROM daily_business_intent_v1 WHERE owner=?', [owner])
+      if (!row) { guard(); return undefined }
+      const intent = validateBusinessIntent(JSON.parse(await codec.unseal(decode(row.sealed_hex), intentAad(row.operation))) as BusinessIntent)
+      guard()
+      if (intent.command.id !== row.operation) throw new Error('DAILY_BUSINESS_INTENT_INVALID')
+      return intent
+    },
+    async stage(input) {
+      const intent = validateBusinessIntent(input)
+      const id = intent.command.id
+      const sealed = await codec.seal(JSON.stringify(intent), intentAad(id))
+      return db.transaction(async () => {
+        guard()
+        const result = await db.run('INSERT INTO daily_business_intent_v1(owner,operation,sealed) VALUES(?,?,?) ON CONFLICT(owner) DO NOTHING', [owner, id, sealed])
+        guard()
+        return result.changes === 1
+      })
+    },
+    async clear(id) {
+      await db.transaction(async () => {
+        guard()
+        await db.run('DELETE FROM daily_business_intent_v1 WHERE owner=? AND operation=?', [owner, id])
+        guard()
+      })
+    },
+  }
   return {
+    businessIntents,
     list,
     listCategoryAssignments: readCategoryAssignments,
     saveCategorized(input: Command, categoryId: string) {

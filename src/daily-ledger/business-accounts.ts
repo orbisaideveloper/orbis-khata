@@ -1,3 +1,4 @@
+import type { PartyCorrection } from './party-correction.ts'
 import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'
 
 /** Commands are admitted against the authenticated owner's history under the existing writer lock. */
@@ -74,3 +75,20 @@ export function projectBusinessRows(entries: readonly Entry[]) {
       note: row.note, reference: row.reference }
   })
 }
+
+const noWriteCodes = new Set(['DAILY_COMMAND_INVALID', 'DAILY_REFERENCE_INVALID', 'DAILY_CORRECTION_INVALID',
+  'DAILY_DATE_INVALID', 'DAILY_AMOUNT_INVALID'])
+
+/** A network failure or an incomplete/contradictory journal is never a rejection. */
+export async function businessRejectionConfirmed(
+  reason: unknown, command: BusinessCash, correction: PartyCorrection | undefined,
+  list: () => Promise<readonly { command: { id: string } }[]>, web = false,
+): Promise<boolean> {
+  if (!(reason instanceof Error) || !noWriteCodes.has(reason.message)) return false
+  if (web && (!('status' in reason) || (reason.status !== 400 && reason.status !== 422))) return false
+  try {
+    return !(await list()).some(row => row.command.id === command.id || row.command.id === correction?.reversal.id)
+  } catch { return false }
+}
+
+export class BusinessIntentRejected extends Error {}

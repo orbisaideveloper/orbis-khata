@@ -155,6 +155,14 @@
             {
               "path": "src/auth/session-boundaries.test.ts",
               "anchor": "uses platform fetch and rejects late refresh or recovery completions after signout"
+            },
+            {
+              "path": "src/accounting/server-gateway.test.ts",
+              "anchor": "does not manufacture Daily Ledger or audit access"
+            },
+            {
+              "path": "src/accounting/api-boundaries.test.ts",
+              "anchor": "never serves a previous token’s cached masters"
             }
           ]
         }
@@ -1102,6 +1110,14 @@
             {
               "path": "src/demo/Masters.test.tsx",
               "anchor": "requires only item name and unit; optional code/rate stay empty and the list shows the name once"
+            },
+            {
+              "path": "src/accounting/server-gateway.test.ts",
+              "anchor": "validates opening parties and item prices"
+            },
+            {
+              "path": "src/demo/store.test.ts",
+              "anchor": "does not alter historical local books on"
             }
           ]
         }
@@ -1497,6 +1513,10 @@
             {
               "path": "src/accounting/pending-command.test.ts",
               "anchor": "preserves exact money and retry ID, rebuilding only known command fields"
+            },
+            {
+              "path": "src/accounting/server-gateway.test.ts",
+              "anchor": "accepts a bounded reversal but refuses"
             }
           ]
         }
@@ -1757,6 +1777,14 @@
             {
               "path": "src/accounting/expense-contract.test.ts",
               "anchor": "accepts direct cash, bank and unpaid expenses and only explicit linked payments"
+            },
+            {
+              "path": "src/accounting/expense-contract.test.ts",
+              "anchor": "accepts the exact sum of multiple invoice lines"
+            },
+            {
+              "path": "src/demo/store.test.ts",
+              "anchor": "checks the expense bill total before writing"
             }
           ]
         }
@@ -1887,6 +1915,10 @@
             {
               "path": "src/inventory/StockTransfer.test.tsx",
               "anchor": "routes directly to the existing production command with one selected default godown"
+            },
+            {
+              "path": "src/inventory/model.test.ts",
+              "anchor": "accepts precise rates and valid purchase roundoff"
             }
           ]
         }
@@ -2171,6 +2203,10 @@
             {
               "path": "src/accounting/profit-reconciliation.test.ts",
               "anchor": "recalculates an earlier sale after batch output, without leaking future entries or changing history"
+            },
+            {
+              "path": "src/accounting/server-gateway.test.ts",
+              "anchor": "requires exact date and paging boundaries"
             }
           ]
         }
@@ -2474,6 +2510,10 @@
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
               "anchor": "routes the exact menu groups to existing panels, keeps business writes inactive, and hands off canonical settings, backup, and help"
+            },
+            {
+              "path": "src/accounting/server-gateway.test.ts",
+              "anchor": "keeps Daily Ledger snapshot cursors contiguous"
             }
           ]
         }
@@ -2998,6 +3038,10 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
+            },
+            {
+              "path": "src/daily-ledger/category-report.test.ts",
+              "anchor": "projects the selected historical month by stable child ID"
             }
           ]
         }
@@ -3038,11 +3082,23 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "onClick={error ==="
+            },
+            {
+              "path": "src/daily-ledger/business-copy.ts",
+              "anchor": "intentStorage:"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "intents={store.businessIntents}"
             }
           ]
         },
@@ -3064,11 +3120,11 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/journal.ts",
@@ -3081,6 +3137,14 @@
             {
               "path": "src/daily-ledger/repository.ts",
               "anchor": "import { assertBusinessReferences } from './business-accounts'"
+            },
+            {
+              "path": "src/daily-ledger/business-intent.ts",
+              "anchor": "export function validateBusinessIntent"
+            },
+            {
+              "path": "src/daily-ledger/ledger-store.ts",
+              "anchor": "readonly businessIntents"
             }
           ]
         },
@@ -3097,12 +3161,34 @@
         "webStorage": {
           "status": "partial",
           "note": "src/daily-ledger/WebDailyLedger.tsx → web-store.ts → server-service.ts → supabase/functions/orbis-khata-data/daily-ledger-db.ts; negotiated feature flags.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/daily-ledger/browser-business-intents.ts",
+              "anchor": "export function browserBusinessIntents"
+            },
+            {
+              "path": "src/daily-ledger/WebDailyLedger.tsx",
+              "anchor": "businessIntents: recoverBusinessIntent(browserBusinessIntents(owner))"
+            }
+          ]
         },
         "androidStorage": {
           "status": "partial",
           "note": "src/daily-ledger/AndroidDailyLedger.tsx → repository.ts with encrypted SQLite; journal.ts is shared posting model.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "export const stageNativeBusinessIntent"
+            },
+            {
+              "path": "src/daily-ledger/AndroidDailyLedger.tsx",
+              "anchor": "businessIntents: recoverBusinessIntent({"
+            },
+            {
+              "path": "src/daily-ledger/repository.ts",
+              "anchor": "const businessIntentSchema"
+            }
+          ]
         },
         "backupEncoder": {
           "status": "partial",
@@ -3116,7 +3202,7 @@
         },
         "contracts": {
           "status": "partial",
-          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1.",
+          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1. Owner-scoped pre-write intent and exact canonical receipt readback; committed journal and archive encoding remain compatible; native process-death acceptance is deferred.",
           "refs": []
         },
         "dependencies": {
@@ -3131,7 +3217,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
+          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
           "refs": []
         },
         "reports": {
@@ -3154,6 +3240,30 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
+            },
+            {
+              "path": "tests/omair/financial-recovery-observation.test.ts",
+              "anchor": "recovers the original OP-01 intent"
+            },
+            {
+              "path": "src/daily-ledger/browser-business-intents.test.ts",
+              "anchor": "persists before posting"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
+              "anchor": "fails closed when staging fails"
+            },
+            {
+              "path": "src/daily-ledger/browser-business-intents.test.ts",
+              "anchor": "does not clear the durable intent based on an ambiguous HTTP"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "does not treat a mismatched receipt as a confirmed post"
+            },
+            {
+              "path": "src/accounting/api-boundaries.test.ts",
+              "anchor": "refuses to recover an original Daily Ledger receipt"
             }
           ]
         }
@@ -3184,7 +3294,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             }
           ]
         },
@@ -3210,7 +3320,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
@@ -3235,12 +3345,22 @@
         "webStorage": {
           "status": "partial",
           "note": "src/daily-ledger/WebDailyLedger.tsx → web-store.ts → server-service.ts → supabase/functions/orbis-khata-data/daily-ledger-db.ts; negotiated feature flags.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/daily-ledger/browser-business-intents.ts",
+              "anchor": "export function browserBusinessIntents"
+            }
+          ]
         },
         "androidStorage": {
           "status": "partial",
           "note": "src/daily-ledger/AndroidDailyLedger.tsx → repository.ts with encrypted SQLite; journal.ts is shared posting model.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "export const stageNativeBusinessIntent"
+            }
+          ]
         },
         "backupEncoder": {
           "status": "partial",
@@ -3254,7 +3374,7 @@
         },
         "contracts": {
           "status": "partial",
-          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1.",
+          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1. Owner-scoped pre-write intent and exact canonical receipt readback; committed journal and archive encoding remain compatible; native process-death acceptance is deferred.",
           "refs": []
         },
         "dependencies": {
@@ -3269,7 +3389,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
+          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
           "refs": []
         },
         "reports": {
@@ -3292,6 +3412,18 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
+            },
+            {
+              "path": "tests/omair/financial-recovery-observation.test.ts",
+              "anchor": "recovers the original OP-01 intent"
+            },
+            {
+              "path": "src/daily-ledger/browser-business-intents.test.ts",
+              "anchor": "persists before posting"
+            },
+            {
+              "path": "tests/daily-ledger/repository.test.ts",
+              "anchor": "restores interrupted business intent from the owner"
             }
           ]
         }
@@ -3314,7 +3446,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             }
           ]
         },
@@ -3332,7 +3464,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
@@ -3432,7 +3564,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             }
           ]
         },
@@ -3450,7 +3582,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
@@ -3550,7 +3682,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             }
           ]
         },
@@ -3568,7 +3700,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
@@ -3668,7 +3800,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             }
           ]
         },
@@ -3690,7 +3822,7 @@
             },
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
-              "anchor": "import { useId, useRef, useState, type SubmitEvent } from 'react'"
+              "anchor": "export function BusinessEntryForm("
             },
             {
               "path": "src/daily-ledger/party-correction.ts",
@@ -3719,12 +3851,22 @@
         "webStorage": {
           "status": "partial",
           "note": "src/daily-ledger/WebDailyLedger.tsx → web-store.ts → server-service.ts → supabase/functions/orbis-khata-data/daily-ledger-db.ts; negotiated feature flags.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/daily-ledger/browser-business-intents.ts",
+              "anchor": "export function browserBusinessIntents"
+            }
+          ]
         },
         "androidStorage": {
           "status": "partial",
           "note": "src/daily-ledger/AndroidDailyLedger.tsx → repository.ts with encrypted SQLite; journal.ts is shared posting model.",
-          "refs": []
+          "refs": [
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "export const stageNativeBusinessIntent"
+            }
+          ]
         },
         "backupEncoder": {
           "status": "partial",
@@ -3738,7 +3880,7 @@
         },
         "contracts": {
           "status": "partial",
-          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1.",
+          "note": "Central grant orbis.daily-ledger.web.v1; journal/outbox contract v1; archive snapshot schemas 1 and 2, protocol v1. Owner-scoped pre-write intent and exact canonical receipt readback; committed journal and archive encoding remain compatible; native process-death acceptance is deferred.",
           "refs": []
         },
         "dependencies": {
@@ -3753,7 +3895,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
+          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
           "refs": []
         },
         "reports": {
@@ -3776,6 +3918,18 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
+            },
+            {
+              "path": "tests/omair/financial-recovery-observation.test.ts",
+              "anchor": "recovers the original OP-01 intent"
+            },
+            {
+              "path": "src/daily-ledger/browser-business-intents.test.ts",
+              "anchor": "persists before posting"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
+              "anchor": "only returns to editing after a definitive no-write rejection"
             }
           ]
         }
@@ -4294,6 +4448,10 @@
             {
               "path": "src/lottery/stockist-return-ui.test.tsx",
               "anchor": "does not retry a failed unchanged row forever and retains it for manual retry"
+            },
+            {
+              "path": "src/lottery/transport.test.ts",
+              "anchor": "retains the original operation across conflicting versions"
             }
           ]
         }
@@ -4526,6 +4684,10 @@
             {
               "path": "src/lottery/seller-recovery.test.ts",
               "anchor": "retries the original operation once, verifies server readback and retains a recovery copy"
+            },
+            {
+              "path": "src/lottery/seller-recovery.test.ts",
+              "anchor": "does not confirm a recovered seller draft"
             }
           ]
         }
@@ -4669,7 +4831,7 @@
             {
               "path": "src/lottery-results/TicketScanner.tsx",
               "anchor": "Enter number instead",
-            "control": "b6a1a0acfd4094e3"
+              "control": "b6a1a0acfd4094e3"
             }
           ]
         },
@@ -5446,6 +5608,18 @@
             {
               "path": "src/sync/selected-backup-restore.test.ts",
               "anchor": "adds the selected old bill and stock document together and prevents duplicates"
+            },
+            {
+              "path": "src/sync/company-transfer.test.ts",
+              "anchor": "reconciles an unchanged backup exactly once"
+            },
+            {
+              "path": "src/sync/selected-backup-restore.test.ts",
+              "anchor": "fails atomically on duplicate selected references"
+            },
+            {
+              "path": "src/demo/store.test.ts",
+              "anchor": "rejects malformed local snapshot"
             }
           ]
         }
@@ -5605,6 +5779,10 @@
             {
               "path": "tests/daily-ledger/repository.test.ts",
               "anchor": "balances randomized income, expense and transfer postings in exact minor units"
+            },
+            {
+              "path": "tests/daily-ledger/repository.test.ts",
+              "anchor": "refuses authenticated v2 category metadata"
             }
           ]
         }
@@ -5718,6 +5896,10 @@
             {
               "path": "src/sync/company-transfer.test.ts",
               "anchor": "imports a company beside existing data and verifies bill and receipt balances"
+            },
+            {
+              "path": "src/sync/company-transfer.test.ts",
+              "anchor": "accepts a legacy numbering advance only with matching"
             }
           ]
         }
@@ -6424,7 +6606,7 @@
         },
         "tests": {
           "status": "missing",
-          "note": "Static test-file reference, not an executed assertion; reuse the existing registries and their evidence.",
+          "note": "No checked-in executable Play Core Install/Later update journey was located under android/app/src/test or androidTest. Exact managed Play installation/update flow and real prompt deferral require authorized external acceptance; not inferred from Android candidate.",
           "refs": []
         }
       }
@@ -6523,9 +6705,18 @@
           "refs": []
         },
         "tests": {
-          "status": "missing",
-          "note": "Static test-file reference, not an executed assertion; reuse the existing registries and their evidence.",
-          "refs": []
+          "status": "mapped",
+          "note": "Five exact executable inspector tests run by Android candidate before compilation. This evidence validates checking logic; matching external SQLCipher symbols and Play recognition remain separate.",
+          "refs": [
+            {
+              "path": "scripts/khata-native-symbols-test.py",
+              "anchor": "test_wrong_build_id_and_stripped_symbol_rejected"
+            },
+            {
+              "path": "scripts/khata-native-symbols-test.py",
+              "anchor": "test_embedded_and_external_match_and_partial_reports_counts"
+            }
+          ]
         }
       }
     },
@@ -6960,9 +7151,22 @@
           "refs": []
         },
         "functionsAndCommands": {
-          "status": "missing",
-          "note": "Older external harness test-run resolution",
-          "refs": []
+          "status": "partial",
+          "note": "Current owned PWA gates are the build worker checker and status component. Older out-of-tree harness provenance has not become a current executable in this Git tree.",
+          "refs": [
+            {
+              "path": "package.json",
+              "anchor": "node pwa/worker-check.mjs"
+            },
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "installed.includes"
+            },
+            {
+              "path": "src/PwaStatus.tsx",
+              "anchor": "PwaStatus"
+            }
+          ]
         },
         "financialInvariants": {
           "status": "partial",
@@ -7020,9 +7224,18 @@
           "refs": []
         },
         "tests": {
-          "status": "missing",
-          "note": "Static test-file reference, not an executed assertion; reuse the existing registries and their evidence.",
-          "refs": []
+          "status": "partial",
+          "note": "Current owned shell-cache install/activate and rendered connection state have executable tests. Older external harness remains unverified and its historical assertions were not promoted automatically.",
+          "refs": [
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "installed.includes"
+            },
+            {
+              "path": "src/PwaStatus.test.tsx",
+              "anchor": "render(<PwaStatus"
+            }
+          ]
         }
       }
     }

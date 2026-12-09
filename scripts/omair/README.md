@@ -24,10 +24,10 @@ that the product, a physical device, or a previously known defect passes.
   exact prerequisites. No reference images are regenerated from app output.
 
 Workflow ownership: Quality runs the additive tool self-tests and existing
-coverage once, emitting financial observations separately. Full Web E2E reuses
+coverage once, emitting financial observations separately. The durable OP-01 assertion now fails on any second posting for one intent; the historical defect remains separately linked. Full Web E2E reuses
 the locked Chromium already present in the browser job and its existing
 artifact upload; its database job reads, but does not replace, exact registered
-PostgreSQL evidence. No new job, credentials or workflow permissions are added.
+PostgreSQL evidence. The opt-in private diagnostic is an optional final job of Full Web E2E; see visual.md. The final-report job has scoped actions:read for exact-SHA Quality metadata only. It never reruns tests or replaces the existing evidence or Drive step.
 
 Before any strict promotion: reproduce the same reports on the target hosted
 runner at least three times; compare exact event base and candidate provenance;

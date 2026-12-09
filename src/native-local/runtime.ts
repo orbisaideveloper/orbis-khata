@@ -1,3 +1,4 @@
+import type { BusinessIntent } from '../daily-ledger/business-intent'
 import type { PartyCorrection } from '../daily-ledger/party-correction'
 import type { PersonOpening } from '../daily-ledger/person-opening'
 import { openNativeCategoryMaster } from '../daily-ledger/native-category-master'
@@ -275,6 +276,11 @@ export const readNativeCategoryAssignments = (owner: string) =>
 export const saveNativeCategorizedLedger = (owner: string, input: Command, categoryId: string) =>
   withPersonalLedger(owner, ledger => ledger.saveCategorized(input, categoryId))
 
+export const readNativeBusinessIntent = (owner: string) => withPersonalLedger(owner, ledger => ledger.businessIntents.read())
+export const stageNativeBusinessIntent = (owner: string, intent: BusinessIntent) =>
+  withPersonalLedger(owner, ledger => ledger.businessIntents.stage(intent))
+export const clearNativeBusinessIntent = (owner: string, id: string) =>
+  withPersonalLedger(owner, ledger => ledger.businessIntents.clear(id))
 export const readNativeDailyLedger = (owner: string) => withPersonalLedger(owner, ledger => ledger.list())
 export const saveNativeDailyLedger = (owner: string, input: Command) => withPersonalLedger(owner, ledger => ledger.save(input))
 export const saveNativePartyCorrection = (owner: string, input: PartyCorrection) =>

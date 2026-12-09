@@ -83,6 +83,15 @@ jobs:
           if [[ -f "$RUNNER_TEMP/omair-vitest.json" ]]; then vitest="$RUNNER_TEMP/omair-vitest.json"; fi
           if [[ -f quality-reports/omair-op01.json ]]; then observation=quality-reports/omair-op01.json; fi
           node scripts/omair/recovery-report.mjs "$vitest" "$observation" > quality-reports/omair-recovery.json
+      - name: Publish bounded OMAIR financial metadata
+        if: always() && !cancelled()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: omair-finance-quality-${{ github.sha }}-${{ github.run_attempt }}
+          path: quality-reports/omair-recovery.json
+          retention-days: 14
+          if-no-files-found: warn
       - name: Install Chromium for CI
         timeout-minutes: 22
         run: |

@@ -3,13 +3,14 @@ import { writeFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
+import { recoverBusinessIntent } from '../../src/daily-ledger/business-intent'
 import { BusinessEntryForm } from '../../src/daily-ledger/BusinessEntryForm'
 import { summarize, type Command } from '../../src/daily-ledger/journal'
 import { openDailyLedger } from '../../src/daily-ledger/repository'
 import type { SqlitePort } from '../../src/local-db/sqlite-repository'
 
 afterEach(cleanup)
-it('observes OP-01 after a committed receipt loses acknowledgement and the form remounts', async () => {
+it('recovers the original OP-01 intent after a committed receipt loses acknowledgement and the form remounts', async () => {
   const sql = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true })
   const port: SqlitePort = {
     async run(text, params = []) { return { changes: Number(sql.prepare(text).run(...params).changes) } },
@@ -38,12 +39,14 @@ it('observes OP-01 after a committed receipt loses acknowledgement and the form 
     await ledger.save(party); await ledger.save(category)
     const attempted: string[] = []
     async function write(command: Command) {
-      await ledger.save(command)
       attempted.push(command.id)
+      if (attempted.length === 4) throw new Error('FIXTURE_OFFLINE_BEFORE_COMMIT')
+      await ledger.save(command)
       if (attempted.length <= 2) throw new Error('FIXTURE_COMMIT_ACK_LOST')
     }
-    async function open() {
+    async function open(intents = recoverBusinessIntent(ledger.businessIntents)) {
       return render(createElement(BusinessEntryForm, { draft: { direction: 'receive' }, entries: await ledger.list(),
+        intents,
         language: 'en', onDirection: () => {}, write, onDone: () => {} }))
     }
     function enter() {
@@ -61,7 +64,7 @@ it('observes OP-01 after a committed receipt loses acknowledgement and the form 
       expect(BigInt(commands.length) * 250n).toBe(value)
       return value.toString()
     }
-    const view = await open(); enter()
+    const view = await open(); await waitFor(() => expect(screen.getByRole('button', {name: 'Save receipt'})).toBeEnabled()); enter()
     expect(await screen.findByRole('alert')).toHaveTextContent('Save not confirmed')
     const first = await cash(); expect(first).toBe('250')
     fireEvent.click(screen.getByRole('button', { name: 'Retry the same entry' }))
@@ -69,14 +72,34 @@ it('observes OP-01 after a committed receipt loses acknowledgement and the form 
     expect(await screen.findByRole('alert')).toHaveTextContent('Save not confirmed')
     const mountedRetry = await cash(); expect(mountedRetry).toBe(first)
     const sameMountedId = attempted[1] === attempted[0]; expect(sameMountedId).toBe(true)
-    view.unmount(); await open()
+    view.unmount()
+    const reopened = await openDailyLedger(port, codec, '11111111-1111-7111-8111-111111111111', () => {})
+    const anotherOwner = await openDailyLedger(port, codec, '22222222-2222-7222-8222-222222222222', () => {})
+    expect(await anotherOwner.businessIntents.read()).toBeUndefined()
+    const live = recoverBusinessIntent(reopened.businessIntents)
+    const resumed = await open(live)
     const remount = await cash(); expect(remount).toBe(first)
-    const recovery = screen.queryByRole('button', { name: 'Retry the same entry' })
-    if (recovery) fireEvent.click(recovery)
-    else enter()
+    const recovery = await screen.findByRole('button', { name: 'Retry the same entry' })
+    fireEvent.click(recovery)
     await waitFor(() => expect(attempted).toHaveLength(3))
     const after = await cash(), sameIdAfterRemount = attempted[2] === attempted[0]
-    expect(after).toBe(sameIdAfterRemount ? '250' : '500')
+    expect(sameIdAfterRemount).toBe(true)
+    expect(after).toBe('250')
+    await waitFor(() => expect(screen.getByRole('button', {name:'Save receipt'})).toBeEnabled())
+    expect((await reopened.businessIntents.read())?.command.id).toBe(attempted[0])
+    resumed.unmount()
+    const separate = await open(live)
+    await waitFor(() => expect(screen.getByRole('button', {name:'Save receipt'})).toBeEnabled())
+    enter()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save not confirmed')
+    expect(await cash()).toBe('250')
+    expect(attempted[3]).not.toBe(attempted[0])
+    separate.unmount()
+    await open()
+    fireEvent.click(await screen.findByRole('button', {name:'Retry the same entry'}))
+    await waitFor(() => expect(attempted).toHaveLength(5))
+    expect(attempted[4]).toBe(attempted[3])
+    await waitFor(async () => expect(await cash()).toBe('500'))
     const destination = process.env.OMAIR_SYNTHETIC_RECOVERY_OBSERVATION
     if (destination) writeFileSync(destination, JSON.stringify({ fixture: 'react-remount-sqlite',
       first, mountedRetry, remount, after, sameMountedId, sameIdAfterRemount }) + '\n', { flag: 'wx' })

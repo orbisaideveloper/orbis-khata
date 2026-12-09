@@ -1,6 +1,6 @@
 import { BusinessEntryForm, type BusinessDraft } from './BusinessEntryForm'
 import { businessText } from './business-copy'
-import { businessHistory, projectBusinessRows } from './business-accounts'
+import { businessHistory, businessRejectionConfirmed, BusinessIntentRejected, projectBusinessRows } from './business-accounts'
 import { LedgerDocumentActions } from './LedgerDocumentActions'
 import type { PartyCorrection } from './party-correction'
 import { personOpeningCommands, type PersonOpening } from './person-opening'
@@ -417,6 +417,18 @@ async function persistEntryInput(store: LedgerStore, { correction, categoryId, c
   }
   if (!opening) throw new Error('DAILY_WEB_RESPONSE_INVALID')
   return savePersonWithOpening(store, opening)
+}
+
+async function writeBusinessEntry(store: LedgerStore, input: EntryInput, web: boolean) {
+  const { command, correction } = input
+  try {
+    return correction ? await persistEntryInput(store, input) : await store.save(command)
+  } catch (reason) {
+    if (command.kind === 'businessCash' && await businessRejectionConfirmed(reason, command, correction, () => store.list(), web)) {
+      throw new BusinessIntentRejected('DAILY_BUSINESS_NOT_POSTED')
+    }
+    throw reason
+  }
 }
 
 async function saveEntryInput(store: LedgerStore, input: EntryInput, retrying: boolean): Promise<{ receipt?: Entry; issue?: LedgerKey }> {
@@ -1493,14 +1505,16 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   }
   if (!entries || entries==='failed') return renderShell(loadNotice)
 
-  if (businessDraft) return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language}
+  if (businessDraft) return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language} intents={store.businessIntents}
     onDirection={direction => setBusinessDraft(prior => prior && { ...prior, direction })}
-    write={async (command, correction) => {
-      const saved = correction ? await persistEntryInput(store, {command, correction}) : await store.save(command)
+    write={async (command, correction, retrying) => {
+      const input = {command, correction}
+      const saved = (retrying ? await reconcileEntryInput(store, input) : undefined) ??
+        await writeBusinessEntry(store, input, web)
       if (JSON.stringify(normalize(saved.command)) !== JSON.stringify(normalize(command))) throw new Error('DAILY_WEB_RESPONSE_INVALID')
-      const original = businessDraft.original
-      const reversal = correction && original && entries.find(row => row.command.id === original.id)
-      const additions = reversal ? [saved, post(normalize(correction.reversal), reversal)] : [saved]
+      const original = correction?.reversal
+      const reversal = original?.kind === 'reversal' && entries.find(row => row.command.id === original.originalId)
+      const additions = reversal && original ? [saved, post(original, reversal)] : [saved]
       setEntries(prior => Array.isArray(prior) ? [...additions, ...prior.filter(row =>
         additions.every(added => added.command.id !== row.command.id))] : prior)
     }}
@@ -1669,7 +1683,7 @@ function BusinessDeletePrompt({language,onCancel,onContinue}:Readonly<{
 }
 
 function pendingLedgerEntry() {
-  return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open], .dl-business-entry fieldset:disabled'))
+  return Boolean(document.querySelector('.daily-form fieldset:disabled, .daily-related-entry[open], .dl-business-entry[data-pending-nav="true"]'))
 }
 
 function closeLedgerDetail(state: Readonly<{page: LedgerPage; personSelection?: string; historyPersonId?: string; billGroup?: BillGroup; budgetCategory?: string}>,

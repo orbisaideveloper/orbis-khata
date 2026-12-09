@@ -45,7 +45,7 @@ export function inspect(registry, readTrackedText, changed = [], { scenarios, ch
         if (!safePath(ref.path) || typeof ref.anchor !== 'string' || !ref.anchor.trim()) {
           add('INVALID_REFERENCE',id,field, String(ref.path)); continue;
         }
-        if (field === 'tests' && !/(?:\.(?:test|spec)\.[cm]?[jt]sx?$|\/(?:__tests__|androidTest|test)\/|(?:^|\/)verify-[\w-]+\.mjs$)/.test(ref.path)) {
+        if (field === 'tests' && !/(?:^pwa\/worker-check\.mjs$|^scripts\/khata-native-symbols-test\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$|\/(?:__tests__|androidTest|test)\/|(?:^|\/)verify-[\w-]+\.mjs$)/.test(ref.path)) {
           add('INVALID_TEST_PATH',id,field,ref.path); continue;
         }
         const source = read(ref.path);

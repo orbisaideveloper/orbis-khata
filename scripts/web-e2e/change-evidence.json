@@ -181,18 +181,19 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "3bc5473a4c617370f64a450365c945c9560b73c4",
-      "behavior": "Authenticated native scope reuses encrypted SQLite writer and atomic correction.",
+      "blob": "369d2d5a2c2976d0ab763e6a1f89c9f78eaf8e9f",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/business-accounts.test.ts",
-        "tests/daily-ledger/repository.test.ts"
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
@@ -492,34 +493,35 @@
       "blob": "7bd273fde45382bf59e2980b685e0749d5b8733f"
     },
     "src/daily-ledger/WebDailyLedger.tsx": {
-      "blob": "ca514bb7f20a96746ebcfdf0a733037ebd13a905",
-      "behavior": "Inject the authenticated application shell at the live web and Android entry points; the existing offline preview has no runtime dependency on that shell. Targeted tests exercise the real UI and transaction-context guards.",
+      "blob": "60d0f099d75dce1871587ffa99678fa75cbf17d9",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
-        "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-business-v1-write",
+        "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/web-store.test.tsx",
-        "src/auth/AppSession.test.tsx",
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+    },
+    "src/daily-ledger/DailyLedger.tsx": {
+      "blob": "0c7f53404037ea30a7a48411cbe80793217bece8",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "scenarios": [
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
         "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "No command payload, accounting calculation, category assignment, tenant store, backup, receipt, feed, or activation change."
-    },
-    "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "1da03be98c40446f4b8e1c8c4ec95815eba6cccd",
-      "behavior": "Keep shell busy when an existing flow or pending business deletion is present, using the typed nullish decision.",
-      "scenarios": [
-        "central-daily-business-v1-write",
-        "central-daily-shell-01"
-      ],
-      "tests": [
-        "src/daily-ledger/BusinessEntryForm.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
-      ],
-      "syncImpact": "NONE",
-      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -918,16 +920,19 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/BusinessEntryForm.tsx": {
-      "blob": "bf5311146a0b69cc585d7d43f99b6afae846819e",
-      "behavior": "Read note and bill reference as text without coercing File objects, and group the direction buttons in an explicitly named native fieldset.",
+      "blob": "a93e1c7f77d760da67abd88f0ad3e93cff933359",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
-        "central-daily-business-v1-write"
+        "central-daily-business-v1-write",
+        "DB-13"
       ],
       "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/backup.ts": {
       "blob": "81a4655a6ceb6148c656a4ab5405e390ac64ebb6",
@@ -942,32 +947,33 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/business-accounts.ts": {
-      "blob": "9465e63804d0958ded1009567441b62518902e24",
-      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
+      "blob": "99db040f8734a5a683b8ac50e2d0bfc64e4b7ce5",
+      "behavior": "Verify terminal no-write status against the exact owner journal; preserve existing Business Accounts accounting and preview isolation.",
       "scenarios": [
+        "central-daily-business-v1-write",
         "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/business-accounts.test.ts",
-        "tests/daily-ledger/repository.test.ts"
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF.",
-      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
+      "syncImpact": "NONE",
+      "syncReason": "No new Sync or journal behavior; receipt existence is read from existing owner data."
     },
     "src/daily-ledger/business-copy.ts": {
-      "blob": "b34cd1953dd08508b95568e1ed7681b8da32621e",
-      "behavior": "Preserve the existing behavior while removing nested conditions flagged by local Sonar S3358 equivalent.",
+      "blob": "c5ffead34e121f6eff0772d83b7676115279ffe6",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
-        "DB-13",
-        "central-daily-business-v1-write"
+        "central-daily-business-v1-write",
+        "DB-13"
       ],
       "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
         "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and localized labels only; no Sync v2 activation.",
-      "reuse": "Existing form tests verify signed colors on browser and locale switching; domain tests verify owner/stable-party projection, and the existing registered fixture covers the same user journey."
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/business-entry.css": {
       "behavior": "Keep the exact V1 direction spacing on the native fieldset so the mobile Save control remains above the fixed shortcuts.",
@@ -1022,17 +1028,19 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/ledger-store.ts": {
-      "blob": "7d2d987064897a780df456a7c0c5c0eaee47a5a5",
-      "behavior": "Clients advertise business writer support without changing the legacy store surface.",
+      "blob": "8645a682a85e8ae4eb210d25db8c9a109eb8889b",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
+        "central-daily-business-v1-write",
         "DB-13"
       ],
       "tests": [
-        "src/daily-ledger/web-store.test.tsx",
-        "tests/daily-ledger/repository.test.ts"
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/party-correction.ts": {
       "blob": "deb08d4b6605b67af109282a45b4f3d1cbd68ab6",
@@ -1047,16 +1055,20 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/repository.ts": {
-      "blob": "f86fe94c7bafc0121ecce438f62269a5e93144f2",
-      "behavior": "Validate business references under the native transaction and keep the encrypted outbox atomic.",
+      "blob": "8ff127a7d43fe08b3f8ded4d9c30fcfa95c6e83f",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
       "scenarios": [
+        "central-daily-business-v1-write",
         "DB-13"
       ],
       "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
         "tests/daily-ledger/repository.test.ts"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/server-service.ts": {
       "blob": "f4fb75458f384ebe1b11e2551ee7fb58c92ad7b5",
@@ -1105,6 +1117,66 @@
       "tests": [],
       "syncImpact": "NONE",
       "syncReason": "Synthetic preview packaging only; no production journal, store, schema, or sync changes."
+    },
+    "src/daily-ledger/browser-business-intents.ts": {
+      "blob": "1da7438b35745dbe94617e0c9283fdf3e74192fe",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "scenarios": [
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+    },
+    "src/daily-ledger/business-intent.ts": {
+      "blob": "21f1342277d58e5ae6bd6dd4d68e3ae103ef8187",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "scenarios": [
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+    },
+    "src/native-local/runtime.ts": {
+      "blob": "d9efaa0961d2762f8c5b4775d318e10c97452486",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "scenarios": [
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "tests": [
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+    },
+    "src/accounting/api.ts": {
+      "blob": "2206a6b63e930e77bdffc7c6c37137a56acdc074",
+      "behavior": "Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent.",
+      "scenarios": [
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "tests": [
+        "src/accounting/api.test.ts",
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/accounting/api-boundaries.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Preserves existing transport behavior and error messages; no accounting or Sync wire contract changes."
     }
   }
 }

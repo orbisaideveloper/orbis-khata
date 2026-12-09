@@ -180,3 +180,57 @@ it('rejects malformed and cross-scope bounded responses without clearing a local
  }
  expect(await f.store.listSellerRows(f.scope)).toHaveLength(1);
 });
+
+async function expectRetainedSeller(f: Awaited<ReturnType<typeof fixture>>) {
+ expect(await f.store.listSellerRows(f.scope)).toEqual([f.record])
+ expect(await f.store.listPendingOutbox(f.scope)).toHaveLength(1)
+ expect(await f.store.listSellerRecoveryCopies!(f.scope)).toEqual([])
+}
+
+it.each([
+ ['does not confirm a recovered seller draft without an exact authoritative readback','RECOVERY_NOT_CONFIRMED'],
+ ['does not remove the local operation when confirmation arrives for a foreign workspace','RECOVERY_SCOPE_INVALID'],
+] as const)('%s', async (_label,code) => {
+ const f=await fixture()
+ const initial=await f.read()
+ const read=vi.fn()
+  .mockResolvedValueOnce(initial)
+  .mockImplementationOnce(async () => {
+   if (code==='RECOVERY_NOT_CONFIRMED') return initial
+   const updated=await f.read()
+   return {...updated,organization:{...updated.organization,id:crypto.randomUUID()}}
+  })
+ await expect(recoverSellerEntry({...f.context,read},f.record,'retry')).rejects.toThrow(code)
+ expect(read).toHaveBeenCalledTimes(2)
+ expect(f.api.saveDailySellerDraft).toHaveBeenCalledOnce()
+ await expectRetainedSeller(f)
+ expect((await f.read()).payments).toEqual(initial.payments)
+})
+
+it('does not send an operation that was not durably retained for this seller row', async () => {
+ const f=await fixture()
+ const operation=await f.store.getSellerSyncOperation!(f.scope,f.record.occurredAt,f.record.partyId)
+ expect(operation).not.toBeNull()
+ const getSellerSyncOperation=vi.fn()
+  .mockResolvedValueOnce(null)
+  .mockResolvedValueOnce({...operation,payload:{...f.row,dispatchQuantity:'20'}})
+ const store={...f.store,getSellerSyncOperation}
+ for (const attempt of [1,2]) {
+  await expect(recoverSellerEntry({...f.context,store},f.record,'retry')).rejects.toThrow('RECOVERY_OPERATION_MISSING')
+  expect(getSellerSyncOperation).toHaveBeenCalledTimes(attempt)
+ }
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ await expectRetainedSeller(f)
+})
+
+it('does not guess which authoritative seller row to use when readback is ambiguous', async () => {
+ const f=await fixture()
+ const created=await f.run('createDailySellerDraft',{organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:'2026-11-16',
+  dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'200'})
+ const actual=await f.read()
+ const ambiguous={...actual,draftSales:[created.sale,{...created.sale,id:crypto.randomUUID()}]}
+ await expect(recoverSellerEntry({...f.context,read:async()=>ambiguous},f.record,'retry')).rejects.toThrow('RECOVERY_AMBIGUOUS')
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ expect(f.api.updateDailySellerDraft).not.toHaveBeenCalled()
+ await expectRetainedSeller(f)
+})

@@ -73,7 +73,9 @@ async function backend(page: Page, securityFixture?: { passwordSet: boolean }, b
         expect(body.version).toBe('orbis.khata.data.v1');
         const input = body.input as Record<string, unknown>;
         if (body.operation === 'daily-ledger' && daily) {
-            await route.fulfill({status:200,headers,json:{data:daily.answer(input)}});
+            const data = daily.answer(input);
+            if (daily.dropReceipt(input)) await route.abort('failed');
+            else await route.fulfill({status:200,headers,json:{data}});
             return;
         }
         if (body.operation === 'party-sharing' || body.operation === 'lottery') {
@@ -819,7 +821,16 @@ function dailyFixture(businessAccounts=false) {
     const records:ReceiptFixture[]=source.map((row,i)=>({revision:String(i+1),entry:post(row),...(i===3?{categoryId}:{})}));
     const before=structuredClone(records);
     const writes:Command[]=[];
-    return { before, records, writes, personId, answer(input:Record<string,unknown>) {
+    let loseNextReceipt = false;
+    return { before, records, writes, personId,
+        loseNextBusinessReceipt() { loseNextReceipt = true; },
+        dropReceipt(input: Record<string, unknown>) {
+            const next = input.action === 'savePartyCorrection' ? input.replacement : input.command;
+            if (!loseNextReceipt || (next as Command | undefined)?.kind !== 'businessCash') return false;
+            loseNextReceipt = false;
+            return true;
+        },
+        answer(input:Record<string,unknown>) {
         if (input.action==='list') return {records,through:String(records.length),nextCursor:null,categoryMaster:true,atomicTransactionCorrection:true,atomicPartyCorrection:true,businessAccounts};
         if (input.action==='categoryList') return {version:1,records:[{id:categoryId,name:'Fixture groceries',parentId:null,revision:1,retired:false}]};
         function append(next:Command, atomic=false) {
@@ -1095,7 +1106,18 @@ test('Daily Ledger Business V1: Receive and Payment use one entry with verified 
     await form.getByRole('button',{name:'Add',exact:true}).click();
     await expect(form.getByLabel('Category',{exact:true}).locator('option:checked')).toHaveText('Milk collection');
     await expect(form.getByLabel('Amount (₹)',{exact:true})).toHaveValue('6000');
+    daily.loseNextBusinessReceipt();
     await form.getByRole('button',{name:'Save receipt',exact:true}).click();
+    await expect(form.getByRole('alert')).toContainText('Save not confirmed');
+    const committed = daily.writes.filter(row => row.kind === 'businessCash');
+    expect(committed).toHaveLength(1);
+    await page.reload();
+    await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
+    await shell.locator('.ms-card').nth(2).click();
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await expect(form.getByRole('button',{name:'Save receipt',exact:true})).toBeDisabled();
+    await form.getByRole('button',{name:'Retry the same entry'}).click();
+    expect(daily.writes.filter(row => row.kind === 'businessCash')).toEqual(committed);
     await expect(shell.getByRole('button',{name:/Shiba.*₹6,000/})).toBeVisible();
     await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
     await form.getByRole('searchbox',{name:'Received from',exact:true}).fill('Sh');
@@ -1155,8 +1177,17 @@ test('Daily Ledger Business V1: Receive and Payment use one entry with verified 
     await shell.getByRole('button',{name:'Edit',exact:true}).click();
     await expect(form.getByLabel('Last Balance')).toHaveText('₹6,000');
     await form.getByLabel('Amount (₹)',{exact:true}).fill('0');
+    daily.loseNextBusinessReceipt();
     await form.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(form.getByRole('alert')).toContainText('Save not confirmed');
+    const afterAtomicCorrection = daily.writes.length;
+    await page.reload();
+    await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
+    await shell.locator('.ms-card').nth(2).click();
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await form.getByRole('button',{name:'Retry the same entry'}).click();
     await expect(shell.getByRole('region',{name:'Net cash profit'}).locator('.ms-cash')).toHaveText('₹6,000');
+    expect(daily.writes).toHaveLength(afterAtomicCorrection);
     await shell.getByRole('button',{name:/Shiba.*₹0/}).click();
     await shell.getByRole('button',{name:'Delete',exact:true}).click();
     const before=daily.writes.length;
