@@ -175,9 +175,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Central session supplies identity and sign-out upstream; it does not produce a financial feed event. The coordinator separately requires a verified online session.",
+          "refs": [
+            {
+              "path": "src/App.tsx",
+              "anchor": "onLedgerRestored"
+            },
+            {
+              "path": "src/auth/AccountForm.tsx",
+              "anchor": "AccountForm"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "resolveKhataView(target"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "SYNC_ONLINE_AUTH_REQUIRED"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -383,9 +400,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Google identity proves sign-in/linking upstream, not financial synchronization. Future synchronization consumes the authenticated identity, not Google credentials.",
+          "refs": [
+            {
+              "path": "src/auth/GoogleAccountButton.tsx",
+              "anchor": "GoogleAccountButton"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "onLedgerRestored"
+            },
+            {
+              "path": "src/auth/GoogleAccountButton.tsx",
+              "anchor": "chooseNative"
+            },
+            {
+              "path": "src/auth/GoogleAccountButton.tsx",
+              "anchor": "client.central.googleChallenge"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -597,9 +631,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Account recovery changes authentication state upstream. A separate future session revalidation requirement applies to Sync; this feature does not publish a financial change feed.",
+          "refs": [
+            {
+              "path": "src/auth/recovery-link.ts",
+              "anchor": "takeRecoveryLink"
+            },
+            {
+              "path": "src/auth/security-settings.ts",
+              "anchor": "SecurityStatus"
+            },
+            {
+              "path": "src/auth/AccountForm.tsx",
+              "anchor": "AccountForm"
+            },
+            {
+              "path": "src/auth/SecuritySettings.tsx",
+              "anchor": "SecuritySettings"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -814,9 +865,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "The root shell can display the native manual/pull entry points and route to them, but the navigation event itself is not a financial Sync writer.",
+          "refs": [
+            {
+              "path": "src/App.tsx",
+              "anchor": "onLedgerRestored"
+            },
+            {
+              "path": "src/navigation-policy.ts",
+              "anchor": "View"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "onSelect={navigate}"
+            },
+            {
+              "path": "src/navigation-policy.ts",
+              "anchor": "resolveKhataView"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -1007,9 +1075,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Tutorial and locale preferences affect labels and presentation rather than financial records or protocol envelopes.",
+          "refs": [
+            {
+              "path": "src/HighlightTour.tsx",
+              "anchor": "HighlightTour"
+            },
+            {
+              "path": "src/onboarding.ts",
+              "anchor": "useOnboarding"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "useOnboarding(sessionId, view)"
+            },
+            {
+              "path": "src/HighlightTour.tsx",
+              "anchor": "orbis-tour-panel"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -1146,9 +1231,22 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Privacy UI and account-deletion requests are separate governance flows, not Sync producers. Account revocation remains a future cross-cutting acceptance requirement.",
+          "refs": [
+            {
+              "path": "src/App.tsx",
+              "anchor": "onLedgerRestored"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "<PrivacyLinks language={language} detailed"
+            },
+            {
+              "path": "src/privacy/PrivacyLinks.tsx",
+              "anchor": "Compose deletion request"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -1366,8 +1464,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/auth/CompanyGate.tsx",
+              "anchor": "CompanyGate"
+            },
+            {
+              "path": "src/accounting/Accounting.tsx",
+              "anchor": "Accounting"
+            },
+            {
+              "path": "src/accounting/Accounting.tsx",
+              "anchor": "onChange={e => setSelected(e.target.value)}"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Selection/master maintenance is not a report calculator; financial reports consume persisted company-scoped data.",
@@ -1595,8 +1714,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/demo/Masters.tsx",
+              "anchor": "ItemMaster"
+            },
+            {
+              "path": "src/demo/master-model.ts",
+              "anchor": "PartyDetails"
+            },
+            {
+              "path": "src/accounting/Accounting.tsx",
+              "anchor": "['ledger', 'all-ledgers', 'parties', 'items', 'expenses', 'settings']"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Selection/master maintenance is not a report calculator; financial reports consume persisted company-scoped data.",
@@ -1829,8 +1969,25 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/demo/InvoicePage.tsx",
+              "anchor": "BillKind"
+            },
+            {
+              "path": "src/accounting/Accounting.tsx",
+              "anchor": "Accounting"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Voucher sales appear in the business bill projection and party ledger. Report activity preserves trade-vs-cash distinction through the API report and ledgerRows.",
@@ -2067,8 +2224,25 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/demo/InvoicePage.tsx",
+              "anchor": "BillKind"
+            },
+            {
+              "path": "src/inventory/model.ts",
+              "anchor": "InventoryKind"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Purchase bills appear in business report and linked payable in party ledger; reporting uses date-filtered trade rows and inventory valuation.",
@@ -2303,8 +2477,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/accounting/PaymentEntry.tsx",
+              "anchor": "PaymentEntry"
+            },
+            {
+              "path": "src/accounting/pending-command.ts",
+              "anchor": "pendingCommand"
+            },
+            {
+              "path": "src/accounting/PaymentEntry.tsx",
+              "anchor": "export function PaymentEntry"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Canonical voucher settlement is reflected in party-ledger projection. API receives scoped company/date/party report request.",
@@ -2547,8 +2742,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/accounting/RecordDetail.tsx",
+              "anchor": "RecordDetail"
+            },
+            {
+              "path": "src/accounting/RecordSettlement.tsx",
+              "anchor": "RecordSettlement"
+            },
+            {
+              "path": "src/accounting/RecordDetail.tsx",
+              "anchor": "void mutate(true)"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Corrected voucher lineage feeds the historical ledger rather than a separate cash/report effect; correction statement regressions verify the projection.",
@@ -2819,8 +3035,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/accounting/Expenses.tsx",
+              "anchor": "Expenses"
+            },
+            {
+              "path": "src/accounting/expense-ledger.ts",
+              "anchor": "expenseLedgerReport"
+            },
+            {
+              "path": "src/accounting/Accounting.tsx",
+              "anchor": "page === 'expenses'"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Separate expense report API; expense entries are projected into ledger and selected report data without a second posting.",
@@ -3135,8 +3372,33 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/inventory/StockWorkspace.tsx",
+              "anchor": "StockWorkspace"
+            },
+            {
+              "path": "src/inventory/StockTransfer.tsx",
+              "anchor": "StockTransfer"
+            },
+            {
+              "path": "src/demo/DemoWorkspace.tsx",
+              "anchor": "navigation.page === 'stock'"
+            },
+            {
+              "path": "src/inventory/Inventory.tsx",
+              "anchor": "const actions: InventoryKind[]"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Inventory movements and closing balances feed the item statement and cost-of-sales calculation; displayed data remains stock-scoped.",
@@ -3392,8 +3654,33 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/production/Production.tsx",
+              "anchor": "Production"
+            },
+            {
+              "path": "src/production/costing.test.ts",
+              "anchor": "doc"
+            },
+            {
+              "path": "src/demo/DemoWorkspace.tsx",
+              "anchor": "navigation.page === 'production' && productionEnabled"
+            },
+            {
+              "path": "src/production/Production.tsx",
+              "anchor": "validProduction(p)"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Production output is included in inventory cost-of-sales math, using typed exact unit cost rather than adding a cash effect.",
@@ -3638,8 +3925,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/accounting/BusinessReports.tsx",
+              "anchor": "BusinessReports"
+            },
+            {
+              "path": "src/accounting/ledger-model.ts",
+              "anchor": "LedgerRow"
+            },
+            {
+              "path": "src/accounting/BusinessReports.tsx",
+              "anchor": "aria-label={card.label}"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -3759,32 +4067,44 @@
           ]
         },
         "databaseAndApi": {
-          "status": "not-applicable",
-          "note": "The print/export implementation consumes an existing record projection; it has no dedicated database/API write.",
+          "status": "mapped",
+          "note": "Print preview uses owner/company/id scoped workspace detail API; document rendering has no separate write endpoint. Reads voucher, lines and related payments under product authorization. Source evidence only.",
           "refs": [
             {
               "path": "src/accounting/RecordDetail.tsx",
-              "anchor": "LedgerDocumentActions"
+              "anchor": "request<Detail>('workspace'"
+            },
+            {
+              "path": "src/accounting/RecordDetail.tsx",
+              "anchor": "readBillTemplate"
             }
           ]
         },
         "webStorage": {
-          "status": "not-applicable",
-          "note": "Export produces a document from selected rows rather than creating another persisted ledger.",
+          "status": "mapped",
+          "note": "Template fallback reads existing browser preference; generated File is not another local ledger. UI template is persistent; no financial posting/payload storage in this preference. Source evidence only.",
           "refs": [
             {
-              "path": "src/daily-ledger/LedgerDocumentActions.tsx",
-              "anchor": "LedgerDocumentActions"
+              "path": "src/accounting/RecordDetail.tsx",
+              "anchor": "readBillTemplate()"
+            },
+            {
+              "path": "src/billing/bill-preference.ts",
+              "anchor": "localStorage.getItem"
             }
           ]
         },
         "androidStorage": {
-          "status": "not-applicable",
-          "note": "Native export uses platform document action; no separate finance snapshot is created.",
+          "status": "mapped",
+          "note": "Capacitor share writes generated statement PDF to private app cache before giving chooser URI. Derived financial document bytes have native ephemeral storage and sharing privacy implications; no ledger or backup mutation. Source evidence only.",
           "refs": [
             {
-              "path": "src/native/ledger-print.ts",
-              "anchor": "print"
+              "path": "src/billing/BillShare.tsx",
+              "anchor": "await shareFile(file, name)"
+            },
+            {
+              "path": "src/native/share-file.ts",
+              "anchor": "Directory.Cache"
             }
           ]
         },
@@ -3851,9 +4171,22 @@
           "status": "mapped"
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE; financial command state is upstream.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Invoice preview/share consumes previously available record/detail data. Future record parity is upstream; document rendering emits no financial Sync command.",
+          "refs": [
+            {
+              "path": "src/billing/BillShare.tsx",
+              "anchor": "BillShare"
+            },
+            {
+              "path": "src/billing/bill-pdf.ts",
+              "anchor": "createBillPdf"
+            },
+            {
+              "path": "src/accounting/RecordDetail.tsx",
+              "anchor": "record-print-preview"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -3866,20 +4199,28 @@
           ]
         },
         "tests": {
-          "status": "partial",
-          "note": "Selected document context and non-mutating record drill are tested; exact export/native print coverage remains separate.",
+          "status": "mapped",
+          "note": "Current executable references include selected-sheet isolation, escaped layout, retry, native bridge adapter and actual browser download (central-bill-share-01). No new test needed for architecture. Physical print spooler or PDF-save behavior is not established by adapter tests or browser download.",
           "refs": [
             {
-              "path": "src/accounting/record-drill.test.tsx",
-              "anchor": "opens the exact bill item and party ledgers within company/date scope and returns to the same bill without writes"
+              "path": "src/billing/BillShare.test.tsx",
+              "anchor": "prints only the selected invoice sheets and reports a retryable native print error"
+            },
+            {
+              "path": "src/billing/bill-print.test.ts",
+              "anchor": "prints only the selected invoice with escaped text and presentational markup"
+            },
+            {
+              "path": "src/billing/bill-pdf.test.ts",
+              "anchor": "renders every paper page locally with its full proportions and a safe PDF filename"
+            },
+            {
+              "path": "src/native/ledger-print.test.ts",
+              "anchor": "sends the exact selected document to Android and propagates native errors"
             },
             {
               "path": "e2e-central/bill-share.spec.ts",
               "anchor": "bill settings stay collapsed and export the selected Bengali invoice as a PDF"
-            },
-            {
-              "path": "src/billing/bill-pdf.test.ts",
-              "anchor": "rejects an absent preview instead of exporting a blank document"
             }
           ]
         }
@@ -3966,62 +4307,166 @@
           ]
         },
         "financialInvariants": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Shell derives integer cash, income/expense, receivable and payable from effective journal, not independent writes. Incorrect projection could misstate summaries; atomic posting remains owned by ledger feature. Source evidence only.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "function ShellOverview"
+            },
+            {
+              "path": "src/daily-ledger/shell-summary.ts",
+              "anchor": "effectiveLedgerEntries(entries)"
+            },
+            {
+              "path": "src/daily-ledger/shell-summary.ts",
+              "anchor": "return {cash:balance.cash"
             }
           ]
         },
         "databaseAndApi": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Shell receives scoped ledger rows and emits direction/context to the DailyLedger caller; WebDailyLedger and the principal-bound gateway provide the API route. Source-only relationship to authorized posting/read; Shell never submits a second posting. Source evidence only.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "onTransaction(direction,context)"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "return <Shell page={page}"
+            },
+            {
+              "path": "src/daily-ledger/WebDailyLedger.tsx",
+              "anchor": "requestOnlineDailyLedger<T>(owner, input)"
+            },
+            {
+              "path": "supabase/functions/orbis-khata-data/index.ts",
+              "anchor": "executeDailyLedgerWeb(dailyDatabase, principal"
             }
           ]
         },
         "webStorage": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Business Receive/Payment entry via Shell reaches owner-scoped browser intent journal; shell date/dialog state itself is transient. Browser intent persistence protects original identity on uncertain commit; this mapping does not certify recovery. Source evidence only.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "transaction(direction,'business')"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "intents={store.businessIntents}"
+            },
+            {
+              "path": "src/daily-ledger/WebDailyLedger.tsx",
+              "anchor": "recoverBusinessIntent(browserBusinessIntents(owner))"
+            },
+            {
+              "path": "src/daily-ledger/browser-business-intents.ts",
+              "anchor": "function update(db: IDBDatabase"
             }
           ]
         },
         "androidStorage": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Native module injects SQLCipher-bound repository adapters for shell entries and commands. Delegated Android persistence and intent scope; no physical acceptance claim. Source evidence only.",
           "refs": [
             {
+              "path": "src/App.tsx",
+              "anchor": "function DailyLedgerContent"
+            },
+            {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "onTransaction(direction,context)"
+            },
+            {
+              "path": "src/daily-ledger/AndroidDailyLedger.tsx",
+              "anchor": "list: () => readNativeDailyLedger(owner)"
+            },
+            {
+              "path": "src/daily-ledger/AndroidDailyLedger.tsx",
+              "anchor": "businessIntents: recoverBusinessIntent"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "saveNativeDailyLedger"
             }
           ]
         },
         "backupEncoder": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Backup & Restore explicitly routes to DriveBackupPanel on Android; web shows Android availability notice. Archive codec is owned by Daily Ledger backup, not shell. Actual protected archive entry is reachable from this control; mapping is not a live Drive restore acceptance. Source evidence only.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "links.onBackup()"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "onBackup:()=>openSettings('drive-backup')"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "<DriveBackupPanel"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.tsx",
+              "anchor": "nativeDailyDriveWorkflow"
+            },
+            {
+              "path": "src/native-local/daily-drive-workflow.ts",
+              "anchor": "exportNativeDailyLedgerBackup"
+            },
+            {
+              "path": "src/native-local/daily-drive-workflow.ts",
+              "anchor": "restoreNativeDailyLedgerBackup"
+            },
+            {
+              "path": "src/daily-ledger/backup.ts",
+              "anchor": "exportDailyLedgerArchive"
+            },
+            {
+              "path": "src/daily-ledger/backup.ts",
+              "anchor": "openDailyLedgerArchive"
             }
           ]
         },
         "restoreDecoder": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Backup & Restore explicitly routes to DriveBackupPanel on Android; web shows Android availability notice. Archive codec is owned by Daily Ledger backup, not shell. Actual protected archive entry is reachable from this control; mapping is not a live Drive restore acceptance. Source evidence only.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onTransaction"
+              "anchor": "links.onBackup()"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "onBackup:()=>openSettings('drive-backup')"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "<DriveBackupPanel"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.tsx",
+              "anchor": "nativeDailyDriveWorkflow"
+            },
+            {
+              "path": "src/native-local/daily-drive-workflow.ts",
+              "anchor": "exportNativeDailyLedgerBackup"
+            },
+            {
+              "path": "src/native-local/daily-drive-workflow.ts",
+              "anchor": "restoreNativeDailyLedgerBackup"
+            },
+            {
+              "path": "src/daily-ledger/backup.ts",
+              "anchor": "exportDailyLedgerArchive"
+            },
+            {
+              "path": "src/daily-ledger/backup.ts",
+              "anchor": "openDailyLedgerArchive"
             }
           ]
         },
@@ -4068,9 +4513,26 @@
           "status": "mapped"
         },
         "sync": {
-          "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "The shell dispatches to the current ledger context and presents projections. Financial write/projection parity belongs to the destination command or report, not the shell navigation action.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "LedgerLayer"
+            },
+            {
+              "path": "src/module-shell/ModuleShell.tsx",
+              "anchor": "Metric"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "onTransaction(direction,context)"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "function open(page:LedgerPage"
+            }
+          ]
         },
         "reports": {
           "note": "Header summary is computed for the selected period by the owned pure shell summary; changing period/view is read-only.",
@@ -4325,8 +4787,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "DailyLedger"
+            },
+            {
+              "path": "src/daily-ledger/journal.ts",
+              "anchor": "Wallet"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "onTransaction(direction,context)"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -4601,8 +5084,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "DailyLedger"
+            },
+            {
+              "path": "src/daily-ledger/budget.ts",
+              "anchor": "customBudgetNote"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "onOpen={()=>open('budget')}"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -4845,8 +5349,33 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/household.ts",
+              "anchor": "occurrenceId"
+            },
+            {
+              "path": "src/daily-ledger/person-opening.ts",
+              "anchor": "PersonOpening"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "onOpen={()=>open('people')}"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "run:()=>show('balances')"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -5093,8 +5622,33 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/category-master.ts",
+              "anchor": "CategoryAssignment"
+            },
+            {
+              "path": "src/daily-ledger/native-category-master.ts",
+              "anchor": "openNativeCategoryMaster"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "CategoryMasterPanel"
+            },
+            {
+              "path": "src/daily-ledger/CategoryMasterPanel.tsx",
+              "anchor": "CategoryMasterPanel"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -5403,8 +5957,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "transaction('receive','business')"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -5687,8 +6262,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "transaction('payment','business')"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -5705,52 +6301,24 @@
           ]
         },
         "tests": {
-          "status": "partial",
-          "note": "Direction change and signed isolated journal persistence are covered; end-to-end payment-specific UI assertions and physical device remain separate.",
+          "status": "mapped",
+          "note": "Component actually clicks Save payment and asserts direction payment, exact amount 1200 and payment category, not just a direction change. Disposable PostgreSQL test asserts duplicate same-ID returns the same receipt, denies foreign party references, rolls back bad edit, reconciles persisted cash net -400. Never use generic Chromium cash edit as a Business Payment assertion. Dedicated browser UI → gateway → persisted Business Payment and physical Android/OFF recovery remain unaccepted.",
           "refs": [
             {
               "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
               "anchor": "retains the recipient and amount when switching direction but clears category and open add controls"
             },
             {
-              "path": "tests/daily-ledger/repository.test.ts",
-              "anchor": "isolates business accounts, restores encrypted history and posts atomic corrections exactly once"
+              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
+              "anchor": "fails closed when staging fails before sending a payment and allows editing when storage recovers"
             },
             {
-              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
-              "anchor": "keeps ambiguous save retries on the same operation ID and retains the submitted reference"
+              "path": "tests/daily-ledger/web-postgres.test.ts",
+              "anchor": "posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers"
             },
             {
               "path": "src/daily-ledger/BusinessOverview.test.tsx",
               "anchor": "uses explicit business rows only, with exact period net, signed values and stable order"
-            },
-            {
-              "path": "tests/daily-ledger/web-postgres.test.ts",
-              "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
-            },
-            {
-              "path": "tests/omair/financial-recovery-observation.test.ts",
-              "anchor": "recovers the original OP-01 intent"
-            },
-            {
-              "path": "src/daily-ledger/browser-business-intents.test.ts",
-              "anchor": "persists before posting"
-            },
-            {
-              "path": "tests/daily-ledger/repository.test.ts",
-              "anchor": "restores interrupted business intent from the owner"
-            },
-            {
-              "path": "src/daily-ledger/browser-business-intents.test.ts",
-              "anchor": "fails closed when the persisted intent identity does not match the decrypted command"
-            },
-            {
-              "path": "src/daily-ledger/browser-business-intents.test.ts",
-              "anchor": "keeps the existing outcome durable when an IndexedDB write transaction aborts"
-            },
-            {
-              "path": "src/daily-ledger/browser-business-intents.test.ts",
-              "anchor": "does not discard an acknowledged intent when cleanup itself fails"
             }
           ]
         }
@@ -5943,8 +6511,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "kind: 'businessParty' as const"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -6171,8 +6760,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "kind: 'businessCategory' as const"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -6399,8 +7009,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "inline === 'subcategory' && { parentId: categoryId }"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -6643,8 +7274,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Device-local pending intent is not a Sync writer or receipt/feed event. Keep OFF.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "BusinessDraft"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "DailyLedgerPrincipal"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "onBusinessEdit={editable"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -6921,8 +7573,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "DailyLedger"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "onBusinessDelete={editable"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -6939,20 +7612,16 @@
           ]
         },
         "tests": {
-          "status": "partial",
-          "note": "Journal reversal/correction is covered; business deletion control, confirmation cancellation and physical device need separate acceptance.",
+          "status": "mapped",
+          "note": "Business component test asserts exact opened row ID. Repository assertion performs Business reversal and verifies cash and encrypted restored history. Same-signup, personal party deletes, and randomized generic postings do not certify Business double confirmation. Business-specific integrated cancel at each of two confirmation stages and confirmed delete flow still require exact browser acceptance, then actual Android acceptance.",
           "refs": [
+            {
+              "path": "src/daily-ledger/BusinessOverview.test.tsx",
+              "anchor": "keeps filters accessible and dispatches actions only for the explicitly opened row"
+            },
             {
               "path": "tests/daily-ledger/repository.test.ts",
               "anchor": "isolates business accounts, restores encrypted history and posts atomic corrections exactly once"
-            },
-            {
-              "path": "e2e-central/account.spec.ts",
-              "anchor": "same signup source on mobile/desktop; session reload and gateway ownership"
-            },
-            {
-              "path": "tests/daily-ledger/repository.test.ts",
-              "anchor": "balances randomized income, expense and transfer postings in exact minor units"
             }
           ]
         }
@@ -7014,12 +7683,24 @@
           ]
         },
         "financialInvariants": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Export projects integer-financial data and reversal relationships into report output rather than modifying balances. Accounting effect is read-side fidelity: wrong data projection could misstate report/extract, not write ledger. Source evidence only.",
           "refs": [
             {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "function renderReports"
+            },
+            {
               "path": "src/daily-ledger/settlement-export.ts",
-              "anchor": "settlementExport"
+              "anchor": "exportRows"
+            },
+            {
+              "path": "src/daily-ledger/settlement-export.ts",
+              "anchor": "amountMinor"
+            },
+            {
+              "path": "src/daily-ledger/PersonStatementActions.tsx",
+              "anchor": "await exportLedger"
             }
           ]
         },
@@ -7044,12 +7725,16 @@
           ]
         },
         "androidStorage": {
-          "status": "not-applicable",
-          "note": "Presentation/export behavior has no independent financial write, persistence or archive format; any authoritative records belong to the selected upstream module.",
+          "status": "mapped",
+          "note": "Native export forwards the generated file to shareFile, which writes under app-private cache and exposes a chooser URI. Derived financial outputs can persist transiently in native private cache; not a SQLCipher finance write. Source evidence only.",
           "refs": [
             {
-              "path": "src/daily-ledger/settlement-export.ts",
-              "anchor": "settlementExport"
+              "path": "src/accounting/ledger-export.ts",
+              "anchor": "await shareFile(file, data.name)"
+            },
+            {
+              "path": "src/native/share-file.ts",
+              "anchor": "Directory.Cache"
             }
           ]
         },
@@ -7120,9 +7805,18 @@
           "status": "mapped"
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE; financial command state is upstream.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "A report export reads the projection and creates an output file. It does not enqueue a financial operation; future record parity is upstream.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/LedgerDocumentActions.tsx",
+              "anchor": "LedgerDocumentActions"
+            },
+            {
+              "path": "src/daily-ledger/PersonStatementActions.tsx",
+              "anchor": "PersonStatementActions"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -7387,7 +8081,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: existing Web→Android pulls and seller flows are not Unified Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "src/sync/lottery-transfer.ts",
@@ -7396,6 +8090,22 @@
             {
               "path": "src/native-local/runtime.ts",
               "anchor": "syncNativeLottery"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "LotteryPage"
+            },
+            {
+              "path": "src/lottery/organization-rules.ts",
+              "anchor": "PaymentOptions"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "function LotteryScene"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "function LotteryPage"
             }
           ]
         },
@@ -7658,7 +8368,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: existing Web→Android pulls and seller flows are not Unified Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "src/native-local/runtime.ts",
@@ -7667,6 +8377,22 @@
             {
               "path": "src/native-local/runtime.ts",
               "anchor": "The receipt and Lottery state live in the same encrypted snapshot transaction"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "LotteryPage"
+            },
+            {
+              "path": "src/lottery/domain-store.ts",
+              "anchor": "LotteryChange"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "function LotteryScene"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "function LotteryPage"
             }
           ]
         },
@@ -7931,7 +8657,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: existing Web→Android pulls and seller flows are not Unified Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "src/lottery/workspace-history.ts",
@@ -7940,6 +8666,22 @@
             {
               "path": "src/lottery/workspace-history.ts",
               "anchor": "HistoryCursor"
+            },
+            {
+              "path": "src/lottery/money-statement.ts",
+              "anchor": "lotteryMoneyStatement"
+            },
+            {
+              "path": "src/lottery/seller-balance.ts",
+              "anchor": "sellerDayBalance"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "function LotteryScene"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "function LotteryPage"
             }
           ]
         },
@@ -8212,7 +8954,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: existing Web→Android pulls and seller flows are not Unified Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts",
@@ -8221,6 +8963,22 @@
             {
               "path": "src/lottery/seller-recovery.ts",
               "anchor": "recoverSellerEntry"
+            },
+            {
+              "path": "src/lottery/SellerReceipt.tsx",
+              "anchor": "SellerReceipt"
+            },
+            {
+              "path": "src/lottery/SellerRecoveryActions.tsx",
+              "anchor": "SellerRecoveryActions"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "function LotteryScene"
+            },
+            {
+              "path": "src/lottery/LotteryPage.tsx",
+              "anchor": "function LotteryPage"
             }
           ]
         },
@@ -8475,8 +9233,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Publication feeds and native PDF retrieval are independent public result data; neither produces an owner/company financial feed entry.",
           "refs": [
             {
               "path": "src/lottery-results/useResultFeed.ts",
@@ -8485,6 +9243,10 @@
             {
               "path": "src/lottery-results/native-pdf.ts",
               "anchor": "openNativeLotteryPdf"
+            },
+            {
+              "path": "src/lottery-results/LotteryResults.tsx",
+              "anchor": "LotteryResults"
             }
           ]
         },
@@ -8715,8 +9477,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Provider/QR lookup is not a financial Sync operation. Where it feeds a result screen, that is data presentation, not tenant financial persistence.",
           "refs": [
             {
               "path": "supabase/functions/orbis-lottery-ticket/index.ts",
@@ -8725,6 +9487,14 @@
             {
               "path": "src/lottery-results/ticket-provider.ts",
               "anchor": "createTicketLookup"
+            },
+            {
+              "path": "src/lottery-results/TicketScanner.tsx",
+              "anchor": "TicketScanner"
+            },
+            {
+              "path": "src/lottery-results/qr-reader.ts",
+              "anchor": "TicketQrReader"
             }
           ]
         },
@@ -8948,8 +9718,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "The live video provider/scheduler uses a separate results contract, not an owner/company accounting writer.",
           "refs": [
             {
               "path": "supabase/functions/orbis-lottery-live/index.ts",
@@ -8958,6 +9728,14 @@
             {
               "path": "src/lottery-results/live-client.ts",
               "anchor": "getLiveVideo"
+            },
+            {
+              "path": "src/lottery-results/LiveDraw.tsx",
+              "anchor": "LiveDraw"
+            },
+            {
+              "path": "src/lottery-results/live-client.ts",
+              "anchor": "parseLiveVideo"
             }
           ]
         },
@@ -9173,8 +9951,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Scheduled result fetch and publication update provider/result artifacts outside the owner/company financial feed.",
           "refs": [
             {
               "path": "supabase/functions/orbis-lottery-collector/index.ts",
@@ -9183,6 +9961,10 @@
             {
               "path": "src/lottery-results/draw-worker.ts",
               "anchor": "createDrawWorker"
+            },
+            {
+              "path": ".github/workflows/lottery-results.yml",
+              "anchor": "jobs:"
             }
           ]
         },
@@ -9448,8 +10230,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "Independent of Unified Sync v2; remains separate. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Customer statement exchange has its own bounded relay contract and state; do not classify relay transport as Unified Sync v2.",
           "refs": [
             {
               "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
@@ -9458,6 +10240,18 @@
             {
               "path": "src/customer-view/relay/sync.ts",
               "anchor": "exchange"
+            },
+            {
+              "path": "src/customer-view/relay/model.ts",
+              "anchor": "relayCommand"
+            },
+            {
+              "path": "src/customer-view/CustomerView.tsx",
+              "anchor": "CustomerView"
+            },
+            {
+              "path": "src/customer-view/relay/RelayPanel.tsx",
+              "anchor": "RelayPanel"
             }
           ]
         },
@@ -9683,8 +10477,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "PWA caching and offline shell selection do not transmit a financial feed. The separately mapped IndexedDB queue and future adapter remain distinct.",
           "refs": [
             {
               "path": "src/local-db/offline-backend.ts",
@@ -9693,6 +10487,14 @@
             {
               "path": "pwa/build.ts",
               "anchor": "khataPwa"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "onClickCapture={selectNumeric}><PwaStatus"
+            },
+            {
+              "path": "src/PwaStatus.tsx",
+              "anchor": "PwaStatus"
             }
           ]
         },
@@ -9933,7 +10735,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED; do not treat outbox tables as active Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "src/native-local/runtime.ts",
@@ -9942,6 +10744,22 @@
             {
               "path": "src/sync/protocol.ts",
               "anchor": "SYNC_PROTOCOL_VERSION"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "readNativeCategoryMaster"
+            },
+            {
+              "path": "src/local-db/android-sqlcipher-runtime.ts",
+              "anchor": "KhataKeyPlugin"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "data-android-local"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "restoreNativeOfflineIdentity"
             }
           ]
         },
@@ -10201,8 +11019,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "Existing explicit transfer and eligible pull distinct; Unified Sync v2 OFF. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Encrypted backup/restore and selected archival recovery are explicit snapshot operations, not an active two-way feed; restored-record parity remains a future Sync v2 requirement.",
           "refs": [
             {
               "path": "src/native-local/runtime.ts",
@@ -10211,6 +11029,22 @@
             {
               "path": "src/sync/financial-backup.ts",
               "anchor": "inspectFinancialBackup"
+            },
+            {
+              "path": "src/native-local/backup-set.ts",
+              "anchor": "backUpArchiveSet"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "readNativeCategoryMaster"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "view === 'drive-backup'"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.tsx",
+              "anchor": "DriveBackupPanel"
             }
           ]
         },
@@ -10526,8 +11360,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Daily Ledger archive encode/restore is explicit device recovery, not feed publication. Later adapter acceptance must test restored historical identities.",
           "refs": [
             {
               "path": "src/native-local/runtime.ts",
@@ -10536,6 +11370,22 @@
             {
               "path": "src/daily-ledger/backup.ts",
               "anchor": "openDailyLedgerArchive"
+            },
+            {
+              "path": "src/daily-ledger/backup.ts",
+              "anchor": "BackupRow"
+            },
+            {
+              "path": "src/daily-ledger/repository.ts",
+              "anchor": "openDailyLedger"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerDrive.tsx",
+              "anchor": "AndroidLedgerDrive"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerLocalBackup.tsx",
+              "anchor": "AndroidLedgerLocalBackup"
             }
           ]
         },
@@ -10847,8 +11697,8 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "Existing explicit transfer and eligible pull distinct; Unified Sync v2 OFF. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "status": "not-applicable",
+          "note": "Manual export/import and guarded one-way pull use separate snapshot contracts and do not activate a writer/feed pair.",
           "refs": [
             {
               "path": "src/sync/company-transfer.ts",
@@ -10857,6 +11707,22 @@
             {
               "path": "src/sync/lottery-transfer.ts",
               "anchor": "stageLotteryPull"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "syncWebCompany"
+            },
+            {
+              "path": "src/native-local/lottery-sync.ts",
+              "anchor": "syncWebLottery"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "CompanySyncPreview key={sessionId}"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.tsx",
+              "anchor": "CompanySyncPreview"
             }
           ]
         },
@@ -10942,30 +11808,50 @@
           ]
         },
         "financialInvariants": {
-          "status": "partial",
-          "note": "Current protocol validates receipt/operation binding. No authorized active/future end-to-end receipt and ordering invariant for all new Business kinds; requires newer approved exact adapter replay.",
+          "status": "mapped",
+          "note": "The operation is accepted only after binding a confirmed receipt to the same operation; the coordinator persists the attempt before counting it as synced. Ambiguous results do not advance the feed. No end-to-end Business receipt-to-projection parity claim.",
           "refs": [
             {
               "path": "src/sync/protocol.ts",
-              "anchor": "confirmedReceipt"
+              "anchor": "function confirmedReceipt"
             },
             {
-              "path": "src/offline-batch/sync-coordinator.test.ts",
-              "anchor": "Step04 safe sync contracts and retries (synthetic, no live network)"
+              "path": "src/sync/outbox-state.ts",
+              "anchor": "function finishAttempt"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "await store.persistAttempt"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "if (uncertain > 0)"
             }
           ]
         },
         "databaseAndApi": {
-          "status": "partial",
-          "note": "Current native outbox and synthetic coordinator are traceable, but deployment/schema distribution for the paused Sync v2 profile is not in this main verification scope.",
+          "status": "mapped",
+          "note": "Android writes local draft outbox rows atomically with the signed-in snapshot. The coordinator consumes injected send and pull ports, not a production Sync v2 endpoint. Native one-way company read guards pending outbox and cannot certify two-way sync.",
           "refs": [
+            {
+              "path": "src/local-db/sqlite-schema.ts",
+              "anchor": "CREATE TABLE IF NOT EXISTS local_outbox"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "The projection and the future sync outbox entry commit in ONE SQLCipher transaction"
+            },
             {
               "path": "src/native-local/runtime.ts",
               "anchor": "PENDING_LOCAL_OUTBOX"
             },
             {
               "path": "src/offline-batch/sync-coordinator.ts",
-              "anchor": "FeedEvent"
+              "anchor": "export type SyncNetwork"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "await network.pull"
             }
           ]
         },
@@ -11040,20 +11926,24 @@
           ]
         },
         "dependencies": {
-          "status": "partial",
-          "note": "Current native outbox and archive scopes are linked, but deferred cross-module writer/feed and later approved rollout prerequisites are intentionally not activated.",
+          "status": "mapped",
+          "note": "The combined flow injects SyncStore and SyncNetwork into the coordinator; current IndexedDB queue sealing is separately wired by openKhataWebOutbox. Native outbox and encrypted backups do not constitute a two-way writer.",
           "refs": [
             {
-              "path": "src/native-local/runtime.ts",
-              "anchor": "PENDING_LOCAL_OUTBOX"
+              "path": "src/offline-integration/combined-local-flow.ts",
+              "anchor": "return syncCompanyOnce"
             },
             {
-              "path": "src/sync/protocol.ts",
-              "anchor": "SYNC_PROTOCOL_VERSION"
+              "path": "src/local-db/offline-backend.ts",
+              "anchor": "return createDurableEncryptedOutbox"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "export type SyncNetwork"
             },
             {
               "path": "src/native-local/runtime.ts",
-              "anchor": "exportNativeFinancialBackup"
+              "anchor": "export function exportNativeFinancialBackup"
             }
           ]
         },
@@ -11077,7 +11967,7 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED; do not treat outbox tables as active Sync v2. Exact anchors describe current boundaries only; no Sync v2 activation/acceptance.",
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
           "refs": [
             {
               "path": "src/sync/durable-outbox.ts",
@@ -11086,20 +11976,40 @@
             {
               "path": "src/sync/protocol.ts",
               "anchor": "confirmedReceipt"
+            },
+            {
+              "path": "src/sync/protocol.ts",
+              "anchor": "SyncEnvelope"
+            },
+            {
+              "path": "src/sync/durable-outbox.ts",
+              "anchor": "StoredQueueRow"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "CompanySyncPreview key={sessionId}"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.tsx",
+              "anchor": "CompanySyncPreview"
             }
           ]
         },
         "reports": {
-          "status": "partial",
-          "note": "Current synthetic replay can test reportable result shape; there is no independently accepted main/paused-feature parity of future feed projection. Requires approved activation candidate, reconciliation assertions and owner review.",
+          "status": "mapped",
+          "note": "Coordinator counters and cursor are sync telemetry only. It commits a validated contiguous feed before reporting imported entries; no current source proves future cross-module financial report equivalence.",
           "refs": [
             {
-              "path": "src/offline-batch/sync-coordinator.test.ts",
-              "anchor": "Step04 safe sync contracts and retries (synthetic, no live network)"
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "export type SyncOutcome"
             },
             {
-              "path": "src/sync/protocol.ts",
-              "anchor": "confirmedReceipt"
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "await store.commitFeedPage"
+            },
+            {
+              "path": "src/offline-batch/sync-coordinator.ts",
+              "anchor": "imported: page.events.length"
             }
           ]
         },
@@ -11270,9 +12180,22 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to identity protocol; unchanged.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "The focused Khata-to-Central identity and gateway dependency is upstream authority, not a direct Sync writer. Revocation parity is separate.",
+          "refs": [
+            {
+              "path": "src/auth/client.ts",
+              "anchor": "createCentralAccount"
+            },
+            {
+              "path": "src/accounting/server-gateway.ts",
+              "anchor": "KhataPrincipal"
+            },
+            {
+              "path": "src/auth/AccountForm.tsx",
+              "anchor": "AccountForm"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -11460,9 +12383,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "The visual gate renders bounded fixture states and reports comparison evidence; it does not handle tenant accounting mutations or Sync receipts.",
+          "refs": [
+            {
+              "path": ".github/workflows/android.yml",
+              "anchor": "package-lock.json"
+            },
+            {
+              "path": "scripts/web-e2e/test-with-change.mjs",
+              "anchor": "scopeOf"
+            },
+            {
+              "path": ".github/workflows/full-web-e2e.yml",
+              "anchor": "private-visual-diagnostic:"
+            },
+            {
+              "path": "scripts/omair/visual.mjs",
+              "anchor": "renderApprovedBusiness"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -11701,8 +12641,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: no proof of active two-way Unified Sync v2 or arbitrary cross-adapter equivalence.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/accounting/numbering.ts",
+              "anchor": "financialYear"
+            },
+            {
+              "path": "src/accounting/use-invoice-number.ts",
+              "anchor": "useInvoiceNumber"
+            },
+            {
+              "path": "src/accounting/InvoiceNumberField.tsx",
+              "anchor": "InvoiceNumberField"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "PENDING_LOCAL_OUTBOX"
+            },
+            {
+              "path": "src/native-local/company-sync.ts",
+              "anchor": "function useNativeCompanySync"
+            }
+          ]
         },
         "reports": {
           "note": "Saved voucher reference is read by business BillRow and rendered as a document reference; editable allocator is independent of report posting.",
@@ -11933,8 +12894,29 @@
         },
         "sync": {
           "status": "deferred",
-          "note": "DEFERRED: future receipt/feed and new business kind mappings not certified/activated.",
-          "refs": []
+          "note": "Current feature boundary is traced; no active Unified Sync v2 integration is certified or enabled.",
+          "refs": [
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "confirmInline"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "assertBusinessReferences"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "function confirmInline()"
+            },
+            {
+              "path": "src/daily-ledger/server-service.ts",
+              "anchor": "function executeDailyLedgerWeb"
+            },
+            {
+              "path": "src/native-local/runtime.ts",
+              "anchor": "function withPersonalLedger"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -11952,7 +12934,7 @@
         },
         "tests": {
           "status": "partial",
-          "note": "Create/select and immediate-parent validation are covered. Rename/retirement is not implemented and has no accepting test; do not erase the product gap.",
+          "note": "Current creation, selection and validation path is traced; tracked Business command types and confirmation handler implement creation, not stable-ID rename/retirement. Other budget catalog retirement is not Business master lifecycle. Business rename/retire implementation and executable acceptance are absent. Preserve this explicitly instead of assigning N/A or claiming the full lifecycle mapped.",
           "refs": [
             {
               "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
@@ -11963,16 +12945,8 @@
               "anchor": "admits only owner-local references with a matching direction and immediate parent category"
             },
             {
-              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
-              "anchor": "keeps ambiguous save retries on the same operation ID and retains the submitted reference"
-            },
-            {
-              "path": "src/daily-ledger/business-accounts.test.ts",
-              "anchor": "calculates prior signed business cash by date and journal order, not dues or the unsaved edit"
-            },
-            {
               "path": "tests/daily-ledger/web-postgres.test.ts",
-              "anchor": "saves and edits through Chromium, HTTP, the real gateway, and isolated PostgreSQL"
+              "anchor": "posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers"
             }
           ]
         }
@@ -12120,9 +13094,26 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Play update negotiates installation state and builds; no owner/company accounting commands or feed cursors are produced.",
+          "refs": [
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
+              "anchor": "onCreate"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "anchor": "PlayUpdates"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
+              "anchor": "playUpdates.resume()"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "anchor": "showReady"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -12131,7 +13122,7 @@
         },
         "tests": {
           "status": "missing",
-          "note": "No checked-in executable Play Core Install/Later update journey was located under android/app/src/test or androidTest. Exact managed Play installation/update flow and real prompt deferral require authorized external acceptance; not inferred from Android candidate.",
+          "note": "Play Core 2.1.0 flexible source contract traced, including foreground generation guard, event listener, install result, error retry, in-memory one-hour prompt delays via elapsedRealtime. Source does not assert session-stable reminders across process death. Search found no Play managed journey in either tracked androidTest or JVM tests. Do not claim emulator candidate accepted a managed Play update. Executable managed update journey missing; requires approved physical Play installation and matching upgrade artifact/track, not tablet rebuild now.",
           "refs": []
         }
       }
@@ -12257,9 +13248,18 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Package symbols and release diagnostics correspond to binaries/ABIs, not accounting data or Sync state.",
+          "refs": [
+            {
+              "path": ".github/workflows/android.yml",
+              "anchor": "package-lock.json"
+            },
+            {
+              "path": ".github/workflows/android.yml",
+              "anchor": "signed_release"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -12412,9 +13412,22 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Required checks validate repository workflows and status, not financial command transport.",
+          "refs": [
+            {
+              "path": ".github/workflows/android.yml",
+              "anchor": "package-lock.json"
+            },
+            {
+              "path": ".github/workflows/quality.yml",
+              "anchor": "quality:"
+            },
+            {
+              "path": ".github/workflows/full-web-e2e.yml",
+              "anchor": "final-report:"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -12566,9 +13579,26 @@
           "refs": []
         },
         "sync": {
-          "status": "deferred",
-          "note": "NOT APPLICABLE to shell-only controls.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Static controls and test mapping provide source evidence; they do not read or publish financial Sync state.",
+          "refs": [
+            {
+              "path": "scripts/web-e2e/inventory.mjs",
+              "anchor": "load"
+            },
+            {
+              "path": "scripts/web-e2e/control-coverage.mjs",
+              "anchor": "checkControlCoverage"
+            },
+            {
+              "path": "scripts/web-e2e/inventory.mjs",
+              "anchor": "identifyControl"
+            },
+            {
+              "path": "scripts/web-e2e/control-register.json",
+              "anchor": "knownGaps"
+            }
+          ]
         },
         "reports": {
           "status": "mapped",
@@ -12724,9 +13754,26 @@
           "refs": []
         },
         "sync": {
-          "status": "deferred",
-          "note": "Not established in the audited source.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Modal focus/keyboard interaction has no standalone synchronization relationship. Invoked financial actions are mapped under their own feature IDs.",
+          "refs": [
+            {
+              "path": "src/module-shell/ModuleShell.tsx",
+              "anchor": "import { useEffect, useId, useRef, type ReactNode } from 'react'"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "import {useState, type SubmitEvent, type ReactNode} from 'react'"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.tsx",
+              "anchor": "modal("
+            },
+            {
+              "path": "src/module-shell/ModuleShell.tsx",
+              "anchor": "ShellDialog"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -12734,9 +13781,17 @@
           "refs": []
         },
         "tests": {
-          "status": "partial",
-          "note": "Existing navigation tests cover opening/selection and VDCG tracks Escape-focus findings. No confirmed shared invoker-focus acceptance; OP-22 remains open.",
+          "status": "mapped",
+          "note": "Map the real report-only browser assertion (document.activeElement equals invoker after Escape), instead of calling the missing focus restoration untested. Unit test verifies close policy/delegation, not invoker focus. Historical 9 findings remain OP-22; Business row Close focus is a separate component assertion. Missing application-level invoker restoration / positive runtime acceptance cannot be repaired in Segment 01.",
           "refs": [
+            {
+              "path": "src/module-shell/ModuleShell.test.tsx",
+              "anchor": "delegates backdrop dismissal to the dialog and handles its native cancel event"
+            },
+            {
+              "path": "src/module-shell/ModuleShell.test.tsx",
+              "anchor": "sets the native light-dismiss policy before opening a supported dialog"
+            },
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
               "anchor": "routes the exact menu groups to existing panels"
@@ -12884,14 +13939,44 @@
           ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "Not established in the audited source.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "Preview hosts Daily Ledger with sample store only; its isolation must not be interpreted as enabled Sync.",
+          "refs": [
+            {
+              "path": "vite.daily-ledger-preview.config.ts",
+              "anchor": "import { createHash } from 'node:crypto'"
+            },
+            {
+              "path": "preview/daily-ledger/Preview.tsx",
+              "anchor": "import { useEffect, useState } from 'react'"
+            },
+            {
+              "path": "preview/daily-ledger/Preview.tsx",
+              "anchor": "createSampleStore(today())"
+            },
+            {
+              "path": "vite.daily-ledger-preview.config.ts",
+              "anchor": "new URL('./preview/daily-ledger/"
+            }
+          ]
         },
         "reports": {
-          "status": "not-applicable",
-          "note": "Sample UI projects synthetic journal only; no production reporting endpoints.",
-          "refs": []
+          "status": "mapped",
+          "note": "Preview mounts the production report view over isolated synthetic entries, with no production report API. Report projection affects preview validity but synthetic report execution does not certify production. Source evidence only.",
+          "refs": [
+            {
+              "path": "preview/daily-ledger/Preview.tsx",
+              "anchor": "<DailyLedger"
+            },
+            {
+              "path": "preview/daily-ledger/sample-store.ts",
+              "anchor": "function createSampleStore"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "page === 'reports'"
+            }
+          ]
         },
         "tests": {
           "status": "mapped",
@@ -12935,20 +14020,32 @@
           ]
         },
         "functionsAndCommands": {
-          "status": "partial",
-          "note": "Current owned PWA gates are the build worker checker and status component. Older out-of-tree harness provenance has not become a current executable in this Git tree.",
+          "status": "mapped",
+          "note": "Tracked current command npm run build invokes tsc → Vite+khataPwa → Node VM worker checker. App mounts PwaStatus for native guard/HTTPS worker registration/online-offline/update waiting notifications. Historical out-of-tree harness wrappers are not versioned in this checkout; separate portability/integration, not an undocumented current callable.",
           "refs": [
             {
               "path": "package.json",
               "anchor": "node pwa/worker-check.mjs"
             },
             {
+              "path": "vite.config.ts",
+              "anchor": "plugins: [react(), khataPwa()]"
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "export function khataPwa()"
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "function workerSource("
+            },
+            {
               "path": "pwa/worker-check.mjs",
-              "anchor": "installed.includes"
+              "anchor": "runInNewContext(source"
             },
             {
               "path": "src/PwaStatus.tsx",
-              "anchor": "PwaStatus"
+              "anchor": "export function PwaStatus"
             }
           ]
         },
@@ -12992,9 +14089,34 @@
           "refs": []
         },
         "contracts": {
-          "status": "partial",
-          "note": "Fixed prior out-of-tree test runtime imports; 8 fresh assertions PASS using external wrappers, ongoing enforcement remains PARTIAL",
-          "refs": []
+          "status": "mapped",
+          "note": "Tracked worker contract: generated asset/static allowlist, versioned own cache, same-origin GET only, reject auth/query/hash, never include financial routes, cache bypass audited by VM, activation does not call skipWaiting. Current source has exact contract irrespective of historical portable wrapper. Legacy unversioned fixture and wrapper provenance/ongoing enforcement remains OP-23 (not accepted just because the current worker contract is documented).",
+          "refs": [
+            {
+              "path": "pwa/build.ts",
+              "anchor": "CACHE ="
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "request.method !== 'GET'"
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "request.headers.has('authorization')"
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "No skipWaiting"
+            },
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "API/auth bypass"
+            },
+            {
+              "path": "src/PwaStatus.tsx",
+              "anchor": "export function PwaStatus"
+            }
+          ]
         },
         "dependencies": {
           "status": "mapped",
@@ -13011,14 +14133,40 @@
           ]
         },
         "security": {
-          "status": "not-applicable",
-          "note": "No authority granted by smoke harness.",
-          "refs": []
+          "status": "mapped",
+          "note": "Harness asserts the private-request/cache bypass implementation; no authority is granted, but an executable security boundary is tested. Cache leak avoidance is security verification; preserve it explicitly without making a product security certification. Source evidence only.",
+          "refs": [
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "authorization:"
+            },
+            {
+              "path": "pwa/build.ts",
+              "anchor": "request.headers.has('authorization')"
+            },
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "assert.equal(fetches, 0)"
+            }
+          ]
         },
         "sync": {
-          "status": "deferred",
-          "note": "Not established in the audited source.",
-          "refs": []
+          "status": "not-applicable",
+          "note": "The current build and worker checks certify cache isolation; legacy QA references do not activate a financial feed.",
+          "refs": [
+            {
+              "path": "package.json",
+              "anchor": "node pwa/worker-check.mjs"
+            },
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "installed.includes"
+            },
+            {
+              "path": "src/PwaStatus.tsx",
+              "anchor": "PwaStatus"
+            }
+          ]
         },
         "reports": {
           "status": "not-applicable",
@@ -13026,16 +14174,32 @@
           "refs": []
         },
         "tests": {
-          "status": "partial",
-          "note": "Current owned shell-cache install/activate and rendered connection state have executable tests. Older external harness remains unverified and its historical assertions were not promoted automatically.",
+          "status": "mapped",
+          "note": "Current enforcement has distinct executable VM, component and real registered browser checks (central-pwa-01). Do not promote out-of-tree scripts into the tracked executable registry. Exact independently reproducible historical harness and permanent ownership remain OP-23.",
           "refs": [
             {
-              "path": "pwa/worker-check.mjs",
-              "anchor": "installed.includes"
+              "path": "src/PwaStatus.test.tsx",
+              "anchor": "does not install a web worker over the native plugin bridge"
             },
             {
               "path": "src/PwaStatus.test.tsx",
-              "anchor": "render(<PwaStatus"
+              "anchor": "shows offline guidance in the selected language and removes it on reconnect"
+            },
+            {
+              "path": "src/PwaStatus.test.tsx",
+              "anchor": "registers production caching, announces waiting updates and cleans listeners"
+            },
+            {
+              "path": "src/PwaStatus.test.tsx",
+              "anchor": "reports registration failure without blocking the app"
+            },
+            {
+              "path": "e2e-central/pwa.spec.ts",
+              "anchor": "installed shell reopens offline without caching identity or financial data"
+            },
+            {
+              "path": "pwa/worker-check.mjs",
+              "anchor": "installed.includes"
             }
           ]
         }
