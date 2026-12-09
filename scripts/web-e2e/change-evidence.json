@@ -181,8 +181,8 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "369d2d5a2c2976d0ab763e6a1f89c9f78eaf8e9f",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "bd60ab2376193a6b302631355727f72b7b0a5168",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. One native runtime import; owner-scoped adapter calls are unchanged.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13"
@@ -190,7 +190,8 @@
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx"
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/AndroidDailyLedger.test.tsx"
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
@@ -1119,8 +1120,8 @@
       "syncReason": "Synthetic preview packaging only; no production journal, store, schema, or sync changes."
     },
     "src/daily-ledger/browser-business-intents.ts": {
-      "blob": "1da7438b35745dbe94617e0c9283fdf3e74192fe",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "2f6b4744968c072087905b4468efe8a44e60a755",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Reject a failed IndexedDB request with its Error or a typed storage fallback, preserving durable pending intent.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13"

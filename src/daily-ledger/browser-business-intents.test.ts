@@ -1,7 +1,7 @@
 import { businessRejectionConfirmed } from './business-accounts'
 // @vitest-environment node
 import 'fake-indexeddb/auto'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { recoverBusinessIntent, validateBusinessIntent } from './business-intent'
 import { browserBusinessIntents } from './browser-business-intents'
 import type { BusinessCash } from './journal'
@@ -80,4 +80,27 @@ it('requires a readable owner-local journal with no receipt for HTTP 400', async
   expect(await businessRejectionConfirmed(reason, command, undefined, async () => [{command:other}], true)).toBe(true)
   expect(await businessRejectionConfirmed(reason, command, undefined, async () => [{command}], true)).toBe(false)
   expect(await businessRejectionConfirmed(reason, command, undefined, async () => { throw Error('journal unreadable') }, true)).toBe(false)
+})
+
+it.each([
+  { label: 'native IndexedDB error', error: new DOMException('Database unavailable', 'UnknownError') },
+  { label: 'missing IndexedDB error', error: null },
+])('fails closed on $label without losing the staged intent', async ({error}) => {
+  const port = browserBusinessIntents(ownerA)
+  const command = cash()
+  expect(await port.stage({command})).toBe(true)
+  const request = {error, onerror: () => {}, onsuccess: () => {}}
+  const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+    queueMicrotask(() => request.onerror())
+    return request as unknown as IDBOpenDBRequest
+  })
+  try {
+    const read = port.read()
+    if (error) await expect(read).rejects.toBe(error)
+    else await expect(read).rejects.toMatchObject({ message: 'DAILY_BUSINESS_INTENT_STORAGE' })
+    expect((await port.read())?.command.id).toBe(command.id)
+  } finally {
+    open.mockRestore()
+    await port.clear(command.id)
+  }
 })

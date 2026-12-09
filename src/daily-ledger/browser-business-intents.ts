@@ -7,7 +7,10 @@ type Sealed = { id: string; key: CryptoKey; iv: ArrayBuffer; data: ArrayBuffer }
 function result<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    request.onerror = () => {
+      const error = request.error
+      reject(error instanceof Error ? error : new Error('DAILY_BUSINESS_INTENT_STORAGE', { cause: error }))
+    }
   })
 }
 
