@@ -1,0 +1,16 @@
+# VDCG report-only pilot
+
+Run only after npm ci and the same Chromium installation used by Full Web E2E:
+
+    node --test scripts/omair/visual.test.mjs
+    ORBIS_APPROVED_VISUAL_DIR=/path/to/verified/orbis-design-v1 node scripts/omair/visual.mjs web-e2e-reports/vdcg
+
+For initial CI baseline, omit the optional directory. No Drive credential, secret, remote rendering, product-derived golden, or new workflow is required. CI collects geometry and interaction evidence where Chromium runs. It explicitly records pixel comparison BLOCKED when the private approved HTML isn't provisioned. Never enable screenshot update options or treat a candidate screenshot as the expected image.
+
+Local reference provenance: Drive design V1 package 1D5N-YWfCF5v-9-U9K7X874WmOqw-dQH-, SHA256 653c81b556a14f8fac50a9b9c6e556eb5b5871aaab14442cb0ca7a85c1ee41ea. Verify package and extracted SHA256SUMS first. The path and digest of the selected owner reference are independently pinned in visual-pins.mjs. The package describes the supplied PNGs as reconstructed prototype captures and does not claim pixel-exact approval. Their inventory and hashes are evidence, not mutable goldens. The fallback reference is never regenerated from current product code. When the verified reference is present, the English Business overview and first expanded-row comparison renders the locked HTML in the same bounded Chromium context, time, locale, dimensions, DPR, fixture row state and top-of-view scroll without focus highlights. Results are diagnostic; visible differences may arise from deliberate implementation or from prototype limitations until individually reviewed.
+
+Current matrix: Daily Ledger Home, drawer, Business overview and first expanded row; 390x844 mobile, 1024x768 tablet viewport, 1366x900 desktop; en-IN, bn-IN and hi-IN. Compares immutable white-shell/no-outer-decoration/alignment and control counts from the approved Registry. Records heading/font, colors, positioning, overlap, spacing, focus/drawer and nav behavior. Writes actual.png, expected.png and difference.png for comparable English Business states, and reasoned BLOCKED entries otherwise (prototype Home values are illustrative; source has no Bengali/Hindi render). Native IME/accessibility and unrecovered owner designs remain pending and are not claimed complete.
+
+Disposition: GEOMETRY OBSERVED is a measurement, not visual acceptance; FINDINGS is a failed observation; DIAGNOSTIC MATCH / DIFFERENCE is the exact comparison of matched screenshots when available, not a certifying threshold. BLOCKED records a failed prerequisite. Existing mandatory acceptance tests and CI gates remain authoritative and unchanged; this report-only code never converts their failures to success.
+
+Promotion prerequisites: obtain a separately approved, access-controlled, checksum-verified reference distribution; declare exact approved screen and fixture per locale/profile including baseline tolerances and native scope; match deployed font versions, renderer, OS and DPR; get owner sign-off for intentional mismatches and unresolved references; show repeated stable measurements; review and separately authorize strict CI enforcement. Never rewrite the locked baseline automatically.

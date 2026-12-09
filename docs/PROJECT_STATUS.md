@@ -1,5 +1,13 @@
 ## 2026-12-08 IST — Daily Ledger Business Accounts, locked Design V1
 
+## 09 December 2026 IST — OMAIR-005 infrastructure candidate (local only)
+
+Report-only OMAIR, VDCG and financial recovery evidence reuse existing CI jobs.
+OP-01 remains open; hold Business Collection rollout. No product behavior,
+tablet branch, release, production setting or Sync v2 activation is in scope.
+Use the canonical OMAIR handover for the candidate tree and verification.
+
+
 Batch 1 reuses the approved Daily Ledger shell. Batch 2 adds a separate
 business cash scope, with explicit party/category/sub-category references and
 an optional bill number. Existing household and budget rows are not re-tagged.

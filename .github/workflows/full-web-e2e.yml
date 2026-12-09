@@ -66,6 +66,27 @@ jobs:
         run: |
           mkdir -p web-e2e-reports
           node scripts/web-e2e/evidence.mjs web-e2e-reports > web-e2e-reports/evidence.json
+      - name: OMAIR and VDCG pilot (report only)
+        if: always() && !cancelled()
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -u
+          mkdir -p web-e2e-reports
+          fail=0
+          base="-"
+          case "$GITHUB_EVENT_NAME" in
+            push) base="$PUSH_BEFORE" ;;
+            pull_request) base="$PR_BASE" ;;
+            workflow_dispatch)
+              if [[ "$GITHUB_REF" == refs/heads/main ]]; then base="$(git rev-parse HEAD^)"; else base="$(git merge-base origin/main HEAD)"; fi ;;
+          esac
+          node scripts/omair/architecture.mjs scripts/omair/registry.json web-e2e-reports/omair-architecture.json "${base:--}" "$GITHUB_SHA" || fail=1
+          node scripts/omair/visual.mjs web-e2e-reports/vdcg || fail=1
+          exit "$fail"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -141,6 +162,14 @@ jobs:
           mkdir -p web-db-reports
           npx vitest run --maxWorkers=1 tests/daily-ledger/web-postgres.test.ts --reporter=default --reporter=json --outputFile.json=web-db-reports/database.json 2>&1 | tee web-db-reports/integration.txt
           node scripts/web-e2e/database-evidence.mjs web-db-reports
+      - name: OMAIR persisted financial evidence (report only)
+        if: always() && !cancelled()
+        continue-on-error: true
+        run: |
+          mkdir -p web-db-reports
+          database=-
+          if [[ -f web-db-reports/database-evidence.json ]]; then database=web-db-reports/database-evidence.json; fi
+          node scripts/omair/recovery-report.mjs - - "$database" > web-db-reports/omair-recovery.json
       - uses: actions/upload-artifact@v5
         if: always()
         with:

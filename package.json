@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "omair:architecture": "node scripts/omair/architecture.mjs",
+    "omair:visual": "node scripts/omair/visual.mjs",
+    "omair:recovery": "node scripts/omair/recovery-report.mjs",
     "android:sync": "cap sync android",
     "dev": "vite",
     "build": "tsc -b && vite build && node pwa/worker-check.mjs",

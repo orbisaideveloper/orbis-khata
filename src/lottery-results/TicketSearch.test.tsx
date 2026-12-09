@@ -195,3 +195,24 @@ it('decodes the ticket locally while offline without making a result request', a
     expect(checkTicket).not.toHaveBeenCalled()
   } finally { offline.mockRestore() }
 })
+
+it('returns to typed ticket entry when Enter number instead is selected', async () => {
+  document.body.style.overflow = 'auto'
+  view(); fill()
+  const opener = screen.getByRole('button', { name: 'Scan QR' })
+  opener.focus()
+  const lateDecode = await openScanner()
+  const stopTrack = vi.fn()
+  const camera = screen.getByLabelText('QR camera') as HTMLVideoElement
+  camera.srcObject = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream
+  fireEvent.click(screen.getByRole('button', { name: 'Enter number instead' }))
+  act(() => lateDecode({ getText: () => '31B00888' }, null, { stop: qr.stop }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Ticket series' })).toHaveValue(ticket.series)
+  expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue(ticket.number)
+  expect(opener).toHaveFocus()
+  expect(document.body.style.overflow).toBe('auto')
+  expect(stopTrack).toHaveBeenCalledOnce()
+  expect(qr.stop).toHaveBeenCalled()
+  expect(checkTicket).not.toHaveBeenCalled()
+})

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OMAIR VDCG · isolated Daily Ledger fixture</title>
+<body style="margin:0"><div id="root"></div>
+<script type="module">
+import { createElement as h, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@fontsource/noto-sans-bengali/400.css'
+import '@fontsource/noto-sans-bengali/700.css'
+import '@fontsource/noto-sans-devanagari/400.css'
+import '@fontsource/noto-sans-devanagari/700.css'
+import { DailyLedgerShell } from '/src/daily-ledger/DailyLedgerShell'
+
+const params = new URLSearchParams(location.search)
+const candidate = params.get('locale')
+const language = candidate === 'bn' || candidate === 'hi' ? candidate : 'en'
+document.documentElement.lang = language
+const rows = [
+  ['08','Shiba',2000,'collection','Milk collection','Cow milk','Milk collection'],
+  ['07','Shyam Da',5000,'collection'],
+  ['07','Cattle feed',1500,'expense'],
+  ['06','Gopal',500,'expense'],
+  ['05','Bikash',3000,'collection'],
+  ['04','Medicine',800,'expense'],
+  ['03','Raju',2500,'collection'],
+  ['02','Electricity',700,'expense'],
+].map(([day,name,amount,kind,category,subcategory,note],i)=>({
+  id:String(i+1),date:'2026-12-'+day,name,minor:BigInt(amount)*100n,kind,category,subcategory,note,
+}))
+function Fixture() {
+  const [layer,setLayer] = useState()
+  const [page,open] = useState('home')
+  const onHome = () => open('home')
+  return h(DailyLedgerShell,{
+    page,language,entries:[],businessRows:rows,businessWritable:true,links:{modules:[],onModule(){},onHome,onBackup(){},onHelp(){},settings:null},
+    layer,setLayer,open,onBack:onHome,onHome,onTransaction(){},onMonth(){},busy:false,
+  })
+}
+createRoot(document.getElementById('root')).render(h(Fixture))
+</script>
+</body></html>
