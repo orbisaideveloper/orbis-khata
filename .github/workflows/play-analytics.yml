@@ -1,6 +1,11 @@
 name: ORBIS Play Analytics
 on:
   workflow_dispatch:
+    inputs:
+      probe_bulk_metadata:
+        description: Inspect one November 2026 Store Performance object (no downloads or Sheets writes)
+        type: boolean
+        default: false
   schedule:
     - cron: '30 2 * * *'
 
@@ -23,6 +28,7 @@ jobs:
       contents: read
       id-token: write
     env:
+      OPA_PROBE_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_bulk_metadata }}
       OPA_WIF_REVIEWED: ${{ vars.ORBIS_PLAY_WIF_REVIEWED }}
       OPA_ENABLED: ${{ vars.ORBIS_PLAY_ANALYTICS_ENABLED }}
     steps:
@@ -36,16 +42,19 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify synthetic contracts and activation configuration
+      - name: Verify synthetic contracts
+        run: node --test scripts/play-analytics/*.test.mjs
+      - name: Verify reporting activation configuration
+        if: env.OPA_PROBE_ONLY != 'true'
         env:
           OPA_BUCKET: ${{ secrets.ORBIS_PLAY_REPORT_BUCKET }}
           OPA_SPREADSHEET: ${{ secrets.ORBIS_PLAY_REPORT_SPREADSHEET }}
           OPA_READERS: ${{ secrets.ORBIS_PLAY_APPROVED_READERS }}
-        run: |
-          node --test scripts/play-analytics/*.test.mjs
-          node scripts/play-analytics/run.mjs --check-config
+        run: node scripts/play-analytics/run.mjs --check-config
       - name: Mint short-lived scoped Google token
-        if: env.OPA_ENABLED == 'true'
+        if: >-
+          (env.OPA_PROBE_ONLY != 'true' && env.OPA_ENABLED == 'true') ||
+          (env.OPA_PROBE_ONLY == 'true' && env.OPA_WIF_REVIEWED == 'true')
         id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -54,11 +63,18 @@ jobs:
           token_format: access_token
           access_token_lifetime: 300s
           access_token_scopes: >-
-            https://www.googleapis.com/auth/playdeveloperreporting,https://www.googleapis.com/auth/devstorage.read_only
+            ${{ env.OPA_PROBE_ONLY == 'true' && 'https://www.googleapis.com/auth/devstorage.read_only' ||
+            'https://www.googleapis.com/auth/playdeveloperreporting,https://www.googleapis.com/auth/devstorage.read_only' }}
           create_credentials_file: false
           export_environment_variables: false
+      - name: Probe read-only metadata for one Play Storage object
+        if: env.OPA_PROBE_ONLY == 'true'
+        env:
+          OPA_BUCKET: ${{ secrets.ORBIS_PLAY_REPORT_BUCKET }}
+          OPA_PROBE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/play-analytics/run-probe.mjs
       - name: Mint short-lived Sheets and read-only Drive metadata token
-        if: env.OPA_ENABLED == 'true'
+        if: env.OPA_PROBE_ONLY != 'true' && env.OPA_ENABLED == 'true'
         id: sheets
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -71,7 +87,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Validate destination, collect and verify private delivery
-        if: env.OPA_ENABLED == 'true'
+        if: env.OPA_PROBE_ONLY != 'true' && env.OPA_ENABLED == 'true'
         env:
           OPA_BUCKET: ${{ secrets.ORBIS_PLAY_REPORT_BUCKET }}
           OPA_SPREADSHEET: ${{ secrets.ORBIS_PLAY_REPORT_SPREADSHEET }}
