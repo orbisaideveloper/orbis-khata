@@ -186,3 +186,22 @@ it('treats a cancelled share differently from a failed backup and makes no ficti
   expect(save).toBeEnabled()
   expect(screen.queryByRole('status')).toBeNull()
 })
+
+it('keeps the encrypted recovery code read-only and requires new acknowledgement after regeneration', () => {
+  view()
+  const generate = screen.getByRole('button', { name: 'Generate secure code' })
+  const recovery = screen.getByRole<HTMLInputElement>('textbox', { name: 'Daily Ledger recovery code' })
+  const acknowledgement = screen.getByRole('checkbox', { name: 'I saved the recovery code separately' })
+  const save = screen.getByRole('button', { name: 'Save encrypted backup file' })
+  fireEvent.click(generate)
+  const previous = recovery.value
+  expect(recovery).toHaveAttribute('readonly')
+  fireEvent.click(acknowledgement)
+  expect(save).toBeEnabled()
+  fireEvent.click(generate)
+  expect(recovery.value).toMatch(/^[0-9a-f]{64}$/u)
+  expect(recovery.value).not.toBe(previous)
+  expect(acknowledgement).not.toBeChecked()
+  expect(save).toBeDisabled()
+  expect(native.exportNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})

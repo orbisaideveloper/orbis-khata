@@ -63,5 +63,15 @@
     "id": "DB-13",
     "title": "posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-14",
+    "title": "settles conflicting concurrent payloads for one operation ID with exactly one persisted receipt",
+    "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-15",
+    "title": "recovers the canonical receipt after a committed response is lost without reposting",
+    "evidence": "database-evidence.json"
   }
 ]

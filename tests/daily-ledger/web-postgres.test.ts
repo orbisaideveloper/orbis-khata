@@ -458,3 +458,41 @@ it.skipIf(!fixtureUrl)('posts one owner-scoped Business Accounts command, rolls 
   expect((await call(actor, { action: 'list', openingBalances: true, after: '0' })).status).toBe(409)
   expect((await foreign.list()).some(item => item.command.id === person.id)).toBe(false)
 })
+
+it.skipIf(!fixtureUrl)('settles conflicting concurrent payloads for one operation ID with exactly one persisted receipt', async () => {
+  const contenders = [command(7001, '113'), command(7001, '227')]
+  const replies = await Promise.all(contenders.map(item => call('owner', { action: 'save', command: item })))
+  expect(replies.map(reply => reply.status).sort()).toEqual([200, 409])
+  const index = replies.findIndex(reply => reply.ok)
+  const [winner, loser] = [contenders[index], contenders[1 - index]]
+  expect(await replies[1 - index].json()).toEqual({ code: 'DAILY_OPERATION_CONFLICT' })
+
+  const fresh = session('owner-new-session')
+  const receipt = await fresh.save(winner)
+  expect(receipt.command).toEqual(winner)
+  await expect(fresh.save(loser)).rejects.toThrow('DAILY_OPERATION_CONFLICT')
+  expect((await fresh.list()).filter(row => row.command.id === winner.id)).toEqual([receipt])
+  expect((await session('other').list()).some(row => row.command.id === winner.id)).toBe(false)
+  const actual = await admin!`SELECT account, amount_minor::text AS delta
+    FROM orbis_daily_ledger.postings WHERE owner_id = ${owner} AND operation_id = ${winner.id} ORDER BY account`
+  expect(actual).toEqual([{ account: 'cash', delta: winner.amountMinor }, { account: 'income', delta: '-' + winner.amountMinor }])
+})
+
+it.skipIf(!fixtureUrl)('recovers the canonical receipt after a committed response is lost without reposting', async () => {
+  const initial = command(7002, '609')
+  const interrupted = webLedgerStore(async () => {
+    const committed = await call('owner', { action: 'save', command: initial })
+    expect(committed.status).toBe(200)
+    await committed.body?.cancel()
+    throw new TypeError('Fixture disconnected after commit')
+  })
+  await expect(interrupted.save(initial)).rejects.toThrow('Fixture disconnected after commit')
+  const resumed = session('owner-new-session')
+  const persisted = (await resumed.list()).filter(row => row.command.id === initial.id)
+  expect(persisted).toHaveLength(1)
+  expect(await resumed.save(initial)).toEqual(persisted[0])
+  const [totals] = await admin!`SELECT count(*)::int AS rows, sum(amount_minor)::text AS net
+    FROM orbis_daily_ledger.postings WHERE owner_id = ${owner} AND operation_id = ${initial.id}`
+  expect(totals).toEqual({ rows: 2, net: '0' })
+  expect(persisted[0].postings.find(posting => posting.account === 'cash')?.delta).toBe('609')
+})

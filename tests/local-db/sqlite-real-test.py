@@ -1,8 +1,13 @@
 """Step 03 Part 1: actual SQLite storage and transaction tests, synthetic only."""
-import os,sqlite3,re,sys,tempfile,pathlib,hashlib
-src=pathlib.Path(sys.argv[1]).read_text()
-statements=re.findall(r'String.raw`([^`]*)`',src,re.S)
-if len(statements)!=9: raise AssertionError('SCHEMA_PARSE_MISMATCH')
+import json,os,sqlite3,subprocess,sys,tempfile,pathlib
+# Execute the exact schema module instead of parsing one TypeScript literal spelling.
+# Node 24 (used by CI) supports this module's native TypeScript type stripping.
+command = """import { pathToFileURL } from 'node:url';
+const schema = await import(pathToFileURL(process.argv[1]).href);
+console.log(JSON.stringify([schema.KHATA_LOCAL_SQLITE_VERSION, schema.KHATA_LOCAL_SQLITE_V1]));"""
+version, statements = json.loads(subprocess.check_output(
+  ['node', '--input-type=module', '-e', command, str(pathlib.Path(sys.argv[1]).resolve())], text=True))
+if version != 1 or len(statements) != 9: raise AssertionError('SCHEMA_PARSE_MISMATCH')
 with tempfile.TemporaryDirectory(prefix='orbis-khata-sqlite-fixture-') as td:
   path=pathlib.Path(td)/'sandbox.sqlite'
   def open_db():

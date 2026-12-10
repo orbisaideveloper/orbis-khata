@@ -382,3 +382,15 @@ it('R7 calls the parent only after a verified legacy local restore for the activ
  expect(mocks.dailyRestore).toHaveBeenCalledExactlyOnceWith(actor,archive,expect.any(Uint8Array),expect.any(Function))
  expect(mocks.upload).not.toHaveBeenCalled()
 })
+
+it('cancels first-time Drive backup without linking a recovery key or uploading', async () => {
+  mount()
+  click('Back up now')
+  await screen.findByRole('button', { name: 'Confirm and back up' })
+  click('Cancel')
+  expect(screen.queryByRole('button', { name: 'Confirm and back up' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Back up now' })).toBeEnabled()
+  expect(mocks.saveKey).not.toHaveBeenCalled()
+  expect(mocks.exportBackup).not.toHaveBeenCalled()
+  expect(mocks.upload).not.toHaveBeenCalled()
+})
