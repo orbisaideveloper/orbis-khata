@@ -363,9 +363,13 @@ it('acceptance cross-links standalone Ledger and Bills & stock while locking the
  await waitFor(()=>expect(inventory.postInventory).toHaveBeenCalledOnce())
  await waitFor(()=>expect(api.report.mock.calls.length).toBeGreaterThan(reads))
  expect(inventory.postInventory).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({company:fixtureCompany,code:'C-018',kind:'item',lines:[]}))
- const ledgers=screen.getAllByRole('button',{name:'Ledger'})
- const shortcut=ledgers.find(x=>!nav.contains(x))!
- expect(shortcut).toBeEnabled()
+ // The refreshed report can render before Inventory's lock-release effect settles.
+ const shortcut=await waitFor(()=>{
+  const ledgers=screen.getAllByRole('button',{name:'Ledger'})
+  const current=ledgers.find(x=>!nav.contains(x))!
+  expect(current).toBeEnabled()
+  return current
+ })
  fireEvent.click(shortcut)
  expect(await screen.findByRole('button',{name:'Customer One Party'})).toBeVisible()
  expect(api.post).not.toHaveBeenCalled()
