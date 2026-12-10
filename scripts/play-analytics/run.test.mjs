@@ -5,9 +5,9 @@ import { configOf, reportOf, runAnalytics } from './run.mjs'
 
 const env = {
   OPA_ENABLED: 'true', OPA_WIF_REVIEWED: 'true',
-  OPA_BUCKET: 'pubsite_prod_rev_0123456789', OPA_FOLDER: 'synthetic-folder',
+  OPA_BUCKET: 'pubsite_prod_rev_0123456789', OPA_SPREADSHEET: 'synthetic-sheet-id',
   OPA_READERS: 'sample@example.test,orbis-play-analytics@orbis-play-analytics.iam.gserviceaccount.com',
-  OPA_TOKEN: 'synthetic-play-token', OPA_DRIVE_TOKEN: 'synthetic-drive-token',
+  OPA_TOKEN: 'synthetic-play-token', OPA_SHEETS_TOKEN: 'synthetic-drive-token',
   GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY_ID: '1370801123', GITHUB_REPOSITORY_OWNER_ID: '300326162',
   GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch',
   GITHUB_WORKFLOW_REF: 'orbisaideveloper/orbis-khata/.github/workflows/play-analytics.yml@refs/heads/main',
@@ -22,7 +22,7 @@ test('activation and repository/owner/main/workflow/event pinning is fail-closed
     ['GITHUB_REF', 'refs/heads/branch'], ['GITHUB_EVENT_NAME', 'pull_request_target'],
     ['GITHUB_EVENT_NAME', 'pull_request'], ['GITHUB_WORKFLOW_REF', 'another-workflow'],
   ]) assert.throws(() => configOf({ ...env, [key]: value }), /OPA_UNTRUSTED_CONTEXT/)
-  assert.throws(() => configOf({ ...env, OPA_FOLDER: '' }), /OPA_DESTINATION_CONFIG_REQUIRED/)
+  assert.throws(() => configOf({ ...env, OPA_SPREADSHEET: '' }), /OPA_DESTINATION_CONFIG_REQUIRED/)
   assert.throws(() => configOf({ ...env, OPA_READERS: 'sample@example.test' }), /OPA_READER_ALLOWLIST_REQUIRED/)
 })
 
@@ -57,7 +57,7 @@ test('private preflight must pass before retrieval; unavailable data never becom
   assert.equal(networkOrCollect, 0)
 })
 
-test('readback uses same verified Drive transport and keeps partial per-source state', async () => {
+test('readback uses same verified Sheets transport and keeps partial per-source state', async () => {
   let bound, dest
   assert.equal(await runAnalytics({ env,
     preflight: async ({ request }) => { bound = request; dest = {}; return dest },
@@ -80,5 +80,27 @@ test('workflow admits only trusted event/ref and never writes reports to Actions
   assert.match(workflow, /cancel-in-progress: false/u)
   assert.match(workflow, /access_token_lifetime: 300s/u)
   assert.match(workflow, /create_credentials_file: false/u)
+  assert.match(workflow, /auth\/spreadsheets,https:\/\/www.googleapis.com\/auth\/drive.metadata.readonly/u)
+  assert.doesNotMatch(workflow, /auth\/drive(?:\.file|\.readonly)?(?:[, ]|$)/mu)
   assert.doesNotMatch(workflow, /(?:pull_request_target:|upload-artifact|GITHUB_STEP_SUMMARY|credentials_json|actions\/cache)/u)
+})
+
+test('runtime accepts both Play Console bucket formats without accepting lookalikes', () => {
+  for (const name of ['pubsite_prod_0123456789', 'pubsite_prod_rev_0123456789']) {
+    assert.equal(configOf({ ...env, OPA_BUCKET: name }).bucket, name)
+  }
+  for (const name of ['pubsite_prod_1', 'pubsite_prod_rev_bogus', 'pubsite_prod_0123456789/other',
+    'gs://pubsite_prod_0123456789', 'pubsite_prod_' + '1'.repeat(33)]) {
+    assert.throws(() => configOf({ ...env, OPA_BUCKET: name }), { message: 'OPA_DESTINATION_CONFIG_REQUIRED' })
+  }
+})
+
+test('equivalent provider row and metric ordering produces the same stable daily data', () => {
+  const now = new Date('2026-12-10T02:30:00Z')
+  const dataset = { id: 'installsByCountry', dimension: 'countryCode' }
+  const inRow = { date: '2026-12-09', countryCode: 'IN', metrics: { installs: 7, active: 11 } }
+  const ukRow = { date: '2026-12-09', countryCode: 'UK', metrics: { active: 0 } }
+  const report = rows => JSON.stringify(reportOf({ datasets: [{ ...dataset, rows }] }, now))
+  assert.equal(report([inRow, ukRow]), report([ukRow, { ...inRow, metrics: { active: 11, installs: 7 } }]))
+  assert.notEqual(report([inRow, ukRow]), report([ukRow, { ...inRow, metrics: { active: 12, installs: 7 } }]))
 })

@@ -1,9 +1,11 @@
+import { isPlayBucket } from './bucket.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const allowed = new Map([
   ['playdeveloperreporting.googleapis.com', /^\/v1beta1\/apps\/com\.orbisaideveloper\.khata\/[A-Za-z]+MetricSet(?::query)?$/u],
-  ['storage.googleapis.com', /^\/(?:download\/)?storage\/v1\/b\/pubsite_prod_rev_\d+\/o(?:\/[^/]+)?$/u],
-  ['www.googleapis.com', /^\/(?:upload\/)?drive\/v3\/(?:files|drives)(?:\/[A-Za-z0-9_-]+)?(?:\/permissions)?$/u],
+  ['storage.googleapis.com', /^\/(?:download\/)?storage\/v1\/b\/([^/]+)\/o(?:\/[^/]+)?$/u],
+  ['www.googleapis.com', /^\/drive\/v3\/files\/[A-Za-z0-9_-]+(?:\/permissions)?$/u],
+  ['sheets.googleapis.com', /^\/v4\/spreadsheets\/[A-Za-z0-9_-]+(?:\/values:batch(?:Get|Update))?$/u],
 ])
 const transient = new Set([408, 429, 500, 502, 503, 504])
 const statusOf = status => {
@@ -31,18 +33,25 @@ async function limited(response, maxBytes) {
 
 // Successful payloads stay in memory. Failure results never retain provider URLs,
 // messages, headers, authorization data, response text, or exception objects.
-export function requestWith({ token, fetcher = fetch, pause = sleep, budgetMs = 235_000, purpose = 'play' }) {
+export function requestWith({ token, fetcher = fetch, pause = sleep, budgetMs = 235_000, purpose = 'play', destinationId }) {
   if (typeof token !== 'string' || !/^[\x21-\x7E]{1,8192}$/u.test(token)) throw Error('OPA_AUTH_MISSING')
   const deadline = Date.now() + budgetMs
   return async (input, { method = 'GET', body, headers = {}, format = 'json', maxBytes = 512 * 1024, retry = method === 'GET' } = {}) => {
     let url
     try { url = new URL(input) } catch { return { status: 'INVALID_RESPONSE' } }
     const safeRead = method === 'GET' || (url.hostname === 'playdeveloperreporting.googleapis.com' && method === 'POST' && url.pathname.endsWith(':query'))
-    const safeWrite = url.hostname === 'www.googleapis.com' && (
-      (method === 'POST' && url.pathname === '/upload/drive/v3/files') ||
-      (method === 'PATCH' && /^\/upload\/drive\/v3\/files\/[A-Za-z0-9_-]+$/u.test(url.pathname))
-    )
-    if (!['play', 'drive'].includes(purpose) || (purpose === 'drive') !== (url.hostname === 'www.googleapis.com') || url.protocol !== 'https:' || url.port || url.username || url.password || url.hash ||
+    const storage = url.hostname === 'storage.googleapis.com'
+    if (storage && !isPlayBucket(allowed.get(url.hostname).exec(url.pathname)?.[1])) return { status: 'INVALID_RESPONSE' }
+    const drive = url.hostname === 'www.googleapis.com'
+    const sheets = url.hostname === 'sheets.googleapis.com'
+    const prefix = '/v4/spreadsheets/' + destinationId
+    const safeWrite = purpose === 'sheets' && sheets && method === 'POST' &&
+      url.pathname === prefix + '/values:batchUpdate' && !url.search
+    const sinkMatch = /^[A-Za-z0-9_-]{10,128}$/u.test(destinationId ?? '') &&
+      ((drive && (url.pathname === '/drive/v3/files/' + destinationId ||
+        url.pathname === '/drive/v3/files/' + destinationId + '/permissions') && !url.searchParams.has('alt')) ||
+      (sheets && (url.pathname === prefix || url.pathname === prefix + '/values:batchGet' || safeWrite)))
+    if ((purpose === 'sheets' ? !sinkMatch : purpose !== 'play' || drive || sheets) || url.protocol !== 'https:' || url.port || url.username || url.password || url.hash ||
         !allowed.get(url.hostname)?.test(url.pathname) || (!safeRead && !safeWrite) ||
         !['json', 'bytes'].includes(format) || !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 8 * 1024 * 1024) {
       return { status: 'INVALID_RESPONSE' }

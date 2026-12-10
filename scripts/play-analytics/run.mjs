@@ -1,13 +1,14 @@
+import { isPlayBucket } from './bucket.mjs'
 import { pathToFileURL } from 'node:url'
 import { collectSources } from './sources.mjs'
-import { preflightDrive, deliverDrive } from './drive.mjs'
+import { preflightSheets, deliverSheets } from './sheets.mjs'
 import { requestWith } from './transport.mjs'
 
 const subject = 'orbisaideveloper/orbis-khata/.github/workflows/play-analytics.yml@refs/heads/main'
 const serviceAccount = 'orbis-play-analytics@orbis-play-analytics.iam.gserviceaccount.com'
 
 export function configOf(env) {
-  const { OPA_ENABLED, OPA_WIF_REVIEWED, OPA_BUCKET, OPA_FOLDER, OPA_READERS } = env
+  const { OPA_ENABLED, OPA_WIF_REVIEWED, OPA_BUCKET, OPA_SPREADSHEET, OPA_READERS } = env
   if (OPA_ENABLED !== 'true') return { enabled: false }
   if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REPOSITORY_ID !== '1370801123' ||
       env.GITHUB_REPOSITORY_OWNER_ID !== '300326162' || env.GITHUB_REF !== 'refs/heads/main' ||
@@ -15,15 +16,15 @@ export function configOf(env) {
     throw Error('OPA_UNTRUSTED_CONTEXT')
   }
   if (OPA_WIF_REVIEWED !== 'true') throw Error('OPA_WIF_REVIEW_REQUIRED')
-  if (!/^pubsite_prod_rev_\d{8,32}$/u.test(OPA_BUCKET ?? '') ||
-      !/^[A-Za-z0-9_-]{10,128}$/u.test(OPA_FOLDER ?? '')) throw Error('OPA_DESTINATION_CONFIG_REQUIRED')
+  if (!isPlayBucket(OPA_BUCKET) ||
+      !/^[A-Za-z0-9_-]{10,128}$/u.test(OPA_SPREADSHEET ?? '')) throw Error('OPA_DESTINATION_CONFIG_REQUIRED')
   const approvedReaders = (OPA_READERS ?? '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean)
   if (approvedReaders.length < 2 || approvedReaders.length > 6 ||
       new Set(approvedReaders).size !== approvedReaders.length || !approvedReaders.includes(serviceAccount) ||
       approvedReaders.some(item => !/^[A-Za-z0-9_.+\-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/u.test(item))) {
     throw Error('OPA_READER_ALLOWLIST_REQUIRED')
   }
-  return { enabled: true, bucket: OPA_BUCKET, folderId: OPA_FOLDER, approvedReaders }
+  return { enabled: true, bucket: OPA_BUCKET, spreadsheetId: OPA_SPREADSHEET, approvedReaders }
 }
 
 const istDate = now => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(now)
@@ -43,27 +44,36 @@ function sourceView(dataset) {
   }
 }
 
+// A different provider row or metric order is not a new observation.
+function normalizedDataset(dataset) {
+  const rows = dataset.rows?.map(row => ({
+    ...row, metrics: Object.fromEntries(Object.entries(row.metrics ?? {}).sort(([a], [b]) => a.localeCompare(b, 'en'))),
+  })).sort((a, b) => a.date.localeCompare(b.date, 'en') ||
+    String(a[dataset.dimension] ?? '').localeCompare(String(b[dataset.dimension] ?? ''), 'en'))
+  return { ...dataset, ...(rows ? { rows } : {}), sourceView: sourceView({ rows }) }
+}
+
 export function reportOf(result, now) {
   return { schema: 1, reportDateIST: istDate(now), ...result,
-    datasets: result.datasets.map(dataset => ({ ...dataset, sourceView: sourceView(dataset) })),
+    datasets: result.datasets.map(normalizedDataset),
     interpretation: 'Use dated source rows for rolling-week and monthly trends. Never sum unique counts, cumulative values, or rates. Provider weighted rates remain provider values. Empty or delayed rows are not zero. Rolling windows are anchored to each source’s latest observation, not to the report date.' }
 }
 
 export async function runAnalytics({ env, checkOnly = false, fetcher = fetch, now = new Date(),
-  collect = collectSources, preflight = preflightDrive, deliver = deliverDrive }) {
+  collect = collectSources, preflight = preflightSheets, deliver = deliverSheets }) {
   let config
   try { config = configOf(env) } catch (error) { return error.message }
   if (!config.enabled) return 'OPA_DISABLED'
   if (checkOnly) return 'OPA_CONFIG_VALID'
-  if (!env.OPA_TOKEN || !env.OPA_DRIVE_TOKEN) return 'OPA_AUTH_MISSING'
+  if (!env.OPA_TOKEN || !env.OPA_SHEETS_TOKEN) return 'OPA_AUTH_MISSING'
   let destination, report
   const started = Date.now()
   const budget = () => Math.max(0, 235_000 - (Date.now() - started))
-  let driveRequest
+  let sheetsRequest
   try {
-    driveRequest = requestWith({ token: env.OPA_DRIVE_TOKEN, fetcher, purpose: 'drive', budgetMs: budget() })
-    destination = await preflight({ folderId: config.folderId, approvedReaders: config.approvedReaders,
-      request: driveRequest })
+    sheetsRequest = requestWith({ token: env.OPA_SHEETS_TOKEN, fetcher, purpose: 'sheets', destinationId: config.spreadsheetId, budgetMs: budget() })
+    destination = await preflight({ spreadsheetId: config.spreadsheetId, approvedReaders: config.approvedReaders,
+      request: sheetsRequest, runId: env.GITHUB_RUN_ID })
   } catch { return 'OPA_PRIVATE_PREFLIGHT_FAILED' }
   if (!destination) return 'OPA_PRIVATE_PREFLIGHT_FAILED'
   try {
@@ -73,7 +83,7 @@ export async function runAnalytics({ env, checkOnly = false, fetcher = fetch, no
   const hasData = Array.isArray(report.datasets) && report.datasets.some(item => item.rows?.length)
   try {
     const result = await deliver({ destination, report, day: report.reportDateIST,
-      request: driveRequest })
+      request: sheetsRequest, runId: env.GITHUB_RUN_ID })
     if (result?.status !== 'VERIFIED') return 'OPA_PRIVATE_DELIVERY_UNVERIFIED'
   } catch { return 'OPA_PRIVATE_DELIVERY_UNVERIFIED' }
   if (!hasData) return 'OPA_PRIVATE_STATUS_VERIFIED_NO_DATA'

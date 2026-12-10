@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {collectSources} from './sources.mjs';
 const now=new Date('2026-12-09T02:30:00Z');
-const bucket='pubsite_prod_rev_12345';
+const bucket='pubsite_prod_rev_0123456789';
 const no=()=>({status:'NOT_FOUND'});
 const ok=data=>({status:'OK',data});
 const csv=(s,utf16=false)=>utf16?Buffer.concat([Buffer.from([255,254]),Buffer.from(s,'utf16le')]):Buffer.from(s,'utf8');
@@ -132,5 +132,24 @@ test('Vitals repeated/past-bound paging cannot loop or claim complete coverage',
     const result=pick(report,'errorCountMetricSet');
     assert.equal(result.status,repeat?'INVALID_RESPONSE':'LIMIT_REACHED');
     if(!repeat)assert.equal(result.rows[0].reportType,'CRASH');
+  }
+});
+
+test('actual-format bucket builds pinned Play GCS media routes; invalid buckets do not reach a provider', async () => {
+  let gcs = 0;
+  await collect((input, opts) => {
+    const u = new URL(input);
+    if (u.hostname === 'storage.googleapis.com') {
+      gcs++;
+      assert.match(u.pathname, /^\/storage\/v1\/b\/pubsite_prod_0123456789\/o\//u);
+      assert.equal(u.search, '?alt=media');
+      assert.equal(opts.format, 'bytes');
+      assert.match(resource(input), /com\.orbisaideveloper\.khata/u);
+    }
+    return no();
+  }, 'pubsite_prod_0123456789');
+  assert.equal(gcs, 14);
+  for (const input of ['pubsite_prod_rev_', 'pubsite_prod_0123456789%2fother', 'pubsite_prod_' + '1'.repeat(33)]) {
+    await assert.rejects(collect(() => assert.fail('unexpected network request'), input), /Invalid Play reporting bucket/u);
   }
 });

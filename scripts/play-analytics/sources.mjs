@@ -1,3 +1,4 @@
+import { isPlayBucket } from './bucket.mjs'
 /* Play non-financial reports only. Do not print, persist or return raw API bodies.
  * https://support.google.com/googleplay/android-developer/answer/6135870/download-and-export-monthly-reports
  * https://developers.google.com/play/developer/reporting/reference/rest
@@ -274,7 +275,7 @@ async function bounded(tasks) {
 }
 export async function collectSources({request,bucket,now=new Date()}) {
   if(typeof request!=='function'||!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error('Invalid collector input');
-  if(bucket&&(!/^pubsite_prod_rev_\d+$/u.test(bucket)||bucket.length>63))throw Error('Invalid Play reporting bucket');
+  if(bucket&&!isPlayBucket(bucket))throw Error('Invalid Play reporting bucket');
   const parts=Object.fromEntries(dayFormatter.formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
   const today=parts.year+'-'+parts.month+'-'+parts.day;
   const months=[offsetDay(today.slice(0,7)+'-01',-1).slice(0,7),today.slice(0,7)];
