@@ -306,3 +306,92 @@ it('rejects a future month and keeps business cash separate from personal budget
     expect(save).not.toHaveBeenCalled()
   }finally{vi.useRealTimers()}
 })
+
+it('reopens the budget from Categories without creating a journal entry', async () => {
+  const {save,view}=setup([])
+  await screen.findByRole('region',{name:'Current cash'})
+  menu()
+  const section=within(layers()).getByText('Monthly Budget',{selector:'summary',exact:true})
+  fireEvent.click(section)
+  fireEvent.click(within(section.closest('details')!).getByRole('button',{name:'Categories'}))
+  click('Budget categories')
+  expect(view.container.querySelector('.daily-budget-dashboard')).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('selects the correct debt direction from the People shortcuts without posting',async()=>{
+  const party=person()
+  const {save,view}=setup([party])
+  await screen.findByRole('region',{name:'Current cash'})
+  menu()
+  const section=within(layers()).getByText('Debts & Dues',{selector:'summary',exact:true})
+  fireEvent.click(section)
+  fireEvent.click(within(section.closest('details')!).getByRole('button',{name:'People'}))
+  const actions=within(view.container.querySelector<HTMLElement>('.daily-actions')!)
+  for (const [label,kind] of [['Borrowed','income'],['Lent','expense']]) {
+    fireEvent.click(actions.getByRole('button',{name:label}))
+    const form=view.container.querySelector<HTMLFormElement>('form[data-flow='+kind+']')!
+    expect(form).toBeVisible()
+    const fields=within(form)
+    expect(fields.getByRole('button',{name:'Save'})).toBeDisabled()
+    fireEvent.change(fields.getByLabelText('Person’s name'),{target:{value:party.command.id}})
+    expect(within(fields.getByLabelText('Loan action')).getByRole('option',{name:label})).toBeVisible()
+    act(()=>{expect(back()).toBe(false)})
+    expect(view.container.querySelector('form[data-flow='+kind+']')).toBeNull()
+  }
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('acceptance uses the dedicated savings page and saves only the confirmed allocation without spending it',async()=>{
+ const bank=post({...header(),kind:'opening',wallet:'bank',amountMinor:'98500'})
+ const {save}=setup([bank])
+ await screen.findByRole('region',{name:'Current cash'})
+ menu()
+ fireEvent.click(within(layers()).getByText('Monthly Budget',{selector:'summary'}))
+ clickIn('Savings')
+ click('Set savings amount')
+ fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'40.25'}})
+ expect(save).not.toHaveBeenCalled()
+ click('Save')
+ expect(await screen.findByText('Savings within bank · ₹40.25')).toBeVisible()
+ expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'bankSavings',amountMinor:'4025'}))
+})
+
+it('acceptance opening balance route disables active Cash and targets the original reversed Bank opening',async()=>{
+ const cash=post({...header(),kind:'opening',wallet:'cash',amountMinor:'8500'})
+ const bank=post({...header(),kind:'opening',wallet:'bank',amountMinor:'9500'})
+ const reversal=post({...header(),kind:'reversal',originalId:bank.command.id},bank)
+ const {save}=setup([reversal,bank,cash])
+ await screen.findByRole('region',{name:'Current cash'})
+ menu();clickIn(/Settings/);clickIn('Opening balance')
+ expect(screen.getByRole('button',{name:'Opening balance · Cash'})).toBeDisabled()
+ click('Opening balance · Bank')
+ fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'61.11'}})
+ fireEvent.change(screen.getByLabelText('Enter the source of the opening balance'),{target:{value:'Synthetic bank correction'}})
+ expect(save).not.toHaveBeenCalled()
+ click('Save')
+ await vi.waitFor(()=>expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'opening',wallet:'bank',amountMinor:'6111',correctionOf:bank.command.id})))
+})
+
+it.each(['categories','budget'] as const)('acceptance refreshes the stable category on %s without rewriting the journal',async target=>{
+ const old={id:crypto.randomUUID(),parentId:null,name:'Original supplies',revision:1,retired:false}
+ const replacement={...old,name:'Selected supplies',revision:2}
+ let category=old
+ const read=vi.fn(async()=>[category])
+ const saveCategory=vi.fn(async()=>{category=replacement;return category})
+ const existing=post({...header(),kind:'expense',wallet:'cash',category:'other',categoryLabel:old.name,amountMinor:'975'})
+ const {save,journal}=setup([existing],{categoryMaster:{list:read,save:saveCategory}})
+ await screen.findByRole('region',{name:'Current cash'})
+ act(()=>{window.dispatchEvent(new CustomEvent('orbis-daily-navigate',{detail:target}))})
+ const before=await screen.findByText(old.name,{selector:'.daily-category-master li > span'})
+ const startedReads=read.mock.calls.length
+ fireEvent.click(within(before.closest('li')!).getByRole('button',{name:'Rename'}))
+ fireEvent.change(screen.getByLabelText('Category name'),{target:{value:replacement.name}})
+ expect(saveCategory).not.toHaveBeenCalled()
+ click('Save category')
+ expect(await screen.findByText(replacement.name,{selector:'.daily-category-master li > span'})).toBeVisible()
+ expect(saveCategory).toHaveBeenCalledExactlyOnceWith({id:old.id,parentId:null,name:replacement.name,expectedRevision:1,retire:false})
+ await vi.waitFor(()=>expect(read.mock.calls.length).toBeGreaterThan(startedReads+1))
+ expect(journal).toEqual([existing])
+ expect(save).not.toHaveBeenCalled()
+})

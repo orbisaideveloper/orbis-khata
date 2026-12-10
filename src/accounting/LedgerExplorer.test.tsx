@@ -1,6 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LedgerExplorer } from './LedgerExplorer';
+import {BookServicesContext,type BookServices} from '../books-services';
+import {defaultSettings} from './workspace-contract';
 const api = vi.hoisted(() => ({ report: vi.fn(), expenseReport: vi.fn(), inventoryReport: vi.fn() }));
 vi.mock('./api', () => ({ requestKhata: vi.fn().mockResolvedValue(null), report: api.report, expenseReport: api.expenseReport }));
 vi.mock('../inventory/api', () => ({ inventoryReport: api.inventoryReport }));
@@ -22,3 +24,43 @@ it('loads subsequent expense, stock and selected-party pages', async () => { api
 it('opens a card-selected party without waiting for unrelated stock or expense reports', async () => { render(<LedgerExplorer company="company" language="en" from="2026-10-01" to="2026-10-25" version={0} parties={parties} initialSelection={{ id: 'p', name: 'Customer One', type: 'party' }} onBack={() => { }}/>); await screen.findByText('Customer purchase', { exact: false }); expect(api.expenseReport).not.toHaveBeenCalled(); expect(api.inventoryReport).not.toHaveBeenCalled(); });
 
 it('uses an in-field hint and finds item codes without truncating matching results',async()=>{api.inventoryReport.mockResolvedValue({...inventory,items:Array.from({length:75},(_,n)=>({id:'item'+n,code:'SKU'+n,name:'Product '+n,unit:'kg'}))});mount();const input=await screen.findByPlaceholderText('Search by name or item code');fireEvent.change(input,{target:{value:'Product'}});expect(screen.getAllByRole('button',{name:/Product .* Item/})).toHaveLength(75);fireEvent.change(input,{target:{value:'SKU74'}});expect(screen.getByRole('button',{name:'Product 74 · SKU74 Item'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Product 0 · SKU0 Item'})).not.toBeInTheDocument();});
+
+it.each(['party','expense'] as const)('acceptance %s ledger rereads only the selected date range after an exact confirmed correction',async type=>{
+ vi.spyOn(window,'confirm').mockReturnValue(true)
+ const company='company', from='2026-10-01',to='2026-10-25'
+ const selected=type==='party'?'p':'x'
+ const target=type==='party'?'voucher':'charge'
+ const ref=type==='party'?'S1':'B1'
+ const operation=type==='party'?'report':'expense-report'
+ const calls=vi.fn(async (op:string,p:Record<string,unknown>):Promise<unknown>=>{
+  if(op==='report')return {...partyReport,opening_entries:partyReport.opening_entries.filter(row=>row.party_id===p.party)}
+  if(op==='expense-report')return expenses
+  if(op==='inventory-report')return inventory
+  if(p.action==='settings')return defaultSettings()
+  if(p.action==='detail'){
+   if(p.id==='voucher')return {voucher:partyReport.entries[0],bill:null,payments:[],account:'cash'}
+   if(p.id==='charge')return {expense:{...entry,company,date:entry.effective_date,parent:null},lines:null}
+  }
+  if(p.action==='correct')return {ok:true}
+  return []
+ })
+ const services={request:calls} as unknown as BookServices
+ try{
+  render(<BookServicesContext.Provider value={services}><LedgerExplorer company={company} language="en" from={from} to={to} version={0} parties={parties}
+   initialSelection={{id:selected,name:type==='party'?'Customer One':'Landlord',type,...(type==='expense'?{payee:'Landlord',partyId:selected}:{})}}/></BookServicesContext.Provider>)
+  fireEvent.click(await screen.findByRole('button',{name:'Delete: '+ref}))
+  const dialog=await screen.findByRole('dialog',{name:type==='party'?'Entry details':'Expense details'})
+  await within(dialog).findByText(type==='party'?'Customer One':'Landlord')
+  const reads=calls.mock.calls.filter(([op])=>op===operation).length
+  fireEvent.click(within(dialog).getByRole('button',{name:'Delete'}))
+  await waitFor(()=>expect(calls.mock.calls.filter(([op])=>op===operation)).toHaveLength(reads+1))
+  expect(calls.mock.calls.filter(([,p])=>p.action==='correct')).toEqual([
+   ['workspace',expect.objectContaining({company,action:'correct',target,replacement:null})],
+  ])
+  expect(calls.mock.calls.filter(([op])=>op===operation).map(([,p])=>p)).toEqual(
+   Array.from({length:reads+1},()=>({company,from,to,offset:0,...(type==='party'?{party:selected}:{})})),
+  )
+  expect(window.confirm).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('dialog')).toBeNull()
+ }finally{vi.restoreAllMocks()}
+})

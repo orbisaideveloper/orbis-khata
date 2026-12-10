@@ -138,3 +138,86 @@ it('refuses to overwrite a remote archive containing categorized transactions ab
   await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DAILY_DRIVE_RESTORE_NEEDED')
   expect(drive.uploadPending).not.toHaveBeenCalled()
 })
+
+it('does not acquire Drive while unavailable or upload after availability is lost', async () => {
+  const { drive, ports } = fixture()
+  let available = false
+  const workflow = createDailyLedgerDriveWorkflow(ports, () => available)
+  await expect(workflow.history()).rejects.toThrow('DAILY_DRIVE_UNAVAILABLE')
+  expect(ports.authorize).not.toHaveBeenCalled()
+  available = true
+  drive.history.mockImplementationOnce(async () => { available = false; return [original] })
+  await expect(workflow.backup(true, vi.fn())).rejects.toThrow('DAILY_DRIVE_UNAVAILABLE')
+  expect(ports.exportArchive).not.toHaveBeenCalled()
+  expect(drive.uploadPending).not.toHaveBeenCalled()
+  available = true
+  await expect(workflow.history()).resolves.toEqual({ email, files: [original] })
+})
+
+it('rejects an overlapping backup while the first upload is still pending', async () => {
+  const { drive, workflow } = fixture()
+  let signalEntered!: () => void
+  const entered = new Promise<void>(resolve => { signalEntered = resolve })
+  let signalCompleted!: (version: typeof uploaded) => void
+  const completed = new Promise<typeof uploaded>(resolve => { signalCompleted = resolve })
+  drive.uploadPending.mockImplementationOnce(async () => {
+    signalEntered()
+    return completed
+  })
+  const first = workflow.backup(false, vi.fn())
+  await entered
+  try {
+    await expect(workflow.backup(false, vi.fn())).rejects.toThrow('DRIVE_BACKUP_BUSY')
+    expect(drive.uploadPending).toHaveBeenCalledOnce()
+  } finally {
+    signalCompleted(uploaded)
+    await expect(first).resolves.toEqual(manifest)
+  }
+})
+
+it('declines to certify an uploaded copy whose verified snapshot no longer matches', async () => {
+  const { drive, ports, workflow } = fixture()
+  ports.verifyArchive.mockResolvedValueOnce(manifest).mockResolvedValueOnce({
+    snapshot: { ...manifest.snapshot, sha256: 'different-fixture' },
+  })
+  await expect(workflow.backup(false, vi.fn())).rejects.toThrow('DRIVE_BACKUP_UPLOAD_UNVERIFIED')
+  expect(drive.latest).toHaveBeenLastCalledWith(uploaded)
+  expect(ports.verifyArchive).toHaveBeenCalledTimes(2)
+})
+
+it('requires the expected account during preview and rechecks account ownership before restoring', async () => {
+  const { ports, drive, workflow } = fixture()
+  const different = 'other-owner@example.test'
+  await expect(workflow.preview(original.id, different)).rejects.toThrow('DRIVE_ACCOUNT_CHANGED')
+  expect(drive.latest).not.toHaveBeenCalled()
+  await workflow.preview(original.id, email)
+  ports.recovery.mockResolvedValueOnce({ email: different, key: '12'.repeat(32) })
+  drive.accountEmail.mockResolvedValueOnce(different)
+  await expect(workflow.confirmRestore()).rejects.toThrow('DRIVE_ACCOUNT_CHANGED')
+  expect(drive.latest).toHaveBeenCalledOnce()
+  expect(ports.restoreArchive).not.toHaveBeenCalled()
+  await expect(workflow.confirmRestore()).rejects.toThrow('DAILY_DRIVE_PREVIEW_REQUIRED')
+})
+
+it('omits unusable file identities and dates from restore history without downloading or mutating an archive', async () => {
+  const { drive, ports, workflow } = fixture()
+  const badId = { ...original, id: 'bad id' }
+  const badDate = { ...uploaded, createdTime: 'date-unavailable' }
+  drive.history.mockResolvedValueOnce([badId, badDate, original])
+  await expect(workflow.history()).resolves.toEqual({ email, files: [original] })
+  expect(drive.latest).not.toHaveBeenCalled()
+  expect(drive.uploadPending).not.toHaveBeenCalled()
+  expect(ports.restoreArchive).not.toHaveBeenCalled()
+})
+
+it('requires new consent if category link counts alone changed after restore preview', async () => {
+  const { ports, workflow } = fixture()
+  const preview = { manifest, toRestore: 1, newerLocalRows: 0, toRestoreCategories: 1,
+    newerLocalCategories: 0, toRestoreCategoryLinks: 1, newerLocalCategoryLinks: 0 }
+  ports.previewRestore.mockResolvedValueOnce(preview)
+  await workflow.preview(original.id, email)
+  ports.previewRestore.mockResolvedValueOnce({ ...preview, toRestoreCategoryLinks: 2 })
+  await expect(workflow.confirmRestore()).rejects.toThrow('DAILY_DRIVE_PREVIEW_CHANGED')
+  await expect(workflow.confirmRestore()).rejects.toThrow('DAILY_DRIVE_PREVIEW_REQUIRED')
+  expect(ports.restoreArchive).not.toHaveBeenCalled()
+})

@@ -74,3 +74,15 @@ it("shows legacy methods with activity and an empty-period statement", () => {
     screen.getByText("No transactions in this period."),
   ).toBeInTheDocument();
 });
+
+it('R7 opens only the named bank folder and can go back without exposing other folders',()=>{
+ const workspace={...moneyFixture,organization:{...moneyFixture.organization,paymentOptions:{upi:false,cheque:false,bankChannels:['Branch A','Branch B']}}}
+ render(<LotteryCashDetails workspace={workspace} from="2026-10-30" to="2026-10-30" onClose={vi.fn()}/>)
+ fireEvent.click(screen.getByRole('button',{name:/^Bank/}))
+ fireEvent.click(screen.getByRole('button',{name:/Branch B/}))
+ expect(screen.getByText(/Branch B/)).toBeVisible()
+ expect(screen.queryByRole('button',{name:/Branch A/})).toBeNull()
+ expect(screen.getByText('No transactions in this period.')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:/Back/}))
+ expect(screen.getByRole('button',{name:/Branch A/})).toBeVisible()
+})

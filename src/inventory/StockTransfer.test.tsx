@@ -12,3 +12,21 @@ it('routes directly to the existing production command with one selected default
 it('transfers between godowns and does not expose Production when disabled',async()=>{const {request}=mount(false);expect(screen.queryByRole('option',{name:'Production'})).not.toBeInTheDocument();fill();fireEvent.change(screen.getByLabelText('Destination godown'),{target:{value:dest}});fireEvent.click(screen.getByRole('button',{name:'Save'}));await screen.findByText('Saved.');expect(request).toHaveBeenCalledWith('inventory-post',expect.objectContaining({kind:'transfer',lines:[{item,warehouse:source,to:dest,quantity:'15000000',rate:'0'}]}));});
 it('creates an optional named godown without an opening expense or stock entry',async()=>{const {request}=mount(false);fireEvent.click(screen.getByText('+ Create godown'));fireEvent.change(screen.getByLabelText('Godown name'),{target:{value:'Shop'}});fireEvent.click(screen.getByRole('button',{name:'Add godown'}));await screen.findByText('Saved.');expect(request).toHaveBeenCalledWith('inventory-post',expect.objectContaining({kind:'warehouse',name:'Shop',lines:[]}));expect(request).toHaveBeenCalledTimes(1);});
 it('retries the exact uncertain transfer ID after remount instead of posting again',async()=>{const request=vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValue(null);mount(true,request);fill();fireEvent.click(screen.getByRole('button',{name:'Save'}));await screen.findByRole('button',{name:'Retry same entry'});const first=request.mock.calls[0];cleanup();mount(true,request);fireEvent.click(screen.getByRole('button',{name:'Retry same entry'}));await waitFor(()=>expect(request).toHaveBeenCalledTimes(2));expect(request.mock.calls[1]).toEqual(first);});
+
+it('clears a stale destination when switching source and sends only the reviewed date and route',async()=>{
+ const {request}=mount(true)
+ const mode=screen.getByRole('combobox',{name:'Send to'})
+ fireEvent.change(mode,{target:{value:'warehouse'}})
+ fireEvent.change(screen.getByLabelText('Destination godown'),{target:{value:dest}})
+ fireEvent.change(screen.getByLabelText('Source godown'),{target:{value:dest}})
+ expect(screen.getByLabelText('Destination godown')).toHaveValue('')
+ expect(request).not.toHaveBeenCalled()
+ fireEvent.change(screen.getByLabelText('Destination godown'),{target:{value:source}})
+ fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-09-25'}})
+ fill()
+ fireEvent.click(screen.getByRole('button',{name:'Save'}))
+ await screen.findByText('Saved.')
+ expect(request).toHaveBeenCalledExactlyOnceWith('inventory-post',expect.objectContaining({
+   company,kind:'transfer',date:'2026-09-25',lines:[{item,warehouse:dest,to:source,quantity:'15000000',rate:'0'}]
+ }))
+})

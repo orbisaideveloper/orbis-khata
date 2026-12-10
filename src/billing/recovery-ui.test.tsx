@@ -31,3 +31,12 @@ it('saves a real expense bill with exact descriptive lines after its party balan
     expect(saved).toHaveBeenCalledOnce();
     vi.restoreAllMocks();
 });
+
+it('R7 leaves pending invoice intact when backing out from recovery in another company',()=>{
+ const {back,request,saved}=mount(other)
+ fireEvent.click(screen.getByRole('button',{name:'Back'}))
+ expect(back).toHaveBeenCalledOnce()
+ expect(saved).not.toHaveBeenCalled()
+ expect(request).not.toHaveBeenCalled()
+ expect(restoreBill('owner')).toEqual(bill)
+})

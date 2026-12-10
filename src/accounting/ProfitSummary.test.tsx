@@ -1,4 +1,4 @@
-import {cleanup,render,screen,within} from '@testing-library/react';
+import {cleanup,render,screen,within,fireEvent} from '@testing-library/react';
 import {afterEach,expect,it} from 'vitest';
 import {ProfitSummary} from './ProfitSummary';
 import {businessReport,type ReportData} from './business-report';
@@ -50,3 +50,18 @@ it.each(['bn','en','hi'] as const)('hides optional teaching but retains essentia
  view.rerender(<TutorialContext.Provider value={true}><ProfitSummary result={r} language={language} productionEnabled={true}/></TutorialContext.Provider>);
  expect(view.container.querySelector('.profit-simple p')).not.toBeNull();expect(view.container.querySelector('.profit-inventory > p')).not.toBeNull();
 });
+
+it('R7 opens the asset breakdown without relabelling closing stock as cash or profit',()=>{
+ const data=result()
+ data.stockValue=6000n
+ data.workInProgress=2000n
+ const {container}=render(<ProfitSummary result={data} language="en" productionEnabled={false}/>)
+ const summary=container.querySelector('.profit-inventory summary')!
+ expect(summary.closest('details')).not.toHaveAttribute('open')
+ fireEvent.click(summary)
+ expect(summary.closest('details')).toHaveAttribute('open')
+ expect(summary).toHaveTextContent('₹80.00')
+ expect(screen.getByText('Net profit / loss').closest('div')).toHaveTextContent('₹30.00')
+ fireEvent.click(summary)
+ expect(summary.closest('details')).not.toHaveAttribute('open')
+})

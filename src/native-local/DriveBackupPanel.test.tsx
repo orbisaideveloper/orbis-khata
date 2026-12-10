@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DriveBackupPanel } from './DriveBackupPanel'
 
@@ -9,12 +9,13 @@ vi.mock('./daily-drive-workflow',()=>({nativeDailyDriveWorkflow:()=>daily}))
 const mocks = vi.hoisted(() => ({
   recovery: vi.fn(), email: vi.fn(), hasBackup: vi.fn(), session: vi.fn(), connect: vi.fn(),
   exportBackup: vi.fn(), readKey: vi.fn(), saveKey: vi.fn(), preview: vi.fn(), restore: vi.fn(),
-  upload: vi.fn(), latest: vi.fn(), history: vi.fn(), openCopy: vi.fn(), restoreSelection: vi.fn(),
+  dailyInspect: vi.fn(), dailyRestore: vi.fn(), upload: vi.fn(), latest: vi.fn(), history: vi.fn(), openCopy: vi.fn(), restoreSelection: vi.fn(),
 }))
 vi.mock('../auth/client', () => ({ authClient: { auth: { getSession: mocks.session } } }))
 vi.mock('../accounting/api', () => ({ requestDriveRecovery: mocks.recovery }))
 vi.mock('../sync/drive-backup', () => ({ connectBackupDrive: mocks.connect }))
 vi.mock('./runtime', () => ({
+  previewNativeDailyLedgerRestore: mocks.dailyInspect, restoreNativeDailyLedgerBackup: mocks.dailyRestore,
   readNativeDriveRecoveryKey: mocks.readKey, saveNativeDriveRecoveryKey: mocks.saveKey,
   exportNativeFinancialBackup: mocks.exportBackup, previewNativeFinancialBackup: mocks.preview,
   restoreNativeFinancialBackup: mocks.restore,
@@ -292,4 +293,92 @@ it('opens the latest Daily Ledger copy only for the verified Drive account and n
   expect(daily.preview).toHaveBeenCalledExactlyOnceWith('newest',email)
   expect(daily.confirmRestore).not.toHaveBeenCalled()
   expect(mocks.restore).not.toHaveBeenCalled()
+})
+
+it('retries partial authorized history, opens its exact archive and cancels without importing',async()=>{
+  daily.enabled=true
+  const older={id:'owned-older-daily',createdTime:'2026-12-01T12:02:00Z',size:'4000'}
+  mocks.history.mockResolvedValue([])
+  mocks.recovery.mockResolvedValue(record)
+  daily.history.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue({email,files:[older]})
+  daily.preview.mockResolvedValue({email,preview:{toRestore:12,newerLocalRows:2}})
+  mount()
+  click('Restore backup')
+  await screen.findByText(/Companies 2/u)
+  click('Choose an older backup')
+  await screen.findByText('Some backup history could not be read. Showing available versions.')
+  expect(screen.queryByText('No backup found.')).toBeNull()
+  expect(daily.preview).not.toHaveBeenCalled()
+  click('Retry backup history')
+  fireEvent.click(await screen.findByRole('button',{name:/Daily Ledger/u}))
+  await screen.findByText(/Records to restore · 12/u)
+  expect(daily.preview).toHaveBeenCalledExactlyOnceWith(older.id,email)
+  const previous= daily.cancelRestore.mock.calls.length
+  click('Cancel')
+  expect(daily.cancelRestore).toHaveBeenCalledTimes(previous+1)
+  expect(screen.queryByText(/Records to restore/u)).toBeNull()
+  expect(screen.getByRole('heading',{name:'Backup history'})).toBeVisible()
+  expect(daily.confirmRestore).not.toHaveBeenCalled()
+  expect(mocks.restore).not.toHaveBeenCalled()
+  expect(mocks.upload).not.toHaveBeenCalled()
+  click('Back to Backup & Restore')
+  expect(screen.getByRole('button',{name:'Restore backup'})).toBeVisible()
+})
+
+it('requires the active owner before reloading history and previews only the selected archive', async () => {
+  const file = { id: 'selected-financial', size: '5000', createdTime: '2026-11-20T12:00:00Z' }
+  mocks.session.mockResolvedValueOnce({ data: { session: { user: { id: 'other' } } } })
+  mocks.recovery.mockResolvedValue(record)
+  mocks.history.mockResolvedValue([file])
+  mount()
+  click('Backup history')
+  await screen.findByText('Sign in to ORBIS online first.')
+  expect(mocks.connect).not.toHaveBeenCalled()
+  expect(mocks.history).not.toHaveBeenCalled()
+  click('Load backup history')
+  const selected = await screen.findByRole('button', { name: /5 kB/u })
+  expect(mocks.connect).toHaveBeenCalledExactlyOnceWith(actor, email)
+  fireEvent.click(selected)
+  await screen.findByText(/Companies 2 · Ledger entries 3/u)
+  expect(mocks.latest).toHaveBeenCalledExactlyOnceWith(file)
+  expect(mocks.restore).not.toHaveBeenCalled()
+  expect(mocks.upload).not.toHaveBeenCalled()
+})
+
+it('retries a financial preview after a failed read without using stale data or restoring', async () => {
+  mocks.recovery.mockResolvedValue(record)
+  mocks.latest.mockRejectedValueOnce(new Error('interrupted read'))
+  mount()
+  click('Restore backup')
+  await screen.findByText(/Action not confirmed/u)
+  expect(screen.queryByRole('button', { name: 'Restore data' })).toBeNull()
+  expect(mocks.preview).not.toHaveBeenCalled()
+  click('Preview backup')
+  await screen.findByText(/Companies 2 · Ledger entries 3/u)
+  expect(mocks.latest).toHaveBeenCalledTimes(2)
+  expect(mocks.preview).toHaveBeenCalledExactlyOnceWith(archive, actor, new Uint8Array(32).fill(0xaa))
+  expect(mocks.restore).not.toHaveBeenCalled()
+})
+
+it('R7 calls the parent only after a verified legacy local restore for the active owner',async()=>{
+ const onDailyRestored=vi.fn()
+ mocks.dailyInspect.mockResolvedValue({manifest:{},toRestore:2,newerLocalRows:0,toRestoreCategories:0,newerLocalCategories:0,toRestoreCategoryLinks:0,newerLocalCategoryLinks:0})
+ mocks.dailyRestore.mockResolvedValue({inserted:2,alreadyPresent:0})
+ render(<DriveBackupPanel actor={actor} language="en" onDailyRestored={onDailyRestored}/>)
+ fireEvent.click(screen.getByText('Advanced recovery',{selector:'summary'}))
+ click('Legacy local-file recovery')
+ fireEvent.click(await screen.findByText('Encrypted phone backup and restore',{selector:'summary'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Daily Ledger restore recovery code'}),{target:{value:'0123456789abcdef'.repeat(4)}})
+ const file=new File([archive],'fixture.orbisdaily')
+ Object.defineProperty(file,'arrayBuffer',{value:async()=>new Uint8Array(archive).buffer})
+ fireEvent.change(screen.getByLabelText('Encrypted backup file'),{target:{files:[file]}})
+ click('Preview restore')
+ await screen.findByText(/To restore: 2/u)
+ expect(onDailyRestored).not.toHaveBeenCalled()
+ expect(mocks.dailyRestore).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('checkbox',{name:'I reviewed the restore preview and confirm'}))
+ click('Confirm restore')
+ await waitFor(()=>expect(onDailyRestored).toHaveBeenCalledOnce())
+ expect(mocks.dailyRestore).toHaveBeenCalledExactlyOnceWith(actor,archive,expect.any(Uint8Array),expect.any(Function))
+ expect(mocks.upload).not.toHaveBeenCalled()
 })

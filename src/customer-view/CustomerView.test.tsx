@@ -81,3 +81,30 @@ it('opens linked statements inside Android using the authenticated online view',
     expect(online).toHaveBeenNthCalledWith(2, 'customer-id', expect.objectContaining({ action: 'statement', id: 'in' }));
     expect(request).not.toHaveBeenCalled();
 });
+
+it('blocks a second period submit while the first is pending and unlocks after an error', async () => {
+    links = [{ ...incoming, status: 'accepted' }];
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'View statement' }));
+    await screen.findByRole('table');
+    const show = screen.getByRole('button', { name: 'Show' });
+    const form = show.closest('form')!;
+    let reject!: (error: Error) => void;
+    request.mockClear();
+    request.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+    act(() => {
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+    });
+    expect(show).toBeDisabled();
+    expect(request).toHaveBeenCalledExactlyOnceWith('party-sharing',
+        expect.objectContaining({ action: 'statement', id: 'in', offset: 0 }));
+    await act(async () => reject(new Error('fixture network failure')));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(show).toBeEnabled();
+    fireEvent.click(show);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+});

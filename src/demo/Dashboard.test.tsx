@@ -24,3 +24,27 @@ it('shows the last three paid expenses by date inside the existing expense summa
  render(<Dashboard language="en" companyName="Shop" report={report} expenses={expenses} onOverview={vi.fn()} failed={false} onRetry={vi.fn()} onOpen={vi.fn()} onBill={vi.fn()} partyCount={0} itemCount={0}/>);
  const card=screen.getByRole('button',{name:'Expense details'});expect(card).toHaveTextContent('Payee 4');expect(card).toHaveTextContent('Payee 3');expect(card).toHaveTextContent('Payee 2');expect(card).not.toHaveTextContent('Payee 1');expect(card).not.toHaveTextContent('2026-10-24');expect(card).not.toHaveTextContent('Travel');
 });
+
+it('R7 retries an unavailable dashboard and opens only the explicitly selected report or bill route',()=>{
+ const onRetry=vi.fn(),onOpen=vi.fn(),onBill=vi.fn(),onOverview=vi.fn()
+ const {container}=render(<Dashboard language="en" companyName="Shop" report={null} expenses={{balances:{},categories:[],entries:[],count:0,bills:[]}} failed onRetry={onRetry} onOpen={onOpen} onBill={onBill} onOverview={onOverview} partyCount={0} itemCount={0}/>)
+ const alert=screen.getByRole('alert')
+ fireEvent.click(alert.querySelector('button')!)
+ expect(onRetry).toHaveBeenCalledOnce()
+ expect(onBill).not.toHaveBeenCalled()
+ expect(onOverview).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:/Daily summary/}))
+ expect(onOpen).toHaveBeenLastCalledWith('reports')
+ for(const [i,kind] of ['sale','purchase','expense'].entries()) {
+  const button=container.querySelectorAll<HTMLButtonElement>('.kh-quick-actions button')[i]
+  fireEvent.click(button)
+  expect(onBill).toHaveBeenLastCalledWith(kind)
+ }
+ for(const [i,route] of ['parties','items','all-ledgers','stock','ledger','bills'].entries()) {
+  const button=container.querySelectorAll<HTMLButtonElement>('.kh-module-grid button')[i]
+  fireEvent.click(button)
+  expect(onOpen).toHaveBeenLastCalledWith(route)
+ }
+ expect(onBill).toHaveBeenCalledTimes(3)
+ expect(onOpen).toHaveBeenCalledTimes(7)
+})

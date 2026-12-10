@@ -995,3 +995,106 @@ it('refuses a stored pending row whose sealed identity no longer matches the SQL
   expect(await ledger.businessIntents.stage({command:receipt})).toBe(false)
   expect(await db.get('SELECT operation FROM daily_business_intent_v1 WHERE owner=?',[owner])).toEqual({operation:wrongId})
 })
+
+it('treats an ignored outbox insert as a failed save and rolls back the journal', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  await db.run(`CREATE TRIGGER ignore_test_outbox BEFORE INSERT ON personal_ledger_outbox_v1
+    BEGIN SELECT RAISE(IGNORE); END`)
+  await expect(ledger.save(cash)).rejects.toThrow('DAILY_SAVE_NOT_DURABLE')
+  expect(await ledger.list()).toEqual([])
+  expect(await db.get('SELECT count(*) AS total FROM personal_ledger_outbox_v1')).toEqual({ total: 0 })
+  await db.run('DROP TRIGGER ignore_test_outbox')
+  const saved = await ledger.save(cash)
+  expect(await ledger.save(cash)).toEqual(saved)
+  expect(summarize(await ledger.list(), date).balance.cash).toBe(10000n)
+})
+
+it('rejects unreadable journal records rather than reporting an empty or successful backup', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  await ledger.save(cash)
+  const key = generateFinancialBackupKey()
+  await db.run('UPDATE personal_ledger_journal_v1 SET day=? WHERE owner=? AND operation=?',
+    ['2026-11-26', owner, cash.id])
+  await expect(ledger.exportBackup(key)).rejects.toThrow('DAILY_RECORD_DAMAGED')
+  await db.run("UPDATE personal_ledger_journal_v1 SET sealed=x'' WHERE owner=? AND operation=?", [owner, cash.id])
+  await expect(ledger.list()).rejects.toThrow('DAILY_RECORD_DAMAGED')
+  await expect(ledger.exportBackup(key)).rejects.toThrow('DAILY_RECORD_DAMAGED')
+  expect(await db.get('SELECT count(*) AS total FROM personal_ledger_journal_v1')).toEqual({ total: 1 })
+})
+
+it('blocks a partially recorded opening pair and preserves existing identity', async () => {
+  const ledger = await openDailyLedger(sqlite(), codec, owner, noop)
+  const member = person('Existing fixture')
+  const kept = await ledger.save(member)
+  const due = { id: crypto.randomUUID(), kind: 'openingReceivable', amountMinor: '5000' } as const
+  await expect(ledger.savePersonOpening({ person: member, due })).rejects.toThrow('DAILY_RETRY_CONFLICT')
+  expect(await ledger.list()).toEqual([kept])
+  expect(householdView(await ledger.list(), date).loans).toEqual([])
+})
+
+it('preserves a retired category during an authorized correction, never for a new cash entry', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  const categories = await openNativeCategoryMaster(db, owner, noop)
+  const record = { id: crypto.randomUUID(), name: 'Retired food', parentId: null, expectedRevision: 0, retire: false }
+  await categories.save(record)
+  const original = { ...cash, kind: 'expense', categoryLabel: record.name } as const
+  await ledger.saveCategorized(original, record.id)
+  await categories.save({ ...record, expectedRevision: 1, retire: true })
+  const fresh = { ...original, id: crypto.randomUUID(), amountMinor: '4500' }
+  await expect(ledger.saveCategorized(fresh, record.id)).rejects.toThrow('DAILY_CATEGORY_REFERENCE_INVALID')
+  expect(await ledger.listCategoryAssignments()).toEqual([{ operationId: original.id, categoryId: record.id }])
+  const reversalCommand = reversal(original.id)
+  const replacement = { ...fresh, correctionOf: original.id }
+  const result = await ledger.savePartyCorrection({ reversal: reversalCommand, replacement, categoryId: record.id })
+  expect(result.command).toEqual(replacement)
+  expect(await ledger.listCategoryAssignments()).toHaveLength(2)
+  expect(summarize(await ledger.list(), date).month.expense).toBe(4500n)
+})
+
+it('rejects category labels and non-cash commands that cannot be linked and rolls back an ignored link insert', async () => {
+  const db = sqlite()
+  const ledger = await openDailyLedger(db, codec, owner, noop)
+  const categories = await openNativeCategoryMaster(db, owner, noop)
+  const record = { id: crypto.randomUUID(), name: 'Travel', parentId: null, expectedRevision: 0, retire: false }
+  await categories.save(record)
+  await expect(ledger.saveCategorized(transfer(), record.id)).rejects.toThrow('DAILY_CATEGORY_REFERENCE_INVALID')
+  await expect(ledger.saveCategorized({ ...cash, categoryLabel: 'Food' }, record.id)).rejects.toThrow('DAILY_CATEGORY_REFERENCE_INVALID')
+  await db.run(`CREATE TRIGGER ignore_test_link BEFORE INSERT ON daily_category_assignment_v1
+    BEGIN SELECT RAISE(IGNORE); END`)
+  const input = { ...cash, categoryLabel: record.name }
+  await expect(ledger.saveCategorized(input, record.id)).rejects.toThrow('DAILY_CATEGORY_REFERENCE_NOT_DURABLE')
+  expect(await ledger.list()).toEqual([])
+  expect(await ledger.listCategoryAssignments()).toEqual([])
+  await db.run('DROP TRIGGER ignore_test_link')
+  await ledger.saveCategorized(input, record.id)
+  expect(await ledger.listCategoryAssignments()).toEqual([{ operationId: input.id, categoryId: record.id }])
+})
+
+it.each([
+  ['master', 'daily_category_master_v1'], ['link', 'daily_category_assignment_v1'],
+])('aborts a restore when the category %s is not durable, even after writing the journal', async (_case, table) => {
+  const sourceDb = sqlite()
+  const source = await openDailyLedger(sourceDb, codec, owner, noop)
+  const master = await openNativeCategoryMaster(sourceDb, owner, noop)
+  await master.save({ id: catalogParent.id, parentId: null, name: catalogParent.name, expectedRevision: 0, retire: false })
+  const command = normalize({ ...cash, categoryLabel: catalogParent.name })
+  await source.saveCategorized(command, catalogParent.id)
+  const key = generateFinancialBackupKey()
+  const archive = await source.exportBackup(key)
+  raw?.close()
+  const db = sqlite()
+  const target = await openDailyLedger(db, codec, owner, noop)
+  await db.run(`CREATE TRIGGER ignore_test_category BEFORE INSERT ON ${table}
+    BEGIN SELECT RAISE(IGNORE); END`)
+  await expect(target.restoreBackup(archive, key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+  expect(await target.list()).toEqual([])
+  expect(await target.listCategoryAssignments()).toEqual([])
+  expect(await db.get('SELECT count(*) AS total FROM daily_category_master_v1')).toEqual({ total: 0 })
+  expect(await db.get('SELECT count(*) AS total FROM personal_ledger_outbox_v1')).toEqual({ total: 0 })
+  await db.run('DROP TRIGGER ignore_test_category')
+  await expect(target.restoreBackup(archive, key)).resolves.toEqual({ inserted: 1, alreadyPresent: 0 })
+  expect(await target.listCategoryAssignments()).toEqual([{ operationId: command.id, categoryId: catalogParent.id }])
+})

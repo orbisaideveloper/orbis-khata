@@ -37,3 +37,16 @@ it('cancellation sends no financial command and invalid amounts remain unsaved',
 it('rejects malformed and cross-company recovery data', () => { expect(readWorkspacePending('owner', company)).toBeNull(); expect(() => saveWorkspacePending('owner', company, { company: 'other' })).toThrow(); sessionStorage.setItem('khata-workspace-pending:owner:' + company, 'invalid-json'); expect(readWorkspacePending('owner', company)).toBeNull(); clearWorkspacePending('owner', company); });
 
 it('shows dated outstanding and an exact draft remaining/advance for both receive and pay',async()=>{const base=request.getMockImplementation() as (op:string,p:any)=>Promise<unknown>;request.mockImplementation(async(op,p)=>op==='party-balance'?(p.kind==='sale'?'10000':'5000'):base(op,p));mount();fill();await screen.findByText('Current · Outstanding: ₹100.00');expect(screen.getByText('After this entry (preview) · Outstanding: ₹0.00')).toBeVisible();fireEvent.change(screen.getByLabelText('Type'),{target:{value:'payment'}});fireEvent.change(screen.getByLabelText('Party'),{target:{value:party}});await screen.findByText('Current · Outstanding: ₹50.00');expect(screen.getByText('After this entry (preview) · Advance: ₹50.00')).toBeVisible();expect(request.mock.calls.filter(([,p])=>p.action==='payment')).toHaveLength(0);});
+
+it('R7 uses the selected payment date in the single confirmed posting', async () => {
+    mount();
+    await screen.findByRole('option', { name: 'Cash' });
+    fill();
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-18' } });
+    expect(request.mock.calls.filter(([, p]) => p.action === 'payment')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Review & save' }));
+    await screen.findByText('Payment saved.');
+    expect(request.mock.calls.filter(([, p]) => p.action === 'payment')).toEqual([
+        ['workspace', expect.objectContaining({ company, party, date: '2026-10-18', amount: '10000' })],
+    ]);
+});

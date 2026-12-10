@@ -56,13 +56,14 @@ it('keeps expense bills out of inventory and records their exact total once', as
     fireEvent.change(screen.getByLabelText('Party'), { target: { value: supplier.id } });
     fireEvent.change(screen.getByLabelText('Description 1'), { target: { value: 'October electricity' } });
     fireEvent.change(screen.getByLabelText('Rate 1'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Expense account'),{target:{value:'Utility fixture'}});
     await reviewBill();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm & save' }));
     await screen.findByText('Bill saved.');
     const range = { company, from: '2026-01-01', to: '2099-12-31', offset: 0 };
     expect((await demoRequest<InventoryReport>('inventory-report', range)).documents).toHaveLength(0);
     const expense = await demoRequest<ExpenseReport>('expense-report', range);
-    expect(expense.bills[0].due).toBe('10000');
+    expect(expense.bills[0]).toMatchObject({due:'10000',category:'Utility fixture'});
     expect(expense.entries[0].bill_lines?.[0]).toMatchObject({ description: 'October electricity', quantity: '1000000', rate: '10000' });
 });
 it('uses the selected company name and posts the exact amount entered even when rate repeats', async () => {
@@ -174,3 +175,59 @@ it('routes a checked purchase into production atomically and hides the option wh
  expect(report.documents.filter(d=>d.kind==='production-input')).toHaveLength(1);expect(report.stocks[0].closing).toBe('0');
  cleanup();await demoRequest('workspace',{company,action:'settings-save',settings:defaultSettings()});mount();await waitFor(()=>expect(screen.getByLabelText('Bill number')).not.toHaveValue(''));expect(screen.queryByLabelText('Send to production')).not.toBeInTheDocument();
 });
+
+it('R7 preserves the selected invoice date and note through review edit and posts once',async()=>{
+ mount()
+ fill()
+ fireEvent.change(screen.getByLabelText('Date',{exact:true}),{target:{value:'2026-10-09'}})
+ const details=screen.getByText('Notes',{selector:'summary'}).closest('details')!
+ fireEvent.click(details.querySelector('summary')!)
+ expect(details).toHaveAttribute('open')
+ fireEvent.change(screen.getByRole('textbox',{name:'Notes'}),{target:{value:'Fixture delivery on selected date'}})
+ await reviewBill()
+ fireEvent.click(screen.getByRole('button',{name:'Back to bill'}))
+ expect(screen.getByLabelText('Date',{exact:true})).toHaveValue('2026-10-09')
+ expect(screen.getByLabelText('Notes',{exact:true})).toHaveValue('Fixture delivery on selected date')
+ const range={company,from:'2026-01-01',to:'2099-12-31',offset:0}
+ expect((await demoRequest<InventoryReport>('inventory-report',range)).documents).toHaveLength(0)
+ await reviewBill()
+ fireEvent.click(screen.getByRole('button',{name:'Confirm & save'}))
+ await screen.findByText('Bill saved.')
+ const rows=(await demoRequest<InventoryReport>('inventory-report',range)).documents
+ expect(rows).toHaveLength(1)
+ expect(rows[0]).toMatchObject({date:'2026-10-09',note:'Fixture delivery on selected date',party:supplier.id})
+})
+
+it('R7 posts the exact selected second warehouse rather than the default warehouse',async()=>{
+ const alternate='33333333-3333-4333-8333-333333333333'
+ await demoRequest('inventory-post',{kind:'warehouse',id:alternate,company,date:'2026-10-01',code:'EAST',name:'East store',unit:'',party:null,reference:'',note:'',lines:[]})
+ render(<InvoicePage kind="purchase" language="en" company={company} companyName="Demo shop" {...demoMasters(company)}
+  warehouses={[{id:warehouse,name:'Main'},{id:alternate,name:'East store'}]} onSaved={vi.fn()} onBack={vi.fn()}/>)
+ fill()
+ fireEvent.change(screen.getByLabelText('Godown'),{target:{value:alternate}})
+ await reviewBill()
+ const range={company,from:'2026-01-01',to:'2099-12-31',offset:0}
+ expect((await demoRequest<InventoryReport>('inventory-report',range)).documents).toHaveLength(0)
+ fireEvent.click(screen.getByRole('button',{name:'Confirm & save'}))
+ await screen.findByText('Bill saved.')
+ const result=await demoRequest<InventoryReport>('inventory-report',range)
+ expect(result.documents).toHaveLength(1)
+ expect(result.documents[0].lines[0]).toMatchObject({warehouse:alternate,quantity:'10000000',rate:'6000'})
+})
+
+it('R7 backs out from both the editable and reviewed bill without a stock posting',async()=>{
+ const back=vi.fn()
+ const props={kind:'purchase' as const,language:'en' as const,company,companyName:'Demo shop',...demoMasters(company),warehouses:[{id:warehouse,name:'Main'}],onSaved:vi.fn(),onBack:back}
+ const view=render(<InvoicePage {...props}/>)
+ fill()
+ fireEvent.click(screen.getByRole('button',{name:'Back'}))
+ expect(back).toHaveBeenCalledOnce()
+ view.unmount()
+ render(<InvoicePage {...props}/>)
+ fill()
+ await reviewBill()
+ fireEvent.click(screen.getByRole('button',{name:'Back'}))
+ expect(back).toHaveBeenCalledTimes(2)
+ expect(props.onSaved).not.toHaveBeenCalled()
+ expect((await demoRequest<InventoryReport>('inventory-report',{company,from:'2026-01-01',to:'2099-12-31',offset:0})).documents).toHaveLength(0)
+})

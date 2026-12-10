@@ -267,3 +267,21 @@ it('does not begin a financial write if the old owner form unmounts during stagi
   expect(intents.acknowledge).not.toHaveBeenCalled()
   expect(done).not.toHaveBeenCalled()
 })
+
+it('R7 opens and collapses the party selector without committing or changing the selected amount',()=>{
+ const write=vi.fn()
+ render(<BusinessEntryForm language="en" draft={{direction:'receive'}} entries={journal}
+  onDirection={()=>{}} write={write} onDone={()=>{}}/>)
+ const toggle=screen.getByRole('button',{name:/find|search/i})
+ const controls=toggle.getAttribute('aria-controls')!
+ const menu=document.getElementById(controls)!
+ const selected=toggle.getAttribute('aria-expanded')==='true'
+ fireEvent.change(screen.getByLabelText('Amount (₹)'),{target:{value:'23.50'}})
+ fireEvent.click(toggle)
+ expect(toggle).toHaveAttribute('aria-expanded',String(!selected))
+ expect(menu.hidden).toBe(selected)
+ fireEvent.click(toggle)
+ expect(toggle).toHaveAttribute('aria-expanded',String(selected))
+ expect(screen.getByLabelText('Amount (₹)')).toHaveValue('23.50')
+ expect(write).not.toHaveBeenCalled()
+})

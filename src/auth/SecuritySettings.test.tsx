@@ -118,3 +118,27 @@ it('disables leaving during submission and aborts pending saves when the setting
  await act(async()=>{complete()})
  expect(api.status).toHaveBeenCalledTimes(1)
 })
+
+it.each(['success','failure'] as const)('ignores a superseded account status %s after switching actor',async(outcome)=>{
+ type Status = {passwordSet:boolean;googleAccounts:{email:string}[]}
+ let resolveOld!: (status:Status)=>void
+ let rejectOld!: (error:Error)=>void
+ const old=new Promise<Status>((resolve,reject)=>{resolveOld=resolve;rejectOld=reject})
+ api.status.mockReturnValueOnce(old).mockResolvedValueOnce({
+  passwordSet:true,googleAccounts:[{email:'new-actor@example.test'}],
+ })
+ const view=mount()
+ const oldSignal=api.status.mock.calls[0][1] as AbortSignal
+ view.rerender(<SecuritySettings actor="next-fixture-actor" language="en"/>)
+ expect(oldSignal.aborted).toBe(true)
+ expect(api.status).toHaveBeenNthCalledWith(2,'next-fixture-actor',expect.any(AbortSignal))
+ expect(await screen.findByText('new-actor@example.test')).toBeVisible()
+ await act(async()=>{
+  if(outcome==='success')resolveOld({passwordSet:false,googleAccounts:[{email:'old-actor@example.test'}]})
+  else rejectOld(new Error('superseded synthetic status read'))
+ })
+ expect(screen.getByText('new-actor@example.test')).toBeVisible()
+ expect(screen.queryByText('old-actor@example.test')).not.toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'Change Password'})).toBeEnabled()
+ expect(api.update).not.toHaveBeenCalled()
+})

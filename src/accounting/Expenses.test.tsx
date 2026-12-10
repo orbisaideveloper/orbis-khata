@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Expenses } from './Expenses'
 import * as api from './api'
 import type { ExpenseReport } from './expense-model'
@@ -90,3 +90,65 @@ it('searches category, nested category and payee across all report pages without
  vi.mocked(api.expenseReport).mockImplementation(async(_company,from,_to,offset)=>from==='0001-01-01'?empty:{...empty,balances:{expenses:{opening:'0',movement:'5100',closing:'5100'}},entries:offset?[last]:first,count:51});
  render(<Expenses {...props}/>);const input=await screen.findByRole('searchbox',{name:'Search expenses'});await screen.findByRole('button',{name:'Next'});fireEvent.change(input,{target:{value:'transport access arko'}});await screen.findByText('Evening trip');expect(screen.queryByText('Salary › Permanent')).not.toBeInTheDocument();expect(screen.getByText('₹51.00')).toBeInTheDocument();expect(screen.getByRole('button',{name:'Next'})).toBeDisabled();fireEvent.change(input,{target:{value:'REF-51'}});expect(screen.getByText('Evening trip')).toBeInTheDocument();fireEvent.change(input,{target:{value:'Salary'}});expect(screen.getAllByText('Salary › Permanent')).toHaveLength(50);expect(api.postExpense).not.toHaveBeenCalled();
 });
+
+it('reloads an unavailable expense report without manufacturing balances or posting',async()=>{
+  let reads=0
+  vi.mocked(api.expenseReport).mockImplementation(async (_owner,from)=>{
+    if(from===props.from && ++reads===1) throw new Error('offline')
+    return empty
+  })
+  render(<Expenses {...props}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Retry'}))
+  expect(await screen.findByText('Expense summary')).toBeInTheDocument()
+  expect(vi.mocked(api.expenseReport).mock.calls.filter(([,from])=>from===props.from)).toEqual([
+    [company,props.from,props.to,0],[company,props.from,props.to,0]
+  ])
+  expect(api.postExpense).not.toHaveBeenCalled()
+})
+
+it('R7 keeps expense date, reference and focused correction note in the exact confirmed write', async()=>{
+  render(<Expenses {...props}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'＋ Add expense'}))
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:'Rent'}})
+  fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'199.25'}})
+  fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-10-17'}})
+  fireEvent.change(screen.getByLabelText('Reference (optional)'),{target:{value:'R-1710'}})
+  const note=screen.getByLabelText('Description / correction reason')
+  const scroll=vi.fn()
+  Object.defineProperty(note,'scrollIntoView',{value:scroll})
+  fireEvent.focus(note)
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({block:'center'})
+  fireEvent.change(note,{target:{value:'October premises'}})
+  fireEvent.click(screen.getByRole('button',{name:'Review & save'}))
+  expect(api.postExpense).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button',{name:'Save'}))
+  await screen.findByText('Expense records saved.')
+  expect(api.postExpense).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    company,date:'2026-10-17',reference:'R-1710',note:'October premises',amount:'19925',
+  }))
+})
+
+it('R7 opens both expense disclosures and returns to the preceding page without altering period totals',async()=>{
+ const entry={kind:'charge' as const,amount:'100',payee:'Fixture shop',category:'Rent',method:'cash' as const,parent_id:null,reverses_id:null,reference:'',effective_date:'2026-10-01',reversed:false}
+ const first=Array.from({length:50},(_,i)=>({...entry,id:'entry-'+i,note:'First page '+i}))
+ const last={...entry,id:'last',note:'Last page entry'}
+ vi.mocked(api.expenseReport).mockImplementation(async(_company,from,_to,offset)=>from==='0001-01-01'?empty:
+  {...empty,balances:{expenses:{opening:'0',movement:'5100',closing:'5100'}},categories:[{name:'Rent',amount:'5100'}],entries:offset?[last]:first,count:51})
+ render(<Expenses {...props}/>)
+ const summary=await screen.findByText('Expense summary',{selector:'summary'})
+ const categories=screen.getByText('Expense totals by account',{selector:'summary'})
+ fireEvent.click(summary)
+ expect(summary.closest('details')).toHaveAttribute('open')
+ expect(within(summary.closest('details')!).getByText('₹51.00')).toBeVisible()
+ fireEvent.click(categories)
+ expect(categories.closest('details')).toHaveAttribute('open')
+ expect(categories.closest('details')).toHaveTextContent('Rent₹51.00')
+ expect(screen.getByRole('button',{name:'Previous'})).toBeDisabled()
+ fireEvent.click(screen.getByRole('button',{name:'Next'}))
+ expect(screen.getByText('Last page entry')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'Previous'}))
+ expect(screen.getByText('First page 0')).toBeVisible()
+ expect(screen.queryByText('Last page entry')).toBeNull()
+ expect(within(summary.closest('details')!).getByText('₹51.00')).toBeVisible()
+ expect(api.postExpense).not.toHaveBeenCalled()
+})

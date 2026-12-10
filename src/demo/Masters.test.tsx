@@ -87,3 +87,84 @@ it('keeps deleted master identities through a snapshot round trip', () => {
  ])
  expect(demoMasters(company)).toEqual({ parties: [], items: [] })
 })
+
+it('R7 cancels the selected item edit without changing the stock master',()=>{
+ const stock={id:crypto.randomUUID(),company,name:'Rice feed',unit:'kg',code:'F-1',default_rate:'7000'}
+ saveDemoItem(stock)
+ const changed=vi.fn()
+ render(<ItemMaster language="en" company={company} items={demoMasters(company).items} onChanged={changed}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Edit: Rice feed'}))
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Not stored'}})
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ expect(screen.queryByLabelText('Name')).toBeNull()
+ expect(demoMasters(company).items).toEqual([stock])
+ expect(changed).not.toHaveBeenCalled()
+})
+
+it('R7 stores the email and selected two-way party opening account without posting income',async()=>{
+ render(<PartyMaster language="en" company={company} parties={[]} onChanged={()=>{}}/>)
+ fireEvent.click(screen.getByRole('button',{name:/Add party/}))
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Two-way trader'}})
+ fireEvent.change(screen.getByLabelText('Category'),{target:{value:'both'}})
+ const rel=screen.getByRole('combobox',{name:/Relation/i})
+ fireEvent.change(rel,{target:{value:'payable'}})
+ fireEvent.change(screen.getByLabelText(/email/i),{target:{value:'fixture@example.test'}})
+ fireEvent.change(screen.getByLabelText('Opening balance'),{target:{value:'due'}})
+ fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'25.50'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save'}))
+ const p=demoMasters(company).parties[0]
+ expect(p).toMatchObject({email:'fixture@example.test',kind:'both',opening_account:'payable',opening_amount:'2550'})
+ const report=await demoRequest<Report>('report',{company,from:'2026-01-01',to:'2099-12-31',offset:0,party:p.id})
+ expect(report.entries).toHaveLength(0)
+ expect(report.parties[0].payable).toBe('2550')
+})
+
+it('R7 filters item and party searches, then cancels the exact contact editor without altering saved data',()=>{
+ const supplier:DemoParty={...emptyPartyDetails,id:crypto.randomUUID(),company,name:'Grain merchant',kind:'supplier',receivable:'0',payable:'0',phone:'+91 55501 01234'}
+ const customer:DemoParty={...supplier,id:crypto.randomUUID(),name:'Milk buyer',kind:'customer',phone:'5550201234'}
+ const grain={id:crypto.randomUUID(),company,name:'Grain sack',unit:'kg',code:'SKU-221',default_rate:'25000'}
+ const bottle={...grain,id:crypto.randomUUID(),name:'Milk bottle',code:'SKU-772'}
+ for(const party of [supplier,customer])saveDemoParty(party)
+ for(const item of [grain,bottle])saveDemoItem(item)
+ const changed=vi.fn(),onCancelCreate=vi.fn()
+ const view=render(<ItemMaster language="en" company={company} items={demoMasters(company).items} onChanged={changed}/>)
+ fireEvent.change(screen.getByRole('searchbox'),{target:{value:'SKU-772'}})
+ expect(screen.getByText('Milk bottle · SKU-772')).toBeVisible()
+ expect(screen.queryByText('Grain sack')).toBeNull()
+ view.unmount()
+ render(<PartyMaster language="en" company={company} parties={demoMasters(company).parties} onChanged={changed} onCancelCreate={onCancelCreate}/>)
+ fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Grain merchant'}})
+ expect(screen.queryByText('Milk buyer')).toBeNull()
+ expect(screen.getByRole('link',{name:supplier.phone})).toHaveAttribute('href','tel:+915550101234')
+ fireEvent.click(screen.getByRole('button',{name:'Edit: Grain merchant'}))
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Not stored'}})
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ expect(onCancelCreate).toHaveBeenCalledOnce()
+ expect(demoMasters(company).parties).toEqual(expect.arrayContaining([expect.objectContaining({id:supplier.id,name:supplier.name}),expect.objectContaining({id:customer.id,name:customer.name})]))
+ expect(changed).not.toHaveBeenCalled()
+})
+
+it('acceptance selects the existing exact party from duplicate suggestions without creating another identity',()=>{
+ const existing:DemoParty={...emptyPartyDetails,id:crypto.randomUUID(),company,name:'Sample Trader',kind:'customer',receivable:'0',payable:'0',phone:'5550123456'}
+ saveDemoParty(existing)
+ const onCreated=vi.fn(),onChanged=vi.fn()
+ const props={language:'en' as const,company,parties:[existing],onChanged}
+ const view=render(<PartyMaster {...props} onCreated={onCreated}/>)
+ function matchingSuggestion(){
+  fireEvent.click(screen.getByRole('button',{name:/Add party/}))
+  fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Sample Trader'}})
+  fireEvent.change(screen.getByLabelText('Phone number'),{target:{value:existing.phone}})
+  return screen.getByRole('button',{name:'Sample Trader · '+existing.phone+' · '+existing.id.slice(-6)})
+ }
+ fireEvent.click(matchingSuggestion())
+ expect(onCreated).toHaveBeenCalledExactlyOnceWith(existing)
+ expect(demoMasters(company).parties).toEqual([expect.objectContaining({id:existing.id})])
+ expect(onChanged).not.toHaveBeenCalled()
+ view.unmount()
+ render(<PartyMaster {...props}/>)
+ fireEvent.click(matchingSuggestion())
+ expect(screen.getByRole('heading',{name:'Edit'})).toBeVisible()
+ expect(screen.getByLabelText('Name')).toHaveValue(existing.name)
+ expect(screen.getByLabelText('Phone number')).toHaveValue(existing.phone)
+ expect(demoMasters(company).parties).toHaveLength(1)
+})

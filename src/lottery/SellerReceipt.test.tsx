@@ -120,3 +120,14 @@ it("shows the last receipt on its Indian business date and includes today collec
   expect(screen.getByText("Last receipt · 2026-10-30")).toBeInTheDocument();
   expect(screen.getByText("₹600.00")).toBeInTheDocument();
 });
+
+it("R7 includes the selected bank folder on exactly one receipt with no cash effect",async()=>{
+ const onSave=vi.fn().mockResolvedValue(undefined)
+ const source={...workspace,organization:{...workspace.organization,paymentOptions:{bankChannels:['Branch A','Branch B']}}} as unknown as LotteryWorkspace
+ render(<SellerReceipt workspace={source} party={party} day="2026-10-30" bill={100000n} disabled={false} onSave={onSave}/>)
+ fireEvent.change(screen.getByLabelText('Receipt Bank'),{target:{value:'50.25'}})
+ fireEvent.change(screen.getByLabelText('Bank folder'),{target:{value:'Branch B'}})
+ expect(onSave).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Save receipt'}))
+ expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({partyId:'seller',direction:'RECEIPT',totalAmountPaise:'5025',bankChannel:'Branch B'}))
+})

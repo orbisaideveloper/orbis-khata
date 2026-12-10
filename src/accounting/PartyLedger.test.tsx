@@ -81,3 +81,22 @@ it('keeps an expense ledger in its correct source scope and allows retry after a
   await waitFor(() => expect(exported).toHaveBeenCalledTimes(2))
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
 })
+
+it('R7 shows the correction only in its history disclosure and toggles descriptions without posting',()=>{
+ const changed=mount()
+ const settings=screen.getByText('Ledger settings',{selector:'summary'})
+ const correction=screen.getByText('Correction history',{selector:'summary'})
+ expect(correction.closest('details')).not.toHaveAttribute('open')
+ fireEvent.click(correction)
+ expect(correction.closest('details')).toHaveAttribute('open')
+ expect(correction.closest('details')).toHaveTextContent('REV-1')
+ expect(screen.getByRole('table')).not.toHaveTextContent('REV-1')
+ fireEvent.click(settings)
+ expect(settings.closest('details')).toHaveAttribute('open')
+ const box=within(settings.closest('details')!).getByRole('checkbox')
+ const checked=(box as HTMLInputElement).checked
+ fireEvent.click(box)
+ expect((box as HTMLInputElement).checked).toBe(!checked)
+ expect(screen.getByRole('table')).toHaveTextContent('₹125.00')
+ expect(changed).not.toHaveBeenCalled()
+})

@@ -187,3 +187,45 @@ it('keeps cancelled bills separated from payable bills and exposes only the corr
   expect(screen.getByText('No bills for this month.')).toBeVisible()
   expect(screen.queryByRole('button',{name:'Record corrected entry'})).toBeNull()
 })
+
+it('R7 separates bill overview, recorded bills and monthly series actions by exact identity',()=>{
+ const common={version:1 as const,date:'2026-11-07',note:'',billType:'rent' as const,category:'home' as const}
+ const series=post({...common,id:crypto.randomUUID(),kind:'billSeries',amountMinor:'30000',dueDate:'2026-11-08',anchorDay:8})
+ const rent=post({...common,id:crypto.randomUUID(),kind:'bill',amountMinor:'7500',dueDate:'2026-11-08',note:'Selected rent'})
+ const sibling=post({...common,id:crypto.randomUUID(),kind:'bill',amountMinor:'5000',dueDate:'2026-11-09',note:'Other rent'})
+ const onAction=vi.fn()
+ function View(){
+  const [group,setGroup]=useState<BillGroup>()
+  return <HouseholdPanel entries={[rent,sibling,series]} day={date} language="en" screen="bills" group={group} onGroup={setGroup} onAction={onAction}/>
+ }
+ render(<View/>)
+ const monthly=screen.getByText('Monthly bills').closest('summary')!
+ fireEvent.click(monthly)
+ expect(monthly.closest('details')).toHaveAttribute('open')
+ expect(monthly).toHaveTextContent('₹125.00')
+ expect(onAction).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Record bill'}))
+ fireEvent.click(screen.getByRole('button',{name:'Set up monthly bill'}))
+ fireEvent.click(screen.getByRole('button',{name:'Create this month’s bill'}))
+ expect(onAction.mock.calls).toEqual([[{kind:'bill'}],[{kind:'billSeries'}],[{kind:'billOccurrence',seriesId:series.command.id}]])
+ fireEvent.click(screen.getByRole('button',{name:/Selected rent/}))
+ expect(screen.getByText('Selected rent',{exact:false})).toBeVisible()
+ expect(screen.queryByText('Other rent',{exact:false})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Reverse entry'}))
+ expect(onAction).toHaveBeenLastCalledWith({kind:'reversal',originalId:rent.command.id,offWallet:true})
+})
+
+it('acceptance reverses only the targeted recorded bill payment, not its parent bill',()=>{
+ const common={version:1 as const,date:'2026-11-11',note:'',id:crypto.randomUUID()}
+ const bill=post({...common,kind:'bill',billType:'electricity',category:'home',amountMinor:'10000',dueDate:'2026-11-24'})
+ const payment=post({...common,id:crypto.randomUUID(),kind:'billPay',wallet:'bank',amountMinor:'2300',
+    obligationId:bill.command.id,date:'2026-11-22',note:'Selected bank settlement'},bill)
+ const onAction=vi.fn()
+ render(<HouseholdPanel entries={[payment,bill]} day={date} language="en" screen="bills"
+    group="electricity" onAction={onAction} onGroup={()=>{}}/>)
+ expect(screen.getByText(/Outstanding.*77[.]00/u)).toBeVisible()
+ const row=screen.getByText('Selected bank settlement').closest('li')!
+ fireEvent.click(within(row).getByRole('button',{name:'Reverse entry'}))
+ expect(onAction).toHaveBeenCalledExactlyOnceWith({kind:'reversal',originalId:payment.command.id})
+ expect(screen.getByText(/Outstanding.*77[.]00/u)).toBeVisible()
+})

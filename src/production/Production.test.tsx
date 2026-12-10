@@ -27,3 +27,26 @@ it.each([['en','Stock transfer','Production Input','Production Output','Source g
 it('shows scoped stock only as a hint, updates godown and clears on output switch without submitting it',()=>{
  const inventory=result.data!.inventory;inventory.warehouses.push({id:'33333333-3333-4333-8333-333333333333',name:'Other',code:'O'});inventory.stocks=[{item:company,warehouse:company,opening:'0',incoming:'12500000',outgoing:'0',closing:'12500000'},{item:company,warehouse:'33333333-3333-4333-8333-333333333333',opening:'0',incoming:'3000000',outgoing:'0',closing:'3000000'}];mount();const quantity=screen.getByLabelText('Quantity');expect(quantity).toHaveAttribute('placeholder','');fireEvent.change(screen.getByLabelText('Item'),{target:{value:company}});expect(quantity).toHaveAttribute('placeholder','Stock (2026-10-31): 12.5 bag');expect(quantity).toHaveValue('');fireEvent.change(screen.getByLabelText('Source godown'),{target:{value:'33333333-3333-4333-8333-333333333333'}});expect(quantity).toHaveAttribute('placeholder','Stock (2026-10-31): 3 bag');fireEvent.change(quantity,{target:{value:'1'}});expect(quantity).toHaveValue('1');expect(request).not.toHaveBeenCalled();fireEvent.change(screen.getByLabelText('Type'),{target:{value:'output'}});fireEvent.change(screen.getByLabelText('Item'),{target:{value:'22222222-2222-4222-8222-222222222222'}});expect(screen.getByLabelText('Quantity')).toHaveAttribute('placeholder','Stock (2026-10-31): 0 litre');
 });
+
+it('R7 opens production history without a write and retains the chosen authorized production date',async()=>{
+ mount()
+ const history=screen.getByText('Production history',{selector:'summary'})
+ expect(history.closest('details')).not.toHaveAttribute('open')
+ fireEvent.click(history)
+ expect(history.closest('details')).toHaveAttribute('open')
+ expect(history.closest('details')).toHaveTextContent('2026-10-01 · Production Input')
+ expect(request).not.toHaveBeenCalled()
+ fill()
+ const date=screen.getByLabelText('Date')
+ fireEvent.change(date,{target:{value:'2099-12-31'}})
+ const form=screen.getByRole('button',{name:'Save'}).closest('form')!
+ fireEvent.submit(form)
+ expect(screen.getByText('Check date, item and quantity.')).toBeVisible()
+ expect(request).not.toHaveBeenCalled()
+ fireEvent.change(date,{target:{value:'2026-10-18'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save'}))
+ await screen.findByText('Saved.')
+ expect(request).toHaveBeenCalledExactlyOnceWith('workspace',expect.objectContaining({
+  action:'production',company,kind:'input',date:'2026-10-18',quantity:'1000000',
+ }))
+})

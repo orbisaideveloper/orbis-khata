@@ -10,5 +10,14 @@ test('public policy and deletion paths work without login or data collection',as
   await expect(page.locator('a[href^="mailto:"]')).toHaveAttribute('href',/^mailto:orbisaideveloper@gmail.com/);
   await page.reload();await expect(page.locator('h1')).toContainText('Khata Boi');
  }
- await page.goto('/');await expect(page.getByRole('link',{name:'Privacy Policy'})).toBeVisible();
+ await page.goto('/');
+ const privacy=page.getByRole('link',{name:'Privacy Policy'});
+ const deletion=page.getByRole('link',{name:'অ্যাকাউন্ট/তথ্য মোছার অনুরোধ'});
+ await expect(privacy).toBeVisible();
+ await expect(deletion).toBeVisible();
+ for(const [link,path] of [[privacy,'privacy.html'],[deletion,'delete-account.html']] as const){
+  await expect(link).toHaveAttribute('href','https://orbis-khata.onrender.com/'+path);
+  await expect(link).toHaveAttribute('target','_blank');
+  await expect(link).toHaveAttribute('rel','noopener noreferrer');
+ }
 });

@@ -102,3 +102,40 @@ it('shows a recovery message for a completed read without a voucher; no delete c
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load or save this entry. Retry.');
     expect(screen.queryByRole('button',{name:'Delete'})).toBeNull();
 });
+
+it('R7 prevents default record dialog cancellation and only calls the close callback',async()=>{
+ mount()
+ await screen.findByText('Trader')
+ const dialog=screen.getByRole('dialog',{name:'Entry details'})
+ const cancel=new Event('cancel',{cancelable:true})
+ fireEvent(dialog,cancel)
+ expect(cancel.defaultPrevented).toBe(true)
+ expect(close).toHaveBeenCalledOnce()
+ expect(changed).not.toHaveBeenCalled()
+ expect(request.mock.calls.some(([,p])=>p.action==='correct')).toBe(false)
+})
+
+it('R7 drills down by distinct stable party and item identities without correcting the voucher',async()=>{
+ const item='33333333-3333-4333-8333-333333333333'
+ const original=request.getMockImplementation() as (op:string,input:{action?:string})=>Promise<unknown>
+ request.mockImplementation((op,input)=>{
+  if(op==='report')return Promise.resolve({entries:[],count:0,ledger_balances:{receivable:{closing:'7500'}}})
+  if(op==='inventory-report')return Promise.resolve({items:[{id:item,name:'Ledger milk',unit:'L'}],warehouses:[],stocks:[],documents:[],count:0})
+  if(input.action==='detail')return Promise.resolve({voucher:{...voucher,kind:'purchase'},payments:[],
+   bill:{party:id,kind:'purchase',lines:[{item,warehouse:id,quantity:'1000000',rate:'10000'}]},item_names:{[item]:'Milk'}})
+  return original(op,input)
+ })
+ mount()
+ fireEvent.click(await screen.findByRole('button',{name:'Trader'}))
+ expect(await screen.findByText(/₹75.00/)).toBeVisible()
+ expect(request).toHaveBeenCalledWith('report',{company,party:id,from:'0001-01-01',to:voucher.effective_date,offset:0})
+ expect(request.mock.calls.some(([op])=>op==='inventory-report')).toBe(false)
+ fireEvent.click(screen.getByRole('button',{name:'Back to list'}))
+ fireEvent.click(screen.getByRole('button',{name:'Milk'}))
+ expect(await screen.findByRole('heading',{name:'Milk'})).toBeVisible()
+ expect(request).toHaveBeenCalledWith('inventory-report',{company,from:'0001-01-01',to:voucher.effective_date,offset:0})
+ fireEvent.click(screen.getByRole('button',{name:'Back to list'}))
+ expect(screen.getByRole('button',{name:'Trader'})).toBeVisible()
+ expect(changed).not.toHaveBeenCalled()
+ expect(request.mock.calls.some(([,input])=>input.action==='correct')).toBe(false)
+})

@@ -9,7 +9,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "same signup source on mobile/desktop; session reload and gateway ownership",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "same signup source on mobile/desktop; session reload and gateway ownership; no automatic tutorial on sign-up, reload, or first module.",
+      "expected": "same signup source on mobile/desktop; session reload and gateway ownership; no automatic tutorial on sign-up, reload, or first module. Signup rejects an invalid optional phone in-browser and can toggle the password mask.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -137,7 +137,7 @@
       "spec": "e2e-central/business-reports.spec.ts",
       "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials.",
+      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials. Bill and payment filter state resets on explicit tab changes without posting. Explicit refresh repeats the scoped read and retains the exact in/out projection without posting. Invalid fractional precision and cancellation post nothing; one valid bank expense remains after reload.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -153,7 +153,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "shared statement refresh, navigation and layout (en)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (en)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -169,7 +169,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "shared statement refresh, navigation and layout (bn)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (bn)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -185,7 +185,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "shared statement refresh, navigation and layout (hi)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (hi)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -377,7 +377,7 @@
       "spec": "e2e-central/privacy.spec.ts",
       "title": "public policy and deletion paths work without login or data collection",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "public policy and deletion paths work without login or data collection",
+      "expected": "Public pages work without login or data collection; welcome links point to their canonical destinations and declare a separate tab with noopener noreferrer.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -653,6 +653,23 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "ledger-accounting-08",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "household bill rejects excess payment and reconciles cancel, partial and exact settlement",
+      "preconditions": "Isolated Daily Ledger preview with synthetic household bill",
+      "expected": "Reject an excess payment without posting, cancel without posting, then reconcile partial and exact settlements against outstanding, paid progress and Home cash balance in the isolated preview. Returning from all categories restores the same selected month and persisted partial progress.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Native, physical, and production acceptance are separate"
+    },
+    {
       "id": "smoke-smoke-01",
       "suite": "smoke",
       "module": "guest",
@@ -913,7 +930,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger Business V1: Receive and Payment use one entry with verified layout, edit and delete",
       "preconditions": "Synthetic Central + Daily Ledger fixtures, no live account writes",
-      "expected": "Shared form, stable masters, lost acknowledgement and reload recover the same receipt without a second write, date-wise balances, atomic zero edit, reversal, unchanged budget history, geometry and Android-shaped Back.",
+      "expected": "Shared form, stable masters, lost acknowledgement and reload recover the same receipt without a second write, date-wise balances, atomic zero edit, reversal, unchanged budget history, geometry and Android-shaped Back. Cancelling the first deletion dialog preserves the exact payment and writes nothing; Continue remains write-free until the second confirmation.",
       "profiles": [
         "central-mobile",
         "central-desktop"

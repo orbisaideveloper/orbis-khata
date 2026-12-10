@@ -81,3 +81,17 @@ it.each([
     view.unmount()
   }
 })
+
+it('R7 calls the selected profile and changes the independent demo tutorial preference',()=>{
+ const profile=vi.fn(),tutorial=vi.fn(),logout=vi.fn()
+ const view=render(<WorkspaceMenu language="en" signedIn demo tutorial={false} onProfile={profile} onTutorial={tutorial} onLogout={logout}/>)
+ const details=view.container.querySelector('details')!
+ details.open=true
+ fireEvent.click(screen.getByRole('checkbox'))
+ expect(tutorial).toHaveBeenCalledExactlyOnceWith(true)
+ expect(profile).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Account & profile'}))
+ expect(profile).toHaveBeenCalledOnce()
+ expect(details).not.toHaveAttribute('open')
+ expect(logout).not.toHaveBeenCalled()
+})

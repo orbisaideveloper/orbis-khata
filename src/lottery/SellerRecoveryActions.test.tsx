@@ -64,3 +64,18 @@ it.each([
  expect(screen.getByRole('button',{name:discard})).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:retry}));await screen.findByText(message);
 });
+
+it('R7 cancels keep-phone confirmation without replacing the compared server version',async()=>{
+ const target={id:'current',partyId:'synthetic',reference:'SERVER-16',occurredAt:'2026-11-16',status:'DRAFT',syncVersion:7,dispatchQuantity:11,morningReturnQuantity:1,dayReturnQuantity:0,eveningReturnQuantity:0,commissionPaise:'0'}
+ const recover=vi.fn(),onComplete=vi.fn()
+ render(<SellerRecoveryActions record={record} recover={recover} onComplete={onComplete}
+   inspect={async()=>({organization:{id:'org',userLedgerStorage:'CLOUD'},partyId:'synthetic',occurredAt:'2026-11-16',draftSales:[target],sales:[]})}/>)
+ await screen.findByText('Phone and server comparison')
+ fireEvent.click(screen.getByRole('button',{name:'Keep phone values'}))
+ expect(screen.getByRole('button',{name:'Confirm phone values'})).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ expect(screen.queryByRole('button',{name:'Confirm phone values'})).toBeNull()
+ expect(screen.getByRole('table')).toHaveTextContent('SERVER-16')
+ expect(recover).not.toHaveBeenCalled()
+ expect(onComplete).not.toHaveBeenCalled()
+})

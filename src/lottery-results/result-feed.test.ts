@@ -36,3 +36,41 @@ it('handles a blocked/corrupt cache without touching any financial storage', () 
   expect(cachedResults()).toEqual([])
   expect(localStorage.getItem('financial-sentinel')).toBe('untouched')
 })
+
+it('does not publish an impossible draw date or a non-ISO calendar date', () => {
+  const calendar = feed()
+  calendar.results = [
+    { ...sample, date: '2026-11-20' },
+    { ...sample, date: '2026-11-31' },
+    { ...sample, date: '20/11/2026' },
+  ]
+  expect(parseFeed(calendar, '2026-12-01').map(row => row.date)).toEqual(['2026-11-20'])
+})
+
+it.each([
+  ['null feed', null],
+  ['null draw row', { schema: 1, results: [null] }],
+  ['unknown draw schema', { schema: 1, results: [{ ...sample, schema: 2 }] }],
+  ['different consolation number', { schema: 1, results: [{ ...sample, consolation: '0' }] }],
+  ['missing prize tier', { schema: 1, results: [{ ...sample, tiers: sample.tiers.slice(1) }] }],
+])('rejects %s instead of returning a partial set of prize results', (_name, input) => {
+  expect(() => parseFeed(input, '2026-11-20')).toThrow('INVALID_RESULT_FEED')
+})
+
+it('retains the last exact published result after a failed HTTP response or oversized download', async () => {
+  const signal = new AbortController().signal
+  const body = vi.fn(async () => JSON.stringify(feed()))
+  const request = vi.fn().mockResolvedValueOnce({ ok: false, text: body })
+    .mockResolvedValueOnce({ ok: true, text: async () => ' '.repeat(1_000_001) })
+  vi.stubGlobal('fetch', request)
+  const previous = cachedResults()
+  expect(previous.map(row => [row.date, row.slot, row.draw, row.first.number]))
+    .toEqual([[sample.date, sample.slot, sample.draw, sample.first.number]])
+  await expect(refreshResults(signal)).rejects.toThrow('RESULT_DOWNLOAD_UNAVAILABLE')
+  expect(body).not.toHaveBeenCalled()
+  await expect(refreshResults(signal)).rejects.toThrow('RESULT_FEED_TOO_LARGE')
+  expect(request).toHaveBeenLastCalledWith(expect.stringContaining('/lottery-results/feed.json'), {
+    signal, cache: 'no-store', credentials: 'omit', redirect: 'error',
+  })
+  expect(cachedResults()).toEqual(previous)
+})

@@ -42,6 +42,20 @@ it('preserves all optional common fields when saving',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Save profile'}));await screen.findByText('Profile saved to your central account.')
  expect(api.read).toHaveBeenLastCalledWith(expect.any(Function),'sample-user',expect.any(AbortSignal),value.profile)
 })
+it('submits explicit optional edits for only the active profile and preserves the verified contact',async()=>{
+ const view=render(<CommonAccountProfile userId="sample-user" language="en"/>)
+ await openEditor()
+ fireEvent.change(view.container.querySelector('[name="alternatePhone"]')!,{target:{value:'+919876543210'}})
+ fireEvent.change(view.container.querySelector('[name="dateOfBirth"]')!,{target:{value:'1999-12-31'}})
+ fireEvent.change(view.container.querySelector('[name="gender"]')!,{target:{value:'other'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save profile'}))
+ await screen.findByText('Profile saved to your central account.')
+ expect(api.read).toHaveBeenCalledTimes(2)
+ expect(api.read).toHaveBeenLastCalledWith(expect.any(Function),'sample-user',expect.any(AbortSignal),{
+  name:'Sample',address:null,alternatePhone:'+919876543210',dateOfBirth:'1999-12-31',gender:'other'
+ })
+ expect(screen.getAllByText('sample@example.test').length).toBeGreaterThan(0)
+})
 it('treats an omitted optional form control as empty',async()=>{
  render(<CommonAccountProfile userId="sample-user" language="en"/>);await openEditor();await screen.findByLabelText('Name')
  screen.getByLabelText('Address').setAttribute('disabled','')

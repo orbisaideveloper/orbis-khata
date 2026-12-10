@@ -24,5 +24,10 @@ it('selects presets together and preserves manually chosen custom dates', () => 
     fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-09-01' } });
     expect(screen.getByLabelText('From')).toHaveValue('2026-09-01');
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-30' } });
+    expect(screen.getByLabelText('From')).toHaveValue('2026-09-01');
+    expect(screen.getByLabelText('From')).toHaveAttribute('max', '2026-09-30');
+    expect(screen.getByLabelText('To')).toHaveValue('2026-09-30');
+    expect(screen.getByLabelText('To')).toHaveAttribute('min', '2026-09-01');
     expect(screen.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true');
 });

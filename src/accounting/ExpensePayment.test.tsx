@@ -43,7 +43,7 @@ it('retries a failed account read and supports ordinary bank payments with expli
  render(<BookServicesContext.Provider value={{request} as unknown as BookServices}><ExpensePayment company={company} userId="owner" language="en" onChanged={()=>{}}/></BookServicesContext.Provider>);
  fireEvent.click(await screen.findByRole('button',{name:'Retry'}));await waitFor(()=>expect(screen.getByLabelText('Amount')).toBeEnabled());
  fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Driver'}});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'Fuel'}});fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'400'}});fireEvent.change(screen.getByLabelText('Date'),{target:{value:'2026-11-29'}});fireEvent.change(screen.getByLabelText('Settlement'),{target:{value:'bank'}});
- fireEvent.click(screen.getByRole('button',{name:'Review & save'}));await screen.findByText('Payment saved.');expect(request).toHaveBeenCalledWith('expense-post',expect.objectContaining({method:'bank',date:'2026-11-29',amount:'40000'}));
+ fireEvent.click(screen.getByRole('button',{name:'Review & save'}));await screen.findByText('Payment saved.');expect(request).toHaveBeenCalledWith('expense-post',expect.objectContaining({method:'bank',date:'2026-11-29',amount:'40000',payee:'Driver',category:'Fuel'}));
 });
 it('does not post invalid dates, amounts or cancelled ordinary payments',async()=>{
  const f=mount();await screen.findByRole('option',{name:'Worker · Salary'});fireEvent.change(screen.getByLabelText('Category'),{target:{value:'Fuel'}});fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'400'}});

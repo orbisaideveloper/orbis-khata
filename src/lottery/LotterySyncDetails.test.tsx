@@ -57,3 +57,14 @@ it.each([
  expect(screen.getByText(summary,{selector:'.lottery-sync-summary'})).toBeInTheDocument();
  expect(screen.getByText(`2026-11-15 · ${state}`)).toBeInTheDocument();
 });
+
+it('R7 publishes only the exact reviewed recovery outcome with no automatic retry',async()=>{
+ const scoped={...record,row:{dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionRupees:'2'}} as AccountingSellerWorkingRecord
+ const onRecover=vi.fn().mockResolvedValue('confirmed')
+ render(<LotterySyncDetails label="Sync error" records={[scoped]} workspace={workspace} warning={null} onRecover={onRecover}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Accounting local sync status'}))
+ expect(onRecover).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Retry save'}))
+ await screen.findByText('The server entry is confirmed. No duplicate was posted.')
+ expect(onRecover).toHaveBeenCalledExactlyOnceWith(scoped,'retry')
+})

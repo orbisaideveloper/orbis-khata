@@ -120,3 +120,14 @@ it('turns an aborted recovery deadline into a retriable result state', async () 
   expect(screen.getByText('Could not collect now. Please retry.')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Sambad PDF' })).toBeEnabled()
 })
+
+it('R7 exposes the official web Gazette as its own safe link, not a Sambad substitute',async()=>{
+ const date='2026-11-21',slot='1pm',officialUrl='https://nagalandlotteries.com/old_results/MN211126.PDF'
+ render(<ResultSheet date={date} slot={slot} language="en" document={{date,slot,officialUrl,sambadUrl:'https://sambad.com/draw.pdf'}}/>)
+ const official=screen.getByRole('link',{name:'Original official gazette for this draw'})
+ expect(official).toHaveAttribute('href',officialUrl)
+ expect(official).toHaveAttribute('target','_blank')
+ expect(official).toHaveAttribute('rel','noopener noreferrer')
+ expect(screen.getByRole('link',{name:'Lottery Sambad PDF for this draw'})).not.toHaveAttribute('href',officialUrl)
+ expect(openNativeLotteryPdf).not.toHaveBeenCalled()
+})

@@ -1,5 +1,19 @@
 {
   "files": {
+    "vitest.config.ts": {
+      "blob": "898d2e5ddb0187eb3d5a54fa7d8d852b55c82382",
+      "behavior": "Measure coverage with Vitest’s official Istanbul provider and keep the existing reporting formats, scope, test inputs and thresholds unchanged.",
+      "tests": [
+        "src/native-local/runtime.test.ts",
+        "tests/daily-ledger/repository.test.ts",
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/inventory/Inventory.test.tsx",
+        "src/auth/SecuritySettings.test.tsx"
+      ],
+      "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor’s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
+      "syncImpact": "NONE",
+      "syncReason": "Test-only instrumentation and evidence declaration; no application, transaction, database or synchronization changes."
+    },
     "src/daily-ledger/business-overview.css": {
       "blob": "a52a4015070fd265880d498d7104099dc224fe98",
       "behavior": "Reset new filter fieldset box styles so locked V1 spacing is not affected.",

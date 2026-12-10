@@ -12,7 +12,7 @@ const expense = { id, company, kind: 'charge', date: '2026-10-20', amount: '1000
 beforeEach(() => { request = vi.fn(async (_op, p) => p.action === 'settings' ? defaultSettings() : p.action === 'detail' ? { expense, lines: [{ description: 'Power bill', quantity: '1000000', unit: '', rate: '10000', unit_rate: '100' }] } : { ok: true }); vi.spyOn(window, 'confirm').mockReturnValue(true); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 function mount(mode: 'view' | 'edit' | 'delete' = 'view') { render(<BookServicesContext.Provider value={{ request } as unknown as BookServices}><ExpenseRecordDetail company={company} id={id} mode={mode} language="en" onClose={() => { }} onChanged={changed}/></BookServicesContext.Provider>); }
-it('edits expense lines and reconciles their exact amount before confirmation', async () => { mount('edit'); await screen.findByLabelText('Quantity'); fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } }); fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '60' } }); fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Corrected power' } }); fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-19' } }); fireEvent.change(screen.getByLabelText('Reference (optional)'), { target: { value: 'E2' } }); fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Correction' } }); fireEvent.click(screen.getByRole('button', { name: 'Review & save' })); await waitFor(() => expect(changed).toHaveBeenCalled()); expect(request).toHaveBeenCalledWith('workspace', expect.objectContaining({ type: 'expense', replacement: expect.objectContaining({ command: expect.objectContaining({ amount: '12000', reference: 'E2' }) }) })); });
+it('edits expense lines and reconciles their exact amount before confirmation', async () => { mount('edit'); await screen.findByLabelText('Quantity'); fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } }); fireEvent.change(screen.getByLabelText('Rate'), { target: { value: '60' } }); fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Corrected power' } }); fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-19' } }); fireEvent.change(screen.getByLabelText('Reference (optional)'), { target: { value: 'E2' } }); fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Correction' } }); fireEvent.click(screen.getByRole('button', { name: 'Review & save' })); await waitFor(() => expect(changed).toHaveBeenCalled()); expect(request).toHaveBeenCalledWith('workspace', expect.objectContaining({ type: 'expense', replacement: expect.objectContaining({ command: expect.objectContaining({ amount: '12000', reference: 'E2', date: '2026-10-19', note: 'Correction' }) }) })); });
 it('deletes only after both confirmations', async () => { mount('delete'); await screen.findByText('Power office'); fireEvent.click(screen.getByRole('button', { name: 'Delete' })); await waitFor(() => expect(changed).toHaveBeenCalled()); expect(window.confirm).toHaveBeenCalledTimes(2); });
 it('handles entries without lines and keeps cancellation safe', async () => { request.mockImplementation(async (_op, p) => p.action === 'settings' ? defaultSettings() : { expense, lines: null }); mount(); await screen.findByText('Power office'); fireEvent.click(screen.getByRole('button', { name: 'Edit' })); fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } }); vi.mocked(window.confirm).mockReturnValue(false); fireEvent.click(screen.getByRole('button', { name: 'Review & save' })); expect(changed).not.toHaveBeenCalled(); });
 it('shows failures rather than claiming a financial correction succeeded', async () => { request.mockRejectedValue(Error('offline')); mount(); await screen.findByRole('alert'); expect(changed).not.toHaveBeenCalled(); });
@@ -74,3 +74,35 @@ it('does not expose edit or delete when a detail response is missing the scoped 
     expect(screen.queryByRole('button', { name: /Edit|Delete/ })).not.toBeInTheDocument();
     expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
 });
+
+it('R7 delegates both explicit dismissal and dialog cancellation without changing the expense',async()=>{
+ const close=vi.fn()
+ render(<BookServicesContext.Provider value={{request} as unknown as BookServices}><ExpenseRecordDetail company={company} id={id} mode="view" language="en" onClose={close} onChanged={changed}/></BookServicesContext.Provider>)
+ await screen.findByText('Power office')
+ const dialog=screen.getByRole('dialog',{name:'Expense details'})
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(close).toHaveBeenCalledOnce()
+ const cancel=new Event('cancel',{cancelable:true})
+ fireEvent(dialog,cancel)
+ expect(cancel.defaultPrevented).toBe(true)
+ expect(close).toHaveBeenCalledTimes(2)
+ expect(request.mock.calls.some(([,value])=>value.action==='correct')).toBe(false)
+ expect(changed).not.toHaveBeenCalled()
+})
+
+it('R7 isolates the selected expense payee through its date and returns to original detail',async()=>{
+ const original=request.getMockImplementation() as (op:string,input:{action?:string})=>Promise<unknown>
+ request.mockImplementation((op,input)=>op==='expense-report'?Promise.resolve({balances:{},categories:[],bills:[],count:2,entries:[
+  {...expense,effective_date:expense.date,amount:'10000',reference:'MATCH-EXP'},
+  {...expense,effective_date:expense.date,id:company,payee:'Other payee',amount:'70000',reference:'HIDDEN-EXP'},
+ ]}):original(op,input))
+ mount()
+ fireEvent.click(await screen.findByRole('button',{name:'Power office'}))
+ expect(await screen.findByText('MATCH-EXP')).toBeInTheDocument()
+ expect(screen.queryByText('HIDDEN-EXP')).toBeNull()
+ expect(request).toHaveBeenCalledWith('expense-report',{company,from:'0001-01-01',to:expense.date,offset:0})
+ fireEvent.click(screen.getByRole('button',{name:'Back to list'}))
+ expect(screen.getByRole('button',{name:'Power office'})).toBeVisible()
+ expect(screen.queryByText('MATCH-EXP')).toBeNull()
+ expect(request.mock.calls.some(([,input])=>input.action==='correct')).toBe(false)
+})

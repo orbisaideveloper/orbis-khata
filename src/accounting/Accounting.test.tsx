@@ -1,9 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Accounting } from './Accounting';
+import {BookServicesContext,type BookServices} from '../books-services';
+import {defaultSettings} from './workspace-contract';
 import type { Command, Report } from './model';
 const api = vi.hoisted(() => ({ requestKhata: vi.fn().mockResolvedValue(null), expenseReport: vi.fn(), postExpense: vi.fn(), companies: vi.fn(), report: vi.fn(), createRecord: vi.fn(), post: vi.fn(), rejected: vi.fn() }));
 vi.mock('./api', () => api);
+const inventory=vi.hoisted(()=>({inventoryReport:vi.fn(),postInventory:vi.fn()}));
+vi.mock('../inventory/api',()=>inventory);
 const base: Report = {
     balances: { receivable: { opening: '0', closing: '-20000', movement: '-20000' }, sales: { opening: '0', closing: '-100000', movement: '-100000' }, cash: { opening: '0', closing: '120000', movement: '120000' } },
     ledger_balances: { receivable: { opening: '0', closing: '-20000' } },
@@ -19,6 +23,8 @@ beforeEach(() => {
     api.companies.mockResolvedValue([{ id: 'c', name: 'Shop' }, { id: 'other', name: 'Other shop' }]);
     api.report.mockResolvedValue(structuredClone(base));
     api.post.mockResolvedValue(undefined);
+    inventory.inventoryReport.mockResolvedValue({items:[],warehouses:[],stocks:[],documents:[],count:0});
+    inventory.postInventory.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
 async function startReceipt() {
@@ -270,3 +276,141 @@ it('does not send unsupported expense-contact writes from the isolated preview',
         vi.unstubAllEnvs();
     }
 });
+
+it('retries the failed company load for the same owner before reading any ledger', async () => {
+    api.companies.mockRejectedValueOnce(new Error('offline'));
+    render(<Accounting userId="u" language="en"/>);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(api.companies).toHaveBeenCalledExactlyOnceWith('u');
+    expect(api.report).not.toHaveBeenCalled();
+    fireEvent.click(retry);
+    await screen.findByText('ORBIS / Shop');
+    expect(api.companies.mock.calls).toEqual([['u'], ['u']]);
+    expect(screen.getByLabelText('Company')).toHaveValue('c');
+    expect(api.post).not.toHaveBeenCalled();
+});
+
+it('keeps a cancelled demo party rename out of both the master store and financial posting', async () => {
+    const demoStore = await import('../demo/store');
+    const edit = vi.spyOn(demoStore, 'editDemoParty').mockImplementation(() => {});
+    vi.stubEnv('VITE_KHATA_DEMO', 'true');
+    try {
+        render(<Accounting userId="u" language="en"/>);
+        fireEvent.click(await screen.findByRole('button', { name: 'Parties' }));
+        const party = (await screen.findByRole('button', { name: /Customer One/u })).parentElement!;
+        fireEvent.click(within(party).getByRole('button', { name: 'Edit' }));
+        expect(screen.getByLabelText('Party name')).toHaveValue('Customer One');
+        fireEvent.change(screen.getByLabelText('Party name'), { target: { value: 'Cancelled name' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByLabelText('Party name')).toBeNull();
+        expect(edit).not.toHaveBeenCalled();
+        fireEvent.click(within(party).getByRole('button', { name: 'Edit' }));
+        const input = screen.getByLabelText('Party name');
+        expect(input).toHaveValue('Customer One');
+        fireEvent.change(input, { target: { value: ' New trading name ' } });
+        fireEvent.click(within(input.closest('form')!).getByRole('button', { name: 'Confirm & save' }));
+        await waitFor(() => expect(edit).toHaveBeenCalledExactlyOnceWith('p', ' New trading name '));
+        expect(screen.queryByLabelText('Party name')).toBeNull();
+        expect(api.post).not.toHaveBeenCalled();
+    } finally {
+        edit.mockRestore();
+        vi.unstubAllEnvs();
+    }
+});
+
+it('R7 opens exact historical voucher identifiers without posting or exposing another company entry',async()=>{
+ const entry={id:'VOUCHER-SCOPED-018',party_id:'p',party_name:'Customer One',kind:'receipt' as const,effective_date:'2026-10-15',amount_minor:'5500',debit_account:'cash' as const,credit_account:'receivable' as const,reference:'OCT-018',note:'Scoped fixture',reversed:false}
+ api.report.mockImplementation(async(company:string)=>company==='c'?{...base,entries:[entry],count:1}:{...base,entries:[],count:0})
+ render(<Accounting userId="u" language="en"/>)
+ const article=(await screen.findByText(/OCT-018/)).closest('article')!
+ const summary=within(article).getByText('ID',{selector:'summary'})
+ expect(summary.closest('details')).not.toHaveAttribute('open')
+ fireEvent.click(summary)
+ expect(summary.closest('details')).toHaveAttribute('open')
+ expect(within(article).getByText(entry.id)).toBeVisible()
+ fireEvent.change(screen.getByLabelText('Company'),{target:{value:'other'}})
+ await vi.waitFor(()=>expect(screen.queryByText(entry.id)).not.toBeInTheDocument())
+ expect(api.post).not.toHaveBeenCalled()
+})
+
+async function mountScopedAccounting(){
+ const fixtureCompany='11111111-1111-4111-8111-111111111111'
+ api.companies.mockResolvedValue([{id:fixtureCompany,name:'Shop'}])
+ render(<Accounting userId="u" language="en"/>)
+ await screen.findByText('ORBIS / Shop')
+ const nav=screen.getByRole('navigation',{name:'Accounts'})
+ return {fixtureCompany,nav}
+}
+
+it('acceptance cross-links standalone Ledger and Bills & stock while locking the exact reviewed inventory write',async()=>{
+ const {fixtureCompany,nav}=await mountScopedAccounting()
+ fireEvent.click(within(nav).getByRole('button',{name:'Ledger'}))
+ await screen.findByRole('button',{name:'Customer One Party'})
+ fireEvent.click(screen.getByRole('button',{name:'Bills & stock'}))
+ const stock=await screen.findByRole('region',{name:'Items, bills & stock'})
+ expect(inventory.inventoryReport.mock.calls.every(([company])=>company===fixtureCompany)).toBe(true)
+ fireEvent.click(within(stock).getByRole('button',{name:'New item'}))
+ const code=screen.getByLabelText('Code')
+ const form=within(code.closest('form')!)
+ fireEvent.change(code,{target:{value:'C-018'}})
+ fireEvent.change(form.getByLabelText('Name'),{target:{value:'Synthetic stock'}})
+ fireEvent.change(form.getByLabelText('Unit'),{target:{value:'kg'}})
+ fireEvent.submit(code.closest('form')!)
+ await waitFor(()=>expect(screen.getByLabelText('Company')).toBeDisabled())
+ expect(inventory.postInventory).not.toHaveBeenCalled()
+ const reads=api.report.mock.calls.length
+ fireEvent.click(screen.getByRole('button',{name:'Confirm & save'}))
+ await waitFor(()=>expect(inventory.postInventory).toHaveBeenCalledOnce())
+ await waitFor(()=>expect(api.report.mock.calls.length).toBeGreaterThan(reads))
+ expect(inventory.postInventory).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({company:fixtureCompany,code:'C-018',kind:'item',lines:[]}))
+ const ledgers=screen.getAllByRole('button',{name:'Ledger'})
+ const shortcut=ledgers.find(x=>!nav.contains(x))!
+ expect(shortcut).toBeEnabled()
+ fireEvent.click(shortcut)
+ expect(await screen.findByRole('button',{name:'Customer One Party'})).toBeVisible()
+ expect(api.post).not.toHaveBeenCalled()
+})
+
+it('acceptance standalone expense locks owner switching and rereads exact company balances after one posting',async()=>{
+ const {fixtureCompany,nav}=await mountScopedAccounting()
+ fireEvent.click(within(nav).getByRole('button',{name:'Expenses'}))
+ fireEvent.click(await screen.findByRole('button',{name:'＋ Add expense'}))
+ fireEvent.change(screen.getByLabelText('Category'),{target:{value:'Rent'}})
+ fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'78.91'}})
+ fireEvent.change(screen.getByLabelText('Settlement'),{target:{value:'bank'}})
+ fireEvent.click(screen.getByRole('button',{name:'Review & save'}))
+ await waitFor(()=>expect(screen.getByLabelText('Company')).toBeDisabled())
+ expect(api.postExpense).not.toHaveBeenCalled()
+ api.postExpense.mockResolvedValue(undefined)
+ const reads=api.report.mock.calls.length
+ fireEvent.click(screen.getByRole('button',{name:'Save'}))
+ await waitFor(()=>expect(api.postExpense).toHaveBeenCalledOnce())
+ expect(api.postExpense).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({company:fixtureCompany,kind:'charge',category:'Rent',amount:'7891',method:'bank'}))
+ await waitFor(()=>expect(api.report.mock.calls.length).toBeGreaterThan(reads))
+ expect(api.report.mock.calls.every(([id])=>id===fixtureCompany)).toBe(true)
+})
+
+it('acceptance reloads standalone accounting settings only after the scoped save succeeds',async()=>{
+ const reload=vi.fn()
+ const original=window
+ const request=vi.fn(async(operation,input)=>{
+  if(operation==='workspace'&&input.action==='settings')return defaultSettings()
+  if(operation==='workspace'&&input.action==='settings-save'&&input.settings.production)throw Error('Unavailable')
+  return []
+ })
+ render(<BookServicesContext.Provider value={{request} as unknown as BookServices}><Accounting userId="u" language="en"/></BookServicesContext.Provider>)
+ await screen.findByText('ORBIS / Shop')
+ fireEvent.click(within(screen.getByRole('navigation',{name:'Accounts'})).getByRole('button',{name:'Settings'}))
+ const mode=await screen.findByLabelText('Enable production mode')
+ fireEvent.click(mode)
+ fireEvent.click(screen.getByRole('button',{name:'Save settings'}))
+ await screen.findByText('Not saved. Retry.')
+ expect(reload).not.toHaveBeenCalled()
+ fireEvent.click(mode)
+ vi.stubGlobal('window',{document:original.document,location:{reload},getComputedStyle:original.getComputedStyle.bind(original)})
+ try{
+  fireEvent.click(screen.getByRole('button',{name:'Save settings'}))
+  await waitFor(()=>expect(reload).toHaveBeenCalledOnce())
+  expect(request).toHaveBeenCalledWith('workspace',expect.objectContaining({company:'c',action:'settings-save',settings:expect.objectContaining({production:false})}))
+ }finally{vi.stubGlobal('window',original);vi.unstubAllGlobals()}
+})

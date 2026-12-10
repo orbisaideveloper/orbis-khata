@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LotteryResults } from './LotteryResults'
 import { currentDraw, indiaDate } from './result-data'
@@ -88,4 +88,20 @@ it('uses the approved headings and keeps unverified live video separate from his
   expect(live.textContent).toBe(context)
   expect(screen.getByRole('button', { name: /Watch live draw/ })).toBeDisabled()
   expect(screen.getByText('Live video is not confirmed yet.')).toBeVisible()
+})
+
+it('acceptance routes the Results-specific picker to Lottery without enabling unavailable Daily accounts',()=>{
+ const onSelect=vi.fn(),onBack=vi.fn()
+ const {container}=render(<LotteryResults language="en" onBack={onBack} onSelect={onSelect}/>)
+ const picker=container.querySelector<HTMLDetailsElement>('.results-header-actions .module-picker')!
+ fireEvent.click(within(picker).getByText('Modules',{selector:'summary'}))
+ const actions=within(within(picker).getByRole('navigation',{name:'Choose module'}))
+ expect(actions.getByRole('button',{name:'Lottery results'})).toHaveAttribute('aria-current','page')
+ expect(actions.getByRole('button',{name:/Daily accounts/})).toBeDisabled()
+ fireEvent.click(actions.getByRole('button',{name:/Daily accounts/}))
+ expect(onSelect).not.toHaveBeenCalled()
+ fireEvent.click(actions.getByRole('button',{name:'Lottery'}))
+ expect(onSelect).toHaveBeenCalledExactlyOnceWith('lottery')
+ expect(onBack).not.toHaveBeenCalled()
+ expect(picker.open).toBe(false)
 })
