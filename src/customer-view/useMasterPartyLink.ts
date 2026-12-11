@@ -1,14 +1,30 @@
 import { androidLocalFirst } from '../native-local/route';
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useLayoutEffect } from 'react';
 import { requestKhata } from '../accounting/api';
 import { displayIdentity, type Share } from './contract';
 /** UI state only. Every invitation/revocation is authorized again by the gateway. */
 export function useMasterPartyLink(organization: string) {
-    const [links, setLinks] = useState<Share[]>([]), [party, setParty] = useState(''), [draft, setDraft] = useState(''), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<Share | null>(null);
+    const [links, setLinks] = useState<Share[]>([]), [party, setParty] = useState(''), [draftIntent, setDraftIntent] = useState({ recipient: '', version: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<Share | null>(null);
     const generation = useRef(0), operation = useRef<{
         signature: string;
         id: string;
     } | null>(null), pending = useRef(false);
+    const currentDraft = useRef(draftIntent);
+    const activeOrganization = useRef<string | null>(null);
+    const draft = draftIntent.recipient;
+    const setDraft = useCallback((recipient: string) => {
+        const intent = { recipient, version: generation.current };
+        currentDraft.current = intent;
+        setDraftIntent(intent);
+    }, []);
+    useLayoutEffect(() => {
+        activeOrganization.current = organization;
+        return () => {
+            activeOrganization.current = null;
+            generation.current++;
+            currentDraft.current = { recipient: '', version: generation.current };
+        };
+    }, [organization]);
     const active = links.filter(link => link.outgoing && link.organizationId === organization && link.partyId === party && (link.status === 'pending' || link.status === 'accepted'));
     const load = useCallback(async (version: number) => {
         const rows = await requestKhata<Share[]>('party-sharing', { action: 'list' });
@@ -21,7 +37,7 @@ export function useMasterPartyLink(organization: string) {
         }
     }, []);
     const select = useCallback(async (id: string) => {
-        if (androidLocalFirst() || !organization) {
+        if (androidLocalFirst() || !organization || activeOrganization.current !== organization) {
             return;
         }
         const version = ++generation.current;
@@ -40,12 +56,20 @@ export function useMasterPartyLink(organization: string) {
                 setError(true);
             }
         }
-    }, [load, organization]);
+    }, [load, organization, setDraft]);
     async function save(id: string) {
+        if (activeOrganization.current !== organization || (draft && draftIntent.version !== generation.current)) {
+            return false;
+        }
+        // A previously submitted profile handler may resume after its render is stale.
+        // Consume the exact draft before releasing the pending gate, not on React commit.
+        if (currentDraft.current !== draftIntent) {
+            return !currentDraft.current.recipient.trim();
+        }
         if (!draft.trim() || active.length) {
             return true;
         }
-        if (pending.current) {
+        if (pending.current || (party && party !== id)) {
             return false;
         }
         if (!ready || !displayIdentity.test(draft)) {
@@ -65,7 +89,9 @@ export function useMasterPartyLink(organization: string) {
             await requestKhata('party-sharing', { action: 'invite', id: operation.current.id, organization, party: id, recipient: draft });
             await load(version);
             if (version === generation.current) {
-                setDraft('');
+                if (currentDraft.current === draftIntent) {
+                    setDraft('');
+                }
                 operation.current = null;
             }
             return true;
@@ -82,7 +108,7 @@ export function useMasterPartyLink(organization: string) {
         }
     }
     async function revoke() {
-        if (!confirm || pending.current) {
+        if (!confirm || pending.current || activeOrganization.current !== organization) {
             return;
         }
         const version = generation.current;

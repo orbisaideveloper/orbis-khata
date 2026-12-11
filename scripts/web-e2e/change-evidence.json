@@ -1368,6 +1368,20 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing seller-draft operation scope, ID, payload and authoritative receipt kept intact, with no change to ordered feed, backup, posting or cross-device policies. Sync V2 stays OFF."
+    },
+    "src/customer-view/useMasterPartyLink.ts": {
+      "blob": "3882026a54c6c1b851d20b431c73f16f491e983c",
+      "behavior": "R3-382A: bind invitations to the active party, organization and exact draft instance; consume an acknowledged draft before releasing the pending gate so stale profile callbacks cannot allocate another invitation ID. A failed send or list refresh retains same-ID retry, and deliberate re-invitation after revoke remains supported.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/MasterPartyLink.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/CustomerView.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Transient Web invitation intent and organization lifecycle only. No financial write, sharing gateway shape, authority, scope, persistence, backup, receipt or Sync V2 protocol or activation changed."
     }
   }
 }

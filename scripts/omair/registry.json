@@ -7950,6 +7950,10 @@
             {
               "path": "src/lottery/service.ts",
               "anchor": "runLottery"
+            },
+            {
+              "path": "src/customer-view/useMasterPartyLink.ts",
+              "anchor": "currentDraft.current !== draftIntent"
             }
           ]
         },
@@ -8116,6 +8120,10 @@
             {
               "path": "src/native-local/runtime.ts",
               "anchor": "ANDROID_LOCAL_ACTOR_CHANGED"
+            },
+            {
+              "path": "src/customer-view/useMasterPartyLink.ts",
+              "anchor": "draftIntent.version !== generation.current"
             }
           ]
         },
@@ -8190,6 +8198,10 @@
             {
               "path": "src/lottery/workspace-diagnostic.test.ts",
               "anchor": "keeps safe values while dropping invalid numeric and string fields on local readback"
+            },
+            {
+              "path": "src/customer-view/MasterPartyLink.test.tsx",
+              "anchor": "does not resend an acknowledged invitation from a retained profile save callback"
             }
           ]
         }

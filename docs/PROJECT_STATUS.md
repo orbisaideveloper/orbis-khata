@@ -1,3 +1,9 @@
+## 12 December 2026 IST — OMAIR-014-R3, Quality #382 local correction
+
+Published base `a9092a67e66098a363b879533903329e2d328100` (R2 tree `6f3683b758b7a0317eca1a48493c3f5057cc48db`). Quality #382 failed at invitation request count, before Sonar. The same two retries plus a third fresh-ID request were reproduced by retaining the old profile-save render after acknowledgement and list refresh. The corrected Web invitation hook binds the action to the current draft and selection and consumes the acknowledged draft before releasing the pending guard; old callback calls cannot allocate an additional invitation. Failed send or list refresh still retries the original ID. No server, persisted sharing, financial, Android-local or Sync V2 contract change.
+
+R3-382A is a corrective evidence addendum, not a replacement for any OP ID. The owner-only R3 archive includes the complete changed-path map and Killer Critic review. No publication, release, production writes or deployment; wait for independent exact-tree audit and separate approval. R2 remains published; Business Collection HOLD and Sync V2 OFF.
+
 ## 11 December 2026 IST — OMAIR-014-R2, consolidated local Segment 06 candidate
 
 Published base `2f61260c0459738c90c10b42c5fec3a67b99da71`. Preserve the seven original local changes and verify the combined candidate once: manual Lottery export still rejects beyond the existing 2,000,000 decoded UTF-16 units, now bounding each decode operation as well; native financial backup binds its read to the requested active owner; interrupted Lottery seller draft replay keeps the original command kind and operation ID. Neither a working draft nor a retry creates a payment. Report-only mapping checks now validate the canonical control associations, and the writable visual fixture is compared only to a writable reference. Expanded isolated PostgreSQL/SQLite replay verifies exact minor units and encrypted recovery, not a real-device rollout.
