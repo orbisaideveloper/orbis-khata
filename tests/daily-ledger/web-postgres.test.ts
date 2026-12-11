@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import postgres from 'postgres'
 import { createCentralVerifier, createKhataGateway } from '../../src/accounting/server-gateway'
 import { createDailyLedgerDatabase } from '../../supabase/functions/orbis-khata-data/daily-ledger-db'
+import { businessHistory, businessPartyBalance, projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { executeDailyLedgerWeb } from '../../src/daily-ledger/server-service'
 import { webLedgerStore } from '../../src/daily-ledger/web-store'
 import type { Command } from '../../src/daily-ledger/journal'
@@ -13,6 +14,7 @@ const fixtureUrl = process.env.KHATA_DAILY_LEDGER_TEST_URL
 const owner = '018d0000-0000-7000-8000-000000000101'
 const browserOwner = '018d0000-0000-7000-8000-000000000103'
 const browserOther = '018d0000-0000-7000-8000-000000000104'
+const reconciliationOwner = '018d0000-0000-7000-8000-000000000107'
 const randomizedOwner = '018d0000-0000-7000-8000-000000000105'
 const other = '018d0000-0000-7000-8000-000000000102'
 const when = '2026-11-28'
@@ -57,7 +59,7 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106' }
+      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner }
       const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
@@ -495,4 +497,54 @@ it.skipIf(!fixtureUrl)('recovers the canonical receipt after a committed respons
     FROM orbis_daily_ledger.postings WHERE owner_id = ${owner} AND operation_id = ${initial.id}`
   expect(totals).toEqual({ rows: 2, net: '0' })
   expect(persisted[0].postings.find(posting => posting.account === 'cash')?.delta).toBe('609')
+})
+
+it.skipIf(!fixtureUrl)('reconciles a backdated business correction across PostgreSQL, party balances and report projections', async () => {
+  const actor = 'reconciliation-owner'
+  const client = session(actor)
+  await client.list()
+  const key = (slot: number, date = '2026-11-01') => ({ ...command(8100 + slot), date })
+  const identity = (slot: number, date?: string) => {
+    const { version, id, date: effectiveDate, note } = key(slot, date)
+    return { version, id, date: effectiveDate, note }
+  }
+  const party = { ...identity(1), kind: 'businessParty', name: 'Owner fixture' } as const
+  const income = { ...identity(2), kind: 'businessCategory', direction: 'receive', name: 'Receipts' } as const
+  const expense = { ...identity(3), kind: 'businessCategory', direction: 'payment', name: 'Stock' } as const
+  for (const master of [party, income, expense]) await client.save(master)
+  const receipt = { ...identity(4, '2026-11-20'), kind: 'businessCash', direction: 'receive', partyId: party.id,
+    categoryId: income.id, amountMinor: '1001', reference: 'ORIGINAL' } as const
+  const payment = { ...identity(5, '2026-11-19'), kind: 'businessCash', direction: 'payment', partyId: party.id,
+    categoryId: expense.id, amountMinor: '208', reference: 'PAYMENT' } as const
+  await client.save(key(6, '2026-11-17')) // 1000 minor units in the personal ledger, not a business receipt.
+  await client.save(receipt)
+  await client.save(payment)
+  const reversal = { ...identity(7, receipt.date), kind: 'reversal', originalId: receipt.id } as const
+  const replacement = { ...receipt, ...identity(8, '2026-11-18'), amountMinor: '709',
+    correctionOf: receipt.id, reference: 'CORRECTION' }
+  const pair = { reversal, replacement }
+  const [saved, replay] = await Promise.all([client.savePartyCorrection!(pair), client.savePartyCorrection!(pair)])
+  expect(replay).toEqual(saved)
+  const entries = await session(actor).list()
+  expect(entries).toHaveLength(8)
+  const history = businessHistory(entries)
+  expect(businessPartyBalance(history, party.id, '2026-11-17')).toBe(0n)
+  expect(businessPartyBalance(history, party.id, '2026-11-18')).toBe(709n)
+  expect(businessPartyBalance(history, party.id, '2026-11-28')).toBe(501n)
+  const projected = projectBusinessRows(entries).map(({ id, date, kind, minor, reference }) => ({
+    id, date, kind, amount: String(minor), reference,
+  }))
+  expect(projected).toEqual([
+    { id: payment.id, date: payment.date, kind: 'expense', amount: '208', reference: 'PAYMENT' },
+    { id: replacement.id, date: replacement.date, kind: 'collection', amount: '709', reference: 'CORRECTION' },
+  ])
+  const sql = await admin!`SELECT account, sum(amount_minor)::text AS total FROM orbis_daily_ledger.postings
+    WHERE owner_id = ${reconciliationOwner} GROUP BY account ORDER BY account`
+  // 1000 + 1001 - 208 - 1001 + 709 cash; no duplicated correction and no loss of personal cash.
+  expect(sql).toEqual([{ account: 'cash', total: '1501' }, { account: 'expense', total: '208' }, { account: 'income', total: '-1709' }])
+  const [audit] = await admin!`SELECT count(*)::int AS commands, count(reverses_operation_id)::int AS reversals
+    FROM orbis_daily_ledger.commands WHERE owner_id = ${reconciliationOwner}`
+  expect(audit).toEqual({ commands: 8, reversals: 1 })
+  const foreign = await session('other').list()
+  expect(foreign.some(row => row.command.id === replacement.id || row.command.id === receipt.id)).toBe(false)
 })

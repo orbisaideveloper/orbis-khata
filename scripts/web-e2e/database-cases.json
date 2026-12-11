@@ -73,5 +73,10 @@
     "id": "DB-15",
     "title": "recovers the canonical receipt after a committed response is lost without reposting",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-16",
+    "title": "reconciles a backdated business correction across PostgreSQL, party balances and report projections",
+    "evidence": "database-evidence.json"
   }
 ]

@@ -1,6 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {setup} from './sql-fixture.mjs';
+import {reconcileKhataCreditPurchase} from './web-e2e/khata-credit-purchase.mjs';
 import {reconcileKhataSettlement} from './web-e2e/khata-settlement.mjs';
 import {openKhataProductionFixture} from './web-e2e/khata-postgres.mjs';
 async function verify(){
@@ -75,10 +76,11 @@ async function verify(){
  await db.exec(await readFile('docs/atomic-invoice.rollback-test.sql','utf8'));
  await db.exec(await readFile('docs/account-details.rollback-test.sql','utf8'));
  const settlement=await reconcileKhataSettlement(db,{company,party,item:milk,warehouse,rpc});
+ const creditPurchase=await reconcileKhataCreditPurchase(db,{company,party,item:feed,warehouse,rpc});
  await db.query("select set_config('orbis.khata.gateway_verified','',false)");await assert.rejects(rpc({...output,id:crypto.randomUUID()}),/COMPANY_NOT_ACCESSIBLE/);
  if(native && process.env.KHATA_E2E_PRODUCTION_EVIDENCE_FILE) {
   await writeFile(process.env.KHATA_E2E_PRODUCTION_EVIDENCE_FILE,
-   JSON.stringify({id:'DB-KHATA-01',expected,posted,reversed,stockMinor,settlement},null,2)+'\n');
+   JSON.stringify({id:'DB-KHATA-01',expected,posted,reversed,stockMinor,settlement,creditPurchase},null,2)+'\n');
  }
  console.log('PASS: old account/ledger fingerprints, atomic routed purchase, internal milk, retry, rollback+serial, stock/tenant/write/mode guards, linked reversal and restore.');
  }finally{await db?.close();}

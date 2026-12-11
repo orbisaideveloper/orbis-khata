@@ -12,6 +12,12 @@
     "evidence": "khata-production.json"
   },
   {
+    "id": "DB-KHATA-03",
+    "title": "Unpaid supplier invoice, stock receipt, partial cash settlement and linked reversal",
+    "spec": "scripts/web-e2e/khata-credit-purchase.mjs",
+    "evidence": "khata-production.json"
+  },
+  {
     "id": "DB-RELAY-01",
     "title": "Customer relay consent, expiry, ACK ordering and 20 distinct recipient reservations",
     "spec": "scripts/verify-statement-relay.mjs",
