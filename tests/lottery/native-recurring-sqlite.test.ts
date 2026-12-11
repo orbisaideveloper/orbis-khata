@@ -106,7 +106,7 @@ it('commits missing recurring bills to SQLite before exposure and keeps identiti
   const september = (await call<Workspace>('getWorkspace', workspace)).expenseBills
   expect(september).toHaveLength(1)
   const key = generateFinancialBackupKey()
-  const unpack = async () => await inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key), actor, key) as DeviceLocalSnapshot
+  const unpack = async () => await inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key, actor), actor, key) as DeviceLocalSnapshot
   const initial = await unpack()
   const beforeState = initial.workspaceEvents['android-lottery:state'].result
   time = Clock.parse('2026-10-20T12:00:00.000Z')
@@ -131,7 +131,7 @@ it('commits missing recurring bills to SQLite before exposure and keeps identiti
   expect(matched.reduce((n,bill) => n + Number(bill.amountPaise), 0)).toBe(2175)
   expect(sorted((web.result as Workspace).expenseBills).map(({billingMonth,amountPaise}) => [billingMonth,amountPaise]))
     .toEqual(matched.map(({billingMonth,amountPaise}) => [billingMonth,amountPaise]))
-  const payload = await runtime.exportNativeFinancialBackup(key)
+  const payload = await runtime.exportNativeFinancialBackup(key, actor)
   const archive = await unpack()
   const saved = archive.workspaceEvents['android-lottery:state'].result
   expect(saved).toHaveProperty('foundationAccountingExpenseBill')
@@ -148,6 +148,7 @@ it('commits missing recurring bills to SQLite before exposure and keeps identiti
   expect(sorted(reopened.expenseBills)).toEqual(matched)
   expect(fixture.write).not.toHaveBeenCalled()
   await runtime.enrollVerifiedCentralIdentity(anotherActor, 'ORB-U-ABCDEFGH')
+  await expect(runtime.exportNativeFinancialBackup(key, actor)).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
   await expect(runtime.nativeLocalRequest('lottery', { method: 'listOrganizations', payload: {} })).resolves.toEqual([])
   await expect(runtime.restoreNativeFinancialBackup(payload, anotherActor, key)).rejects.toThrow()
   await expect(runtime.nativeLocalRequest('lottery', { method: 'listOrganizations', payload: {} })).resolves.toEqual([])

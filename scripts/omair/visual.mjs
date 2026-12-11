@@ -129,7 +129,8 @@ async function renderApprovedBusiness(context, state) {
     await reference.locator('#title').filter({hasText:'Simple Business Accounts'}).waitFor({timeout})
     if (state === 'business-details') {
       await reference.locator('button[data-detail]').first().click({timeout})
-      await reference.locator('.details').waitFor({timeout})
+      await reference.locator('.details [data-edit]:enabled').waitFor({timeout})
+      await reference.locator('.details [data-delete]:enabled').waitFor({timeout})
     }
     await reference.evaluate(()=>document.fonts.ready.then(()=>true))
     await settleCapture(reference,'#scroll')
@@ -140,6 +141,9 @@ async function renderApprovedBusiness(context, state) {
 async function pixels(page, context, actual, directory) {
   if (context.language !== 'en' || !['business','business-details'].includes(context.state)) {
     return {status:'BLOCKED', reason:'Locked reference is English only; Home demo uses different illustrative balances'}
+  }
+  if (context.state === 'business-details' && !context.writableEnglishDetails) {
+    return {status:'BLOCKED', reason:'Actual fixture does not show both writable detail controls'}
   }
   let expected
   try { expected = await renderApprovedBusiness(page.context(),context.state) }
@@ -164,7 +168,10 @@ async function screenshot(page, profile, language, state, browserVersion) {
   const info = await metrics(page)
   const context = {profile:profile.id,language,state,width:profile.width,height:profile.height,dpr:1,
     fixture:fixtureVersion,fontContract,chromiumVersion:browserVersion,platform:process.platform,
-    captureState:'top-of-view, no focus highlight'}
+    captureState:'top-of-view, no focus highlight',
+    writableEnglishDetails:language === 'en' && state === 'business-details' &&
+      await page.getByRole('button',{name:'Edit',exact:true}).and(page.locator('.dl-business-detail-actions button:enabled')).count() === 1 &&
+      await page.getByRole('button',{name:'Delete',exact:true}).and(page.locator('.dl-business-detail-actions button:enabled')).count() === 1}
   const geometry = [...inspectLayout(info),...lockedGeometryRules(state,info)]
   const buffer = await page.screenshot({path:resolve(folder,'actual.png'),animations:'disabled',caret:'hide',scale:'css',timeout})
   let comparison

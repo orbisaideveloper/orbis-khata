@@ -332,9 +332,10 @@ export function saveNativeDriveRecoveryKey(actor: string, key: string): Promise<
 }
 
 /** Export the committed ledger projection under the currently unlocked identity. */
-export function exportNativeFinancialBackup(recoveryKey: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+export function exportNativeFinancialBackup(recoveryKey: Uint8Array<ArrayBuffer>, owner: string): Promise<Uint8Array<ArrayBuffer>> {
   return ordered(async () => {
     const { actor, db: connection, generation } = assertActive()
+    if (actor !== owner) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const state = await readState(connection, actor)
     const archive = await encryptFinancialBackup(actor, state, recoveryKey)
     if (assertActive().generation !== generation) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')

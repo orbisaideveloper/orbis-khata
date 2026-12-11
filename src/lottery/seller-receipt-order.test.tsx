@@ -1,3 +1,5 @@
+import { IDBFactory } from 'fake-indexeddb'
+import { runLottery } from './service'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DailySellerEntry, sellerRecoveryFallbackToken, resolveSellerRecoveryFallback } from '../../vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry'
@@ -77,3 +79,68 @@ it('retains newer same-day edits while carrying the first save identity into the
  await waitFor(()=>expect(update).toHaveBeenCalledWith('CREATED',expect.objectContaining({dispatchQuantity:'12',expectedVersion:1})));
  expect(create).toHaveBeenCalledOnce();
 });
+
+it('reopens a syncing seller draft after interrupted acknowledgement and replays its original operation without a payment', async () => {
+  const owner = '01234567-89ab-7def-8123-456789abcdef'
+  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.resetModules()
+  try {
+    const { getLotteryAccountingLocalStore } = await import('../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore')
+    let state: unknown = {}
+    const run = async (method: string, payload: Record<string, unknown>) => {
+      const result = await runLottery(state, { method, payload, operationId: crypto.randomUUID() }, owner)
+      state = result.state
+      return result.result
+    }
+    const org = await run('createOrganization', { name: 'Synthetic interruption' })
+    const party = await run('createParty', { organizationId: org.id, name: 'Synthetic seller', partyType: 'SELLER', ticketRatePaise: '100' })
+    const scope = { organizationId: org.id, ownerId: owner, ownerKind: 'PUBLIC_USER' as const }
+    const load = () => run('getWorkspace', { organizationId: org.id }) as Promise<LotteryWorkspace>
+    const store = getLotteryAccountingLocalStore()!
+    const row = { partyId: party.id, dispatchQuantity: '10', morningReturnQuantity: '1',
+      dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionRupees: '2' }
+    await store.stageSellerRow(scope, date, row)
+    await store.markSellerRowSyncing!(scope, date, row)
+    const [operation] = await store.listPendingOutbox(scope)
+    expect(operation).toMatchObject({ status: 'SYNCING', attempts: 1, expectedVersion: 0 })
+    const first = await run('createDailySellerDraft', {
+      organizationId: org.id, partyId: party.id, occurredAt: date, dispatchQuantity: '10',
+      morningReturnQuantity: '1', dayReturnQuantity: '0', eveningReturnQuantity: '0',
+      commissionPaise: '200', operationId: operation.operationId, expectedVersion: operation.expectedVersion,
+    })
+    const workspace = await load()
+
+    // Discard the connection object, not the synthetic persistent browser storage.
+    vi.resetModules()
+    const reopened = (await import('../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore')).getLotteryAccountingLocalStore()!
+    expect(reopened).not.toBe(store)
+    const create = vi.fn(async (payload: Record<string, unknown>) => (await run('createDailySellerDraft', payload)).sale)
+    const update = vi.fn(async (saleId: string, payload: Record<string, unknown>) =>
+      (await run('updateDailySellerDraft', { ...payload, saleId })).sale)
+    const pay = vi.fn()
+    render(<DailySellerEntry organizationId={org.id} workspace={workspace} localScope={scope}
+      localStore={reopened} onSaveDraft={create} onUpdateDraft={update} onDeleteDraft={vi.fn()}
+      onCorrectPosted={vi.fn()} onUpdateTdsRate={vi.fn()} onSavePayment={pay} />)
+    await waitFor(() => expect(create.mock.calls.length + update.mock.calls.length).toBeGreaterThan(0))
+    if (update.mock.results[0]?.value) {
+      await expect(update.mock.results[0].value).resolves.toMatchObject({ id: first.sale.id })
+    }
+    expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      operationId: operation.operationId, expectedVersion: 0, dispatchQuantity: '10', commissionPaise: '200',
+    }))
+    await waitFor(async () => expect(await reopened.listPendingOutbox(scope)).toEqual([]))
+    const result = await load()
+    expect(result.draftSales.map(draft => draft.id)).toEqual([first.sale.id])
+    expect(result.draftSales).toEqual(workspace.draftSales)
+    expect(result.sales).toEqual(workspace.sales)
+    expect(result.payments).toEqual(workspace.payments)
+    expect(result.ledgerEntries).toEqual(workspace.ledgerEntries)
+    expect(result.summary.methodBalances?.cashPaise).toBe('0')
+    expect(update).not.toHaveBeenCalled()
+    expect(pay).not.toHaveBeenCalled()
+  } finally {
+    cleanup()
+    vi.unstubAllGlobals()
+  }
+})

@@ -14,7 +14,7 @@ export const auditProfiles = [
   { id: 'desktop', width: 1366, height: 900, isMobile: false, hasTouch: false },
 ]
 export const auditLocales = { en: 'en-IN', bn: 'bn-IN', hi: 'hi-IN' }
-export const fixtureVersion = 'daily-business-v1-2026-12-08'
+export const fixtureVersion = 'daily-business-v1-2026-12-08-writable-actions-r2'
 export const fixtureTime = '2026-12-08T08:00:00Z'
 export const approvedPackage = {
   name: 'ORBIS-Daily-Ledger-Approved-Design-V1-LOCKED.zip',

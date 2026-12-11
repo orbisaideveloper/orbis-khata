@@ -22,6 +22,50 @@ function workspaceFailureStage(stage: WorkspaceDiagnostic['stage'], cause: unkno
     return stage;
 }
 
+const responseCharacterLimit = 2_000_000;
+const exportDecodeBlockBytes = 64 * 1024;
+
+function appendExportText(text: string, chunk: string) {
+    // Keep the existing decoded UTF-16 limit, not a byte or header limit.
+    if (text.length + chunk.length > responseCharacterLimit) {
+        throw new Error('KHATA_DATA_RESPONSE_INVALID');
+    }
+    return text + chunk;
+}
+
+function decodeExportBlock(decoder: TextDecoder, text: string, bytes: Uint8Array) {
+    // Transport chunks can already be large. Do not allocate a decoded string
+    // of an entire oversize chunk before applying the character limit.
+    for (let offset = 0; offset < bytes.length; offset += exportDecodeBlockBytes) {
+        const part = bytes.subarray(offset, offset + exportDecodeBlockBytes);
+        text = appendExportText(text, decoder.decode(part, { stream: true }));
+    }
+    return text;
+}
+
+async function readLotteryExportText(response: Response) {
+    if (!response.body) return response.text();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) return appendExportText(text, decoder.decode());
+            text = decodeExportBlock(decoder, text, value);
+        }
+    } catch (error) {
+        void reader.cancel().catch(() => undefined);
+        throw error;
+    } finally {
+        reader.releaseLock();
+    }
+}
+
+function readDataResponseText(response: Response, operation: string) {
+    return operation === 'lottery-export' ? readLotteryExportText(response) : response.text();
+}
+
 export function createKhataDataClient(options: {
     url: string;
     token: () => Promise<string | null>;
@@ -49,10 +93,10 @@ export function createKhataDataClient(options: {
                 body: JSON.stringify({ version: 'orbis.khata.data.v1', operation, input }),
             });
             stage = 'body';
-            const text = await response.text();
+            const text = await readDataResponseText(response, operation);
             decodedChars = text.length;
             stage = 'size';
-            if (text.length > 2000000) {
+            if (text.length > responseCharacterLimit) {
                 throw new Error('KHATA_DATA_RESPONSE_INVALID');
             }
             stage = 'json';

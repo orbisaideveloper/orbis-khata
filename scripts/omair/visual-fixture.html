@@ -36,6 +36,8 @@ function Fixture() {
   return h(DailyLedgerShell,{
     page,language,entries:[],businessRows:rows,businessWritable:true,links:{modules:[],onModule(){},onHome,onBackup(){},onHelp(){},settings:null},
     layer,setLayer,open,onBack:onHome,onHome,onTransaction(){},onMonth(){},busy:false,
+    // Render the authorized actions for visual parity; the isolated fixture never posts a write.
+    onBusinessEdit(){},onBusinessDelete(){},
   })
 }
 createRoot(document.getElementById('root')).render(h(Fixture))

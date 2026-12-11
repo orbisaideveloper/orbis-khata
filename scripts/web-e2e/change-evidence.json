@@ -327,8 +327,8 @@
       "syncReason": "Feedback only; no new control or change in owner verification, restore format or Sync v2 behavior."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "b14d33a8180f7791c53357041cd285f228c75683",
-      "behavior": "Preserve verified compact Drive restore/preview flow; preindex the recovered copy eligibility per company and selected IDs for checkbox rendering without changing the exact ordered restore request or native disclosure.",
+      "blob": "47f1d77a5411193dac89a6316c84fa5549684ee4",
+      "behavior": "Preserve verified compact Drive restore/preview flow; preindex the recovered copy eligibility per company and selected IDs for checkbox rendering without changing the exact ordered restore request or native disclosure. OP-04 checks current owner and live view before export and completion, even when Daily Ledger is disabled.",
       "scenarios": [
         "central-account-09"
       ],
@@ -377,13 +377,14 @@
       "syncReason": "Presentation only; existing identity contracts and financial writers unchanged; no Sync operation, receipt or feed change."
     },
     "src/native-local/backup-set.ts": {
-      "blob": "82f61cd09b7abe4e4384f349c04859eea8235dda",
-      "behavior": "Verify both unchanged-format archives and reuse an unchanged financial upload on retry",
+      "blob": "9c53ae993231ef5a93c76e3a81e7496eab6113aa",
+      "behavior": "Verify both unchanged-format archives and reuse an unchanged financial upload on retry. OP-04 passes the designated owner into the ordered native financial export; existing staged retry and integrity checks remain.",
       "scenarios": [],
       "tests": [
         "src/native-local/backup-set.test.ts",
         "src/native-local/auto-drive-backup.test.tsx",
-        "src/daily-ledger/drive-workflow.test.ts"
+        "src/daily-ledger/drive-workflow.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Keeps archive and storage formats, owner validation and restore semantics; no changes to committed operations or Sync receipt/feed/projection",
@@ -1269,8 +1270,8 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "7e0b7e653efbc948203d82cdffe8bdaa1d796bf9",
-      "behavior": "Persist Lottery recurrence through the owner-scoped SQLite snapshot transaction before exposing it; leave effect-free reads unchanged.",
+      "blob": "f82d2a8b43df7d20393fc7fed8a1624c9f1e65c1",
+      "behavior": "Persist Lottery recurrence through the owner-scoped SQLite snapshot transaction before exposing it; leave effect-free reads unchanged. OP-04 verifies the expected backup owner inside the ordered native financial export before reading a snapshot.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
@@ -1281,14 +1282,15 @@
         "src/daily-ledger/browser-business-intents.test.ts",
         "src/daily-ledger/BusinessEntryForm.test.tsx",
         "tests/lottery/native-recurring-sqlite.test.ts",
-        "src/native-local/snapshot.test.ts"
+        "src/native-local/snapshot.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "No new command, archive, receipt or Sync v2 protocol. Existing Lottery changes are applied only in the active local SQLite snapshot; Sync v2 remains OFF."
     },
     "src/accounting/api.ts": {
-      "blob": "2206a6b63e930e77bdffc7c6c37137a56acdc074",
-      "behavior": "Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent.",
+      "blob": "18b9e4006beaca50abe55325b4b5446910aa46f2",
+      "behavior": "Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent. OP-07 enforces the existing decoded UTF-16 limit during manual Lottery export reads, refusing oversized data before staging. A single transport chunk is decoded in at most 64 KiB blocks before the same aggregate UTF-16 limit and cancel/release.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13"
@@ -1296,10 +1298,11 @@
       "tests": [
         "src/accounting/api.test.ts",
         "tests/omair/financial-recovery-observation.test.ts",
-        "src/accounting/api-boundaries.test.ts"
+        "src/accounting/api-boundaries.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Preserves existing transport behavior and error messages; no accounting or Sync wire contract changes."
+      "syncReason": "Manual Lottery v1 export read only; same size boundary, error and actor scope. No authoritative writer, durable outbox, Sync receipt, change feed, migration or adapter change."
     },
     "src/demo/store.ts": {
       "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
@@ -1351,6 +1354,20 @@
       "reuse": "Registered view and bridge scenarios verify original PDF routing and touch release vs desktop hover colors.",
       "syncImpact": "NONE",
       "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
+      "blob": "c049c6b52ce281fc220d43fdfad6c3d164a0a991",
+      "behavior": "OP-08 retains the persisted command shape during cloud seller-draft recovery: a pending create cannot inherit the server draft ID or version and become an update. Replays the same operation without payment or additional posting; local-only and explicit update paths are kept.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/SellerReceipt.test.tsx"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing seller-draft operation scope, ID, payload and authoritative receipt kept intact, with no change to ordered feed, backup, posting or cross-device policies. Sync V2 stays OFF."
     }
   }
 }

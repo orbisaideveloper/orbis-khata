@@ -4,6 +4,10 @@ export function checkControlCoverage(inventory, register, scenarioIds) {
   for (const file of inventory.files) {
     for (const control of file.controls) {
       const key = file.source + '#' + control.id
+      if (keys.has(key)) {
+        problems.push('Duplicate control identity: ' + key)
+        continue
+      }
       keys.add(key)
       const mapping = register.mapped[key]
       const gap = register.knownGaps[key]

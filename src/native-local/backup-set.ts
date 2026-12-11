@@ -20,7 +20,7 @@ export async function backUpArchiveSet(options: Readonly<{
   const guard = () => { if (!available()) throw new Error('BACKUP_INTERRUPTED') }
   guard()
   const key = recoveryKeyBytes(record.key)
-  const archive = await runtime.exportNativeFinancialBackup(key)
+  const archive = await runtime.exportNativeFinancialBackup(key, actor)
   guard()
   // AES-GCM uses a fresh nonce for every export. Compare authenticated payloads,
   // so a retry can reuse a verified financial archive after Daily Ledger failed.

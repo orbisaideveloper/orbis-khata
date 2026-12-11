@@ -41,3 +41,28 @@ test('detects removed dimensions and duplicate stable feature IDs', () => {
   manifest.features.push(item)
   assert.deepEqual(inspect(manifest,read).findings.map(x=>x.code),['MISSING_DISPOSITION','INVALID_FEATURE_ID'])
 })
+
+test('reconciles exact canonical control-to-feature associations without asserting execution', () => {
+  const control = 'src/fixture.ts#button'
+  const options = {controlIds: new Set([control]), controlFeatures: {schema:1,mode:'report-only',
+    baseline:'1'.repeat(40),associations:[{control,features:['SYNTHETIC'],sourceLine:1}]}}
+  const out = inspect(fixture(),read,[],options)
+  assert.equal(out.status,'VALID_REGISTRY_FORMAT_AND_REFERENCES')
+  assert.equal(out.controlAssociations,1)
+  assert.deepEqual(out.domainDispositions,{partial:12,deferred:1,mapped:1})
+})
+
+test('reports orphaned and duplicate control-to-feature edges and malformed input', () => {
+  const control = 'src/fixture.ts#button'
+  const valid = {control,features:['SYNTHETIC'],sourceLine:1}
+  const options = {controlIds: new Set([control]),controlFeatures: {schema:1,mode:'report-only',
+    baseline:'1'.repeat(40),associations:[valid,valid,
+      {control:'src/fixture.ts#stale',features:['SYNTHETIC'],sourceLine:1},
+      {control,features:['UNKNOWN','UNKNOWN'],sourceLine:1},null,
+    ]}}
+  assert.deepEqual(inspect(fixture(),read,[],options).findings.map(x=>x.code),
+    ['DUPLICATE_CONTROL_ASSOCIATION','ORPHANED_CONTROL_ASSOCIATION','DUPLICATE_CONTROL_ASSOCIATION',
+      'INVALID_FEATURE_ASSOCIATION','INVALID_CONTROL_ASSOCIATION'])
+  options.controlFeatures = null
+  assert.equal(inspect(fixture(),read,[],options).findings[0].code,'INVALID_CONTROL_FEATURE_SCHEMA')
+})

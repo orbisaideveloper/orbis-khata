@@ -7,8 +7,8 @@ import { createDailyLedgerDatabase } from '../../supabase/functions/orbis-khata-
 import { businessHistory, businessPartyBalance, projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { executeDailyLedgerWeb } from '../../src/daily-ledger/server-service'
 import { webLedgerStore } from '../../src/daily-ledger/web-store'
-import type { Command } from '../../src/daily-ledger/journal'
-import { checkHouseholdAdapterParity } from './adapter-parity'
+import type { Command, Entry } from '../../src/daily-ledger/journal'
+import { checkHouseholdAdapterParity, checkRecoveredSqliteParity, type ParityWriter } from './adapter-parity'
 import type { Page } from '../../src/daily-ledger/web-contract'
 
 const fixtureUrl = process.env.KHATA_DAILY_LEDGER_TEST_URL
@@ -513,33 +513,48 @@ it.skipIf(!fixtureUrl)('reconciles a backdated business correction across Postgr
   const party = { ...identity(1), kind: 'businessParty', name: 'Owner fixture' } as const
   const income = { ...identity(2), kind: 'businessCategory', direction: 'receive', name: 'Receipts' } as const
   const expense = { ...identity(3), kind: 'businessCategory', direction: 'payment', name: 'Stock' } as const
-  for (const master of [party, income, expense]) await client.save(master)
   const receipt = { ...identity(4, '2026-11-20'), kind: 'businessCash', direction: 'receive', partyId: party.id,
     categoryId: income.id, amountMinor: '1001', reference: 'ORIGINAL' } as const
   const payment = { ...identity(5, '2026-11-19'), kind: 'businessCash', direction: 'payment', partyId: party.id,
     categoryId: expense.id, amountMinor: '208', reference: 'PAYMENT' } as const
-  await client.save(key(6, '2026-11-17')) // 1000 minor units in the personal ledger, not a business receipt.
-  await client.save(receipt)
-  await client.save(payment)
   const reversal = { ...identity(7, receipt.date), kind: 'reversal', originalId: receipt.id } as const
   const replacement = { ...receipt, ...identity(8, '2026-11-18'), amountMinor: '709',
     correctionOf: receipt.id, reference: 'CORRECTION' }
   const pair = { reversal, replacement }
+  const write = async (store: ParityWriter) => {
+    for (const item of [party, income, expense, key(6, '2026-11-17'), receipt, payment]) {
+      await store.save(item)
+    }
+  }
+  const verify = (entries: readonly Entry[]) => {
+    expect(entries).toHaveLength(8)
+    const history = businessHistory(entries)
+    expect(businessPartyBalance(history, party.id, '2026-11-17')).toBe(0n)
+    expect(businessPartyBalance(history, party.id, '2026-11-18')).toBe(709n)
+    expect(businessPartyBalance(history, party.id, '2026-11-28')).toBe(501n)
+    const projected = projectBusinessRows(entries).map(({ id, date, kind, minor, reference }) => ({
+      id, date, kind, amount: String(minor), reference,
+    }))
+    expect(projected).toEqual([
+      { id: payment.id, date: payment.date, kind: 'expense', amount: '208', reference: 'PAYMENT' },
+      { id: replacement.id, date: replacement.date, kind: 'collection', amount: '709', reference: 'CORRECTION' },
+    ])
+  }
+  await write(client) // includes personal income, not a Business receipt
   const [saved, replay] = await Promise.all([client.savePartyCorrection!(pair), client.savePartyCorrection!(pair)])
   expect(replay).toEqual(saved)
   const entries = await session(actor).list()
-  expect(entries).toHaveLength(8)
-  const history = businessHistory(entries)
-  expect(businessPartyBalance(history, party.id, '2026-11-17')).toBe(0n)
-  expect(businessPartyBalance(history, party.id, '2026-11-18')).toBe(709n)
-  expect(businessPartyBalance(history, party.id, '2026-11-28')).toBe(501n)
-  const projected = projectBusinessRows(entries).map(({ id, date, kind, minor, reference }) => ({
-    id, date, kind, amount: String(minor), reference,
-  }))
-  expect(projected).toEqual([
-    { id: payment.id, date: payment.date, kind: 'expense', amount: '208', reference: 'PAYMENT' },
-    { id: replacement.id, date: replacement.date, kind: 'collection', amount: '709', reference: 'CORRECTION' },
-  ])
+  verify(entries)
+  await checkRecoveredSqliteParity(reconciliationOwner, entries, {
+    write: async store => {
+      await write(store)
+      expect(await store.savePartyCorrection!(pair)).toEqual(saved)
+    },
+    verify,
+    retry: async store => {
+      expect(await store.savePartyCorrection!(pair)).toEqual(saved)
+    },
+  })
   const sql = await admin!`SELECT account, sum(amount_minor)::text AS total FROM orbis_daily_ledger.postings
     WHERE owner_id = ${reconciliationOwner} GROUP BY account ORDER BY account`
   // 1000 + 1001 - 208 - 1001 + 709 cash; no duplicated correction and no loss of personal cash.
@@ -556,8 +571,8 @@ it.skipIf(!fixtureUrl)('replays household corrections and partial settlements id
   const actual = await admin!`SELECT account, sum(amount_minor)::text AS total FROM orbis_daily_ledger.postings
     WHERE owner_id = ${parityOwner} GROUP BY account ORDER BY account`
   expect(actual).toEqual([
-    { account: 'cash', total: '9675' }, { account: 'expense', total: '250' },
-    { account: 'income', total: '-600' }, { account: 'openingEquity', total: '-9600' },
+    { account: 'bank', total: '1686' }, { account: 'cash', total: '8175' }, { account: 'expense', total: '269' },
+    { account: 'income', total: '-805' }, { account: 'openingEquity', total: '-9600' },
     { account: 'payable', total: '-1000' }, { account: 'receivable', total: '1275' },
   ])
 })

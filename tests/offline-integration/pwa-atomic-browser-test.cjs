@@ -5,11 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const runtime = '/root/.orbis-quality-runtime/node_modules';
-const {chromium} = require(path.join(runtime,'@playwright/test'));
-const ts = require(path.join(runtime,'typescript'));
-const root = process.argv[2];
-if (!root || !root.endsWith('/orbis-khata')) throw Error('UNEXPECTED_REPO_ROOT');
+const root = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, '../..');
+const requireFromRepo = require('node:module').createRequire(path.join(root, 'package.json'));
+if (requireFromRepo('./package.json').name !== 'orbis-khata') throw Error('UNEXPECTED_REPO_ROOT');
+const {chromium} = requireFromRepo('@playwright/test');
+const ts = requireFromRepo('typescript');
+const executablePath = process.env.KHATA_CHROMIUM_EXECUTABLE || chromium.executablePath();
 const files = {
  './protocol':'src/sync/protocol.ts',
  './outbox-state':'src/sync/outbox-state.ts',
@@ -36,7 +37,7 @@ const vaultName='khata-final-pwa-vault-synthetic';
 const queueName='khata-final-pwa-sync-synthetic';
 const id='90fd78c8-9696-4f41-b327-83990f08fc01';
 async function open(){
- const ctx=await chromium.launchPersistentContext(path.join(profile,'browser'),{headless:true});
+ const ctx=await chromium.launchPersistentContext(path.join(profile,'browser'),{headless:true,executablePath});
  await ctx.route('http://127.0.0.1:49235/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><title>ORBiS synthetic test only</title></html>'}));
  const page=await ctx.newPage(); await page.goto(origin,{waitUntil:'domcontentloaded',timeout:15000});
  await page.addScriptTag({content:bundle}); return {ctx,page};
@@ -44,7 +45,7 @@ async function open(){
 (async()=>{
  let active;
  try {
-  assert(fs.existsSync(chromium.executablePath()),'CHROMIUM_NOT_INSTALLED');
+  assert(fs.existsSync(executablePath),'CHROMIUM_NOT_INSTALLED');
   active=await open();
   await active.page.evaluate(async({vaultName,queueName,id})=>{
    const m=globalThis.__khataAtomic;

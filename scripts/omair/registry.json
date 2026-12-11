@@ -930,6 +930,10 @@
             {
               "path": "e2e-central/lottery.spec.ts",
               "anchor": "lottery-settings-closed-touch-"
+            },
+            {
+              "path": "src/ModulePicker.test.tsx",
+              "anchor": "only offers the native Daily route through the module picker"
             }
           ]
         }
@@ -4904,6 +4908,10 @@
             {
               "path": "src/daily-ledger/DailyLedger.test.tsx",
               "anchor": "prints one scoped month showing parent and child category totals without treating imports as new postings"
+            },
+            {
+              "path": "tests/daily-ledger/web-postgres.test.ts",
+              "anchor": "replays household corrections and partial settlements identically across Web and recovered SQLite"
             }
           ]
         }
@@ -7375,6 +7383,10 @@
             {
               "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
               "anchor": "only returns to editing after a definitive no-write rejection"
+            },
+            {
+              "path": "tests/daily-ledger/web-postgres.test.ts",
+              "anchor": "reconciles a backdated business correction across PostgreSQL, party balances and report projections"
             }
           ]
         }
@@ -8819,6 +8831,10 @@
             {
               "path": "src/lottery/seller-recovery.ts",
               "anchor": "RecoveryMode"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
+              "anchor": "shouldRetryCloud && record.syncState"
             }
           ]
         },
@@ -9067,6 +9083,10 @@
             {
               "path": "src/lottery/seller-recovery.test.ts",
               "anchor": "does not create a replacement draft for reviewed local values without a durable operation"
+            },
+            {
+              "path": "src/lottery/seller-receipt-order.test.tsx",
+              "anchor": "reopens a syncing seller draft after interrupted acknowledgement and replays its original operation without a payment"
             }
           ]
         }
@@ -11059,6 +11079,10 @@
             {
               "path": "src/native-local/runtime.ts",
               "anchor": "restoreNativeFinancialBackup"
+            },
+            {
+              "path": "src/native-local/backup-set.ts",
+              "anchor": "runtime.exportNativeFinancialBackup(key, actor)"
             }
           ]
         },
@@ -11157,6 +11181,14 @@
             {
               "path": "src/native-local/runtime.test.ts",
               "anchor": "applies an authenticated selected posting once, atomically, without replacing unselected native books"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "stops a financial-only backup when the native owner changes before export"
+            },
+            {
+              "path": "src/native-local/runtime.test.ts",
+              "anchor": "does not export an active native snapshot for a different backup owner"
             }
           ]
         }
@@ -11616,6 +11648,10 @@
             },
             {
               "path": "src/accounting/api.ts",
+              "anchor": "readLotteryExportText"
+            },
+            {
+              "path": "src/accounting/api.ts",
               "anchor": "readOnlineCompanyExport"
             },
             {
@@ -11803,6 +11839,10 @@
             {
               "path": "src/sync/company-transfer.test.ts",
               "anchor": "accepts a legacy numbering advance only with matching"
+            },
+            {
+              "path": "src/sync/lottery-transfer.test.ts",
+              "anchor": "bounds the decoder input even when the export stream delivers one oversized chunk"
             }
           ]
         }
@@ -12339,6 +12379,10 @@
             {
               "path": "e2e-central/account.spec.ts",
               "anchor": "query"
+            },
+            {
+              "path": "scripts/omair/visual-fixture.html",
+              "anchor": "onBusinessEdit"
             }
           ]
         },
@@ -12493,6 +12537,10 @@
             {
               "path": "scripts/omair/visual-private.test.mjs",
               "anchor": "reports only numeric differences and fixed labels"
+            },
+            {
+              "path": "scripts/omair/visual.test.mjs",
+              "anchor": "all missing references stay blocked and use the current diagnostic fixture identity"
             }
           ]
         }
@@ -13525,6 +13573,10 @@
             {
               "path": "scripts/web-e2e/control-coverage.mjs",
               "anchor": "checkControlCoverage"
+            },
+            {
+              "path": "scripts/omair/control-features.json",
+              "anchor": "\"associations\""
             }
           ]
         },
@@ -13543,6 +13595,10 @@
             {
               "path": "scripts/web-e2e/test-with-change.mjs",
               "anchor": "scopeOf"
+            },
+            {
+              "path": "scripts/omair/architecture.mjs",
+              "anchor": "inspectControlAssociations"
             }
           ]
         },
@@ -13665,6 +13721,14 @@
             {
               "path": "scripts/web-e2e/test-with-change.test.mjs",
               "anchor": "docs-only changes pass and absence of a valid git base fails closed"
+            },
+            {
+              "path": "scripts/omair/architecture.test.mjs",
+              "anchor": "reconciles exact canonical control-to-feature associations without asserting execution"
+            },
+            {
+              "path": "scripts/web-e2e/control-coverage.test.mjs",
+              "anchor": "rejects repeated control identities even when each disposition is valid"
             }
           ]
         }
@@ -13673,7 +13737,7 @@
     {
       "id": "DL-DIALOG-FOCUS",
       "auditStatus": "COMPLETE",
-      "technicalStatus": "FAIL",
+      "technicalStatus": "PARTIAL",
       "contractProfile": "UNKNOWN",
       "scenarioCandidates": [],
       "domains": {
@@ -13830,7 +13894,7 @@
         },
         "tests": {
           "status": "mapped",
-          "note": "OP-22 historical nine failures preserved. Segment 04 tests native closure before unmount, return to the connected invoker, fallback heading when the invoker is unavailable, and actual Keyboard Escape, Tab, reverse Tab and button close in all supported languages. Physical keyboard and WebView remain separate.",
+          "note": "OP-22 historical nine failures preserved. Segment 04 tests native closure before unmount, return to the connected invoker, fallback heading when the invoker is unavailable, and actual Keyboard Escape, Tab, reverse Tab and button close in all supported languages. Physical keyboard and WebView remain separate. Published scoped Escape/opener correction and current synthetic Chromium focus observations are verified; installed Android IME, Back and TalkBack are not certified.",
           "refs": [
             {
               "path": "src/module-shell/ModuleShell.test.tsx",
@@ -14077,7 +14141,7 @@
         },
         "functionsAndCommands": {
           "status": "mapped",
-          "note": "Tracked current command npm run build invokes tsc → Vite+khataPwa → Node VM worker checker. App mounts PwaStatus for native guard/HTTPS worker registration/online-offline/update waiting notifications. Historical out-of-tree harness wrappers are not versioned in this checkout; separate portability/integration, not an undocumented current callable.",
+          "note": "Tracked current command npm run build invokes tsc → Vite+khataPwa → Node VM worker checker. App mounts PwaStatus for native guard/HTTPS worker registration/online-offline/update waiting notifications. OP-23: the two tracked storage harnesses load lockfile-backed dependencies from the checkout, with local synthetic Chromium only.",
           "refs": [
             {
               "path": "package.json",
@@ -14117,7 +14181,7 @@
         },
         "webStorage": {
           "status": "mapped",
-          "note": "Current tracked PWA worker validates offline shell behavior; retired out-of-tree harness results are not promoted into the current CI.",
+          "note": "Current tracked PWA worker validates offline shell behavior; the locally portable legacy harnesses do not become a hosted gate.",
           "refs": [
             {
               "path": "pwa/worker-check.mjs",
@@ -14126,6 +14190,14 @@
             {
               "path": "pwa/build.ts",
               "anchor": "khataPwa"
+            },
+            {
+              "path": "tests/local-db/pwa-vault-browser-test.cjs",
+              "anchor": "PWA_CHROMIUM_REOPEN_SAME_PROFILE_DECRYPT"
+            },
+            {
+              "path": "tests/offline-integration/pwa-atomic-browser-test.cjs",
+              "anchor": "PWA_REAL_CHROMIUM_DUPLICATE_ROLLBACK_NO_CURSOR_ADVANCE"
             }
           ]
         },
@@ -14146,7 +14218,7 @@
         },
         "contracts": {
           "status": "mapped",
-          "note": "Tracked worker contract: generated asset/static allowlist, versioned own cache, same-origin GET only, reject auth/query/hash, never include financial routes, cache bypass audited by VM, activation does not call skipWaiting. Current source has exact contract irrespective of historical portable wrapper. Legacy unversioned fixture and wrapper provenance/ongoing enforcement remains OP-23 (not accepted just because the current worker contract is documented).",
+          "note": "Tracked worker contract: generated asset/static allowlist, versioned own cache, same-origin GET only, reject auth/query/hash, never include financial routes, cache bypass audited by VM, activation does not call skipWaiting. Current source has exact contract irrespective of historical portable wrapper. OP-23 records separate local runs of the tracked storage checks without adding anything to mandatory CI.",
           "refs": [
             {
               "path": "pwa/build.ts",
@@ -14231,7 +14303,7 @@
         },
         "tests": {
           "status": "mapped",
-          "note": "Current enforcement has distinct executable VM, component and real registered browser checks (central-pwa-01). Do not promote out-of-tree scripts into the tracked executable registry. Exact independently reproducible historical harness and permanent ownership remain OP-23.",
+          "note": "Current enforcement has distinct executable VM, component and real registered browser checks (central-pwa-01). Do not promote out-of-tree scripts into the tracked executable registry. Both original OP-23 harnesses are now separately runnable with the locked local browser.",
           "refs": [
             {
               "path": "src/PwaStatus.test.tsx",

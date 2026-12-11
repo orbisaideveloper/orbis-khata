@@ -62,3 +62,14 @@ Browser JSON and logs, PostgreSQL evidence, and browser traces/screenshots are r
 Managed Google and email verification, real business test tenants, the complete functional control map, approved pixel baselines, and multi-device/physical Android acceptance remain separate. Use isolated synthetic accounts for any future managed verification. Do not use customer accounts or production databases. A browser run does not certify a signed Android bundle or a release.
 
 If KNIP fails with the known raw-transfer allocation error, use `KNIP_DISABLE_RAW_TRANSFER=1 npm run quality:knip`. The compiled Daily Ledger inline fallback is local only and cannot certify HTTP, service-worker, real Auth or database behavior.
+
+## Portable synthetic PWA storage checks (OP-23)
+
+From a clean checkout with locked dependencies and Chromium, run
+`node tests/local-db/pwa-vault-browser-test.cjs` and
+`node tests/offline-integration/pwa-atomic-browser-test.cjs`.
+Both discover the repository from their script location. An optional argument
+selects another Khata checkout with its own dependencies. An independently
+verified local Chromium from the same Playwright revision may be selected with
+`KHATA_CHROMIUM_EXECUTABLE`. These are local synthetic IndexedDB/WebCrypto
+checks with disposable profiles, not a hosted gate or Sync v2 activation.

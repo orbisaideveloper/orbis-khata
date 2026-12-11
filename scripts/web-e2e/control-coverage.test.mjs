@@ -24,3 +24,10 @@ test('rejects missing, duplicate and conflicting executable associations', () =>
   }
   assert.match(check([control], { ...register, knownGaps: { [key]: { occurrences: 1, kind: 'unmapped' } } })[0], /Conflicting dispositions/)
 })
+
+test('rejects repeated control identities even when each disposition is valid', () => {
+  const register = { knownGaps: {}, mapped: { [key]: ['keyboard'] } }
+  const inputs = [{ source, controls: [control] }, { source, controls: [control] }]
+  assert.deepEqual(checkControlCoverage({ files: inputs }, register, scenarioIds),
+    ['Duplicate control identity: ' + key])
+})

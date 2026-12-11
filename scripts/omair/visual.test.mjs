@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { approvedPackage, comparePixels, inspectLayout, matchReference, pngSize, readApprovedPreview,
+import { approvedPackage, comparePixels, fixtureVersion, inspectLayout, matchReference, pngSize, readApprovedPreview,
   readReference, sha256 } from './visual-contract.mjs'
 import { approvedSnapshots, lockedGeometryRules, lockedRegistry, lockedPreview } from './visual-pins.mjs'
 
@@ -23,6 +23,14 @@ test('reference source and historical snapshots are pinned, never pixel golden b
   }
   assert.equal(new Set(approvedSnapshots.map(value=>value.path)).size,7)
   assert.ok(approvedSnapshots.every(value=>value.comparable===false))
+})
+
+test('all missing references stay blocked and use the current diagnostic fixture identity', async ()=>{
+  const manifest = JSON.parse(await readFile(new URL('./visual-reference-gaps.json', import.meta.url), 'utf8'))
+  assert.equal(manifest.count, 21)
+  assert.equal(manifest.rows.length, manifest.count)
+  assert.equal(new Set(manifest.rows.map(row=>row.id)).size, manifest.count)
+  assert.ok(manifest.rows.every(row=>row.status === 'BLOCKED' && row.fixtureVersion === fixtureVersion))
 })
 
 test('exact PNG dimensions are validated and work is bounded', () => {

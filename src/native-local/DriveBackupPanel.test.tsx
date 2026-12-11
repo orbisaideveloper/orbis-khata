@@ -8,13 +8,14 @@ vi.mock('./daily-drive-workflow',()=>({nativeDailyDriveWorkflow:()=>daily}))
 
 const mocks = vi.hoisted(() => ({
   recovery: vi.fn(), email: vi.fn(), hasBackup: vi.fn(), session: vi.fn(), connect: vi.fn(),
-  exportBackup: vi.fn(), readKey: vi.fn(), saveKey: vi.fn(), preview: vi.fn(), restore: vi.fn(),
+  nativeActor: vi.fn(), exportBackup: vi.fn(), readKey: vi.fn(), saveKey: vi.fn(), preview: vi.fn(), restore: vi.fn(),
   dailyInspect: vi.fn(), dailyRestore: vi.fn(), upload: vi.fn(), latest: vi.fn(), history: vi.fn(), openCopy: vi.fn(), restoreSelection: vi.fn(),
 }))
 vi.mock('../auth/client', () => ({ authClient: { auth: { getSession: mocks.session } } }))
 vi.mock('../accounting/api', () => ({ requestDriveRecovery: mocks.recovery }))
 vi.mock('../sync/drive-backup', () => ({ connectBackupDrive: mocks.connect }))
 vi.mock('./runtime', () => ({
+  nativeLocalActor: mocks.nativeActor,
   previewNativeDailyLedgerRestore: mocks.dailyInspect, restoreNativeDailyLedgerBackup: mocks.dailyRestore,
   readNativeDriveRecoveryKey: mocks.readKey, saveNativeDriveRecoveryKey: mocks.saveKey,
   exportNativeFinancialBackup: mocks.exportBackup, previewNativeFinancialBackup: mocks.preview,
@@ -42,6 +43,7 @@ beforeEach(() => {
   mocks.recovery.mockImplementation(async (_actor, saved) => saved ?? null)
   mocks.connect.mockResolvedValue({ upload: mocks.upload, latest: mocks.latest, history: mocks.history, hasBackup: mocks.hasBackup, accountEmail: mocks.email })
   mocks.email.mockResolvedValue(email)
+  mocks.nativeActor.mockReturnValue(actor)
   mocks.readKey.mockResolvedValue(null)
   mocks.exportBackup.mockResolvedValue(archive)
   mocks.latest.mockResolvedValue(archive)
@@ -75,6 +77,20 @@ it('verifies the linked backup before backing up from a phone without a cached k
   expect(mocks.upload).toHaveBeenCalledExactlyOnceWith(archive)
   expect(mocks.saveKey).toHaveBeenCalledWith(actor, record.key)
   expect(screen.queryByRole('button', { name: 'Confirm and back up' })).toBeNull()
+})
+
+it('stops a financial-only backup when the native owner changes before export', async () => {
+  mocks.recovery.mockResolvedValue(record)
+  mocks.saveKey.mockImplementationOnce(async () => {
+    mocks.nativeActor.mockReturnValue('01234567-89ab-7def-8123-456789abcdee')
+  })
+  mount()
+  click('Back up now')
+  await waitFor(() => expect(mocks.saveKey).toHaveBeenCalledOnce())
+  await screen.findByText(/Action not confirmed|Backup saved to Drive/u)
+  expect(mocks.exportBackup).not.toHaveBeenCalled()
+  expect(mocks.upload).not.toHaveBeenCalled()
+  expect(localStorage.getItem(prefix + 'verified-at')).toBeNull()
 })
 
 it('restores from a linked account on a clean device after preview and confirmation', async () => {

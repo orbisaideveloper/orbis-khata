@@ -9,7 +9,38 @@ const cleanPath = /^(?:[\w.@+-]+\/)*[\w.@+-]+$/;
 const safePath = p => typeof p === 'string' && cleanPath.test(p) && !p.split('/').some(x => x === '.' || x === '..');
 const product = p => /^(src|android|supabase|public|pwa|vendor)\//.test(p) && !/\.(?:test|spec)\.[cm]?[jt]sx?$|\/(?:androidTest|test)\//.test(p);
 
-export function inspect(registry, readTrackedText, changed = [], { scenarios, changeEvidence, controlIds } = {}) {
+// The canonical links are static ownership hints. They do not claim controls were exercised.
+function inspectControlAssociations(manifest, featureIds, controlIds, add) {
+  if (manifest === undefined) return 0;
+  if (manifest?.schema !== 1 || manifest.mode !== 'report-only' ||
+      !/^[a-f0-9]{40}$/.test(manifest.baseline) ||
+      !Array.isArray(manifest.associations) || !manifest.associations.length) {
+    add('INVALID_CONTROL_FEATURE_SCHEMA',null,'routesAndControls','Expected a nonempty report-only manifest');
+    return 0;
+  }
+  const keys = new Set();
+  let validCount = 0;
+  for (const row of manifest.associations) {
+    const key = row?.control;
+    if (typeof key !== 'string' || !key || !Number.isSafeInteger(row.sourceLine) || row.sourceLine < 1) {
+      add('INVALID_CONTROL_ASSOCIATION',null,'routesAndControls',String(key));
+      continue;
+    }
+    const duplicate = keys.has(key);
+    const orphaned = controlIds && !controlIds.has(key);
+    keys.add(key);
+    if (duplicate) add('DUPLICATE_CONTROL_ASSOCIATION',null,'routesAndControls',key);
+    if (orphaned) add('ORPHANED_CONTROL_ASSOCIATION',null,'routesAndControls',key);
+    const ids = row.features;
+    const invalid = !Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+      ids.some(id => !featureIds.has(id));
+    if (invalid) add('INVALID_FEATURE_ASSOCIATION',null,'routesAndControls',key);
+    if (!duplicate && !orphaned && !invalid) validCount++;
+  }
+  return validCount;
+}
+
+export function inspect(registry, readTrackedText, changed = [], { scenarios, changeEvidence, controlIds, controlFeatures } = {}) {
   const domainDispositions = {};
   const findings = [], owners = new Map(), seen = new Set(), memo = new Map();
   const add = (code, feature, field, detail) => findings.push({code, feature, field, detail});
@@ -61,9 +92,10 @@ export function inspect(registry, readTrackedText, changed = [], { scenarios, ch
     if (!owners.has(path)) add('UNACCOUNTED_CHANGED_FILE',null,null,path);
     if (changeEvidence && !Object.hasOwn(changeEvidence,path)) add('NO_TEST_WITH_CHANGE_LINK',null,null,path);
   }
+  const controlAssociations = inspectControlAssociations(controlFeatures,seen,controlIds,add);
   return {mode:'report-only', status:findings.length?'FINDINGS':'VALID_REGISTRY_FORMAT_AND_REFERENCES',
     meaning:'Static integrity only; partial, missing, and deferred dispositions are not runtime passes',
-    domainDispositions, featureCount:seen.size,
+    domainDispositions, featureCount:seen.size, controlAssociations,
     trackedReferenceFiles:owners.size, changedProductFiles:[...new Set(changed.filter(product))].sort(), findings};
 }
 
@@ -90,7 +122,8 @@ function run() {
   const changeEvidence = load('scripts/web-e2e/change-evidence.json').files;
   const controlIds = new Set(load('scripts/web-e2e/controls.json').files
     .flatMap(file=>file.controls.map(control=>file.source+'#'+control.id)));
-  const result = {...inspect(registry,read,changed,{scenarios,changeEvidence,controlIds}),head:tree??git('rev-parse','HEAD').trim(),base:baseline,source:tree?'commit':'working-tree'};
+  const controlFeatures = load('scripts/omair/control-features.json');
+  const result = {...inspect(registry,read,changed,{scenarios,changeEvidence,controlIds,controlFeatures}),head:tree??git('rev-parse','HEAD').trim(),base:baseline,source:tree?'commit':'working-tree'};
   mkdirSync(dirname(out),{recursive:true});
   writeFileSync(out, JSON.stringify(result,null,2)+'\n');
   console.log('OMAIR report-only: '+result.status+'; '+result.findings.length+' finding(s)');

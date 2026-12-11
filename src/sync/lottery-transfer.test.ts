@@ -187,3 +187,92 @@ it('discards an interrupted whole export and retries with a complete fresh snaps
     expect(restored.snapshot.workspaceEvents[lotteryStateKey].result).toEqual(original)
   } finally { deadline.mockRestore() }
 })
+
+it('cancels an over-limit Lottery export without reading the remainder and allows a fresh complete retry', async () => {
+  const original = await firstState()
+  const encoder = new TextEncoder()
+  const body = JSON.stringify({data:payload(original)})
+  const chunks = [encoder.encode(body.padEnd(2_000_000, ' ')), encoder.encode(' '), encoder.encode(' ')]
+  let pulls = 0
+  const cancel = vi.fn(() => new Promise<void>(() => {}))
+  const stream = new ReadableStream<Uint8Array>({
+    pull(reader) {
+      const chunk = chunks[pulls++]
+      if (chunk) reader.enqueue(chunk)
+      else reader.close()
+    },
+    cancel,
+  }, { highWaterMark: 0 })
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(stream))
+    .mockResolvedValueOnce(Response.json({data:payload(original)}))
+  const request = createKhataDataClient({url:'https://data.example.test', token:async()=> 'synthetic-token', fetchImpl})
+  await expect(request('lottery-export', {})).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+  expect(pulls).toBe(2)
+  expect(cancel).toHaveBeenCalledOnce()
+  expect(stream.locked).toBe(false)
+  const result = await request('lottery-export', {})
+  const imported = await stageLotteryPull(emptyDeviceLocalSnapshot(), actor, result)
+  expect(imported.snapshot.workspaceEvents[lotteryStateKey].result).toEqual(original)
+})
+
+it('retains the Lottery export UTF-16 limit when UTF-8 text is split across response chunks', async () => {
+  const text = 'অ'.repeat(20) + '😀'
+  const body = JSON.stringify({data:text}).padEnd(2_000_000, ' ')
+  const encoder = new TextEncoder()
+  const split = encoder.encode('{"data":"').length + 1
+  const response = (input: string) => {
+    const bytes = encoder.encode(input)
+    return new Response(new ReadableStream<Uint8Array>({
+      start(reader) {
+        reader.enqueue(bytes.slice(0, split))
+        reader.enqueue(bytes.slice(split))
+        reader.close()
+      },
+    }))
+  }
+  const fetchImpl = vi.fn<typeof fetch>()
+    .mockImplementationOnce(async () => response(body))
+    .mockImplementationOnce(async () => response(body + ' '))
+  const request = createKhataDataClient({url:'https://data.example.test', token:async()=> 'synthetic-token', fetchImpl})
+  expect(encoder.encode(body).byteLength).toBeGreaterThan(body.length)
+  await expect(request('lottery-export', {})).resolves.toBe(text)
+  await expect(request('lottery-export', {})).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+})
+
+it('matches Response.text for a split UTF-8 BOM, invalid bytes, and a null Lottery export body', async () => {
+  const encoder = new TextEncoder()
+  const chunks = [new Uint8Array([0xef]), new Uint8Array([0xbb, 0xbf]), encoder.encode('{"data":"'),
+    new Uint8Array([0xe0, 0x80]), encoder.encode('"}')]
+  const response = () => new Response(new ReadableStream<Uint8Array>({
+    start(reader) {
+      for (const chunk of chunks) reader.enqueue(chunk)
+      reader.close()
+    },
+  }))
+  const fetchImpl = vi.fn<typeof fetch>().mockImplementationOnce(async () => response())
+    .mockResolvedValueOnce(new Response(null))
+  const request = createKhataDataClient({url:'https://data.example.test', token:async()=> 'synthetic-token', fetchImpl})
+  expect(await request('lottery-export', {})).toBe(JSON.parse(await response().text()).data)
+  await expect(request('lottery-export', {})).rejects.toThrow(SyntaxError)
+})
+
+it('bounds the decoder input even when the export stream delivers one oversized chunk', async () => {
+  const decode = vi.spyOn(TextDecoder.prototype, 'decode')
+  const text = 'অ'.repeat(2_000_001)
+  const bytes = new TextEncoder().encode(JSON.stringify({data:text}))
+  const cancel = vi.fn()
+  const stream = new ReadableStream<Uint8Array>({
+    start(reader) { reader.enqueue(bytes) },
+    cancel,
+  })
+  const request = createKhataDataClient({ url:'https://data.example.test', token:async()=> 'synthetic-token',
+    fetchImpl: async()=>new Response(stream) })
+  try {
+    await expect(request('lottery-export', {})).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+    expect(decode.mock.calls.length).toBeGreaterThan(1)
+    expect(Math.max(...decode.mock.calls.map(([input]) => input?.byteLength ?? 0))).toBeLessThanOrEqual(64 * 1024)
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(stream.locked).toBe(false)
+  } finally { decode.mockRestore() }
+})

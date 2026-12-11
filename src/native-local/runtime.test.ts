@@ -226,7 +226,7 @@ it('previews and restores an authenticated backup once without overwriting exist
   await runtime.restoreNativeFinancialBackup(archive, actor, key)
   expect(fixture.state.companies).toEqual(snapshot.companies)
   expect(fixture.state.workspaceEvents['android-lottery:state'].result).toEqual(lotteryState)
-  const exported = await runtime.exportNativeFinancialBackup(key)
+  const exported = await runtime.exportNativeFinancialBackup(key, actor)
   await expect(inspectFinancialBackup(exported, actor, key)).resolves.toEqual(snapshot)
   await expect(runtime.restoreNativeFinancialBackup(archive, actor, key)).resolves.toBeUndefined()
   expect(fixture.state.companies).toEqual(snapshot.companies)
@@ -461,6 +461,15 @@ it('persists customer statements in encrypted local storage before acknowledgeme
 })
 
 
+it('does not export an active native snapshot for a different backup owner', async () => {
+  const runtime = await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const key = new Uint8Array(32).fill(7)
+  await expect(runtime.exportNativeFinancialBackup(key, '22222222-2222-7222-8222-222222222222'))
+    .rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+  await expect(runtime.exportNativeFinancialBackup(key, actor)).resolves.toBeInstanceOf(Uint8Array)
+})
+
 it('requires the active native account for Daily Ledger export, verification and restore', async () => {
   const runtime = await import('./runtime')
   const { generateFinancialBackupKey } = await import('../sync/financial-backup')
@@ -509,7 +518,7 @@ it('keeps empty native books unchanged if their pending outbox would be hidden b
   expect(fixture.outbox.get(actor)).toBe('pending')
   fixture.outbox.set(actor, 'synced')
   await runtime.restoreNativeFinancialBackup(archive, actor, key)
-  await expect(inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key), actor, key)).resolves.toEqual(archived)
+  await expect(inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key, actor), actor, key)).resolves.toEqual(archived)
 })
 
 it('applies an authenticated selected posting once, atomically, without replacing unselected native books', async () => {

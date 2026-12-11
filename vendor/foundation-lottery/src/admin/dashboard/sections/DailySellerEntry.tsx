@@ -525,7 +525,11 @@ export function DailySellerEntry({
               const recovered = { ...current };
               for (const record of recoveredRecords) {
                 recovered[record.partyId] = {
-                  ...(recovered[record.partyId] || blankRow(record.partyId)),
+                  // A pending cloud row owns its command shape: an absent saleId
+                  // is a create, even if its accepted draft is now in the workspace.
+                  ...(shouldRetryCloud && record.syncState !== "LOCAL_SAVED"
+                    ? {}
+                    : recovered[record.partyId]),
                   ...record.row,
                   partyId: record.partyId,
                 };
