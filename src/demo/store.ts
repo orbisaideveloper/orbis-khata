@@ -124,6 +124,13 @@ function report(company: string, from: string, to: string, party: string | null,
     });
     return { balances, opening_entries: parties.filter(p => p.company === company && (!party || p.id === party) && p.opening_side !== 'none' && p.opening_date <= to && BigInt(p.opening_amount) > 0n).map(p => ({ id: 'opening:' + p.id, party_id: p.id, date: p.opening_date, side: p.opening_side as 'due' | 'advance', amount: p.opening_amount })), ledger_balances: party ? partyBalances([...current, ...expenseRows, ...openingRows].filter(e => e.party_id === party), from, to) : balances, parties: partyList, entries: selected.slice(offset, offset + 50).map(e=>({...e,reversed:current.some(r=>r.reverses_id===e.id&&r.effective_date<=to),bill_id:paymentLinks[e.id]?.bill??null})), count: selected.length, as_of: to };
 }
+function expensePaymentsByParent(active: readonly ExpenseCommand[]) {
+    const payments = new Map<string | null, bigint>();
+    for (const row of active) {
+        if (row.kind === 'payment') payments.set(row.parent, (payments.get(row.parent) ?? 0n) + BigInt(row.amount));
+    }
+    return payments;
+}
 function expenseReport(company: string, from: string, to: string, offset: number): ExpenseReport {
     const all = expenses.filter(e => e.company === company && e.date <= to);
     const firstById = new Map<string | null, ExpenseCommand>();
@@ -133,10 +140,7 @@ function expenseReport(company: string, from: string, to: string, offset: number
         if (row.kind === 'reversal') reversed.add(row.parent);
     }
     const active = all.filter(e => e.kind !== 'reversal' && !reversed.has(e.id));
-    const payments = new Map<string | null, bigint>();
-    for (const row of active) {
-        if (row.kind === 'payment') payments.set(row.parent, (payments.get(row.parent) ?? 0n) + BigInt(row.amount));
-    }
+    const payments = expensePaymentsByParent(active);
     const journal = expenseJournal(company);
     const opening = parties.filter(p => p.company === company && p.kind === 'expense' && p.opening_side !== 'none').map(p => ({ effective_date: p.opening_date, amount_minor: p.opening_amount, debit_account: p.opening_side === 'due' ? 'opening_equity' : 'expense_payable', credit_account: p.opening_side === 'due' ? 'expense_payable' : 'opening_equity' } as Pick<Voucher, 'effective_date' | 'amount_minor' | 'debit_account' | 'credit_account'>));
     const computed = partyBalances([...journal, ...opening], from, to);

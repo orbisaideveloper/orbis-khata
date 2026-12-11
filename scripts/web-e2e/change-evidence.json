@@ -64,7 +64,8 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Indexes are reconstructed per report for the existing read model only; unchanged writes, commands, receipts, data and rollouts.",
-      "blob": "08f6b60ee397c4412f12e8fe5bc7ef99a536997c"
+      "reuse": "The unchanged ledger-model contract tests assert ordered row and voucher identities, explicit-link precedence, missing and ambiguous references, running balances and separate report instances. Correction-statement tests assert partial settlement, reversals and prior-period opening treatment.",
+      "blob": "88c9ff78d8203f467e1153650f06a7db88d064e6"
     },
     "src/inventory/Inventory.tsx": {
       "blob": "1f162bd1af430bdd160c4f0e7c8e86df0083354c",
@@ -1301,7 +1302,8 @@
       "syncReason": "Preserves existing transport behavior and error messages; no accounting or Sync wire contract changes."
     },
     "src/demo/store.ts": {
-      "blob": "8dbd4c2ef1406af404d82ffd6c342385e82664b0",
+      "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
+      "reuse": "The unchanged store tests restore a historical fixture and assert exact ordered expense rows, partial settlements, reversed payments, ambiguous and missing references, date cutoffs, and cash, bank and payable balances. Existing snapshot and Lottery SQLite tests retain restore and persistence assertions.",
       "behavior": "Preserve canonical Lottery workspace-open persistence and replay. Local expense read indexes first eligible originals, effective reversals, active settlements, and first-seen categories without changing the ordered journal, balances or result.",
       "scenarios": [
         "central-lottery-01",

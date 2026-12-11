@@ -57,7 +57,8 @@ export function ledgerRows(data: Report, from: string) {
  for(const entry of current){merged.set(entry.id,voucherRow(entry));}
  for(const payment of current.filter(v=>v.kind==='payment'||v.kind==='receipt')){
   if(!payment.bill_id&&payment.note!=='Payment with bill')continue;
-  const id=billForPayment(payment,billIndex??=indexBills(bills));if(id===undefined)continue;
+  billIndex??=indexBills(bills);
+  const id=billForPayment(payment,billIndex);if(id===undefined)continue;
   const target=merged.get(id)!;target.paid+=BigInt(payment.amount_minor);target.balance+=signedAmount(payment);merged.delete(payment.id);
  }
  const openings=openingRows(data,from);
