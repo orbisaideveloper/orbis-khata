@@ -36,6 +36,12 @@ describe('authenticated Daily Ledger archive recovery',()=>{
     const archive=await fixtureArchive(snapshot)
     await expect(openDailyLedgerArchive(owner,archive,key)).rejects.toThrow(reason)
   })
+  it('rejects version 1 with v2-only category assignments instead of silently dropping them',async ()=>{
+    const rows=[await row(initial)]
+    const archive=await fixtureArchive({schemaVersion:1,protocolVersion:1,rows,
+      assignments:[{operationId:initial.id,categoryId:category.id}]})
+    await expect(openDailyLedgerArchive(owner,archive,key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_INVALID')
+  })
   it('reads historical v2 archives without assignments, retaining the exact owner and journal',async ()=>{
     const rows=[await row(initial)]
     const archive=await fixtureArchive({schemaVersion:2,protocolVersion:1,rows,categories:[category]})

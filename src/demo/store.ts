@@ -860,21 +860,27 @@ export function checkImportedLedger(snapshot: DeviceLocalSnapshot, company: stri
 }
 
 /** The Android runtime serializes calls and saves this projection with its receipt. */
-export async function deviceLottery(input: LotteryInput, actor: string): Promise<unknown> {
+export async function deviceLottery(input: LotteryInput, actor: string): Promise<{ result: unknown; changed: boolean }> {
   const { runLottery } = await import('../lottery/service');
   const stateKey = 'android-lottery:state';
   const state = workspaceEvents[stateKey]?.result;
-  if (isLotteryRead(input.method)) return (await runLottery(state, input, actor)).result;
+  if (isLotteryRead(input.method)) {
+    const next = await runLottery(state, input, actor);
+    // Workspace opens may materialize the canonical recurring entries, just as on Web.
+    const changed = input.method === 'getWorkspace' && next.changes.length > 0;
+    if (changed) workspaceEvents[stateKey] = { payload: '', result: next.state };
+    return { result: next.result, changed };
+  }
 
   const receiptKey = 'android-lottery:receipt:' + input.operationId;
   const payload = JSON.stringify(input);
   const receipt = workspaceEvents[receiptKey];
   if (receipt) {
     if (receipt.payload !== payload) throw Object.assign(new Error('IDEMPOTENCY_CONFLICT'), { reason: 'IDEMPOTENCY_CONFLICT' });
-    return structuredClone(receipt.result);
+    return { result: structuredClone(receipt.result), changed: false };
   }
   const next = await runLottery(state, input, actor);
   workspaceEvents[stateKey] = { payload: '', result: next.state };
   workspaceEvents[receiptKey] = { payload, result: structuredClone(next.result) };
-  return next.result;
+  return { result: next.result, changed: true };
 }

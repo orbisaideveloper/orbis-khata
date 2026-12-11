@@ -1,0 +1,172 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { DeviceLocalSnapshot } from '../../src/demo/store'
+import type { SqlitePort } from '../../src/local-db/sqlite-repository'
+import { generateFinancialBackupKey, inspectFinancialBackup } from '../../src/sync/financial-backup'
+import { runLottery } from '../../src/lottery/service'
+
+const fixture = vi.hoisted(() => ({ connect: vi.fn(), write: vi.fn() }))
+vi.mock('@capacitor-community/sqlite', () => ({ CapacitorSQLite: {}, SQLiteConnection: class {
+  async isInConfigEncryption() { return { result: true } }
+  async isSecretStored() { return { result: true } }
+} }))
+vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({ deviceLockStatus: async () => ({ secure: true }), status: async () => ({ nativePlatform: 'android', hardwareBacked: true, secretPresent: true }) }) }))
+vi.mock('../../src/local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({}) }))
+vi.mock('../../src/local-db/native-cipher-gate', () => ({ openVerifiedAndroidSqlcipher: () => fixture.connect() }))
+vi.mock('../../src/offline-integration/android-hardware-codec', () => ({
+  createAndroidHardwareRecordCodec: () => ({
+    verifyDeviceCredential: async () => true,
+    seal: async (plain: string, scope: string) => new TextEncoder().encode(JSON.stringify([scope, plain])),
+    unseal: async (sealed: Uint8Array, scope: string) => {
+      const [saved, value] = JSON.parse(new TextDecoder().decode(sealed))
+      if (saved !== scope) throw new Error('TEST_RECORD_SCOPE_MISMATCH')
+      return value
+    },
+  }),
+}))
+
+let directory: string | undefined
+let sql: DatabaseSync | undefined
+function disk(path: string): SqlitePort {
+  const db = new DatabaseSync(path)
+  sql = db
+  const port: SqlitePort = {
+    async run(statement, params = []) {
+      if (statement.includes('INSERT INTO local_snapshots') && params[3] === 'account-state') fixture.write()
+      return { changes: Number(db.prepare(statement).run(...params).changes) }
+    },
+    async get<T extends object>(statement: string, params: Parameters<SqlitePort['get']>[1] = []) {
+      return db.prepare(statement).get(...params) as T | undefined
+    },
+    async all<T extends object>(statement: string, params: Parameters<SqlitePort['all']>[1] = []) {
+      return db.prepare(statement).all(...params) as T[]
+    },
+    async transaction(action) {
+      db.exec('BEGIN')
+      try {
+        const value = await action()
+        db.exec('COMMIT')
+        return value
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    },
+  }
+  return port
+}
+
+afterEach(() => {
+  sql?.close()
+  sql = undefined
+  if (directory) rmSync(directory, { recursive: true, force: true })
+  vi.unstubAllGlobals()
+  vi.resetModules()
+  fixture.write.mockReset()
+})
+
+const actor = '01234567-89ab-7def-8123-456789abcdef'
+const anotherActor = '22222222-2222-7222-8222-222222222222'
+type Bill = { id: string; billingMonth: string; amountPaise: string; profileId: string }
+type Workspace = { expenseBills: Bill[] }
+
+it('commits missing recurring bills to SQLite before exposure and keeps identities across reopen and authenticated export', async () => {
+  const memory = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {})
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => memory.set(key, value),
+    removeItem: (key: string) => memory.delete(key),
+  })
+  const Clock = Date
+  let time = Clock.parse('2026-09-04T12:00:00.000Z')
+  vi.stubGlobal('Date', class FixedDate extends Clock {
+    constructor(...args: [string | number] | []) { super(args.length ? args[0] : time) }
+    static [Symbol.hasInstance](value: unknown) { return value instanceof Clock }
+    static now() { return time }
+  })
+  directory = mkdtempSync(join(tmpdir(), 'lottery-recurring-'))
+  const path = join(directory, 'native.sqlite')
+  fixture.connect.mockResolvedValue(disk(path))
+  let runtime = await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, 'ORB-U-ABCDEFGH')
+  const call = <T>(method: string, payload: Record<string, unknown>) =>
+    runtime.nativeLocalRequest<T>('lottery', { method, payload, ...(method === 'getWorkspace' ? {} : { operationId: crypto.randomUUID() }) })
+  const organization = await call<{ id: string }>('createOrganization', { name: 'Synthetic recurring check' })
+  const other = await call<{ id: string }>('createOrganization', { name: 'Other synthetic company' })
+  const category = await call<{ id: string }>('createExpenseCategory', { organizationId: organization.id, name: 'Synthetic recurring expense' })
+  const profile = await call<{ id: string }>('createExpenseProfile', {
+    organizationId: organization.id, categoryId: category.id, name: 'Synthetic monthly', usualAmountPaise: '725', scheduleType: 'MONTHLY',
+  })
+  const workspace = { organizationId: organization.id }
+  const september = (await call<Workspace>('getWorkspace', workspace)).expenseBills
+  expect(september).toHaveLength(1)
+  const key = generateFinancialBackupKey()
+  const unpack = async () => await inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key), actor, key) as DeviceLocalSnapshot
+  const initial = await unpack()
+  const beforeState = initial.workspaceEvents['android-lottery:state'].result
+  time = Clock.parse('2026-10-20T12:00:00.000Z')
+  await runtime.enrollVerifiedCentralIdentity(actor, 'ORB-U-ABCDEFGH')
+  time = Clock.parse('2026-11-20T12:00:00.000Z')
+  const web = await runLottery(beforeState, { method: 'getWorkspace', payload: workspace }, actor, () => new Clock(time))
+  expect(web.changes.filter(change => change.model === 'foundationAccountingExpenseBill')).toHaveLength(2)
+  await expect(call<Workspace>('getWorkspace', { organizationId: other.id })).resolves.toMatchObject({ expenseBills: [] })
+  const partsBefore = sql!.prepare('SELECT hex(sealed_record) AS bytes FROM local_snapshots ORDER BY object_id').all()
+  fixture.write.mockImplementationOnce(() => { throw new Error('TEST_SQLITE_WRITE_FAILED') })
+  await expect(call<Workspace>('getWorkspace', workspace)).rejects.toThrow('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+  expect(sql!.prepare('SELECT hex(sealed_record) AS bytes FROM local_snapshots ORDER BY object_id').all()).toEqual(partsBefore)
+  const [first, second] = await Promise.all([call<Workspace>('getWorkspace', workspace), call<Workspace>('getWorkspace', workspace)])
+  const sorted = (bills: Bill[]) => [...bills].sort((a,b) => a.billingMonth.localeCompare(b.billingMonth))
+  const matched = sorted(first.expenseBills)
+  expect(sorted(second.expenseBills)).toEqual(matched)
+  expect(matched.map(({billingMonth,amountPaise,profileId}) => [billingMonth,amountPaise,profileId])).toEqual([
+    ['2026-09','725',profile.id],['2026-10','725',profile.id],['2026-11','725',profile.id],
+  ])
+  expect(matched[0].id).toBe(september[0].id)
+  expect(new Set(matched.map(x => x.id)).size).toBe(3)
+  expect(matched.reduce((n,bill) => n + Number(bill.amountPaise), 0)).toBe(2175)
+  expect(sorted((web.result as Workspace).expenseBills).map(({billingMonth,amountPaise}) => [billingMonth,amountPaise]))
+    .toEqual(matched.map(({billingMonth,amountPaise}) => [billingMonth,amountPaise]))
+  const payload = await runtime.exportNativeFinancialBackup(key)
+  const archive = await unpack()
+  const saved = archive.workspaceEvents['android-lottery:state'].result
+  expect(saved).toHaveProperty('foundationAccountingExpenseBill')
+  expect((saved as { foundationAccountingExpenseBill: Bill[] }).foundationAccountingExpenseBill.map(x => x.id).sort())
+    .toEqual(matched.map(x => x.id).sort())
+  sql!.close()
+  sql = undefined
+  vi.resetModules()
+  fixture.connect.mockResolvedValue(disk(path))
+  runtime = await import('../../src/native-local/runtime')
+  await runtime.restoreNativeOfflineIdentity()
+  fixture.write.mockClear()
+  const reopened = await call<Workspace>('getWorkspace', workspace)
+  expect(sorted(reopened.expenseBills)).toEqual(matched)
+  expect(fixture.write).not.toHaveBeenCalled()
+  await runtime.enrollVerifiedCentralIdentity(anotherActor, 'ORB-U-ABCDEFGH')
+  await expect(runtime.nativeLocalRequest('lottery', { method: 'listOrganizations', payload: {} })).resolves.toEqual([])
+  await expect(runtime.restoreNativeFinancialBackup(payload, anotherActor, key)).rejects.toThrow()
+  await expect(runtime.nativeLocalRequest('lottery', { method: 'listOrganizations', payload: {} })).resolves.toEqual([])
+
+  sql!.close()
+  sql = undefined
+  vi.resetModules()
+  fixture.connect.mockResolvedValue(disk(join(directory, 'restored.sqlite')))
+  runtime = await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor, 'ORB-U-ABCDEFGH')
+  await runtime.restoreNativeFinancialBackup(payload, actor, key)
+  expect(sorted((await call<Workspace>('getWorkspace', workspace)).expenseBills)).toEqual(matched)
+  await runtime.restoreNativeFinancialBackup(payload, actor, key)
+  time = Clock.parse('2026-12-15T12:00:00.000Z')
+  await runtime.enrollVerifiedCentralIdentity(actor, 'ORB-U-ABCDEFGH')
+  time = Clock.parse('2027-01-10T12:00:00.000Z')
+  const january = sorted((await call<Workspace>('getWorkspace', workspace)).expenseBills)
+  expect(january.slice(0, 3)).toEqual(matched)
+  expect(january.slice(3).map(x => [x.billingMonth,x.amountPaise])).toEqual([['2026-12','725'],['2027-01','725']])
+  expect(january.reduce((n,bill) => n + Number(bill.amountPaise), 0)).toBe(3625)
+  expect(sorted((await call<Workspace>('getWorkspace', workspace)).expenseBills)).toEqual(january)
+})

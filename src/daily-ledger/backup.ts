@@ -143,7 +143,7 @@ export async function openDailyLedgerArchive(owner: string, archive: Uint8Array<
     if (snapshot.assignments !== undefined && !Array.isArray(snapshot.assignments)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
     verifyCategoryAssignments((snapshot.assignments ?? []) as CategoryAssignment[],
       snapshot.categories as CategoryRecord[], snapshot.rows as BackupRow[])
-  } else if ('categories' in snapshot) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+  } else if ('categories' in snapshot || 'assignments' in snapshot) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
   const checked = snapshot as Snapshot
   if (!matchDailyLedgerManifest(manifest, scopeFor(owner), await facts(checked))) {
     throw new Error('DAILY_BACKUP_MANIFEST_INVALID')

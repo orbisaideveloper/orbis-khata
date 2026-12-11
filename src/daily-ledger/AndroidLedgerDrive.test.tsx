@@ -151,6 +151,20 @@ it.each([
   expect(restored).not.toHaveBeenCalled()
 })
 
+it('directs users to a compatible app when a dated archive uses an unsupported format', async () => {
+  const file = { id: 'future-format', size: '10', createdTime: '2026-11-28T00:00:00Z' }
+  stubs.history.mockResolvedValue({ email, files: [file] })
+  stubs.preview.mockRejectedValueOnce(new Error('DAILY_BACKUP_VERSION_UNSUPPORTED'))
+  const restored = vi.fn()
+  open(restored)
+  fireEvent.click(screen.getByRole('button', { name: 'Backup history' }))
+  fireEvent.click(await screen.findByRole('button', { name: /2026/u }))
+  expect(await screen.findByRole('status')).toHaveTextContent('This backup format is not supported by this app version. Update the app or choose a compatible backup.')
+  expect(screen.queryByRole('button', { name: 'Confirm restore' })).toBeNull()
+  expect(stubs.confirmRestore).not.toHaveBeenCalled()
+  expect(restored).not.toHaveBeenCalled()
+})
+
 it('invalidates intermediate Drive history work on unmount rather than requesting a restore',async ()=>{
   let reject!:()=>void
   stubs.history.mockReturnValueOnce(new Promise((_ok,no)=>{reject=()=>no(new Error('DAILY_DRIVE_PREVIEW_CHANGED'))}))

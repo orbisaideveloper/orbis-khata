@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { createKhataDataClient } from '../accounting/api'
 import { runLottery } from '../lottery/service'
 import { emptyDeviceLocalSnapshot } from '../demo/store'
 import { lotteryStateKey, stageLotteryPull } from './lottery-transfer'
@@ -100,4 +101,89 @@ it('retains the exact legacy UTF-16 digest despite changed key/row insertion ord
   expect(imported.changed).toBe(true)
   expect(imported.snapshot.workspaceEvents[lotteryStateKey].result).toEqual(changed)
   expect((await stageLotteryPull(imported.snapshot, actor, payload(changed))).changed).toBe(false)
+})
+
+
+it('preserves exact counts, descending export order and independent ledger totals at the supported response boundary', async () => {
+  let state = await firstState()
+  const organizationId = state.foundationAccountingOrganization[0].id
+  const run = async (method: string, input: Record<string, unknown>) => {
+    const result = await runLottery(state, { method, payload: { organizationId, ...input }, operationId: crypto.randomUUID() }, actor)
+    state = result.state
+    return result.result
+  }
+  const seller = await run('createParty', { name: 'Seller test row', partyType: 'SELLER', ticketRatePaise: '1000' })
+  await run('recordStockMovement', { type: 'RECEIPT', quantity: 25 })
+  await run('recordSale', { partyId: seller.id, occurredAt: '2026-11-18', dispatchQuantity: '10',
+    morningReturnQuantity: '0', dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionPaise: '0' })
+  await run('recordPayment', { partyId: seller.id, occurredAt: '2026-11-18', direction: 'RECEIPT',
+    totalAmountPaise: '3500', methodSplit: { cashPaise: '3000', pwtPaise: '500' } })
+  const original = state.foundationAccountingParty[0]
+  const parties = (count: number) => Array.from({ length: count }, (_, index) => {
+    const ordinal = String(count - index).padStart(12, '0')
+    return { ...original, id: '22222222-2222-4222-8222-' + ordinal, name: 'Synthetic export seller ' + ordinal, uniqueCode: 'seller-code-' + ordinal }
+  })
+  const withParties = (count: number) => ({ ...state, foundationAccountingParty: [original, ...parties(count)] })
+  const remoteState = withParties(1500)
+  const responseBody = JSON.stringify({data:payload(remoteState)})
+  const limit = 2_000_000
+  expect(responseBody.length).toBeLessThan(limit)
+  // JSON whitespace is not a record. Test the exact transport boundary separately
+  // from the below/above-limit populated export sizes.
+  const acceptedBody = responseBody.padEnd(limit, ' ')
+  const oversizedBody = JSON.stringify({data:payload(withParties(6000))})
+  expect(oversizedBody.length).toBeGreaterThan(limit)
+  const fetchImpl = async () => new Response(acceptedBody)
+  const request = createKhataDataClient({ url: 'https://data.example.test', token: async () => 'synthetic-token', fetchImpl })
+  const received = await request('lottery-export', {})
+  const first = await stageLotteryPull(emptyDeviceLocalSnapshot(), actor, received)
+  const restored = first.snapshot.workspaceEvents[lotteryStateKey].result as typeof remoteState
+  expect(restored).toEqual(remoteState)
+  expect(restored.foundationAccountingParty).toHaveLength(1501)
+  expect(new Set(restored.foundationAccountingParty.map((party: {id: string})=> party.id)).size).toBe(1501)
+  expect(restored.foundationAccountingParty.at(1)?.id).toBe('22222222-2222-4222-8222-000000001500')
+  expect(restored.foundationAccountingParty.at(-1)?.id).toBe('22222222-2222-4222-8222-000000000001')
+  const read = await runLottery(restored, { method: 'getWorkspace', payload: { organizationId } }, actor)
+  expect(read.result.sales).toHaveLength(1)
+  expect(read.result.payments).toHaveLength(1)
+  expect(read.result.summary.methodBalances).toMatchObject({ cashPaise:'3000', bankPaise:'0', pwtPaise:'500' })
+  expect((await stageLotteryPull(first.snapshot, actor, received)).changed).toBe(false)
+
+  const reject = (body: string) => createKhataDataClient({
+    url:'https://data.example.test', token:async()=> 'synthetic-token', fetchImpl: async()=>new Response(body)
+  })('lottery-export', {})
+  await expect(reject(acceptedBody + ' ')).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+  await expect(reject(oversizedBody)).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+  await expect(stageLotteryPull(first.snapshot, 'another-owner', received)).rejects.toThrow('LOTTERY_EXPORT_INVALID')
+})
+
+it('discards an interrupted whole export and retries with a complete fresh snapshot', async () => {
+  const original = await firstState()
+  const snapshot = emptyDeviceLocalSnapshot()
+  const controller = new AbortController()
+  const deadline = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(controller.signal)
+  let attempts = 0
+  const request = createKhataDataClient({url:'https://data.example.test',token:async()=> 'synthetic-token',
+    fetchImpl: async (_url, init) => {
+      if (++attempts !== 1) return Response.json({data:payload(original)})
+      expect(init?.signal).toBe(controller.signal)
+      const stream = new ReadableStream<Uint8Array>({
+        start(reader) {
+          reader.enqueue(new TextEncoder().encode('{"data":{"version":1,'))
+          init?.signal?.addEventListener('abort',()=>reader.error(init.signal?.reason),{once:true})
+          controller.abort(new DOMException('synthetic timeout','TimeoutError'))
+        }
+      })
+      return new Response(stream)
+    }
+  })
+  try {
+    await expect(request('lottery-export', {})).rejects.toMatchObject({name:'TimeoutError'})
+    expect(deadline).toHaveBeenNthCalledWith(1, 15_000)
+    expect(snapshot.workspaceEvents).toEqual({})
+    const complete = await request('lottery-export', {})
+    const restored = await stageLotteryPull(snapshot,actor,complete)
+    expect(attempts).toBe(2)
+    expect(restored.snapshot.workspaceEvents[lotteryStateKey].result).toEqual(original)
+  } finally { deadline.mockRestore() }
 })

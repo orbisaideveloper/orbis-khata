@@ -58,14 +58,14 @@ it('keeps expense profiles and a single payment across snapshot reopen and retry
 it('preserves one Lottery organization and its receipt across snapshot reopen without touching old Khata books', async () => {
   await demoRequest('create', { table: 'khata_companies', row: { id: actor, name: 'Existing shop' } })
   const input = { method: 'createOrganization', payload: { name: 'Lottery shop' }, operationId: crypto.randomUUID() }
-  expect(await deviceLottery({ method: 'listOrganizations', payload: {} }, actor)).toEqual([])
+  expect((await deviceLottery({ method: 'listOrganizations', payload: {} }, actor)).result).toEqual([])
   const created = await deviceLottery(input, actor)
   const saved = JSON.parse(JSON.stringify(readDeviceLocalSnapshot()))
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
-  expect(await deviceLottery({ method: 'listOrganizations', payload: {} }, party)).toEqual([])
+  expect((await deviceLottery({ method: 'listOrganizations', payload: {} }, party)).result).toEqual([])
   restoreDeviceLocalSnapshot(saved)
-  expect(await deviceLottery(input, actor)).toEqual(created)
+  expect(await deviceLottery(input, actor)).toEqual({ result: created.result, changed: false })
   await expect(deviceLottery({ ...input, payload: { name: 'Changed' } }, actor)).rejects.toThrow('IDEMPOTENCY_CONFLICT')
-  expect(await deviceLottery({ method: 'listOrganizations', payload: {} }, actor)).toHaveLength(1)
+  expect((await deviceLottery({ method: 'listOrganizations', payload: {} }, actor)).result).toHaveLength(1)
   expect(await demoRequest('companies', {})).toEqual([{ id: actor, name: 'Existing shop' }])
 })

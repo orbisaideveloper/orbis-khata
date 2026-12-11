@@ -2,6 +2,9 @@ import { readOnlineSellerRecovery } from '../accounting/api';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { recoverSellerEntry, readSellerRecoveryWorkspace } from './seller-recovery';
+import { emptyDeviceLocalSnapshot, validateDeviceLocalSnapshot } from '../demo/store'
+import { encryptFinancialBackup, generateFinancialBackupKey, inspectFinancialBackup } from '../sync/financial-backup'
+import { lotteryStateKey } from '../sync/lottery-transfer'
 import { runLottery } from './service';
 import type { LotteryWorkspace } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes';
 import type { LotteryAccountingClient } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingClient';
@@ -283,4 +286,60 @@ it('does not create a replacement draft for reviewed local values without a dura
  expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
  expect((await f.read()).draftSales).toEqual([])
  await expectRetainedSeller(f)
+})
+
+
+it('reopens an interrupted seller draft without treating browser working rows as financial backup records', async () => {
+ const f = await fixture()
+ await f.run('recordStockMovement', {organizationId:f.scope.organizationId, type:'RECEIPT', quantity:25})
+ await f.run('recordSale', {organizationId:f.scope.organizationId, partyId:f.row.partyId, occurredAt:'2026-11-15',
+   dispatchQuantity:'8', morningReturnQuantity:'0', dayReturnQuantity:'0', eveningReturnQuantity:'0', commissionPaise:'0'})
+ await f.run('recordPayment', {organizationId:f.scope.organizationId, partyId:f.row.partyId, occurredAt:'2026-11-15',
+   direction:'RECEIPT', totalAmountPaise:'2500', methodSplit:{cashPaise:'2500'}})
+ const pending = (await f.store.listPendingOutbox(f.scope))[0]
+ expect(pending.operationId).toBeTruthy()
+ let reads=0
+ const interruptRead = async () => {
+   if (++reads === 2) throw Error('synthetic confirmation interrupted')
+   return f.read()
+ }
+ await expect(recoverSellerEntry({...f.context, read:interruptRead}, f.record, 'retry')).rejects.toThrow('synthetic confirmation interrupted')
+ const saved = await f.read()
+ expect(saved.payments).toHaveLength(1)
+ expect(saved.draftSales).toHaveLength(1)
+ expect(saved.summary.methodBalances).toMatchObject({cashPaise:'2500',bankPaise:'0',pwtPaise:'0'})
+ const canonicalDraft = saved.draftSales[0]
+ const unsentDate = '2026-11-17'
+ await f.store.stageSellerRow(f.scope,unsentDate,{...f.row,dispatchQuantity:'21'})
+ const unsent=(await f.store.getSellerSyncOperation!(f.scope,unsentDate,f.row.partyId))!
+ expect(unsent.operationId).not.toBe(pending.operationId)
+
+ const financial = emptyDeviceLocalSnapshot()
+ financial.workspaceEvents[lotteryStateKey]={payload:'',result:f.getState()}
+ const recoveryKey=generateFinancialBackupKey()
+ const archive=await encryptFinancialBackup(actor,financial,recoveryKey)
+ const snapshot=validateDeviceLocalSnapshot(await inspectFinancialBackup(archive,actor,recoveryKey))
+ expect(Object.keys(snapshot.workspaceEvents)).toEqual([lotteryStateKey])
+ const canonicalText=JSON.stringify(snapshot)
+ expect(canonicalText).toContain(pending.operationId) // Canonical server receipt, not a browser outbox row.
+ expect(canonicalText).not.toContain(unsent.operationId)
+ const onRestore=await runLottery(snapshot.workspaceEvents[lotteryStateKey].result,
+   {method:'getWorkspace',payload:{organizationId:f.scope.organizationId}},actor)
+ expect(onRestore.result.draftSales.map((sale:{id:string})=>sale.id)).toEqual([canonicalDraft.id])
+ expect(onRestore.result.sales.map((sale:{id:string})=>sale.id)).toEqual(saved.sales.map(sale=>sale.id))
+ expect(onRestore.result.ledgerEntries).toEqual(saved.ledgerEntries)
+ expect(onRestore.result.payments).toEqual(saved.payments)
+
+ vi.resetModules()
+ const {getLotteryAccountingLocalStore}=await import('../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore')
+ const reopened=getLotteryAccountingLocalStore()!
+ const rows=await reopened.listSellerRows(f.scope)
+ const record=rows.find(row=>row.occurredAt===f.record.occurredAt)!
+ expect(rows.find(row=>row.occurredAt===unsentDate)?.row.dispatchQuantity).toBe('21')
+ expect((await reopened.listPendingOutbox(f.scope)).map(op=>op.operationId).sort()).toEqual([pending.operationId,unsent.operationId].sort())
+ await expect(recoverSellerEntry({...f.context, store:reopened},record,'retry')).resolves.toBe('confirmed')
+ expect(f.api.saveDailySellerDraft).toHaveBeenCalledTimes(1)
+ expect((await reopened.listPendingOutbox(f.scope)).map(op=>op.operationId)).toEqual([unsent.operationId])
+ expect((await f.read()).draftSales.map(sale=>sale.id)).toEqual([canonicalDraft.id])
+ expect((await f.read()).ledgerEntries).toEqual(saved.ledgerEntries)
 })

@@ -78,5 +78,10 @@
     "id": "DB-16",
     "title": "reconciles a backdated business correction across PostgreSQL, party balances and report projections",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-17",
+    "title": "replays household corrections and partial settlements identically across Web and recovered SQLite",
+    "evidence": "database-evidence.json"
   }
 ]

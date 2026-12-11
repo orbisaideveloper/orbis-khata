@@ -552,7 +552,7 @@ export function lockNativeOfflineIdentity():void {
   active=null;identity=null;storeGeneration++
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
 }
-async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput):Promise<T> {
+async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, changed?:(output:T)=>boolean):Promise<T> {
   const expected=storeGeneration
   return ordered(async()=>{
     const sc=assertActive()
@@ -565,6 +565,7 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput):Prom
         restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
         throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
       }
+      if (changed && !changed(output)) return output
       // Never tell the screen that a finance mutation succeeded before its SQL commit.
       if(journal)await createLocalSqliteRepository(sc.db).registerScope(sc.actor,journal.companyId,new Date().toISOString())
       attemptedCommit=true
@@ -615,15 +616,17 @@ export async function nativeLocalRequest<T>(operation:string,input:unknown):Prom
   if (operation==='lottery') {
     if (!lotteryInput(input)) throw new Error('LOTTERY_INPUT_INVALID')
     const { actor, generation } = assertActive()
-    if (isLotteryRead(input.method)) {
+    if (isLotteryRead(input.method) && input.method !== 'getWorkspace') {
       return ordered(async () => {
         const output = await deviceLottery(input, actor)
         if (generation !== storeGeneration) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-        return output as T
+        return output.result as T
       })
     }
-    // The receipt and Lottery state live in the same encrypted snapshot transaction.
-    return commit(async () => await deviceLottery(input, actor) as T)
+    // Same atomic boundary for explicit commands and recurring entries produced on open.
+    // Unchanged workspace reads and exact replays do not rewrite the snapshot.
+    const output = await commit(() => deviceLottery(input, actor), undefined, value => value.changed)
+    return output.result as T
   }
   if (operation==='masters') {
     const p=input as {company?:unknown}|null

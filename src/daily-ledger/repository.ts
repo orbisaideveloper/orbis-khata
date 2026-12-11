@@ -26,6 +26,11 @@ const outbox = `CREATE TABLE IF NOT EXISTS personal_ledger_outbox_v1 (
   owner TEXT NOT NULL, operation TEXT NOT NULL, digest TEXT NOT NULL, sealed BLOB NOT NULL,
   PRIMARY KEY(owner,operation), FOREIGN KEY(owner,operation) REFERENCES personal_ledger_journal_v1(owner,operation)
 )`
+function sameCategory(left: CategoryRecord, right: CategoryRecord) {
+  return Object.keys(left).length === Object.keys(right).length &&
+    left.id === right.id && left.parentId === right.parentId && left.name === right.name &&
+    left.revision === right.revision && left.retired === right.retired
+}
 function decode(hex: string) {
   if (!/^(?:[0-9a-f]{2})+$/iu.test(hex)) throw new Error('DAILY_RECORD_DAMAGED')
   return Uint8Array.from(hex.match(/../gu) ?? [], pair => Number.parseInt(pair, 16))
@@ -137,7 +142,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     // Existing names/revisions are never overwritten by importing a divergent archive.
     for (const current of destination) {
       const fromArchive = source.find(item => item.id === current.id)
-      if (fromArchive && JSON.stringify(fromArchive) !== JSON.stringify(current)) {
+      if (fromArchive && !sameCategory(fromArchive, current)) {
         throw new Error('DAILY_BACKUP_CATEGORY_CONFLICT')
       }
     }
@@ -304,7 +309,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
         }
         if (categoryAdds.length) {
           const after = await readCategoryRows()
-          if (categoryAdds.some(record => !after.some(row => JSON.stringify(row) === JSON.stringify(record)))) {
+          if (categoryAdds.some(record => !after.some(row => sameCategory(row, record)))) {
             throw new Error('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
           }
         }

@@ -1,3 +1,20 @@
+## 11 December 2026 IST — OMAIR-011B, unpushed Segment 03 candidate
+
+The accepted hosted base is 6694f479. The native Lottery workspace now saves
+canonical recurring-bill effects through the existing owner-scoped SQLite
+transaction before returning them; unchanged workspace reads and replays do not
+write again. Recurrence rules and Sync v2 are unchanged. Daily Ledger restore
+compares decoded category values, not JSON key order. Unsupported backups fail
+closed and present update/compatible-file guidance, with archive formats and
+authentication unchanged.
+
+Recovery checkpoints remain independent across archive families. Existing
+export and browser-draft limits are preserved. The synthetic database capacity
+and same-operation adapter checks do not certify all writers or production.
+See the canonical OMAIR register for measured evidence, outstanding parity and
+policy boundaries, and the exact candidate; no production or tablet action,
+publication or Segment 04 is authorized by this entry.
+
 ## 2026-12-08 IST — Daily Ledger Business Accounts, locked Design V1
 
 ## 09 December 2026 IST — OMAIR-005 infrastructure candidate (local only)

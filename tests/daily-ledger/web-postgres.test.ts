@@ -8,6 +8,7 @@ import { businessHistory, businessPartyBalance, projectBusinessRows } from '../.
 import { executeDailyLedgerWeb } from '../../src/daily-ledger/server-service'
 import { webLedgerStore } from '../../src/daily-ledger/web-store'
 import type { Command } from '../../src/daily-ledger/journal'
+import { checkHouseholdAdapterParity } from './adapter-parity'
 import type { Page } from '../../src/daily-ledger/web-contract'
 
 const fixtureUrl = process.env.KHATA_DAILY_LEDGER_TEST_URL
@@ -15,6 +16,7 @@ const owner = '018d0000-0000-7000-8000-000000000101'
 const browserOwner = '018d0000-0000-7000-8000-000000000103'
 const browserOther = '018d0000-0000-7000-8000-000000000104'
 const reconciliationOwner = '018d0000-0000-7000-8000-000000000107'
+const parityOwner = '018d0000-0000-7000-8000-000000000108'
 const randomizedOwner = '018d0000-0000-7000-8000-000000000105'
 const other = '018d0000-0000-7000-8000-000000000102'
 const when = '2026-11-28'
@@ -59,7 +61,7 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner }
+      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner, 'parity-owner': parityOwner }
       const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
@@ -547,4 +549,15 @@ it.skipIf(!fixtureUrl)('reconciles a backdated business correction across Postgr
   expect(audit).toEqual({ commands: 8, reversals: 1 })
   const foreign = await session('other').list()
   expect(foreign.some(row => row.command.id === replacement.id || row.command.id === receipt.id)).toBe(false)
+})
+
+it.skipIf(!fixtureUrl)('replays household corrections and partial settlements identically across Web and recovered SQLite', async () => {
+  await checkHouseholdAdapterParity(parityOwner, () => session('parity-owner'))
+  const actual = await admin!`SELECT account, sum(amount_minor)::text AS total FROM orbis_daily_ledger.postings
+    WHERE owner_id = ${parityOwner} GROUP BY account ORDER BY account`
+  expect(actual).toEqual([
+    { account: 'cash', total: '9675' }, { account: 'expense', total: '250' },
+    { account: 'income', total: '-600' }, { account: 'openingEquity', total: '-9600' },
+    { account: 'payable', total: '-1000' }, { account: 'receivable', total: '1275' },
+  ])
 })

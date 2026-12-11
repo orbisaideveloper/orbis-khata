@@ -37,6 +37,12 @@ export default function AndroidLedgerDrive({ owner, language, onRestored }: Read
         setMessage(t('Drive-এ নতুন হিসাব আছে। আগে তার প্রিভিউ দেখুন।', 'Drive में नए रिकॉर्ड हैं। पहले उनका पूर्वावलोकन देखें।', 'Drive has newer records. Preview them before backing up.'))
       } else if (code === 'ANDROID_DEVICE_CREDENTIAL_REQUIRED') {
         setMessage(t('ডিভাইসের সুরক্ষিত স্ক্রিন লক দিয়ে যাচাই করুন।', 'डिवाइस के सुरक्षित स्क्रीन लॉक से पुष्टि करें।', 'Verify with the secure device screen lock.'))
+      } else if (code === 'DAILY_BACKUP_VERSION_UNSUPPORTED') {
+        setMessage(t(
+          'অ্যাপের এই সংস্করণে ব্যাকআপের ফরম্যাটটি সমর্থিত নয়। অ্যাপ আপডেট করুন বা সামঞ্জস্যপূর্ণ ব্যাকআপ বেছে নিন।',
+          'ऐप के इस संस्करण में यह बैकअप फ़ॉर्मैट समर्थित नहीं है। ऐप अपडेट करें या संगत बैकअप चुनें।',
+          'This backup format is not supported by this app version. Update the app or choose a compatible backup.',
+        ))
       } else if (code === 'DAILY_BACKUP_HISTORY_CONFLICT' || code === 'DAILY_DRIVE_PREVIEW_CHANGED') {
         setMessage(t('হিসাবের কপি আলাদা বা বদলে গেছে। আবার প্রিভিউ দেখুন।', 'रिकॉर्ड की कॉपी अलग है या बदल गई है। फिर से पूर्वावलोकन देखें।', 'The copies differ or have changed. Open a fresh preview.'))
       } else {

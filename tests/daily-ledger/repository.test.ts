@@ -1098,3 +1098,49 @@ it.each([
   await expect(target.restoreBackup(archive, key)).resolves.toEqual({ inserted: 1, alreadyPresent: 0 })
   expect(await target.listCategoryAssignments()).toEqual([{ operationId: command.id, categoryId: catalogParent.id }])
 })
+
+it('restores authenticated equivalent category key orders without losing lineage or accepting conflicts', async () => {
+  directory = mkdtempSync(join(tmpdir(), 'daily-restore-order-'))
+  const sourceDb = sqlite(join(directory, 'source.sqlite'))
+  const source = await openDailyLedger(sourceDb, codec, owner, noop)
+  const catalog = await openNativeCategoryMaster(sourceDb, owner, noop)
+  const parent = crypto.randomUUID(), child = crypto.randomUUID()
+  await catalog.save({ id: parent, name: 'Sales', parentId: null, expectedRevision: 0, retire: false })
+  await catalog.save({ id: child, name: 'Retail', parentId: parent, expectedRevision: 0, retire: false })
+  await source.save(cash)
+  const retail = { ...cash, id: crypto.randomUUID(), amountMinor: '709', categoryLabel: 'Retail' } as const
+  await source.saveCategorized(retail, child)
+  const expectedRows = await source.list()
+  const key = generateFinancialBackupKey()
+  const canonical = await source.exportBackup(key)
+  const { rows, categories, assignments } = await openDailyLedgerArchive(owner, canonical, key)
+  const reordered = await exportDailyLedgerArchive(owner, rows, key, [...categories].reverse().map(
+    ({ id, parentId, name, revision, retired }) => ({ retired, revision, name, parentId, id })), assignments)
+  const extended = await exportDailyLedgerArchive(owner, rows, key, categories.map(record =>
+    record.id === child ? { ...record, unsupported: 'must not be silently lost' } : record), assignments)
+  raw!.close()
+  raw = undefined
+  for (const [index, archive] of [canonical, reordered].entries()) {
+    const path = join(directory, `destination-${index}.sqlite`)
+    const destination = await openDailyLedger(sqlite(path), codec, owner, noop)
+    await expect(destination.restoreBackup(extended, key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_NOT_DURABLE')
+    expect(await destination.list()).toEqual([])
+    expect(await destination.previewRestore(archive, key)).toMatchObject({ toRestore: 2, toRestoreCategories: 2, toRestoreCategoryLinks: 1 })
+    await expect(destination.restoreBackup(archive, key)).resolves.toEqual({ inserted: 2, alreadyPresent: 0 })
+    await expect(destination.restoreBackup(reordered, key)).resolves.toEqual({ inserted: 0, alreadyPresent: 2 })
+    raw!.close()
+    raw = undefined
+    const reopenedDb = sqlite(path)
+    const reopened = await openDailyLedger(reopenedDb, codec, owner, noop)
+    expect(await reopened.list()).toEqual(expectedRows)
+    expect(summarize(await reopened.list(), date).balance.cash).toBe(10709n)
+    expect(await reopened.listCategoryAssignments()).toEqual([{ operationId: retail.id, categoryId: child }])
+    expect(await (await openNativeCategoryMaster(reopenedDb, owner, noop)).list()).toEqual(categories)
+    const changed = await exportDailyLedgerArchive(owner, rows, key, categories.map(record =>
+      record.id === child ? { ...record, revision: record.revision + 1 } : record), assignments)
+    await expect(reopened.restoreBackup(changed, key)).rejects.toThrow('DAILY_BACKUP_CATEGORY_CONFLICT')
+    expect(await reopened.list()).toEqual(expectedRows)
+    raw!.close()
+    raw = undefined
+  }
+})

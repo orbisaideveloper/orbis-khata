@@ -211,11 +211,12 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
-      "blob": "21b5719e9d3b69c4f26a45109a7d4ee0b07f279d",
-      "behavior": "Keep the independent Daily Ledger recovery view-lifetime guard",
+      "blob": "e803fe2dc6157584a73a7c05bd12b08bc5e6c941",
+      "behavior": "Show actionable update or compatible-file guidance for unsupported archives without offering confirmation.",
       "scenarios": [
         "central-account-08",
-        "central-account-09"
+        "central-account-09",
+        "DB-13"
       ],
       "tests": [
         "src/App.settings.test.tsx",
@@ -227,7 +228,7 @@
         "src/native-local/drive-view-lifecycle.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Only the independent mounted-view guard is shared; canonical identity, archive formats, financial writers, outbox, receipts, and feed are unchanged. Sync v2 stays off."
+      "syncReason": "Feedback only; no new control or change in owner verification, restore format or Sync v2 behavior."
     },
     "src/native-local/DriveBackupPanel.tsx": {
       "blob": "39b736814a4a9efc0e8840d749a9e7a4dab8900c",
@@ -950,16 +951,17 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/backup.ts": {
-      "blob": "81a4655a6ceb6148c656a4ab5405e390ac64ebb6",
-      "behavior": "Authenticates and validates business master/cash references inside the existing encrypted archive.",
+      "blob": "ae7c0acabe135f995d849c4eab7732bc4a375bbc",
+      "behavior": "Reject v2-only category assignments in a v1 archive rather than dropping them silently.",
       "scenarios": [
         "DB-13"
       ],
       "tests": [
-        "tests/daily-ledger/repository.test.ts"
+        "tests/daily-ledger/repository.test.ts",
+        "src/daily-ledger/backup.test.ts"
       ],
-      "syncImpact": "INTEGRATION REQUIRED",
-      "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Preserve existing encrypted archive versions and integrity checks; version-specific validation only, Sync v2 OFF."
     },
     "src/daily-ledger/business-accounts.ts": {
       "blob": "99db040f8734a5a683b8ac50e2d0bfc64e4b7ce5",
@@ -1070,8 +1072,8 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/repository.ts": {
-      "blob": "8ff127a7d43fe08b3f8ded4d9c30fcfa95c6e83f",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "c97da55e7410d38820a2d84f637b3e47d8d30c6b",
+      "behavior": "Read back and compare all typed category fields across valid property orderings; retain conflict and transaction rollback.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13"
@@ -1083,7 +1085,7 @@
         "tests/daily-ledger/repository.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+      "syncReason": "No backup format, stable ID or command change; compare decoded metadata by validated field values; Sync v2 remains OFF."
     },
     "src/daily-ledger/server-service.ts": {
       "blob": "f4fb75458f384ebe1b11e2551ee7fb58c92ad7b5",
@@ -1164,19 +1166,22 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "d9efaa0961d2762f8c5b4775d318e10c97452486",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "7e0b7e653efbc948203d82cdffe8bdaa1d796bf9",
+      "behavior": "Persist Lottery recurrence through the owner-scoped SQLite snapshot transaction before exposing it; leave effect-free reads unchanged.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-lottery-01"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx"
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "src/native-local/snapshot.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+      "syncReason": "No new command, archive, receipt or Sync v2 protocol. Existing Lottery changes are applied only in the active local SQLite snapshot; Sync v2 remains OFF."
     },
     "src/accounting/api.ts": {
       "blob": "2206a6b63e930e77bdffc7c6c37137a56acdc074",
@@ -1192,6 +1197,19 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Preserves existing transport behavior and error messages; no accounting or Sync wire contract changes."
+    },
+    "src/demo/store.ts": {
+      "blob": "ae237fdd2950f3476205144d339ddc9796f87168",
+      "behavior": "Stage only canonical changes from a Lottery workspace open; explicit command replay stays idempotent.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "src/native-local/snapshot.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."
     }
   }
 }
