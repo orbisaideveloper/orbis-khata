@@ -55,3 +55,42 @@ it('sets the native light-dismiss policy before opening a supported dialog',()=>
     else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
   }
 })
+
+it('closes the native modal before removal and focuses the shell title if its opener is no longer usable',()=>{
+  const states: boolean[] = []
+  const prototype = HTMLDialogElement.prototype
+  const showModal = Object.getOwnPropertyDescriptor(prototype,'showModal')
+  const close = Object.getOwnPropertyDescriptor(prototype,'close')
+  Object.defineProperty(prototype,'showModal',{configurable:true,value:function (this: HTMLDialogElement) {
+    this.setAttribute('open','')
+    this.querySelector('button')?.focus()
+  }})
+  Object.defineProperty(prototype,'close',{configurable:true,value:function (this: HTMLDialogElement) {
+    states.push(this.isConnected)
+    this.removeAttribute('open')
+  }})
+  const frame = (open:boolean, disabled:boolean) => <ApplicationShell page="home"
+    header={<header className="ms-header"><button disabled={disabled}>Open</button><h1 tabIndex={-1}>Ledger</h1></header>}
+    bottom={null} layer={open ? <ShellDialog title="Panel" closeLabel="Close" close={()=>{}}>Contents</ShellDialog> : null}>
+      Work area
+    </ApplicationShell>
+  try {
+    const view=render(frame(false,false))
+    const opener=screen.getByRole('button',{name:'Open'})
+    act(()=>opener.focus())
+    view.rerender(frame(true,false))
+    expect(screen.getByRole('button',{name:'Close'})).toHaveFocus()
+    view.rerender(frame(false,false))
+    expect(opener).toHaveFocus()
+    view.rerender(frame(true,false))
+    view.rerender(frame(true,true))
+    view.rerender(frame(false,true))
+    expect(screen.getByRole('heading',{name:'Ledger'})).toHaveFocus()
+    expect(states).toEqual([true,true])
+  } finally {
+    if(showModal) Object.defineProperty(prototype,'showModal',showModal)
+    else Reflect.deleteProperty(prototype,'showModal')
+    if(close) Object.defineProperty(prototype,'close',close)
+    else Reflect.deleteProperty(prototype,'close')
+  }
+})

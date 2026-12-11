@@ -194,10 +194,13 @@
     margin: 0;
   }
 
-  .login-scene > :is(.login-title, .form, .privacy-links) {
+  .login-scene > :is(.login-title, .form, .privacy-links),
+  .phone[data-view="login"] > .form {
     width: min(100%, 480px);
     align-self: center;
   }
+
+  .phone[data-view="login"] > .form { margin-inline: auto; }
 
   .workspace-scene .modules {
     grid-template-columns: repeat(2, minmax(0, 1fr));

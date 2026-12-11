@@ -136,7 +136,17 @@ test('Android bridge opens exact draw PDFs without a browser while keeping the s
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.getByRole('button',{ name:'Lottery Sambad PDF for this draw'}).click()
   const gazette = page.getByRole('button',{name:'Original official gazette for this draw'})
-  await gazette.click()
+  const touchOnly = await page.evaluate(() => !matchMedia('(hover: hover)').matches)
+  if (touchOnly) {
+    await gazette.tap()
+    await expect(gazette).toBeEnabled()
+    await page.screenshot({ path: test.info().outputPath('pdf-navigation-after-touch.png') })
+    await expect(gazette).toHaveCSS('background-color', 'rgb(248, 251, 255)')
+  } else {
+    await gazette.hover()
+    await expect(gazette).toHaveCSS('background-color', 'rgb(237, 245, 255)')
+    await gazette.click()
+  }
   await page.getByLabel('Draw time (IST)').selectOption('6pm')
   await gazette.click()
   const nativeCalls = await page.evaluate(() => Reflect.get(window,'orbisTestPdfCalls'))

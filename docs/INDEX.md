@@ -48,6 +48,7 @@ Customer statement delivery review candidate: [Android/web statement relay](CUST
 | Inventory / stock | [Inventory Activation](INVENTORY_ACTIVATION.md), [Stock Transfer Verification](STOCK_TRANSFER_VERIFICATION.md) |
 | Production / lottery | [Production & Lottery](PRODUCTION_LOTTERY_20261031.md), [Lottery Verification](LOTTERY_VERIFICATION_20261030.md) |
 | Android & app UI | [Android Release](ANDROID_RELEASE.md), [Design Review](APP_DESIGN_REVIEW.md) |
+| Current display inventory and future Daily Ledger design | [Display Architecture](design/DISPLAY-ARCHITECTURE-MAP.md), [Approved Design Baseline](design/ORBIS-DESIGN-BASELINE.md), [Future Integration](design/FUTURE-THEME-INTEGRATION.md). Documentation only; no active shared theme. |
 
 Read these with their dates: an older implementation note does not override current code.
 

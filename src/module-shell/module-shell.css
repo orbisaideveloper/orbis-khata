@@ -53,7 +53,7 @@
 .ms-dialog-inner input { width: 100%; padding: 10px; margin-block: 8px; border: 1px solid #ddd; border-radius: 7px; font: inherit; }
 .module-shell .ms-dialog-inner > button,.module-shell .ms-dialog-inner form button { display: block; width: 100%; text-align: start; padding: 13px; border-bottom: 1px solid #eee; }
 .module-shell .ms-drawer { inset: 0 auto 0 0; margin: 0; width: min(340px,90vw); max-width: none; height: var(--ms-viewport, 100dvh); max-height: none; border-radius: 0; overflow: hidden; }
-.ms-drawer-inner { display: flex; flex-direction: column; height: 100%; padding: max(12px,env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
+.ms-drawer-inner { display: flex; flex-direction: column; height: 100%; padding: max(12px,env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
 .ms-drawer .ms-dialog-head { padding-bottom: 8px; }
 .ms-drawer-body { flex: 1; overflow: auto; overscroll-behavior: contain; }
 .ms-drawer-body details { border-bottom: 1px solid #eee; padding: 12px 0; }

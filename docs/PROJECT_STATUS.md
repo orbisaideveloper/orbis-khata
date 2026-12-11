@@ -1,3 +1,9 @@
+## 11 December 2026 IST — OMAIR-012B, unpushed local display candidate
+
+The [display map](design/DISPLAY-ARCHITECTURE-MAP.md) and [future Daily Ledger plan](design/FUTURE-THEME-INTEGRATION.md) are documentation only. Current module styles and theme preferences remain active as before. Reuse the existing wide sign-in layout for direct password reset and explicit Android re-entry. Restrict two demonstrated stale touch hover tints in Lottery Settings/PDF controls without changing ordinary mouse hover, selected/open colors or keyboard feedback. Keep narrow Lottery Dashboard period labels inside their buttons with intrinsic wrapping. See the [display findings](design/DISPLAY-FINDINGS-OMAIR-012B.md) for scope and device limits.
+
+Preserve prior OP-22, all 899 controls, 23 original OP entries, report-only VDCG, the Business Collection hold, and Sync v2 OFF. Source/package recovery and raw browser/quality evidence are linked from canonical OMAIR Drive docs. No publication, deployment, physical testing or common-theme migration.
+
 ## 11 December 2026 IST — OMAIR-011B, unpushed Segment 03 candidate
 
 The accepted hosted base is 6694f479. The native Lottery workspace now saves

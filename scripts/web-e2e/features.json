@@ -1,20 +1,340 @@
 {
   "version": 1,
   "features": [
-    {"id":"AUTH-01","navigation":"Welcome / Sign in","source":"src/auth/AccountForm.tsx","journey":"Password signup, login, logout and profile","preconditions":"Synthetic central account","inputs":"Fixture credentials, first and last names","ui":"Stable identity across reload and no private workspace after logout","backend":"Canonical customer ID and no client-supplied owner","positive":["central-account-01","central-account-02","central-account-06"],"negative":["central-account-03"],"boundary":["central-account-04"],"status":"PARTIAL","blocker":"Managed authentication and duplicate-account behavior remain separate."},
-    {"id":"AUTH-02","navigation":"Sign in / Recover account","source":"src/auth/AccountForm.tsx","journey":"Recovery token and password reset","preconditions":"Synthetic recovery token","inputs":"Fixture recovery link and changed password","ui":"Clear link token and return to the same account","backend":"Reset request uses the current recovered session","positive":["central-account-05"],"negative":[],"boundary":["central-account-05"],"status":"PARTIAL","blocker":"Managed email delivery, wrong tokens and expiry edges pending."},
-    {"id":"AUTH-03","navigation":"Sign in / Google; Security & sign-in / Link Google","source":"src/auth/GoogleAccountButton.tsx","journey":"Google signup, collision, retry and explicit linking","preconditions":"Google provider and Admin protocol stubs","inputs":"43-character nonce; two single-use challenge values","ui":"Persist account on success and stay signed out on collision","backend":"Correct current nonce and bearer on explicit link; verified email readback and no second-link control","positive":["google-account-01","google-account-03"],"negative":["google-account-02"],"boundary":["google-account-02"],"status":"PARTIAL","blocker":"Live provider controls and actual duplicate signup not exercised."},
-    {"id":"ONBOARD-01","navigation":"Welcome / Sign-in / Modules / Help & Tutorials","source":"src/HighlightTour.tsx","journey":"Language, account and module-specific guidance in the existing navigation","preconditions":"Synthetic protocol fixture; fresh UI preference; existing access rules","inputs":"Bengali, Hindi, English; switch, toolbar, keyboard and Android bridge Back","ui":"Independent guides; no overlay, obstruction or reserved space after exit; responsive screenshots and reduced motion","backend":"Only explicit existing user actions may write; tour progression is local and non-financial","positive":["central-account-07","central-account-12"],"negative":["central-account-12"],"boundary":["central-account-07","central-account-12"],"status":"PARTIAL","blocker":"Physical APK acceptance and real TalkBack/font scaling are separate; test mappings under tests/registry."},
-    {"id":"NAV-01","navigation":"Welcome / Guest / Khata","source":"src/App.tsx","journey":"Guest module shell and stored language","preconditions":"Development-only guest fixture","inputs":"Bengali and English; reload","ui":"Show empty balances, disabled financial actions and return to welcome","backend":"Guest does not authenticate or mutate data","positive":["smoke-smoke-01","smoke-smoke-02"],"negative":["smoke-smoke-01"],"boundary":["smoke-smoke-02"],"status":"PARTIAL","blocker":"Physical Android and full keyboard audit pending."},
-    {"id":"DASH-01","navigation":"Khata / Summary and reports","source":"src/accounting/OverviewDetails.tsx","journey":"Due, cash and expense drill-down","preconditions":"Mock company and existing entries","inputs":"Customers with outstanding balance; cash and bank figures","ui":"Drill-down retains independent Ledger and responsive layout","backend":"Totals correspond to selected journal scope","positive":["central-overview-01","central-dashboard-details-01","central-dashboard-details-02","central-dashboard-details-03"],"negative":[],"boundary":["central-business-reports-01"],"status":"PARTIAL","blocker":"Complete layout baseline and filter combinations pending."},
-    {"id":"BUS-01","navigation":"Khata / Masters / parties and items","source":"src/demo/Masters.tsx","journey":"Create, reload and confirm deletion","preconditions":"Mock company owner","inputs":"Synthetic party/item names and delete confirm/cancel","ui":"Master survives reload and delete confirmation is required","backend":"Scoped mutation targets the selected master","positive":["central-masters-01"],"negative":["central-masters-01"],"boundary":[],"status":"PARTIAL","blocker":"Cross-tenant master edits need real business backend acceptance."},
-    {"id":"BUS-02","navigation":"Khata / Sales, purchases and payments","source":"src/demo/InvoicePage.tsx","journey":"Credit billing, advance and payment reporting","preconditions":"Synthetic cash/bank accounts and bills","inputs":"Excess receipt; unsettled sale; settled payments","ui":"Report shows correct credit, cash and bank split","backend":"Credit profit does not increase cash until collected","positive":["central-bill-advance-01","central-business-reports-01"],"negative":["central-bill-advance-01"],"boundary":["central-bill-advance-01","DB-KHATA-02","DB-KHATA-03"],"status":"PARTIAL","blocker":"All receipt allocation, advance, correction and live gateway journeys remain incomplete."},
-    {"id":"EXP-01","navigation":"Khata / Expenses","source":"src/accounting/Expenses.tsx","journey":"Schedule, dues and partial payment","preconditions":"Mock company and expense account","inputs":"One-row expenses with partial or complete payment","ui":"Show exact amounts and distinguish optional schedule","backend":"Payments are allocated to the designated expense","positive":["central-optional-expenses-01","central-optional-expenses-02","central-optional-expenses-03"],"negative":[],"boundary":["central-optional-expenses-01"],"status":"PARTIAL","blocker":"Household separation and all expense schedules/corrections need further coverage."},
-    {"id":"DAIRY-01","navigation":"Farming / Company production","source":"src/demo/DemoWorkspace.tsx","journey":"Own milk production and direct purchase allocation","preconditions":"Production-enabled mock company","inputs":"Fixture quantities, rates and production batches","ui":"Visible stock/profit and exact refresh reconciliation","backend":"Output and purchases remain single-posted","positive":["central-production-01","central-profit-reconciliation-01","central-profit-reconciliation-02","central-profit-reconciliation-03"],"negative":["central-production-01"],"boundary":[],"status":"PARTIAL","blocker":"Milk delivery, cattle and all production corrections remain unmapped."},
-    {"id":"STOCK-01","navigation":"Khata / Inventory / Stock","source":"src/inventory/Inventory.tsx","journey":"Stock transfer, optional godown, selected value","preconditions":"Synthetic inventory and warehouse","inputs":"Quantity, rate and routing selection","ui":"Value and destination reconcile on screen","backend":"Noncash stock movement does not invent a payment","positive":["central-stock-transfer-01","central-stock-transfer-02","central-stock-transfer-03"],"negative":[],"boundary":["central-bill-advance-01"],"status":"PARTIAL","blocker":"Real warehouse concurrency and inventory correction not observed through browser."},
-    {"id":"LOT-01","navigation":"Lottery / Books and results","source":"src/lottery-results/LotteryResults.tsx","journey":"Masters, formulas, split payment and isolated results","preconditions":"Synthetic lottery owner","inputs":"Formula rows, fixture payment and PDF links","ui":"Daily ledger restores after reload and results stay isolated","backend":"Use Lottery contracts for tested sale/payment flows","positive":["central-lottery-01","central-lottery-results-01"],"negative":["central-lottery-results-01"],"boundary":[],"status":"PARTIAL","blocker":"PWD, bulk winning, large historical pagination and duplicate/correction matrix incomplete."},
-    {"id":"DL-01","navigation":"Daily Ledger / Home, History and People","source":"src/daily-ledger/DailyLedger.tsx","journey":"Amounts, transfers, atomic edit, cancellation and period boundaries","preconditions":"Compiled sample or disposable PostgreSQL owner","inputs":"₹12.34 year-boundary receipt, large amount, partial correction and audit","ui":"Exact opening and closing, correct date filter and responsive navigation","backend":"Immutable operation pair, two owners kept separate","positive":["ledger-accounting-01","ledger-accounting-02","ledger-accounting-04","ledger-accounting-08","DB-11","DB-12"],"negative":["ledger-accounting-08","DB-02","DB-08","DB-10"],"boundary":["ledger-accounting-07","ledger-accounting-08","DB-03"],"status":"PARTIAL","blocker":"Full category, savings, dues and month boundary real-browser matrix pending."},
-    {"id":"DOC-01","navigation":"Daily Ledger / History and Budget; Khata / Invoice","source":"src/daily-ledger/LedgerDocumentActions.tsx","journey":"XLSX actual cells, PDF generation and isolated HTML print","preconditions":"Synthetic report and invoice","inputs":"Filtered rows and fiscal date range","ui":"Only selected statement and correct period totals are exported","backend":"Document is generated without writing financial data","positive":["ledger-accounting-04","ledger-accounting-05","central-bill-share-01"],"negative":["ledger-accounting-07"],"boundary":["ledger-accounting-07"],"status":"PARTIAL","blocker":"Physical share/print and per-screen PDF contents remain incomplete."},
-    {"id":"SYNC-01","navigation":"Installed browser shell and shared statement","source":"src/PwaStatus.tsx","journey":"Offline shell and durable relay save before acknowledgement","preconditions":"Synthetic interrupted relay","inputs":"Offline or delayed ACK; reload","ui":"Shell reopens without cached private data and statement survives","backend":"Relay is acknowledged only after persistence","positive":["central-pwa-01","central-statement-relay-01"],"negative":["central-statement-relay-01"],"boundary":["central-pwa-01"],"status":"PARTIAL","blocker":"Multi-device sync, backup restore and physical Android acceptance pending."}
+    {
+      "id": "AUTH-01",
+      "navigation": "Welcome / Sign in",
+      "source": "src/auth/AccountForm.tsx",
+      "journey": "Password signup, login, logout and profile",
+      "preconditions": "Synthetic central account",
+      "inputs": "Fixture credentials, first and last names",
+      "ui": "Stable identity across reload and no private workspace after logout",
+      "backend": "Canonical customer ID and no client-supplied owner",
+      "positive": [
+        "central-account-01",
+        "central-account-02",
+        "central-account-06"
+      ],
+      "negative": [
+        "central-account-03"
+      ],
+      "boundary": [
+        "central-account-04",
+        "central-account-15"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Managed authentication and duplicate-account behavior remain separate."
+    },
+    {
+      "id": "AUTH-02",
+      "navigation": "Sign in / Recover account",
+      "source": "src/auth/AccountForm.tsx",
+      "journey": "Recovery token and password reset",
+      "preconditions": "Synthetic recovery token",
+      "inputs": "Fixture recovery link and changed password",
+      "ui": "Clear link token and return to the same account",
+      "backend": "Reset request uses the current recovered session",
+      "positive": [
+        "central-account-05"
+      ],
+      "negative": [],
+      "boundary": [
+        "central-account-05"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Managed email delivery, wrong tokens and expiry edges pending."
+    },
+    {
+      "id": "AUTH-03",
+      "navigation": "Sign in / Google; Security & sign-in / Link Google",
+      "source": "src/auth/GoogleAccountButton.tsx",
+      "journey": "Google signup, collision, retry and explicit linking",
+      "preconditions": "Google provider and Admin protocol stubs",
+      "inputs": "43-character nonce; two single-use challenge values",
+      "ui": "Persist account on success and stay signed out on collision",
+      "backend": "Correct current nonce and bearer on explicit link; verified email readback and no second-link control",
+      "positive": [
+        "google-account-01",
+        "google-account-03"
+      ],
+      "negative": [
+        "google-account-02"
+      ],
+      "boundary": [
+        "google-account-02"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Live provider controls and actual duplicate signup not exercised."
+    },
+    {
+      "id": "ONBOARD-01",
+      "navigation": "Welcome / Sign-in / Modules / Help & Tutorials",
+      "source": "src/HighlightTour.tsx",
+      "journey": "Language, account and module-specific guidance in the existing navigation",
+      "preconditions": "Synthetic protocol fixture; fresh UI preference; existing access rules",
+      "inputs": "Bengali, Hindi, English; switch, toolbar, keyboard and Android bridge Back",
+      "ui": "Independent guides; no overlay, obstruction or reserved space after exit; responsive screenshots and reduced motion",
+      "backend": "Only explicit existing user actions may write; tour progression is local and non-financial",
+      "positive": [
+        "central-account-07",
+        "central-account-12"
+      ],
+      "negative": [
+        "central-account-12"
+      ],
+      "boundary": [
+        "central-account-07",
+        "central-account-12"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Physical APK acceptance and real TalkBack/font scaling are separate; test mappings under tests/registry."
+    },
+    {
+      "id": "NAV-01",
+      "navigation": "Welcome / Guest / Khata",
+      "source": "src/App.tsx",
+      "journey": "Guest module shell and stored language",
+      "preconditions": "Development-only guest fixture",
+      "inputs": "Bengali and English; reload",
+      "ui": "Show empty balances, disabled financial actions and return to welcome",
+      "backend": "Guest does not authenticate or mutate data",
+      "positive": [
+        "smoke-smoke-01",
+        "smoke-smoke-02"
+      ],
+      "negative": [
+        "smoke-smoke-01"
+      ],
+      "boundary": [
+        "smoke-smoke-02"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Physical Android and full keyboard audit pending."
+    },
+    {
+      "id": "DASH-01",
+      "navigation": "Khata / Summary and reports",
+      "source": "src/accounting/OverviewDetails.tsx",
+      "journey": "Due, cash and expense drill-down",
+      "preconditions": "Mock company and existing entries",
+      "inputs": "Customers with outstanding balance; cash and bank figures",
+      "ui": "Drill-down retains independent Ledger and responsive layout",
+      "backend": "Totals correspond to selected journal scope",
+      "positive": [
+        "central-overview-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03"
+      ],
+      "negative": [],
+      "boundary": [
+        "central-business-reports-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Complete layout baseline and filter combinations pending."
+    },
+    {
+      "id": "BUS-01",
+      "navigation": "Khata / Masters / parties and items",
+      "source": "src/demo/Masters.tsx",
+      "journey": "Create, reload and confirm deletion",
+      "preconditions": "Mock company owner",
+      "inputs": "Synthetic party/item names and delete confirm/cancel",
+      "ui": "Master survives reload and delete confirmation is required",
+      "backend": "Scoped mutation targets the selected master",
+      "positive": [
+        "central-masters-01"
+      ],
+      "negative": [
+        "central-masters-01"
+      ],
+      "boundary": [],
+      "status": "PARTIAL",
+      "blocker": "Cross-tenant master edits need real business backend acceptance."
+    },
+    {
+      "id": "BUS-02",
+      "navigation": "Khata / Sales, purchases and payments",
+      "source": "src/demo/InvoicePage.tsx",
+      "journey": "Credit billing, advance and payment reporting",
+      "preconditions": "Synthetic cash/bank accounts and bills",
+      "inputs": "Excess receipt; unsettled sale; settled payments",
+      "ui": "Report shows correct credit, cash and bank split",
+      "backend": "Credit profit does not increase cash until collected",
+      "positive": [
+        "central-bill-advance-01",
+        "central-business-reports-01"
+      ],
+      "negative": [
+        "central-bill-advance-01"
+      ],
+      "boundary": [
+        "central-bill-advance-01",
+        "DB-KHATA-02",
+        "DB-KHATA-03"
+      ],
+      "status": "PARTIAL",
+      "blocker": "All receipt allocation, advance, correction and live gateway journeys remain incomplete."
+    },
+    {
+      "id": "EXP-01",
+      "navigation": "Khata / Expenses",
+      "source": "src/accounting/Expenses.tsx",
+      "journey": "Schedule, dues and partial payment",
+      "preconditions": "Mock company and expense account",
+      "inputs": "One-row expenses with partial or complete payment",
+      "ui": "Show exact amounts and distinguish optional schedule",
+      "backend": "Payments are allocated to the designated expense",
+      "positive": [
+        "central-optional-expenses-01",
+        "central-optional-expenses-02",
+        "central-optional-expenses-03"
+      ],
+      "negative": [],
+      "boundary": [
+        "central-optional-expenses-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Household separation and all expense schedules/corrections need further coverage."
+    },
+    {
+      "id": "DAIRY-01",
+      "navigation": "Farming / Company production",
+      "source": "src/demo/DemoWorkspace.tsx",
+      "journey": "Own milk production and direct purchase allocation",
+      "preconditions": "Production-enabled mock company",
+      "inputs": "Fixture quantities, rates and production batches",
+      "ui": "Visible stock/profit and exact refresh reconciliation",
+      "backend": "Output and purchases remain single-posted",
+      "positive": [
+        "central-production-01",
+        "central-profit-reconciliation-01",
+        "central-profit-reconciliation-02",
+        "central-profit-reconciliation-03"
+      ],
+      "negative": [
+        "central-production-01"
+      ],
+      "boundary": [],
+      "status": "PARTIAL",
+      "blocker": "Milk delivery, cattle and all production corrections remain unmapped."
+    },
+    {
+      "id": "STOCK-01",
+      "navigation": "Khata / Inventory / Stock",
+      "source": "src/inventory/Inventory.tsx",
+      "journey": "Stock transfer, optional godown, selected value",
+      "preconditions": "Synthetic inventory and warehouse",
+      "inputs": "Quantity, rate and routing selection",
+      "ui": "Value and destination reconcile on screen",
+      "backend": "Noncash stock movement does not invent a payment",
+      "positive": [
+        "central-stock-transfer-01",
+        "central-stock-transfer-02",
+        "central-stock-transfer-03"
+      ],
+      "negative": [],
+      "boundary": [
+        "central-bill-advance-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Real warehouse concurrency and inventory correction not observed through browser."
+    },
+    {
+      "id": "LOT-01",
+      "navigation": "Lottery / Books and results",
+      "source": "src/lottery-results/LotteryResults.tsx",
+      "journey": "Masters, formulas, split payment and isolated results",
+      "preconditions": "Synthetic lottery owner",
+      "inputs": "Formula rows, fixture payment and PDF links",
+      "ui": "Daily ledger restores after reload and results stay isolated",
+      "backend": "Use Lottery contracts for tested sale/payment flows",
+      "positive": [
+        "central-lottery-01",
+        "central-lottery-results-01"
+      ],
+      "negative": [
+        "central-lottery-results-01"
+      ],
+      "boundary": [],
+      "status": "PARTIAL",
+      "blocker": "PWD, bulk winning, large historical pagination and duplicate/correction matrix incomplete."
+    },
+    {
+      "id": "DL-01",
+      "navigation": "Daily Ledger / Home, History and People",
+      "source": "src/daily-ledger/DailyLedger.tsx",
+      "journey": "Amounts, transfers, atomic edit, cancellation and period boundaries",
+      "preconditions": "Compiled sample or disposable PostgreSQL owner",
+      "inputs": "₹12.34 year-boundary receipt, large amount, partial correction and audit",
+      "ui": "Exact opening and closing, correct date filter and responsive navigation",
+      "backend": "Immutable operation pair, two owners kept separate",
+      "positive": [
+        "ledger-accounting-01",
+        "ledger-accounting-02",
+        "ledger-accounting-04",
+        "ledger-accounting-08",
+        "DB-11",
+        "DB-12"
+      ],
+      "negative": [
+        "ledger-accounting-08",
+        "DB-02",
+        "DB-08",
+        "DB-10"
+      ],
+      "boundary": [
+        "ledger-accounting-07",
+        "ledger-accounting-08",
+        "DB-03"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Full category, savings, dues and month boundary real-browser matrix pending."
+    },
+    {
+      "id": "DOC-01",
+      "navigation": "Daily Ledger / History and Budget; Khata / Invoice",
+      "source": "src/daily-ledger/LedgerDocumentActions.tsx",
+      "journey": "XLSX actual cells, PDF generation and isolated HTML print",
+      "preconditions": "Synthetic report and invoice",
+      "inputs": "Filtered rows and fiscal date range",
+      "ui": "Only selected statement and correct period totals are exported",
+      "backend": "Document is generated without writing financial data",
+      "positive": [
+        "ledger-accounting-04",
+        "ledger-accounting-05",
+        "central-bill-share-01"
+      ],
+      "negative": [
+        "ledger-accounting-07"
+      ],
+      "boundary": [
+        "ledger-accounting-07"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Physical share/print and per-screen PDF contents remain incomplete."
+    },
+    {
+      "id": "SYNC-01",
+      "navigation": "Installed browser shell and shared statement",
+      "source": "src/PwaStatus.tsx",
+      "journey": "Offline shell and durable relay save before acknowledgement",
+      "preconditions": "Synthetic interrupted relay",
+      "inputs": "Offline or delayed ACK; reload",
+      "ui": "Shell reopens without cached private data and statement survives",
+      "backend": "Relay is acknowledged only after persistence",
+      "positive": [
+        "central-pwa-01",
+        "central-statement-relay-01"
+      ],
+      "negative": [
+        "central-statement-relay-01"
+      ],
+      "boundary": [
+        "central-pwa-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Multi-device sync, backup restore and physical Android acceptance pending."
+    }
   ]
 }

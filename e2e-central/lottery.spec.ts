@@ -105,7 +105,20 @@ test('independent lottery creates masters, saves daily formulas, receives split 
   const settings=header.locator('.workspace-settings>summary');expect((await settings.boundingBox())!.height).toBeLessThan(48);
   expect(await settings.evaluate(el=>getComputedStyle(el).listStyleType)).toBe('none');await expect(header.getByRole('button',{name:'Account & profile',exact:true})).toHaveCount(0);await expect(header.getByRole('combobox')).toBeVisible();await expect(header.getByRole('button',{name:'Appearance',exact:true})).toBeVisible();
   await page.screenshot({path:test.info().outputPath(`lottery-settings-${width}.png`)});
-  await settings.click();await menuButton.click();
+  await expect(settings).toHaveCSS('background-color','rgb(229, 237, 243)');
+  const touchNavigation=await page.evaluate(()=>!matchMedia('(hover: hover)').matches);
+  if(touchNavigation){
+   await settings.tap();
+   await expect(header.getByRole('combobox')).toBeHidden();
+   await page.screenshot({path:test.info().outputPath(`lottery-settings-closed-touch-${width}.png`)});
+   await expect(settings).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  }else{
+   await settings.click();
+   await expect(header.getByRole('combobox')).toBeHidden();
+   await settings.hover();
+   await expect(settings).toHaveCSS('background-color','rgb(229, 237, 243)');
+  }
+  await menuButton.click();
  }
  await page.setViewportSize(originalViewport);
 await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabel('More options').click();await header.getByText('Settings',{exact:true}).click();await expect(header.getByRole('combobox')).toBeVisible();
@@ -129,6 +142,26 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await page.screenshot({path:test.info().outputPath('lottery-cash.png'),fullPage:true});
  await page.getByRole('button',{name:/Back/}).click();await page.getByRole('button',{name:/Back/}).click();
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0);const periods=page.getByLabel('Dashboard period');expect((await periods.boundingBox())!.height).toBeLessThan(65);await expect(periods.getByRole('button',{name:'3 Days',exact:true})).toHaveCount(0);
+ const dashboardViewport = page.viewportSize()!;
+ await page.setViewportSize({width:320,height:640});
+ await page.evaluate(()=>document.fonts.ready);
+ const assertPeriodLabelsFit = async () => {
+  const labels = await periods.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{
+   const range=document.createRange();range.selectNodeContents(button);
+   const label=range.getBoundingClientRect(), bounds=button.getBoundingClientRect();
+   return {name:button.textContent,inside:label.left>=bounds.left&&label.right<=bounds.right};
+  }));
+  expect(labels).toHaveLength(5);
+  expect(labels.filter(label=>!label.inside)).toEqual([]);
+  expect(await periods.evaluate(bar=>bar.scrollWidth<=bar.clientWidth)).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ };
+ await assertPeriodLabelsFit();
+ const largerPeriodText = await page.addStyleTag({content:'.lottery-period-bar .lottery-dashboard-periods button{font-size:20px}'});
+ try { await assertPeriodLabelsFit(); }
+ finally { await largerPeriodText.evaluate(style=>style.remove()); }
+ await page.screenshot({path:test.info().outputPath('lottery-period-320.png'),scale:'css',animations:'disabled',caret:'hide'});
+ await page.setViewportSize(dashboardViewport);
  await periods.getByRole('button',{name:'Yesterday',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();await expect(page.getByLabel('Commission statement').getByRole('button',{name:'2026-10-29',exact:true})).toBeVisible();await page.getByRole('button',{name:/Back/}).click();
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Masters',exact:true}).click();await party('Seller','Missing seller','10');await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await page.getByLabel('Dashboard period').getByRole('button',{name:'This week',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();const commission=page.getByLabel('Commission statement');await expect(commission.getByRole('button',{name:'2026-10-26',exact:true})).toBeVisible();await expect(commission.getByRole('button',{name:'2026-11-01',exact:true})).toBeVisible();

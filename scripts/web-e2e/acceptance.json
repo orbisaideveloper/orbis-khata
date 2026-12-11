@@ -82,6 +82,22 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "central-account-15",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "tablet first open and Android re-entry use the existing wide sign-in layout",
+      "preconditions": "Synthetic Android platform plus a rejected local identity hint; no native storage or real tablet",
+      "expected": "Clean Welcome, existing login/signup/recovery screens, manual re-entry at 768/1024/390 CSS px, centered readable form, no page overflow and keyboard focus",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual tablet first launch, native WebView and IME acceptance remain separate"
+    },
+    {
       "id": "central-account-06",
       "suite": "central",
       "module": "identity",

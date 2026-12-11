@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import './module-shell.css'
 
 const paths = {
@@ -61,7 +61,7 @@ export function ApplicationShell({header, children, bottom, layer, page}: Readon
 export function ModuleHeader({ title, menu, back }: Readonly<{title:string; menu:Action; back:Action}>) {
   return <header className="ms-header">
     <button type="button" className="ms-iconbtn" aria-label={menu.label} onClick={menu.run}>⋯</button>
-    <h1>{title}</h1>
+    <h1 tabIndex={-1}>{title}</h1>
     <button type="button" className="ms-iconbtn" aria-label={back.label} onClick={back.run}>←</button>
   </header>
 }
@@ -94,12 +94,24 @@ export function ShellDialog({ title, close, closeLabel, children, drawer = false
 }>) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    // Set the HTML light-dismiss policy before opening the native dialog.
+    const shell = dialog.closest('.module-shell')
+    const active = document.activeElement
+    const opener = active instanceof HTMLElement && shell?.contains(active) ? active : null
+    // Close while the dialog is still connected: unmounting an open modal does
+    // not run the browser's normal focus restoration.
     dialog.setAttribute('closedby', 'any')
     dialog.showModal?.()
+    return () => {
+      if (dialog.open) dialog.close?.()
+      if (opener?.isConnected) {
+        opener.focus({preventScroll:true})
+        if (document.activeElement === opener) return
+      }
+      shell?.querySelector<HTMLElement>('.ms-header h1')?.focus({preventScroll:true})
+    }
   }, [])
   return <dialog ref={ref} open={typeof HTMLDialogElement!=='undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined} className={drawer?'ms-drawer':'ms-dialog'} aria-labelledby={id}
     onCancel={event => { event.preventDefault(); close() }}>

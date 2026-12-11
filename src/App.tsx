@@ -86,11 +86,11 @@ function accountStateScreen(account: ReturnType<typeof useAccount>, language: La
         </main>;
     }
     if (account.recovery) {
-        return <main className='phone'><AccountForm key='recovery' language={language} recovery onRecovered={() => account.setRecovery(false)}/></main>;
+        return <main className='phone' data-view='login'><AccountForm key='recovery' language={language} recovery onRecovered={() => account.setRecovery(false)}/></main>;
     }
     if (androidLocalFirst() && account.manualLogin) {
         // Do not clear the stored account hint or encrypted database to retry login.
-        return <main className='phone'><AccountForm key='manual-android-login' language={language} onRecovered={() => account.setRecovery(false)}/></main>;
+        return <main className='phone' data-view='login'><AccountForm key='manual-android-login' language={language} onRecovered={() => account.setRecovery(false)}/></main>;
     }
     return null;
 }

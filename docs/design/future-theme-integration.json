@@ -1,0 +1,1078 @@
+{
+  "schemaVersion": 1,
+  "task": "OMAIR-012B",
+  "status": "DOCUMENTATION_ONLY_NO_THEME_IMPLEMENTATION",
+  "baseCommit": "01bba4307d35081c3721476e8158e1458524faad",
+  "sourceTree": "070d78c5771ed50853961cc07eb3eb12676d6cf4",
+  "displayMappingAuthority": "DISPLAY-ARCHITECTURE-MAP.md and display-architecture.json; canonical features/control IDs remain scripts/omair/registry.json and scripts/omair/control-features.json",
+  "previousControlCount": 899,
+  "privateReferenceHandling": "Do not publish source package bytes or imagery in the public repo; checksums and source evidence only. Never generate product goldens from current screenshots.",
+  "designSourcePrecedence": [
+    "Latest explicit owner command: current appearance untouched; Daily Ledger future baseline only",
+    "V1 Registry approved behavioral and visual rules win when older shell or prototype differs",
+    "Original HTML, three owner-supplied screenshots and two-batch implementation handover provide historical provenance",
+    "Integrated preview and seven prototype captures support diagnostic matching only; no certifying pixel file",
+    "Existing module approved references remain authoritative within current module scope; missing approval cannot be invented"
+  ],
+  "dailyLedgerSource": {
+    "expectedArchiveSha256": "653c81b556a14f8fac50a9b9c6e556eb5b5871aaab14442cb0ca7a85c1ee41ea",
+    "driveFileId": "1D5N-YWfCF5v-9-U9K7X874WmOqw-dQH-",
+    "approvalDateIst": "2026-12-08",
+    "verifiedMembers": [
+      {
+        "path": "baseline/ORBIS-Approved-Design-Registry-V1.md",
+        "sha256": "65686405985990ffa4e075e99821b7b51be93f22a3875dc56a4ce335ba95d7b6"
+      },
+      {
+        "path": "baseline/orbis-daily-ledger-approved-shell.html",
+        "sha256": "d9694d79b4ee01920b4844a41f0696461b1670461e5dd0601027991f41bdecd7"
+      },
+      {
+        "path": "reference/ORBIS-Integrated-Preview-V1.html",
+        "sha256": "9e2bebf322a46ac7e425fc9b59859db83a9f8b9406d5a1e2926ed16cbbebd897"
+      }
+    ],
+    "extractedCssSha256": "815362e0c0178b5515552a180098e31109ed9ce5ae97844f5ea19c48de00149c",
+    "inlineCssMatchesExtracted": true,
+    "snapshots": [
+      {
+        "path": "screenshots/01-home.png",
+        "sha256": "9c4516ae150d03121a4b85aa4ea2662e5f36b1bfb442e20781c0d59920ffcd17",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/02-menu.png",
+        "sha256": "8608d218f0c521359351539319b6476148b76a2a92d793d28bb9c0504963a37b",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/03-business.png",
+        "sha256": "215b86fd17607d7cb322161eaa9ed08f8309cb3716346666367b4ecda4795899",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/04-details.png",
+        "sha256": "e27a8f23a92b39e52508f4eacba35f7677d4204af30c6de06f9969cab0bb5a58",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/05-receive.png",
+        "sha256": "4fcf46afb79b24392984e397c034b3150fc42c451b12ff78b439336c0d27e4c7",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/06-payment.png",
+        "sha256": "7d8b6d168c38a1c50255eaf553145736b125f7eae1557a3908742cbbd2097861",
+        "width": 390,
+        "height": 844,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/07-tablet-business.png",
+        "sha256": "c9a9d51b96e5926269688097d692c1548158a723794e611905761ef68daa9326",
+        "width": 1024,
+        "height": 768,
+        "origin": "reference Chromium capture from reconstructed demo (not deployed app or normative pixel golden)"
+      },
+      {
+        "path": "screenshots/17967140243594700947443086394819.webp",
+        "sha256": "958266f43bb7fc884c0a4771aaf99e8bc778290efcedad371b577565fb4db274",
+        "width": 1542,
+        "height": 2048,
+        "origin": "earlier owner tablet screenshot (historical; not a current physical-device receipt)"
+      },
+      {
+        "path": "screenshots/17967140770879129088915186835371.webp",
+        "sha256": "32766bb6a7f17e3da2824089930fd32fbe3540f68255cf8a5164b754dd53c781",
+        "width": 1542,
+        "height": 2048,
+        "origin": "earlier owner tablet screenshot (historical; not a current physical-device receipt)"
+      },
+      {
+        "path": "screenshots/17967141237411619572341692642382.webp",
+        "sha256": "8c5592b3e839abebb84049659d8534e0b0557afa360cb33b81cdc304141097dd",
+        "width": 1542,
+        "height": 2048,
+        "origin": "earlier owner tablet screenshot (historical; not a current physical-device receipt)"
+      }
+    ]
+  },
+  "settingsReferenceReceipts": [
+    {
+      "sourceHtmlName": "AP-001-R02.html",
+      "sha256FromPreviousVerifiedRenderManifest": "46eeb3758ceebfae577f3edfca5757fa17329b4e9e096929483f77b774c79bb4",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "AP-002-R01.html",
+      "sha256FromPreviousVerifiedRenderManifest": "3c058e2abe6208f7487db65f6d3168c991c9d932b73ca9ccd1145a7c25f77996",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "BR-001-R02.html",
+      "sha256FromPreviousVerifiedRenderManifest": "84f24ed34b32c35da72c34db707c088d8f777d6dbf94147bfc9f24f304452d59",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "BR-002-R01.html",
+      "sha256FromPreviousVerifiedRenderManifest": "dba259bb7e564bf4a59e25a06d3dde05ab6227ca3963ed2ea5498abe0137ae8d",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "BR-003-R01.html",
+      "sha256FromPreviousVerifiedRenderManifest": "c2a48505cec099f7f33f18d90706f8bdc9c0ad77299ff5fa60a8e64f32fdd5fe",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "SEC-001-R03.html",
+      "sha256FromPreviousVerifiedRenderManifest": "e7c3297af85fc852068860abdbe344e1d94965f6535dd46cb038b8d4eb78fb04",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    },
+    {
+      "sourceHtmlName": "SEC-002-R01.html",
+      "sha256FromPreviousVerifiedRenderManifest": "0414e494019752ec144230cbea574da6231f60d2b671ae449185a2a1a0afcefe",
+      "language": "en",
+      "status": "locked applicable Settings reference; prior OMAIR-012 read and render receipt; no new byte fetch or cross-module approval in this artifact"
+    }
+  ],
+  "normativeRules": [
+    "White edge-to-edge background; no outer gradient, frame, radius or box shadow; system bars white as scoped approved contract, respect cutouts/safe-area.",
+    "Centered bold title; horizontal three-dot menu left, Back right; borderless Modules and Monthly/Date Range on overview; compact date row and Monthly default.",
+    "Expandable own-module sections; Reports, Backup & Restore, Settings and Help & Tutorials separate; remove redundant Home inside drawer; keep Daily Ledger footer Home, Receive, Payment, Reports; only content scrolls; nested Home and Back follow actual navigation.",
+    "Home exactly three modules/cards and five financial summary metrics; keep existing Budget internal style.",
+    "Business overview cash-basis only, compact unboxed Date–Name–Amount with thin divider and 6px vertical padding target, latest first, stable order, positive green/no plus and negative red/minus; supported edit/delete only expanded with double confirmation.",
+    "Directional form with searchable party, editable date, Amount/Last Balance same level/scoped balance, matching category/subcategory controls, optional memo and reference; no financial policy inferred from theme concept."
+  ],
+  "illustrativeTokenCandidates": [
+    {
+      "id": "canvas",
+      "referenceExample": {
+        "surface": "#fff",
+        "text": "#202124",
+        "divider": "#eee",
+        "muted": "#666",
+        "periodMuted": "#687078"
+      },
+      "selector": "body, .summary, .muted, .today",
+      "classification": "source-verified prototype values; white full shell and no outer decorations normative"
+    },
+    {
+      "id": "semantics",
+      "referenceExample": {
+        "positive": "#176b4b",
+        "negative": "#a33e36",
+        "positiveTint": "#eaf5ee",
+        "negativeTint": "#fcf0ed",
+        "neutralBadge": "#f4f4f4",
+        "detailSurface": "#f7f7f7"
+      },
+      "selector": ".green, .red, .badge, .details",
+      "classification": "prototype values; signed money/color meanings normative for V1 scoped views, not global financial rules"
+    },
+    {
+      "id": "typography",
+      "referenceExample": {
+        "base": "14px system-ui,sans-serif",
+        "titleBase": "19px/750",
+        "titleIntegratedEffective": "18px/750, 15px at <=350px",
+        "cash": "36px/680, 32px at <=720px tall",
+        "metric": "19px/650",
+        "denseLabel": "12px",
+        "dateAside": "11px normal, 10px <=350px",
+        "numeric": "tabular-nums"
+      },
+      "selector": "body, .header h1, .cash, .metric b, .today",
+      "classification": "example only; live title 19/16; keep locale fonts and do not overwrite font preference"
+    },
+    {
+      "id": "geometry",
+      "referenceExample": {
+        "shell": "100dvh; flex column; content only overflow",
+        "contentMaxOriginal": "760px",
+        "integratedEffectiveContentMax": "960px",
+        "contentDefault": "12px 16px 16px base, then top 8px in integrated cascade",
+        "titleGrid": "44px 1fr 44px",
+        "compactAxes": "max-width:350px; max-height:720px",
+        "toolbarGap": "6px",
+        "bottom": "four columns, 5px 8px + bottom inset, 48px controls, 11px labels"
+      },
+      "selector": ".app, .scroll, .content, .header, .toolbar, .bottom",
+      "classification": "approved behavioral contour, exact numbers mockup-only; live ModuleShell 760px plus real minmax and inset handling"
+    },
+    {
+      "id": "controls",
+      "referenceExample": {
+        "modules": "borderless, 40px toolbar height, 600 weight",
+        "segmented": "#f3f3f3 track r8, p3, gap2; white selected with shadow; options r6 p6/10 and 32px minimum",
+        "entryActions": "white #ddd edge, r7, p8, 36px minimum",
+        "primarySave": "#202124/#fff, r7, p12, min44; disabled opacity .5",
+        "fields": "#ddd 1px, r7, p10, 40px minimum #222 on #fff; textarea min56",
+        "amountBalance": "two equal columns, gap16, 40px balance row, 14px/600",
+        "inlineSuggestions": "bounded scroll 160px; selected data stays with owner"
+      },
+      "selector": ".modules, .seg, .actions, .save, .field, .amountgrid, .balance, .suggest",
+      "classification": "prototype dimensions; use existing accessible targets and do not revive minimums as blanket assertions"
+    },
+    {
+      "id": "layers",
+      "referenceExample": {
+        "focus": "2px solid #176b4b, offset 2px",
+        "backdrop": "#0003",
+        "drawer": "min(340px,90vw), white, 12px 16px padding + safe inset; 44px controls",
+        "dialog": "min(360px, 100%), r12 p18, fields r7; refer to live native dialog constraint",
+        "icons": "20px outlines, stroke 1.7 rounded; footer 22px",
+        "homeCards": "r10, p12, border #e3e5e4; selected inner cards only",
+        "businessRows": "72px minmax(0,1fr) auto 12px, gap8, 6px vertical padding, 34px min, 61px ± compact width"
+      },
+      "selector": "button:focus-visible, .overlay, .drawer, .dialog, svg, .card, .entryrow",
+      "classification": "prototype values with existing native top-layer Escape/opener restoration and safe-area stronger than sample"
+    }
+  ],
+  "existingInfrastructure": {
+    "appearanceState": "App.tsx data-theme/data-font/data-view/data-android-local; use-theme.ts glass default and saved blue/smart; theme.tsx choice & khata-theme event; font-preference.ts independent lottery-classic/khata-classic/orbis-modern local choice, khata-font + storage event",
+    "appearanceStorageKeys": [
+      "orbis.khata.theme.v1",
+      "orbis.khata.font.v1"
+    ],
+    "cascade": [
+      "src/index.css and src/App.css set app primitives",
+      "src/appearance.css has scoped smart theme and fonts",
+      "src/demo/design.css and src/responsive-shell.css contain legacy/themed/device overrides",
+      "each module owns local CSS; Daily Ledger ModuleShell has single white shell, not a universal themed shell",
+      "android MainActivity.java owns native insets independently; narrow-scope web meta effect is in App.tsx"
+    ],
+    "conclusion": "Reuse preference observation and explicit data scope conventions, but not the glass/blue/smart activation itself as a shared token architecture. No new key, option, default, global variable, import or runtime mapping now."
+  },
+  "proposedArchitecture": {
+    "status": "NOT_AUTHORIZED",
+    "tokens": "Future immutable reference token JSON → compiler/lint validation → separately imported opt-in CSS namespace (e.g. --orbis-future-surface), with primitive, semantic, per-component and per-module aliases. Names illustrative only. No root fallback that overrides existing modules.",
+    "scoping": "Independent reviewed version, namespaced adoption only on opted-in route scope, legacy appearance untouched without opt-in. Logical inset properties, locale-aware font stack, platform/print overrides; only presentation props/slots, not owner/session/data effects.",
+    "components": [
+      "display-only surface/header/menu and content/bottom slots",
+      "semantic money summary and compact row",
+      "field/category patterns without domain validation",
+      "dialog focus and safe viewport contract",
+      "filter/period/layout primitives with module styles",
+      "print/document renderer intentionally separate"
+    ],
+    "rollBack": "Remove future route-level opt-in and revert explicit alias map; preserve former appearance and font keys, data and signed exports. Compare unchanged legacy screenshots before promoting, preserve old baselines.",
+    "approvalGates": [
+      "Independent documentation/current-change audit first",
+      "Separate exact implementation permission and per-module preview owner approval",
+      "Screenshot evidence with approved locale/fixture/DPR/font/profiles; no auto-updating goldens or passing missing references",
+      "All existing quality and Test-with-Change gates; actual Android/WebView and print acceptance under separate instructions",
+      "No publish/deploy/Play/migrate/governance/VDCG gate or Sync activation implied"
+    ]
+  },
+  "sequence": [
+    {
+      "id": "F0",
+      "name": "Freeze and crosslink",
+      "requires": "No visual changes; establish source/approval map, opt-in requirements and deterministic pixel/geometry fixtures first.",
+      "status": "mapping_only"
+    },
+    {
+      "id": "F1",
+      "name": "Inactive scoped assets in isolated preview",
+      "requires": "Separate owner implementation approval; derive tokens as data only and prove no default/public style changes. Test legacy keys and old snapshots.",
+      "status": "not_authorized"
+    },
+    {
+      "id": "F2",
+      "name": "One Daily Ledger donor extraction",
+      "requires": "Exact visual-equivalent code extraction (including overrides, safe areas, focus); no re-theme. A separate approved pilot scope and rollback.",
+      "status": "not_authorized"
+    },
+    {
+      "id": "F3",
+      "name": "Selected overlap adopter pilot",
+      "requires": "One owner-chosen reversible module slice (e.g. opt-in Settings shell) with frozen module references, non-goal exclusions and regression evidence.",
+      "status": "not_authorized"
+    },
+    {
+      "id": "F4",
+      "name": "Individually approved module tranches",
+      "requires": "Select Khata, Lottery Books, Results and Customer View independently. Designs/controls/translation/print/authorization preserved unless explicitly approved. No automatic rollout.",
+      "status": "not_authorized"
+    },
+    {
+      "id": "F5",
+      "name": "Native/PWA and cross-platform release acceptance",
+      "requires": "Separate authority, real device and browser matrices, persisted-preference and rollback evidence. No VDCG/OMAIR mandatory gate change without approval.",
+      "status": "not_authorized"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "T01",
+      "area": "Shell: startup, launch, public Welcome and logout",
+      "currentRoute": "lazy EntryApp → welcome; private logout → signed-out Welcome",
+      "currentStyleSnapshot": "Global root #152347 on #edf2ff; dark Welcome with 26–38px clamped heading and blue/paper art; welcome changes layout at 600px.",
+      "filesToReviewInFuture": [
+        "src/main.tsx",
+        "src/EntryApp.tsx",
+        "src/App.tsx",
+        "src/App.css",
+        "src/index.css",
+        "src/responsive-shell.css",
+        "index.html"
+      ],
+      "featureIds": [
+        "ROOT-ROUTES",
+        "GUIDE-LOCALE",
+        "OFFLINE-PWA",
+        "OFFLINE-ANDROID"
+      ],
+      "existingRegressionPaths": [
+        "src/EntryApp.test.tsx",
+        "src/App.test.tsx",
+        "e2e/smoke.spec.ts",
+        "e2e-central/account.spec.ts",
+        "e2e-central/pwa.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 shell background/content/container and entry/back contract",
+      "potentialTokensOrComponents": "shell surface, localized top bar, safe-area gutter",
+      "preservation": "Keep brand/illustration and logged-out controls; preserve cold-start fallback, explicit language selection and logout. Do not replace splash assets.",
+      "compatibilityRisk": "Lazy hydration paint, signed-out data leakage, truncation with enlarged bn/hi, duplicate live-region focus and native safe-area ownership.",
+      "ownerDecision": "Separate opt-in Welcome design decision; no current equal-fixture golden.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T02",
+      "area": "Login, signup, recover, Google and visibility controls",
+      "currentRoute": "login view / AccountForm states; account-recovery flow",
+      "currentStyleSnapshot": "Login form retains input size 16px; 44px password reveal, #556985; Google #1f1f1f on #fff with 8px radius and scoped 400px form max.",
+      "filesToReviewInFuture": [
+        "src/App.tsx",
+        "src/auth/AccountForm.tsx",
+        "src/auth/GoogleAccountButton.tsx",
+        "src/auth/account-password.css",
+        "src/App.css",
+        "src/responsive-shell.css"
+      ],
+      "featureIds": [
+        "AUTH-SESSION",
+        "AUTH-GOOGLE",
+        "AUTH-RECOVERY"
+      ],
+      "existingRegressionPaths": [
+        "src/auth/AccountForm.test.tsx",
+        "src/auth/GoogleAccountButton.test.tsx",
+        "src/auth/AppSession.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-google/account.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 shared form field spacing/labels and focus; not a spec for credentials or Google UI",
+      "potentialTokensOrComponents": "FormField/ActionButton styling adapter (not credential logic)",
+      "preservation": "Preserve Google branding, password visibility, modes, signup, recovery, session states, accessibility labels and current viewport orientation patterns.",
+      "compatibilityRisk": "Narrow width/keyboard clipping, disabled/loading precision and accidentally resetting draft/account identity.",
+      "ownerDecision": "Owner decides future visual treatment per form; managed Google behavior and physical WebView require real acceptance.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T03",
+      "area": "Account and module chooser / shared launcher",
+      "currentRoute": "workspace; module menu and CompanyGate",
+      "currentStyleSnapshot": "Workspace identity panel has #193c78→#3265bb→#5876cf gradient, 22px corner; cards 18px/90px minimum, mobile <=380px compacts.",
+      "filesToReviewInFuture": [
+        "src/App.tsx",
+        "src/WorkspaceCards.tsx",
+        "src/WorkspaceMenu.tsx",
+        "src/WorkspaceGreeting.tsx",
+        "src/ModulePicker.tsx",
+        "src/auth/CompanyGate.tsx",
+        "src/App.css",
+        "src/workspace-cards.css",
+        "src/responsive-shell.css"
+      ],
+      "featureIds": [
+        "ROOT-ROUTES",
+        "KB-COMPANY",
+        "GUIDE-LOCALE"
+      ],
+      "existingRegressionPaths": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceMenu.test.tsx",
+        "src/ModulePicker.test.tsx",
+        "src/auth/CompanyGate.test.tsx",
+        "e2e-central/account.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 scoped Modules control and local expandable menu; no approval to remove launcher cards",
+      "potentialTokensOrComponents": "Several reusable menu button/heading and menu focus behaviors, not selection policy",
+      "preservation": "Preserve account and company boundaries, real ORBIS ID, sign-in checks, module visibility/role and distinct Back/Main Home.",
+      "compatibilityRisk": "Different ownership context across module changes; keyboard navigation and reopened menu focus; Android launcher-specific display overrides.",
+      "ownerDecision": "Owner approves future launcher appearance, identity panel and any token exceptions.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T04",
+      "area": "Khata shell, dashboard, metrics and bottom navigation",
+      "currentRoute": "khata → home/dashboard → accounts sections; nested BooksNavigation",
+      "currentStyleSnapshot": "Khata has green gradient #07574c→#0b776b, #f4f8f6 shell, sticky 66px header. At ≥600px up to 1200px and sticky toolbar; ≥900px four metrics.",
+      "filesToReviewInFuture": [
+        "src/App.tsx",
+        "src/BooksBottomNav.tsx",
+        "src/demo/DemoWorkspace.tsx",
+        "src/demo/Dashboard.tsx",
+        "src/demo/DashboardMetrics.tsx",
+        "src/accounting/OverviewDetails.tsx",
+        "src/demo/design.css",
+        "src/accounting/accounting.css",
+        "src/responsive-shell.css"
+      ],
+      "featureIds": [
+        "KB-COMPANY",
+        "KB-REPORTS",
+        "KB-RECEIVE-PAY"
+      ],
+      "existingRegressionPaths": [
+        "src/demo/Dashboard.test.tsx",
+        "src/accounting/OverviewDetails.test.tsx",
+        "e2e-central/overview.spec.ts",
+        "e2e-central/dashboard-details.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 header, content scrolling, summary metrics and footer techniques",
+      "potentialTokensOrComponents": "Header, semantic numeric metrics and ActionBar contracts (slots), not a shared route list",
+      "preservation": "Preserve Khata’s own metrics and navigation placement; distinguish intended selected state vs input-mode hover and keyboard focus.",
+      "compatibilityRisk": "Desktop sticky toolbar must not become mobile footer by inheritance; aliases must not move totals or shortcut logic.",
+      "ownerDecision": "Owner approves any future full appearance change or desktop navigation change.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T05",
+      "area": "Khata purchase/sale, receipt/payment, record correction and expense",
+      "currentRoute": "khata Books: purchase/sale/payment/receive/expense; detail/edit/reverse",
+      "currentStyleSnapshot": "Books --ink #162440, --muted #65748e, --edge #dce5f1, --accent #344dd8; 46px fields; dense memo table wraps; 420px form wrapping and 360px memo rules.",
+      "filesToReviewInFuture": [
+        "src/demo/InvoicePage.tsx",
+        "src/accounting/Accounting.tsx",
+        "src/accounting/PaymentEntry.tsx",
+        "src/accounting/RecordDetail.tsx",
+        "src/accounting/RecordLines.tsx",
+        "src/accounting/Expenses.tsx",
+        "src/expense-profiles/ExpenseProfiles.tsx",
+        "src/accounting/accounting.css",
+        "src/demo/design.css",
+        "src/design.css"
+      ],
+      "featureIds": [
+        "KB-SALE",
+        "KB-PURCHASE",
+        "KB-RECEIVE-PAY",
+        "KB-CORRECTION",
+        "KB-EXPENSES",
+        "KB-FISCAL-NUMBERING"
+      ],
+      "existingRegressionPaths": [
+        "src/accounting/Accounting.test.tsx",
+        "src/accounting/PaymentEntry.test.tsx",
+        "src/demo/InvoicePage.test.tsx",
+        "e2e-central/bill-advance.spec.ts",
+        "e2e-central/optional-expenses.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 Business directional form, matching input styling and toolbar geometry, not its data fields or cash semantics",
+      "potentialTokensOrComponents": "Field control density, supplemental balance label and modal framing adapters",
+      "preservation": "Preserve invoice columns, review confirmation/reverse/zero handling, advances, stock posting, modal behavior and no forced draft defaults.",
+      "compatibilityRisk": "Do not substitute Daily Ledger cash accounting, strip actually required invoice fields, or change amounts/sign/permissions/dedup. IME, small widths and validation.",
+      "ownerDecision": "Policy remains unchanged; owner approves future form structure and mandatory-field annotations, not a new financial model.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T06",
+      "area": "Khata masters and party ledger",
+      "currentRoute": "khata → masters / party activity / receivable-payable and outstanding",
+      "currentStyleSnapshot": "Books dense party list uses edge dividers; linked-party block has #f2f8ff→white gradient, #c6dceb edge, 14px radius and 40px controls.",
+      "filesToReviewInFuture": [
+        "src/demo/Masters.tsx",
+        "src/demo/PartyActivity.tsx",
+        "src/demo/PartyPhone.tsx",
+        "src/accounting/PartyLedger.tsx",
+        "src/accounting/LedgerExplorer.tsx",
+        "src/accounting/OutstandingPreview.tsx",
+        "src/customer-view/MasterPartyLink.tsx",
+        "src/accounting/accounting.css",
+        "src/demo/design.css",
+        "src/customer-view/customer-view.css"
+      ],
+      "featureIds": [
+        "KB-MASTERS",
+        "KB-REPORTS",
+        "CUST-RELAY"
+      ],
+      "existingRegressionPaths": [
+        "src/demo/Masters.test.tsx",
+        "src/accounting/PartyLedger.test.tsx",
+        "src/customer-view/MasterPartyLink.test.tsx",
+        "e2e-central/masters.spec.ts",
+        "e2e-central/overview.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 searchable suggestion, detail row, card label and shared divider illustrative styles",
+      "potentialTokensOrComponents": "SearchField, list/detail frame, dialog layout",
+      "preservation": "Maintain stable IDs, edit/delete confirmations, contact actions, permission boundaries and authorized shared account links.",
+      "compatibilityRisk": "Matching by visual name rather than identity would be invalid; preserve language wrapping, callbacks and two-step actions.",
+      "ownerDecision": "Future master styling approval; no conversion of master actions into Daily Ledger Business rollout.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T07",
+      "area": "Stock, transfers and company production",
+      "currentRoute": "khata → inventory/stock-transfer, production mode",
+      "currentStyleSnapshot": "Books grids, compact responsive filters; stock tables and internal horizontal scrolling; production save 48px/15px/700.",
+      "filesToReviewInFuture": [
+        "src/inventory/Inventory.tsx",
+        "src/inventory/StockWorkspace.tsx",
+        "src/inventory/StockTransfer.tsx",
+        "src/inventory/StockTable.tsx",
+        "src/production/Production.tsx",
+        "src/accounting/accounting.css",
+        "src/demo/design.css",
+        "src/App.css"
+      ],
+      "featureIds": [
+        "KB-INVENTORY",
+        "KB-PRODUCTION"
+      ],
+      "existingRegressionPaths": [
+        "src/inventory/Inventory.test.tsx",
+        "src/inventory/StockTransfer.test.tsx",
+        "src/inventory/StockTable.test.tsx",
+        "src/production/Production.test.tsx",
+        "e2e-central/stock-transfer.spec.ts",
+        "e2e-central/production.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 compact list, filters and form frame only",
+      "potentialTokensOrComponents": "Filter bar and scroll containment with content exceptions",
+      "preservation": "Preserve warehouse/location IDs, stock valuation, quantities/unit formats, warehouse transfers, optional godown and milk cost semantics.",
+      "compatibilityRisk": "Do not flatten an intentionally horizontally scrolling table into viewport overflow or obscure columns; print and safe actions separate.",
+      "ownerDecision": "Owner approves shape per dense table while retaining needed information.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T08",
+      "area": "Khata reports, bills, print, preview and file sharing",
+      "currentRoute": "khata → reports, report tabs, invoice document and print/share",
+      "currentStyleSnapshot": "Report grids and #d8e3ec shortcut frame; print paper separate (720px screen, 190mm print, 260mm minimum; exact print colors); three document templates.",
+      "filesToReviewInFuture": [
+        "src/accounting/BusinessReports.tsx",
+        "src/accounting/DateRange.tsx",
+        "src/accounting/ProfitSummary.tsx",
+        "src/demo/BillDesign.tsx",
+        "src/demo/PaperPreview.tsx",
+        "src/billing/BillShare.tsx",
+        "src/billing/memo.css",
+        "src/billing/paper.css",
+        "src/demo/design.css",
+        "src/App.css"
+      ],
+      "featureIds": [
+        "KB-REPORTS",
+        "KB-PRINT"
+      ],
+      "existingRegressionPaths": [
+        "src/accounting/BusinessReports.test.tsx",
+        "src/demo/PaperPreview.test.tsx",
+        "src/billing/BillShare.test.tsx",
+        "e2e-central/business-reports.spec.ts",
+        "e2e-central/bill-share.spec.ts",
+        "e2e-central/profit-reconciliation.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 shell menus/period controls/summary dividers; no V1 PDF/A4 or print design target",
+      "potentialTokensOrComponents": "Period picker and screen-only report chrome; explicitly exclude paper tokens",
+      "preservation": "Protect print templates, effective date ranges, summary/ledger reconciliations, table scrolling and exported PDF layout/content.",
+      "compatibilityRisk": "Leaking global CSS into print, wrong report period, clipped multilingual cells, changed signed totals or export data.",
+      "ownerDecision": "Separate owner print and PDF baseline approval if print is ever in scope.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T09",
+      "area": "Lottery account, companies, journal, seller/PWD, TDS and reports",
+      "currentRoute": "lottery → dashboard/journal/seller/PWD/cash/reports/settings/print",
+      "currentStyleSnapshot": "Lottery #f6fcff→#eaf2f7→#f7fcfa, 1200px wrapper; own sticky header, contextual metric colors, dense 5-column period switches and theme overrides.",
+      "filesToReviewInFuture": [
+        "src/lottery/LotteryPage.tsx",
+        "src/lottery/LotteryPreferences.tsx",
+        "src/lottery/LotteryWorkspaceHistory.tsx",
+        "src/lottery/LotteryCashDetails.tsx",
+        "src/lottery/SellerReceipt.tsx",
+        "src/lottery/CommissionStatement.tsx",
+        "src/lottery/lottery.css",
+        "src/App.tsx",
+        "src/responsive-shell.css",
+        "src/appearance.css"
+      ],
+      "featureIds": [
+        "LOT-ORG",
+        "LOT-JOURNAL",
+        "LOT-REPORTS",
+        "LOT-SELLER"
+      ],
+      "existingRegressionPaths": [
+        "src/lottery/LotteryPage.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/LotteryWorkspaceHistory.test.tsx",
+        "src/lottery/SellerReceipt.test.tsx",
+        "e2e-central/lottery.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 header/menu, filter and semantic table ideas; not an equivalent Lottery design or data mapping",
+      "potentialTokensOrComponents": "Menu/sidebar shape, FilterBar and numeric text adapter",
+      "preservation": "Keep Lottery-specific ledger, draw dates, PWD/cash/corrections, seller receipts, recurring bill persistence and independent org IDs; preserve manual dialogs.",
+      "compatibilityRisk": "Dense historical columns and signed amounts subject to finance/inventory/ledger constraints; accidental recast of selected vs pressed paint.",
+      "ownerDecision": "Owner-approved standalone Lottery appearance must not change until a distinct reviewed integration tranche.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T10",
+      "area": "Lottery Results, publication, ticket/QR, live and PDFs",
+      "currentRoute": "results → result sheet/date/public document/ticket/scanner/live modal; native PDF activity",
+      "currentStyleSnapshot": "Results gradient #f5faff→#87a8cd; inner max 1000px; thresholds ≤360/≥760px; #315eac 3px focus; 44px header and special camera/player/dialog/print.",
+      "filesToReviewInFuture": [
+        "src/lottery-results/LotteryResults.tsx",
+        "src/lottery-results/ResultSheet.tsx",
+        "src/lottery-results/TicketSearch.tsx",
+        "src/lottery-results/TicketScanner.tsx",
+        "src/lottery-results/LiveDraw.tsx",
+        "src/lottery-results/native-pdf.ts",
+        "src/lottery-results/results.css",
+        "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfActivity.java",
+        "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfPageView.java"
+      ],
+      "featureIds": [
+        "LOT-RESULTS",
+        "LOT-TICKET",
+        "LOT-LIVE",
+        "LOT-PUBLISH"
+      ],
+      "existingRegressionPaths": [
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery-results/ResultSheet.test.tsx",
+        "src/lottery-results/TicketSearch.test.tsx",
+        "e2e-central/lottery-results.spec.ts",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java"
+      ],
+      "correspondingDailyLedgerReference": "V1 picker/back arrangement and dialog motion only; do not apply to result/state palette, disclaimer, viewer or native PDF",
+      "potentialTokensOrComponents": "Nonmarketing header control adapters and focus behavior, no camera/PDF skin",
+      "preservation": "Preserve B layout scoped to Results, draw date/slot, QR validation, native PDF without escape to a browser, legal links, viewer size/caching and blocked cases.",
+      "compatibilityRisk": "Global theme cannot control PDF page or system-owned camera; distinguish publication latency, offline and no-result states.",
+      "ownerDecision": "Owner must explicitly approve any Results design replacement; retain platform viewer contract.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T11",
+      "area": "Customer View/public shared statement and relay",
+      "currentRoute": "customer → own links, period, balance and scoped statement; relay",
+      "currentStyleSnapshot": "Customer #f3f7fc; wrapper max 1280px; statement gradient #153f72→#2769a4; 1180px long table intentionally inner-scrolls; ≤420px compaction.",
+      "filesToReviewInFuture": [
+        "src/customer-view/CustomerView.tsx",
+        "src/customer-view/StatementView.tsx",
+        "src/customer-view/ShareList.tsx",
+        "src/customer-view/relay/RelayPanel.tsx",
+        "src/customer-view/relay/RelayStatement.tsx",
+        "src/customer-view/customer-view.css",
+        "src/App.tsx"
+      ],
+      "featureIds": [
+        "CUST-RELAY"
+      ],
+      "existingRegressionPaths": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/StatementView.test.tsx",
+        "src/customer-view/relay/RelayPanel.test.tsx",
+        "e2e-central/customer-statement.spec.ts",
+        "e2e-central/statement-relay.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 period picker/date, summary typography and thin separators conceptually; no approved equivalent statement layout",
+      "potentialTokensOrComponents": "Read-only numeric summary and PeriodPicker adapters, optional scroll hint",
+      "preservation": "Preserve state scoping, message/link redaction, separate own books/profiles, request/replay semantics and current hierarchy.",
+      "compatibilityRisk": "Privacy leakage from reusing unrelated launcher/session UI. Deliberate table overflow must not be removed; long bn/hi labels, empty/denied/error.",
+      "ownerDecision": "Approve future Customer View version explicitly; never include cross-party data or unredacted screenshots.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T12",
+      "area": "Daily Ledger Home, budgets, debts/dues, personal, categories and exports",
+      "currentRoute": "daily → Home/Budget/Debts/People/Monthly Bills/History/Reports/Export",
+      "currentStyleSnapshot": "Scoped white #fff/#202124, live .ms-content max 760px, title 19px/750, 4 fixed semantically stated actions, <=350/<=720 CSS compact conditions; PDF/preview separate.",
+      "filesToReviewInFuture": [
+        "src/daily-ledger/DailyLedgerShell.tsx",
+        "src/daily-ledger/DailyLedger.tsx",
+        "src/daily-ledger/WebDailyLedger.tsx",
+        "src/daily-ledger/AndroidDailyLedger.tsx",
+        "src/daily-ledger/CategoryMasterPanel.tsx",
+        "src/daily-ledger/LedgerDocumentActions.tsx",
+        "src/daily-ledger/daily-ledger.css",
+        "src/module-shell/ModuleShell.tsx",
+        "src/module-shell/module-shell.css",
+        "src/responsive-shell.css"
+      ],
+      "featureIds": [
+        "DL-SHELL",
+        "DL-PERSONAL",
+        "DL-BUDGET",
+        "DL-DUES",
+        "DL-CATEGORIES",
+        "DL-EXPORT",
+        "DL-DIALOG-FOCUS"
+      ],
+      "existingRegressionPaths": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/module-shell/ModuleShell.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-ledger/accounting.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "Normative Registry V1 Home/shared-shell; preserve existing Budget internal layout",
+      "potentialTokensOrComponents": "Donor: ModuleShell/ModuleHeader/ShellDialog/money metric/buttons; promote aliases only",
+      "preservation": "Preserve three home cards, five metrics, four bottom controls, signed information, local/online separation, actual back history and OP-22.",
+      "compatibilityRisk": "Reference example 960px is not permission to override 760px live. Avoid coupling old inner budget/personal panels to business or replacing IME/cutout behavior.",
+      "ownerDecision": "Use as future donor without re-skinning it; approval required for new tokens and owner-exact per-state fixtures.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F2",
+        "F5"
+      ],
+      "migrationStatus": "preserve_daily_donor",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T13",
+      "area": "Daily Ledger Business overview/details and direction-aware forms",
+      "currentRoute": "daily → Simple Business Accounts → detail or Collection/Expense; shared Receive/Payment",
+      "currentStyleSnapshot": "Compact unboxed rows with dividers, current business-specific chooser/form style; summary semantic amounts/tabular numerals.",
+      "filesToReviewInFuture": [
+        "src/daily-ledger/DailyLedgerShell.tsx",
+        "src/daily-ledger/BusinessOverview.tsx",
+        "src/daily-ledger/BusinessEntryForm.tsx",
+        "src/daily-ledger/business-overview.css",
+        "src/daily-ledger/business-entry.css",
+        "src/module-shell/module-shell.css"
+      ],
+      "featureIds": [
+        "DL-BIZ-RECEIVE",
+        "DL-BIZ-PAYMENT",
+        "DL-BIZ-PARTY",
+        "DL-BIZ-CATEGORY",
+        "DL-BIZ-SUBCATEGORY",
+        "DL-BIZ-EDIT",
+        "DL-BIZ-DELETE",
+        "DL-BIZ-MASTER-LIFECYCLE"
+      ],
+      "existingRegressionPaths": [
+        "src/daily-ledger/BusinessOverview.test.tsx",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-ledger/accounting.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "Registry V1 Simple Business Accounts and Receive / Payment; illustrative integrated preview; six diagnostic differences retained",
+      "potentialTokensOrComponents": "Donor: compact period/filter pattern, aligned labeled amount/balance, form field adapter and detail list",
+      "preservation": "Preserve stable row/action IDs, edit/delete only when supported, HOLD, correction/carry-forward, no payment/stock/GST insertion and no cash duplication.",
+      "compatibilityRisk": "Prototype uses synthetic capabilities not authorized in rollout; no reconciliations reset and no hidden backup/sync change.",
+      "ownerDecision": "No new business approval. Approve any screenshot parity policy gap or broader writer availability separately.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F2",
+        "F5"
+      ],
+      "migrationStatus": "preserve_daily_donor",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T14",
+      "area": "Profile, security, switch account, appearance and about",
+      "currentRoute": "settings profile/edit; security + set/change; switch-account; appearance; about",
+      "currentStyleSnapshot": "Flat Settings for profile/security; 44px heading/back; settings font --orbis-ui-font; current glass/blue/smart and individual font preferences remain.",
+      "filesToReviewInFuture": [
+        "src/App.tsx",
+        "src/settings-routes.ts",
+        "src/settings-child-back.ts",
+        "src/profile/CommonAccountProfile.tsx",
+        "src/profile/account-settings.css",
+        "src/auth/SecuritySettings.tsx",
+        "src/theme.tsx",
+        "src/use-theme.ts",
+        "src/font-preference.ts",
+        "src/appearance.css"
+      ],
+      "featureIds": [
+        "AUTH-SESSION",
+        "AUTH-GOOGLE",
+        "AUTH-RECOVERY",
+        "ROOT-ROUTES",
+        "GUIDE-LOCALE"
+      ],
+      "existingRegressionPaths": [
+        "src/App.settings.test.tsx",
+        "src/profile/common-profile-ui.test.tsx",
+        "src/auth/SecuritySettings.test.tsx",
+        "src/theme.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-google/account.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "Only V1 header/forms/focus analogies; AP-001-R02, AP-002-R01, SEC-001-R03 and SEC-002-R01 govern actual designs",
+      "potentialTokensOrComponents": "Scoped surface + header and form adapters; preference compatibility read-only until separate rollout",
+      "preservation": "Preserve existing locked references, read-only identity, single-account Google link, About release label, locale and event/key semantics.",
+      "compatibilityRisk": "Theme reset or flash, HTML password/autofill incompatibility, stale identity on account switch, local storage failure modes.",
+      "ownerDecision": "Owner approves opt-in name/default/preference migration and updated approved Settings references; none now.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F3",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T15",
+      "area": "Backups, restore/history, manual exchange, synchronization and offline",
+      "currentRoute": "settings drive-backup/synchronization; native Daily recovery panes; corresponding web unavailable/preview",
+      "currentStyleSnapshot": "White flat Android backup child views; web encrypted-Drive unavailable copy; native-only preview, separate Daily surfaces.",
+      "filesToReviewInFuture": [
+        "src/native-local/DriveBackupPanel.tsx",
+        "src/native-local/CompanySyncPreview.tsx",
+        "src/daily-ledger/AndroidLedgerDrive.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx",
+        "src/profile/account-settings.css",
+        "src/daily-ledger/daily-ledger.css",
+        "src/PwaStatus.tsx",
+        "src/App.tsx"
+      ],
+      "featureIds": [
+        "BK-KHATA-LOT",
+        "BK-DAILY",
+        "TRANSFER-MANUAL",
+        "SYNC-V2",
+        "OFFLINE-ANDROID",
+        "OFFLINE-PWA"
+      ],
+      "existingRegressionPaths": [
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/native-local/CompanySyncPreview.test.tsx",
+        "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-central/pwa.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 ShellDialog/menus are generic examples; BR-001-R02/BR-002-R01/BR-003-R01 remain governing references",
+      "potentialTokensOrComponents": "Shared state message/panel and safe modal chrome only",
+      "preservation": "Preserve actual provider permission/status, disconnected/retry, grouped Khata/Lottery vs separate Daily, receipt/version/SHA/owner checks, existing independent restore boundaries and Sync v2 OFF.",
+      "compatibilityRisk": "Never represent synthetic consent as real Google access, add per-module fake restore, change archive limits/format or leak data into screenshots.",
+      "ownerDecision": "Owner-mediated provider/physical validation and scope decision for any future UI. Settings/secret changes out of scope.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T16",
+      "area": "Help & tutorials / overlays / public policy",
+      "currentRoute": "settings help and manual replay; public privacy, deletion and backup info",
+      "currentStyleSnapshot": "Manual-only tutorial overlay styled independently with reduced motion/static target behavior; standalone public pages and legal font stylesheet.",
+      "filesToReviewInFuture": [
+        "src/TutorialGuide.tsx",
+        "src/HighlightTour.tsx",
+        "src/highlight-tour.css",
+        "src/highlight-steps.ts",
+        "src/privacy/PrivacyLinks.tsx",
+        "src/privacy/privacy.css",
+        "public/legal.css",
+        "public/privacy.html",
+        "public/delete-account.html",
+        "public/backup.html"
+      ],
+      "featureIds": [
+        "GUIDE-LOCALE",
+        "PRIVACY",
+        "ROOT-ROUTES"
+      ],
+      "existingRegressionPaths": [
+        "src/HighlightTour.test.tsx",
+        "src/privacy/PrivacyLinks.test.tsx",
+        "e2e-central/account.spec.ts",
+        "e2e-central/privacy.spec.ts"
+      ],
+      "correspondingDailyLedgerReference": "V1 menu item and interaction outline ideas; later R02 manual help behavior still governing",
+      "potentialTokensOrComponents": "Focusable dialog/help trigger/panel; separate legal primitive or no migration",
+      "preservation": "Preserve no auto-enablement, localized manual replay, full-target highlight and reduced-motion, legal URLs/copy/access.",
+      "compatibilityRisk": "A shared theme must not auto-show guidance, suppress focus, alter provider legal terms or use private screenshot geometry on public pages.",
+      "ownerDecision": "Owner approves stop/start preview controls and any policy-page presentation separately.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    },
+    {
+      "id": "T17",
+      "area": "Native host, accessibility, PWA and isolated preview adapters",
+      "currentRoute": "native splash/WebView/root and Android back/insets; installed web shell; isolated Daily preview",
+      "currentStyleSnapshot": "Native launch #101b40; content rgb(248,250,252), WebView host owns system/cutout + IME padding; Daily web meta theme temporarily #ffffff. Installed web shell and native/PDF print behavior separate.",
+      "filesToReviewInFuture": [
+        "src/EntryApp.tsx",
+        "src/main.tsx",
+        "src/App.tsx",
+        "src/PwaStatus.tsx",
+        "src/native/platform.ts",
+        "src/responsive-shell.css",
+        "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
+        "android/app/src/main/res/values/styles.xml",
+        "index.html",
+        "public/manifest.webmanifest"
+      ],
+      "featureIds": [
+        "OFFLINE-ANDROID",
+        "OFFLINE-PWA",
+        "PLAT-ISOLATED-DL-PREVIEW",
+        "PLAT-PLAY-UPDATE",
+        "PLAT-NATIVE-SYMBOLS"
+      ],
+      "existingRegressionPaths": [
+        "src/native/platform.test.ts",
+        "src/EntryApp.test.tsx",
+        "src/PwaStatus.test.tsx",
+        "e2e-central/pwa.spec.ts",
+        "e2e-ledger/accounting.spec.ts",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java"
+      ],
+      "correspondingDailyLedgerReference": "V1 edge-to-edge safe area is a shell contract, not approval to recolor native splash/status everywhere",
+      "potentialTokensOrComponents": "Inset/viewport responsibility document and opt-in telemetry-free scope boundary / future preview only",
+      "preservation": "Keep native host inset as primary owner where CSS env already applied; avoid double application; keep build flavor, clipboard/share/Back and accessibility; standalone preview cannot determine device features.",
+      "compatibilityRisk": "Web/browser width ≠ underlying physical display. API/IME/orientation differences need actual device acceptance; no APK or rollout.",
+      "ownerDecision": "Physical first-open/rotation, IME, system bars, Back and public loading per supported OS; native launch approval separate.",
+      "sequence": [
+        "F0",
+        "F1",
+        "F4",
+        "F5"
+      ],
+      "migrationStatus": "per_module_opt_in_future_only",
+      "sourceGrounding": "paths, route and selected CSS declarations from prior exact candidate source; currentStyleSnapshot not a computed-style certification",
+      "crossLinkToDisplayMap": "Join featureIds to the canonical registry and A–Z display map; no new control IDs or edits to existing dispositions here."
+    }
+  ],
+  "nonThemeTargetCanonicalFeatures": {
+    "ADMIN-FOUNDATION": "Upstream account and provider services cross this boundary; this registry maps local appearance, not Admin/Foundation UI. Keep their authentication and ownership contracts.",
+    "RELEASE-VDCG": "Private comparison workflow/evidence, report-only; not a customer UI theme target.",
+    "CI-REQUIRED-ENFORCEMENT": "Verification governance, not customer UI. No gate changes implied.",
+    "UI-CONTROL-ENFORCEMENT": "Inventory/governance, not additional visual surface; canonical IDs remain unchanged.",
+    "QA-LEGACY-PWA-HARNESSES": "Historical offline QA only; local PWA status/entry already mapped T01/T17. Do not theme test harness as product."
+  }
+}

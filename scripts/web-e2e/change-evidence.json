@@ -40,8 +40,8 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
-      "blob": "5c8bc25dab4341d7390149a96af84c96e9b5941d",
-      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide. The replay callback accepts only tutorial destinations; its current JSX fingerprint maps to the existing Help and module replay journeys.",
+      "blob": "02dfd32598a63e6fd431adeaf24846820f4e231d",
+      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide. The replay callback accepts only tutorial destinations; its current JSX fingerprint maps to the existing Help and module replay journeys. The existing responsive login shell also applies to password reset and explicit Android re-entry.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -54,14 +54,16 @@
         "central-account-07",
         "central-account-12",
         "central-account-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-account-05",
+        "central-account-15"
       ],
       "tests": [
         "src/App.settings.test.tsx",
         "src/auth/AppSession.test.tsx",
         "src/App.test.tsx"
       ],
-      "reuse": "Existing keyboard and module browser journeys open Help replay explicitly and verify the selected guide, while App and session tests cover routing and native Back.",
+      "reuse": "Existing keyboard and module browser journeys open Help replay explicitly and verify the selected guide, while App and session tests cover routing and native Back. Registered cases measure the actual wide reset/re-entry frame, readable centered form, orientation change and keyboard focus. Only markup layout identification changed, not identity policy.",
       "syncImpact": "NONE",
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
@@ -629,8 +631,8 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/module-shell/ModuleShell.tsx": {
-      "blob": "9bbd86089be05d7f0edd3d3c4d89fc9ef009b03f",
-      "behavior": "Initially collapse the drawer groups, remove duplicate Home and expose unchanged shared summary with optional tone.",
+      "blob": "deede200bc7e1d1604947a52fe39c2526a9a610b",
+      "behavior": "Dismiss the Daily Ledger stock native dialog before unmount; restore the invoker or the still-present shell heading and preserve modal focus containment.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -641,18 +643,20 @@
         "src/module-shell/ModuleShell.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change.",
+      "reuse": "Existing central mobile/desktop Shell V1 browser scenario tests Escape and button close in English, Bengali and Hindi, Tab/Shift+Tab and blocked focus outside the open drawer; unit scenario exercises removed/disabled invoker and layout cleanup order."
     },
     "src/module-shell/module-shell.css": {
-      "blob": "122d9767b4926596c4e0d5b4cc7e4381f23f108a",
-      "behavior": "Remove styling for the retired drawer Home; retain the original shared Home and fixed bottom shortcuts.",
+      "blob": "3db9a870bebb44d64fbce64a2d05815c33b55a00",
+      "behavior": "Keep the Daily Ledger left-anchored drawer heading and controls outside the emulated display cutout, while preserving default 16px left padding and existing shell spacing.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02"
       ],
       "tests": [],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change."
+      "syncReason": "Read-only presentation only; no financial commands, existing records, assignments, schema, backups or Sync v2 change.",
+      "reuse": "The registered central-daily-shell-02 browser scenario injects landscape display insets (48px left) and checks the exact drawer content position, then dismisses and verifies the opener."
     },
     "android/app/src/main/AndroidManifest.xml": {
       "blob": "a81ef22591f4e6bb1afd99240b9bf2dce098956f",
@@ -1210,6 +1214,41 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."
+    },
+    "src/responsive-shell.css": {
+      "blob": "e73f71bbab8f3373d1bfb0507080934eb824b712",
+      "behavior": "Reuse the existing 600px responsive login breakpoint and 480px form measure for direct reset and native manual sign-in.",
+      "scenarios": [
+        "central-account-05",
+        "central-account-15"
+      ],
+      "tests": [],
+      "reuse": "Both registered scenarios assert width on portrait/landscape, retain narrow layout and exercise the auth flow.",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+    },
+    "src/lottery/lottery.css": {
+      "blob": "a789706f4d84cc4fd242c624b9f6c846a3383d7f",
+      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [],
+      "reuse": "Registered Lottery scenario opens/closes with actual touch and verifies both settled and mouse/open backgrounds. The same registered case measures the text ranges inside all five buttons at 320px and at doubled label size without document overflow.",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+    },
+    "src/lottery-results/results.css": {
+      "blob": "ccfb14633a1e4344b2138c23f935c46830f5d634",
+      "behavior": "Restrict PDF action hover tint to a hover-capable primary input; no PDF or native bridge behavior changed.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-results-02"
+      ],
+      "tests": [],
+      "reuse": "Registered view and bridge scenarios verify original PDF routing and touch release vs desktop hover colors.",
+      "syncImpact": "NONE",
+      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
     }
   }
 }

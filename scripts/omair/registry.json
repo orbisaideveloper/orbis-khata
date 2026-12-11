@@ -42,6 +42,10 @@
             {
               "path": "src/auth/useAccount.ts",
               "anchor": "localUiSession"
+            },
+            {
+              "path": "src/responsive-shell.css",
+              "anchor": ".phone[data-view=\"login\"] > .form"
             }
           ]
         },
@@ -240,6 +244,10 @@
             {
               "path": "src/auth/useAccount.native.test.tsx",
               "anchor": "does not fall through to online startup or leave an auth listener after an unmounted restore resolves"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "tablet first open and Android re-entry"
             }
           ]
         }
@@ -502,6 +510,10 @@
             {
               "path": "src/auth/recovery-link.ts",
               "anchor": "takeRecoveryLink"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "key='recovery'"
             }
           ]
         },
@@ -696,6 +708,10 @@
             {
               "path": "src/auth/security-settings.test.ts",
               "anchor": "refuses unusable Google proof input from Central %s"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "recovery link is cleaned; verified password reset"
             }
           ]
         }
@@ -745,6 +761,10 @@
             {
               "path": "src/WorkspaceCards.tsx",
               "anchor": "WorkspaceCards"
+            },
+            {
+              "path": "src/lottery/lottery.css",
+              "anchor": ".workspace-settings[open]>summary"
             }
           ]
         },
@@ -906,6 +926,10 @@
             {
               "path": "src/auth/AppSession.test.tsx",
               "anchor": "restores the workspace and passes the authenticated owner to the books"
+            },
+            {
+              "path": "e2e-central/lottery.spec.ts",
+              "anchor": "lottery-settings-closed-touch-"
             }
           ]
         }
@@ -8460,6 +8484,10 @@
             {
               "path": "src/lottery/CommissionStatement.tsx",
               "anchor": "CommissionStatement"
+            },
+            {
+              "path": "src/lottery/lottery.css",
+              "anchor": ".lottery-dashboard-periods{display:flex;flex-wrap:wrap"
             }
           ]
         },
@@ -8734,6 +8762,10 @@
             {
               "path": "src/lottery/workspace-history-contract.test.ts",
               "anchor": "paginates at the exact row boundary without losing or duplicating entries"
+            },
+            {
+              "path": "e2e-central/lottery.spec.ts",
+              "anchor": "assertPeriodLabelsFit"
             }
           ]
         }
@@ -9057,6 +9089,10 @@
             {
               "path": "src/lottery-results/useResultFeed.ts",
               "anchor": "useResultFeed"
+            },
+            {
+              "path": "src/lottery-results/results.css",
+              "anchor": ".results-source:hover"
             }
           ]
         },
@@ -9283,6 +9319,10 @@
             {
               "path": "src/lottery-results/document-gateway.test.ts",
               "anchor": "returns unavailable without a throttle hint or leaking the internal provider error"
+            },
+            {
+              "path": "e2e-central/lottery-results.spec.ts",
+              "anchor": "pdf-navigation-after-touch.png"
             }
           ]
         }
@@ -13635,7 +13675,7 @@
       "domains": {
         "routesAndControls": {
           "status": "mapped",
-          "note": "Shell dialog, module menu and close lifecycles comprise the keyboard/focus source route. OP-22 evidence remains separate.",
+          "note": "Shell dialog, module menu and close lifecycles comprise the keyboard/focus source route. OP-22 evidence remains separate. Drawer keeps its leading controls past the browser safe-area inset; physical acceptance deferred.",
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
@@ -13644,6 +13684,10 @@
             {
               "path": "src/module-shell/ModuleShell.tsx",
               "anchor": "ShellDialog"
+            },
+            {
+              "path": "src/module-shell/module-shell.css",
+              "anchor": "env(safe-area-inset-left)"
             }
           ]
         },
@@ -13653,7 +13697,7 @@
           "refs": [
             {
               "path": "src/module-shell/ModuleShell.tsx",
-              "anchor": "import { useEffect, useId, useRef, type ReactNode } from 'react'"
+              "anchor": "import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'"
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
@@ -13759,7 +13803,7 @@
           "refs": [
             {
               "path": "src/module-shell/ModuleShell.tsx",
-              "anchor": "import { useEffect, useId, useRef, type ReactNode } from 'react'"
+              "anchor": "import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'"
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
@@ -13782,7 +13826,7 @@
         },
         "tests": {
           "status": "mapped",
-          "note": "Map the real report-only browser assertion (document.activeElement equals invoker after Escape), instead of calling the missing focus restoration untested. Unit test verifies close policy/delegation, not invoker focus. Historical 9 findings remain OP-22; Business row Close focus is a separate component assertion. Missing application-level invoker restoration / positive runtime acceptance cannot be repaired in Segment 01.",
+          "note": "OP-22 historical nine failures preserved. Segment 04 tests native closure before unmount, return to the connected invoker, fallback heading when the invoker is unavailable, and actual Keyboard Escape, Tab, reverse Tab and button close in all supported languages. Physical keyboard and WebView remain separate.",
           "refs": [
             {
               "path": "src/module-shell/ModuleShell.test.tsx",
@@ -13795,6 +13839,14 @@
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
               "anchor": "routes the exact menu groups to existing panels"
+            },
+            {
+              "path": "src/module-shell/ModuleShell.test.tsx",
+              "anchor": "closes the native modal before removal and focuses the shell title"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "await expect(opener).toBeFocused()"
             }
           ]
         }

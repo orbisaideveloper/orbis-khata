@@ -263,9 +263,19 @@ test('recovery link is cleaned; verified password reset uses the same central AP
     await page.getByRole('button', { name: 'Send recovery link', exact: true }).click();
     // Local browser uses HTTP; production redirect validation is covered by Admin tests.
     expect(state.paths).toContain('recover');
+    await page.setViewportSize({width:800,height:1280});
     await page.goto('/?orbis_recovery=1#token_hash=' + 'a'.repeat(64) + '&type=recovery');
     await expect(page.getByRole('button', { name: 'Save password', exact: true })).toBeVisible();
     expect(page.url()).not.toContain('token_hash');
+    const resetShell=page.locator('main.phone');
+    await expect(resetShell).toHaveAttribute('data-view','login');
+    expect((await resetShell.boundingBox())?.width).toBeGreaterThanOrEqual(768);
+    const resetForm=resetShell.locator('.form');
+    const previousForm=await resetForm.boundingBox();
+    expect(previousForm?.width).toBeLessThanOrEqual(481);
+    await page.setViewportSize({width:1280,height:800});
+    await expect(resetForm).toBeVisible();
+    expect((await resetForm.boundingBox())?.width).toBe(previousForm?.width);
     await page.locator('input[name="password"]').fill('changed-password');
     await fits(page);
     await page.getByRole('button', { name: 'Save password', exact: true }).click();
@@ -273,6 +283,51 @@ test('recovery link is cleaned; verified password reset uses the same central AP
     expect(state.paths).toContain('recovery');
     expect(state.paths).toContain('password');
 });
+test('tablet first open and Android re-entry use the existing wide sign-in layout', async ({page}, info) => {
+    await page.setViewportSize({width:768,height:1024});
+    await page.addInitScript(()=>{Object.assign(window,{androidBridge:{}})});
+    await backend(page);
+    await page.goto('/');
+    await page.locator('select.lang').selectOption('en');
+    const shell=page.locator('main.phone');
+    const measure=()=>shell.evaluate(node=>{
+        const form=node.querySelector('.form')?.getBoundingClientRect();
+        const frame=node.getBoundingClientRect();
+        return {width:frame.width,viewport:innerWidth,form:form?.width??0,
+            offset:form ? Math.abs(form.x+form.width/2-frame.x-frame.width/2) : 0};
+    });
+    await expect(page.getByRole('button',{name:'Get started →',exact:true})).toBeVisible();
+    expect((await measure()).width).toBeGreaterThanOrEqual(736);
+    await page.getByRole('button',{name:'Get started →',exact:true}).press('Enter');
+    await expect(page.getByRole('form',{name:'Log in',exact:true})).toBeVisible();
+    expect((await measure()).form).toBeLessThanOrEqual(481);
+    await page.getByRole('button',{name:'Create account',exact:true}).click();
+    await expect(page.getByRole('form',{name:'Create account',exact:true})).toBeVisible();
+    await fits(page);
+    await page.getByRole('button',{name:'Log in',exact:true}).click();
+    await page.getByRole('button',{name:'Forgot password?',exact:true}).click();
+    await expect(page.getByRole('form',{name:'Send recovery link',exact:true})).toBeVisible();
+    await fits(page);
+
+    // A rejected synthetic offline account hint uses the actual Android recovery
+    // branch without touching a device, SQLite database, or real credential.
+    await page.evaluate(()=>localStorage.setItem('orbis.khata.android.local.actor.v1','invalid-layout-fixture'));
+    await page.reload();
+    await page.getByRole('button',{name:'Sign in again online',exact:true}).click();
+    await expect(page.getByRole('form',{name:'Log in',exact:true})).toBeVisible();
+    for(const [width,height] of [[768,1024],[1024,768],[390,844]]) {
+        await page.setViewportSize({width,height});
+        await fits(page);
+        const dimensions=await measure();
+        await page.screenshot({path:info.outputPath('tablet-reentry-'+width+'.png'),animations:'disabled'});
+        expect(dimensions.width).toBeGreaterThanOrEqual(width-32);
+        expect(dimensions.form).toBeLessThanOrEqual(481);
+        expect(dimensions.offset).toBeLessThanOrEqual(1);
+    }
+    await page.locator('input[name="email"]').press('Tab');
+    await expect(page.locator('input[name="password"]')).toBeFocused();
+});
+
 test('shared profile save and reload preserve the central ID', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:{writeText:async (value:string)=>{
         if(value!=='ORB-U-23456789') throw new Error('Unexpected ID');
@@ -1028,8 +1083,26 @@ test('Daily Ledger approved shell: three languages, narrow screen and launcher',
         ['hi','মেনু খুলুন','সেটিংস','ORBIS दैनिक हिसाब'],
         ['en','मेनू खोलें','सेटिंग्स','ORBIS Daily Ledger'],
     ]) {
-        await shell.getByRole('button',{name:menu,exact:true}).click();
-        await page.getByRole('dialog').getByRole('button',{name:new RegExp(settings)}).click();
+        const opener=shell.getByRole('button',{name:menu,exact:true});
+        await opener.press('Enter');
+        const drawer=page.getByRole('dialog');
+        const summaries=drawer.locator('summary');
+        await summaries.first().focus();
+        await opener.evaluate(button=>(button as HTMLElement).focus());
+        await expect(summaries.first()).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(summaries.nth(1)).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(summaries.first()).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(drawer).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        await opener.press('Enter');
+        await drawer.locator('.ms-dialog-head button').press('Enter');
+        await expect(drawer).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        await opener.press('Enter');
+        await drawer.getByRole('button',{name:new RegExp(settings)}).click();
         await page.getByRole('dialog').locator('select.lang').selectOption(language);
         await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
         await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -1039,6 +1112,23 @@ test('Daily Ledger approved shell: three languages, narrow screen and launcher',
         await fits(page);
         expect(await shell.locator('.ms-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
         await page.screenshot({path:info.outputPath('approved-shell-'+language+'.png')});
+    }
+    await page.setViewportSize({width:844,height:390});
+    const emulation=await page.context().newCDPSession(page);
+    try {
+        const cutout=48;
+        await emulation.send('Emulation.setSafeAreaInsetsOverride',{insets:{left:cutout,right:cutout,top:0,bottom:24}});
+        const opener=shell.getByRole('button',{name:'Open navigation',exact:true});
+        await opener.press('Enter');
+        const heading=page.locator('.ms-drawer .ms-dialog-head strong');
+        await expect(heading).toBeVisible();
+        expect((await heading.boundingBox())?.x).toBeGreaterThanOrEqual(cutout);
+        await page.keyboard.press('Escape');
+        await expect(opener).toBeFocused();
+    } finally {
+        await emulation.send('Emulation.setSafeAreaInsetsOverride',{insets:{}});
+        await emulation.detach();
+        await page.setViewportSize({width:320,height:660});
     }
     await shell.getByRole('button',{name:'Modules',exact:true}).click();
     await expect(page.getByRole('dialog').getByRole('button',{name:/Daily Ledger/})).toBeVisible();
