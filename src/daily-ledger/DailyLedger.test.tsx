@@ -948,8 +948,19 @@ it('pages a dated bank and cash history; exports a filtered total without replac
   try {
     const view=render(<DailyLedger owner={owner} language="en"/>)
     fireEvent.click(await screen.findByRole('button',{name:/All transactions/u}))
-    expect(view.container.querySelectorAll('tr.daily-print-only')).toHaveLength(1)
+    const history = () => [...view.container.querySelectorAll('.daily-history-scroll tbody tr')]
+    const pageRows = history().map(tr => tr.textContent)
+    expect(pageRows).toHaveLength(20)
+    for (let cycle = 0; cycle < 2; cycle++) {
+      fireEvent(window, new Event('beforeprint'))
+      expect(history()).toHaveLength(21)
+      expect(history().slice(0, 20).map(tr => tr.textContent)).toEqual(pageRows)
+      expect(history().filter(tr => tr.classList.contains('daily-print-only'))).toHaveLength(1)
+      fireEvent(window, new Event('afterprint'))
+      expect(history().map(tr => tr.textContent)).toEqual(pageRows)
+    }
     fireEvent.click(screen.getByRole('button',{name:'Show more'}))
+    expect(history()).toHaveLength(21)
     expect(view.container.querySelectorAll('tr.daily-print-only')).toHaveLength(0)
     fireEvent.change(screen.getByLabelText('From date'),{target:{value:'2026-11-25'}})
     fireEvent.change(screen.getByLabelText('Through date'),{target:{value:'2026-11-28'}})

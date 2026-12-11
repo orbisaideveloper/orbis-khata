@@ -3556,6 +3556,25 @@ function buildPartyLedgerBooks(
   });
 }
 
+function sellerSalesByParty(
+  sellers: readonly LotteryParty[],
+  sources: readonly (LotteryWorkspace["sales"] | LotteryWorkspace["draftSales"])[],
+  from: string,
+  to: string,
+) {
+  const rowsBySeller = new Map<string, Array<LotteryWorkspace["sales"][number] | LotteryWorkspace["draftSales"][number]>>();
+  for (const seller of sellers) rowsBySeller.set(seller.id, []);
+  if (!rowsBySeller.size) return rowsBySeller;
+  // Visit posted and draft sources in caller order; retain source order inside each book.
+  for (const source of sources) {
+    for (const sale of source) {
+      const rows = rowsBySeller.get(sale.partyId);
+      if (rows && inDateRange(sale.occurredAt, from, to)) rows.push(sale);
+    }
+  }
+  return rowsBySeller;
+}
+
 function buildSaleLedgerBooks(
   workspace: LotteryWorkspace,
   subtype: string,
@@ -3564,14 +3583,11 @@ function buildSaleLedgerBooks(
 ): LedgerBook[] {
   const type: LedgerBookType = "sale";
   if (subtype === "seller") {
-    return workspace.parties
-      .filter((party) => party.partyType === "SELLER")
+    const sellers = workspace.parties.filter((party) => party.partyType === "SELLER");
+    const rowsBySeller = sellerSalesByParty(sellers, [workspace.sales, workspace.draftSales], from, to);
+    return sellers
       .map((party) => {
-        const rows = [...workspace.sales, ...workspace.draftSales].filter(
-          (sale) =>
-            sale.partyId === party.id &&
-            inDateRange(sale.occurredAt, from, to),
-        );
+        const rows = rowsBySeller.get(party.id) ?? [];
         return simpleDerivedBook({
           id: `sale-${party.id}`,
           type,
@@ -3685,14 +3701,12 @@ function buildReturnLedgerBooks(
   const type: LedgerBookType = "return";
   const sellerSide = subtype === "seller";
   const parties = ledgerParties(workspace, sellerSide);
+  const sellerRows = sellerSide
+    ? sellerSalesByParty(parties, [workspace.sales, workspace.draftSales], from, to)
+    : undefined;
   return parties.map((party) => {
-    const rows = sellerSide
-      ? [...workspace.sales, ...workspace.draftSales]
-          .filter(
-            (sale) =>
-              sale.partyId === party.id &&
-              inDateRange(sale.occurredAt, from, to),
-          )
+    const rows = sellerRows
+      ? (sellerRows.get(party.id) ?? [])
           .map((sale) => ({
             id: sale.id,
             occurredAt: sale.occurredAt,
@@ -3740,11 +3754,6 @@ function buildReturnLedgerBooks(
   });
 }
 
-function sellerCommissionOrTdsEntries(workspace: LotteryWorkspace, type: LedgerBookType) {
-  if (type === "tds") return workspace.sales;
-  return [...workspace.sales, ...workspace.draftSales];
-}
-
 function stockistTdsNote(entry: { tdsPaise: string; source?: string }, sellerSide: boolean) {
   if (sellerSide) return "";
   if (entry.source === "DAILY") return " · Recorded credit";
@@ -3774,13 +3783,13 @@ function buildCommissionOrTdsLedgerBooks(
 ): LedgerBook[] {
   const sellerSide = subtype === "seller";
   const parties = ledgerParties(workspace, sellerSide);
+  // Seller TDS only considers posted sales; commission also includes working drafts.
+  const sellerRows = sellerSide
+    ? sellerSalesByParty(parties, type === "tds" ? [workspace.sales] : [workspace.sales, workspace.draftSales], from, to)
+    : undefined;
   return parties.map((party) => {
-    const entries = sellerSide
-      ? sellerCommissionOrTdsEntries(workspace, type).filter(
-          (sale) =>
-            sale.partyId === party.id &&
-            inDateRange(sale.occurredAt, from, to),
-        )
+    const entries = sellerRows
+      ? sellerRows.get(party.id) ?? []
       : workspace.stockistEntries.filter(
           (entry) =>
             entry.partyId === party.id &&
@@ -4214,7 +4223,7 @@ function buildStockLedgerBooks(
   ];
 }
 
-function buildLedgerBooks(
+export function buildLedgerBooks(
   workspace: LotteryWorkspace,
   type: LedgerBookType,
   subtype: string,

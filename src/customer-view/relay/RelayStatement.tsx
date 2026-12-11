@@ -4,7 +4,9 @@ import { money } from '../../accounting/model'
 import type { Dataset, Row } from './model'
 export function RelayStatement({dataset,from,to,language}:Readonly<{dataset:Dataset;from:string;to:string;language:Language}>) {
   const t=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en)
-  const sorted=dataset.rows.filter(row=>row.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||a.reference.localeCompare(b.reference,undefined,{numeric:true})||a.id.localeCompare(b.id))
+  // Reuse the default-locale numeric comparator for this render, not per sort comparison.
+  const compareReference = new Intl.Collator(undefined, { numeric: true }).compare
+  const sorted=dataset.rows.filter(row=>row.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||compareReference(a.reference,b.reference)||a.id.localeCompare(b.id))
   return <section className="customer-statement"><h3>{dataset.scope.companyName} · {dataset.scope.partyName}</h3>{(['receivable','payable','expense_payable'] as const).map(account=>{
     const rows=sorted.filter(row=>row.account===account)
     if(!rows.length)return null

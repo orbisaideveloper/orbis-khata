@@ -265,7 +265,7 @@
       "spec": "e2e-central/lottery-results.spec.ts",
       "title": "compact PDF links and ticket checks stay isolated from accounts",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "compact PDF links and ticket checks stay isolated from accounts",
+      "expected": "compact PDF links and ticket checks stay isolated from accounts. Reopening and stopping releases both synthetic camera streams.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -505,7 +505,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "stock values, direct input, optional godown and payment preview (en)",
+      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -521,7 +521,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "stock values, direct input, optional godown and payment preview (bn)",
+      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -537,7 +537,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "stock values, direct input, optional godown and payment preview (hi)",
+      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -625,7 +625,7 @@
       "spec": "e2e-ledger/accounting.spec.ts",
       "title": "selected History print excludes unrelated rows and preserves totals",
       "preconditions": "Local sample app with no customer accounts",
-      "expected": "selected History print excludes unrelated rows and preserves totals",
+      "expected": "Repeated app print and workbook export use the same filtered rows and totals; each temporary print iframe is released.",
       "profiles": [
         "mobile",
         "tablet",

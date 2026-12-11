@@ -67,7 +67,7 @@ export function LedgerExplorer({ company, language, from, to, version, parties, 
                 const loadExpense=(offset:number)=>services?services.request<ExpenseReport>('expense-report',{company,from,to,offset}):expenseReport(company,from,to,offset);
                 const loadInventory=(offset:number)=>services?services.request<InventoryReport>('inventory-report',{company,from,to,offset}):inventoryReport(company,from,to,offset);
                 const [expenses, inventory] = await Promise.all([skipExpenses ? Promise.resolve(emptyExpenses) : loadExpense(0), skipInventory ? Promise.resolve(emptyInventory) : loadInventory(0)]);
-                const [fullExpense, fullInventory] = await Promise.all([allPages(expenses, 'entries', loadExpense), allPages(inventory, 'documents', loadInventory)]);
+                const [fullExpense, fullInventory] = await Promise.all([allPages(expenses, 'entries', loadExpense, () => alive), allPages(inventory, 'documents', loadInventory, () => alive)]);
                 if (alive) {
                     setResult({ query, expenses: fullExpense, inventory: fullInventory });
                     setFailed('');
@@ -90,7 +90,7 @@ export function LedgerExplorer({ company, language, from, to, version, parties, 
             return;
         }
         const loadParty=(offset:number)=>services?services.request<Report>('report',{company,from,to,party:selected.partyId??selected.id,offset}):report(company,from,to,selected.partyId??selected.id,offset);
-        void loadParty(0).then(first => allPages(first, 'entries', loadParty)).then(data => {
+        void loadParty(0).then(first => allPages(first, 'entries', loadParty, () => alive)).then(data => {
             if (alive) {
                 setPartyResult({ key: partyKey, data });
             }
@@ -107,8 +107,11 @@ export function LedgerExplorer({ company, language, from, to, version, parties, 
     if (!data) {
         return <output>{a.loading}</output>;
     }
-    const entities: LedgerEntity[] = [...parties.map(p => ({ id: p.id, name: p.name, type: p.kind === 'expense' ? 'expense' as const : 'party' as const, ...(p.kind === 'expense' ? { payee: p.name, partyId: p.id } : {}) })), ...[...new Set(data.expenses.entries.map(e=>e.payee).filter(name=>name&&!parties.some(p=>p.kind==='expense'&&p.name===name)))].map(name=>({id:'payee:'+name,name,type:'expense' as const,payee:name})), ...[...new Set(data.expenses.categories.map(c=>expenseCategoryParts(c.name).category))].filter(name=>!data.expenses.categories.some(c=>c.name===name)).map(name=>({id:'category:'+name,name,type:'expense' as const,category:name})), ...data.expenses.categories.map(c => ({ id: 'category:' + c.name, name: c.name, type: 'expense' as const, category: c.name })), ...data.inventory.items.map(item => ({ id: item.id, name: itemLabel(item), type: 'item' as const }))];
-    const matches = entities.filter(row => (filter === 'all' || row.type === filter) && row.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+    const knownPayees = new Set(parties.filter(p => p.kind === 'expense').map(p => p.name));
+    const categoryNames = new Set(data.expenses.categories.map(c => c.name));
+    const needle = search.trim().toLocaleLowerCase();
+    const entities: LedgerEntity[] = [...parties.map(p => ({ id: p.id, name: p.name, type: p.kind === 'expense' ? 'expense' as const : 'party' as const, ...(p.kind === 'expense' ? { payee: p.name, partyId: p.id } : {}) })), ...[...new Set(data.expenses.entries.map(e=>e.payee).filter(name=>name&&!knownPayees.has(name)))].map(name=>({id:'payee:'+name,name,type:'expense' as const,payee:name})), ...[...new Set(data.expenses.categories.map(c=>expenseCategoryParts(c.name).category))].filter(name=>!categoryNames.has(name)).map(name=>({id:'category:'+name,name,type:'expense' as const,category:name})), ...data.expenses.categories.map(c => ({ id: 'category:' + c.name, name: c.name, type: 'expense' as const, category: c.name })), ...data.inventory.items.map(item => ({ id: item.id, name: itemLabel(item), type: 'item' as const }))];
+    const matches = entities.filter(row => (filter === 'all' || row.type === filter) && row.name.toLocaleLowerCase().includes(needle));
     const expenseEntries = selected?.type === 'expense' ? data.expenses.entries.filter(row => selected.category ? isExpenseCategory(row.category,selected.category) : row.payee === selected.payee) : [];
     const selectedExpenseBills = data.expenses.bills.filter(row => selected?.type === 'expense' && (selected.category ? isExpenseCategory(row.category,selected.category) : row.payee === selected.payee));
     const expenseTotal = selected?.category ? data.expenses.categories.filter(c=>isExpenseCategory(c.name,selected.category!)).reduce((sum,c)=>sum+BigInt(c.amount),0n) : expenseEntries.filter(row => row.kind === 'charge' && !row.reversed).reduce((sum, row) => sum + BigInt(row.amount), 0n);

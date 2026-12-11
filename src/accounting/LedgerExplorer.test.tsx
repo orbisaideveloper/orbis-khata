@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LedgerExplorer } from './LedgerExplorer';
 import {BookServicesContext,type BookServices} from '../books-services';
@@ -63,4 +63,43 @@ it.each(['party','expense'] as const)('acceptance %s ledger rereads only the sel
   expect(window.confirm).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('dialog')).toBeNull()
  }finally{vi.restoreAllMocks()}
+})
+
+
+it.each(['date range', 'company'] as const)('stops paging an abandoned %s without showing stale partial reports', async scope => {
+    let finish!: (report: typeof expenses) => void;
+    const held = new Promise<typeof expenses>(resolve => { finish = resolve; });
+    const previous = {company:'company', to:'2026-10-24'};
+    const current = scope === 'company' ? {...previous, company:'another-company'} : {...previous, to:'2026-10-25'};
+    const isOld = (company:string,to:string) => company === previous.company && to === previous.to;
+    api.expenseReport.mockImplementation(async (company, _from, to, offset) =>
+        isOld(company,to) ? offset ? {...expenses, count:151} : held : expenses);
+    const from = '2026-10-01';
+    const args = {language:'en' as const, from, version:0, parties};
+    const view = render(<LedgerExplorer {...args} {...previous}/>);
+    await waitFor(() => expect(api.expenseReport).toHaveBeenCalledWith(previous.company, from, previous.to, 0));
+    view.rerender(<LedgerExplorer {...args} {...current}/>);
+    expect(await screen.findByRole('button', {name:'Customer One Party'})).toBeInTheDocument();
+    expect(api.expenseReport).toHaveBeenCalledWith(current.company, from, current.to, 0);
+    await act(async () => finish({...expenses, count:151}));
+    expect(api.expenseReport.mock.calls.filter(([company, ,to]) => isOld(company,to)).map(([, , , offset]) => offset)).toEqual([0]);
+    expect(screen.queryByRole('button', {name:'Retry'})).not.toBeInTheDocument();
+    expect(screen.getByRole('button', {name:'Customer One Party'})).toBeInTheDocument();
+});
+it('retains exact payee and category deduplication and visible selection order', async () => {
+  const sameNameCustomer = { ...parties[0], id: 'same-name', name: 'New Payee' }
+  api.expenseReport.mockResolvedValue({
+    ...expenses,
+    categories: [{ name: 'Rent › Utilities', amount: '50' }, { name: 'Rent', amount: '10000' }, { name: 'Travel › Bus', amount: '5' }],
+    entries: [entry, { ...entry, id: 'payee-1', payee: 'New Payee' }, { ...entry, id: 'payee-2', payee: 'New Payee' },
+      { ...entry, id: 'payee-case', payee: 'landlord' }, { ...entry, id: 'no-payee', payee: '' }], count: 5,
+  })
+  render(<LedgerExplorer company="company" language="en" from="2026-10-01" to="2026-10-25" version={0} parties={[...parties,sameNameCustomer]}/>)
+  const ledger = await screen.findByRole('region', { name:'Ledger' })
+  await within(ledger).findByRole('button', { name:'New Payee Expense' })
+  const names = within(ledger).getAllByRole('button').map(button => button.querySelector('strong')!.textContent)
+  expect(names).toEqual(['Customer One','Landlord','New Payee','New Payee','landlord','Travel','Rent › Utilities','Rent','Travel › Bus','Milk · M1','Empty item'])
+  fireEvent.change(within(ledger).getByRole('combobox', { name:'Ledger' }), { target:{value:'expense'} })
+  fireEvent.change(within(ledger).getByRole('searchbox'), { target:{value:'  LANDLORD  '} })
+  expect(within(ledger).getAllByRole('button').map(button => button.querySelector('strong')!.textContent)).toEqual(['Landlord','landlord'])
 })

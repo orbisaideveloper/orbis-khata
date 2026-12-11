@@ -12,3 +12,19 @@ it('rejects mixed concurrent report families but preserves explicit legacy compa
  expect(()=>assertReportRevision({revision:'7'},{})).toThrow('REPORT_CHANGED_RETRY');
  expect(()=>assertReportRevision({},{})).not.toThrow();expect(()=>assertReportRevision({revision:'7'},{revision:'7'})).not.toThrow();
 });
+
+
+it('never returns a partial report or starts more pages after the owning query ends', async () => {
+ const first = {count:151,revision:'x',entries:['first']};
+ let finish!: (page: typeof first) => void;
+ let active = true;
+ const pending = new Promise<typeof first>(resolve => { finish = resolve; });
+ const load = vi.fn<(offset:number)=>Promise<typeof first>>()
+  .mockReturnValueOnce(pending).mockResolvedValue({...first,entries:['more']});
+ const result = allPages(first,'entries',load,()=>active);
+ active = false;
+ finish({...first,entries:['middle']});
+ await expect(result).rejects.toThrow('REPORT_READ_CANCELLED');
+ expect(load.mock.calls).toEqual([[50]]);
+ expect(first.entries).toEqual(['first']);
+});

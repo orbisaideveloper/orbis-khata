@@ -1,3 +1,15 @@
+## 11 December 2026 IST — OMAIR-013B-R2, single local Batch 02 candidate
+
+R1 History print, inactive Inventory render and QR crop fixes remain unchanged. This combined candidate removes repeated read-side work in local expense projection, bill matching, recovered-copy checkbox membership, Lottery seller reports, Customer Relay collation and Ledger Explorer search/master projection. An obsolete Ledger Explorer request stops scheduling pages, without aborting shared transport or exposing partial output. No writer, accounting policy, archive, authorization, workflow, final threshold or R8 setting changed. Closed Party Ledger and backup disclosures remain mounted for native semantics and Browser Find; Central session verifications remain separate for security. See the verified OMAIR Drive handover for scope, exact measured outputs and local receipts.
+
+No R1 standalone push, host CI or physical device work. `main` remains `e8054ca8`. STOP for independent exact-tree audit and separate single-publication approval. PERF-R8-01 remains open. No deployment, production write, update mechanism change, Play release, Sync v2 activation, Business Collection rollout, Analytics or Batch 03 change.
+
+## 11 December 2026 IST — OMAIR-013B-R1, local performance candidate
+
+Daily Ledger History mounts only the visible page during normal use. Browser print materializes the full filtered History for the print event, then restores the visible page. Dedicated Print and workbook export retain the existing full report generator and financial totals. Inventory builds its existing History card page only when that tab is active, retaining its offset and bill details. Lottery Results reuses one QR crop canvas per scanner reader while retaining the centered-first and full-frame fallback, changing no result lookup or prize behavior.
+
+Published main remains `e8054ca8`. These changes do not change accounting, data interfaces, persistence, backup formats, privacy, design, Android signing, or R8. PERF-R8-01 remains open for released-device causation and Android acceptance. Independent exact-source review, separate push approval and hosted gates remain required. See the canonical OMAIR Drive report for reproducible evidence, remaining measured opportunities and device limitations. Batch 03, production writes, deployment and Sync v2 remain out of scope.
+
 ## 11 December 2026 IST — OMAIR-012B, unpushed local display candidate
 
 The [display map](design/DISPLAY-ARCHITECTURE-MAP.md) and [future Daily Ledger plan](design/FUTURE-THEME-INTEGRATION.md) are documentation only. Current module styles and theme preferences remain active as before. Reuse the existing wide sign-in layout for direct password reset and explicit Android re-entry. Restrict two demonstrated stale touch hover tints in Lottery Settings/PDF controls without changing ordinary mouse hover, selected/open colors or keyboard feedback. Keep narrow Lottery Dashboard period labels inside their buttons with intrinsic wrapping. See the [display findings](design/DISPLAY-FINDINGS-OMAIR-012B.md) for scope and device limits.

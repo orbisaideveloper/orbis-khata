@@ -25,19 +25,40 @@ function openingRows(data: Report, from: string): LedgerRow[] {
         return { id: entry.id, date: entry.date, reference: '', kind: 'opening', description: entry.side, bill: 0n, paid: 0n, balance: sign * BigInt(entry.amount) };
     });
 }
-function billForPayment(payment:Voucher, bills:Voucher[]){
- if(payment.bill_id)return bills.find(b=>b.id===payment.bill_id);
+type LegacyBills = Map<Voucher['kind'], Map<string, Map<string, Map<string,Voucher|null>>>>;
+function matchBucket(index:LegacyBills, kind:Voucher['kind'], date:string, party:string) {
+ return index.get(kind)?.get(date)?.get(party);
+}
+function getOrCreate<K,V>(map:Map<K,Map<string,V>>,key:K) {
+ const existing=map.get(key);
+ if(existing)return existing;
+ const created=new Map<string,V>();map.set(key,created);return created;
+}
+function indexBills(bills: readonly Voucher[]) {
+ const explicit=new Set<string>(), legacy:LegacyBills=new Map();
+ for(const bill of bills) {
+  explicit.add(bill.id);
+  const bucket=getOrCreate(getOrCreate(getOrCreate(legacy,bill.kind),bill.effective_date),bill.party_id);
+  // An ambiguous legacy tuple stays ambiguous regardless of how many bills share it.
+  bucket.set(bill.reference,bucket.has(bill.reference)?null:bill);
+ }
+ return {explicit,legacy};
+}
+function billForPayment(payment:Voucher, index:ReturnType<typeof indexBills>) {
+ if(payment.bill_id)return index.explicit.has(payment.bill_id)?payment.bill_id:undefined;
  if(payment.note!=='Payment with bill')return undefined;
- const candidates=bills.filter(b=>b.party_id===payment.party_id&&b.reference===payment.reference&&b.effective_date===payment.effective_date&&((b.kind==='purchase'&&payment.kind==='payment')||(b.kind==='sale'&&payment.kind==='receipt')));
- return candidates.length===1?candidates[0]:undefined;
+ const kind=payment.kind==='payment'?'purchase':'sale';
+ return matchBucket(index.legacy,kind,payment.effective_date,payment.party_id)?.get(payment.reference)?.id;
 }
 export function ledgerRows(data: Report, from: string) {
  const current=currentEntries(data.entries,true), bills=current.filter(v=>v.kind==='sale'||v.kind==='purchase');
+ let billIndex:ReturnType<typeof indexBills>|undefined;
  const merged=new Map<string,LedgerRow>();
  for(const entry of current){merged.set(entry.id,voucherRow(entry));}
  for(const payment of current.filter(v=>v.kind==='payment'||v.kind==='receipt')){
-  const bill=billForPayment(payment,bills);if(!bill)continue;
-  const target=merged.get(bill.id)!;target.paid+=BigInt(payment.amount_minor);target.balance+=signedAmount(payment);merged.delete(payment.id);
+  if(!payment.bill_id&&payment.note!=='Payment with bill')continue;
+  const id=billForPayment(payment,billIndex??=indexBills(bills));if(id===undefined)continue;
+  const target=merged.get(id)!;target.paid+=BigInt(payment.amount_minor);target.balance+=signedAmount(payment);merged.delete(payment.id);
  }
  const openings=openingRows(data,from);
  const rows=[...merged.values(),...openings].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));

@@ -1,6 +1,7 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
 import {test,expect} from '@playwright/test';
 import {translations} from '../src/i18n';
+import {inventoryCopy} from '../src/inventory/copy';
 import {booksLabels} from '../src/books-navigation';
 import {defaultSettings} from '../src/accounting/workspace-contract';
 for(const language of ['en','bn','hi'] as const){
@@ -47,5 +48,14 @@ for(const language of ['en','bn','hi'] as const){
  await payment.getByRole('combobox',{name:l('ধরন','प्रकार','Type'),exact:true}).selectOption('payment');await payment.getByRole('combobox',{name:l('পার্টি','पार्टी','Party'),exact:true}).selectOption(party);await payment.getByLabel(l('টাকা','रकम','Amount'),{exact:true}).fill('60');await expect(payment.locator('.outstanding-preview')).toContainText('₹10.00');
  await payment.getByRole('combobox',{name:l('ধরন','प्रकार','Type'),exact:true}).selectOption('expense');await payment.getByRole('combobox',{name:l('কাকে দেওয়া','किसे दिया','Paid to'),exact:true}).selectOption(profileId);await payment.getByLabel(l('টাকা','रकम','Amount'),{exact:true}).fill('200');await expect(payment.locator('.outstanding-preview')).toContainText('₹800.00');
  await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('outstanding-'+language+'.png'),fullPage:true});
+ const inv=inventoryCopy[language];
+ await page.getByLabel(menu).click();
+ await page.locator('.workspace-menu-panel').getByRole('button',{name:booksLabels[language]['all-ledgers'],exact:true}).click();
+ await page.getByRole('button',{name:l('গোডাউন ও স্টক','गोदाम और स्टॉक','Godown & stock'),exact:true}).click();
+ const inventory=page.getByRole('region',{name:inv.title});
+ await expect(inventory.locator('.stock-workspace tfoot')).toContainText('₹150.00');
+ // The production shell hides the subpanel tabs. Its inactive cards must not
+ // enter the DOM; the standalone Inventory test covers opening/paging History.
+ await expect(inventory.locator('article.inventory-stock')).toHaveCount(0);
  });
 }

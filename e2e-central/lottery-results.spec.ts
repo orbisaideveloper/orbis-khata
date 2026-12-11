@@ -5,9 +5,14 @@ const documents = { schema: 1, documents: [{ date: '2026-11-20', slot: '8pm', of
 
 test('compact PDF links and ticket checks stay isolated from accounts', async ({ page }) => {
   await page.addInitScript(() => {
+    const streams: MediaStream[] = []
+    document.addEventListener('r1-check-streams', () => {
+      document.documentElement.dataset.scannerTracks = streams.flatMap(stream => stream.getTracks().map(track => track.readyState)).join(',')
+    })
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => {
       const canvas = document.createElement('canvas'); canvas.width = 300; canvas.height = 300
       const stream = canvas.captureStream(5)
+      streams.push(stream)
       canvas.getContext('2d')?.fillRect(0, 0, 300, 300)
       return stream
     } })
@@ -86,8 +91,20 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   const size = page.viewportSize()!
   expect(Math.abs(box!.x + box!.width / 2 - size.width / 2)).toBeLessThan(3)
   expect(Math.abs(box!.y + box!.height / 2 - size.height / 2)).toBeLessThan(3)
+  const trackStates = () => page.evaluate(() => {
+    document.dispatchEvent(new Event('r1-check-streams'))
+    return document.documentElement.dataset.scannerTracks
+  })
+  await expect.poll(trackStates).toBe('live')
   await page.getByRole('button', { name: 'Stop camera' }).click()
   await expect(scanner).toHaveCount(0)
+  await expect.poll(trackStates).toBe('ended')
+  await page.getByRole('button', { name: 'Scan QR' }).click()
+  await expect(scanner).toBeVisible()
+  await expect.poll(trackStates).toBe('ended,live')
+  await page.getByRole('button', { name: 'Stop camera' }).click()
+  await expect(scanner).toHaveCount(0)
+  await expect.poll(trackStates).toBe('ended,ended')
   const menu = page.locator('.results-header .workspace-menu')
   await menu.getByLabel('More options').click()
   await menu.getByText('Settings', { exact: true }).click()

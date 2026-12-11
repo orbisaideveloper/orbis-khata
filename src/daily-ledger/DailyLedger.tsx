@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { BusinessEntryForm, type BusinessDraft } from './BusinessEntryForm'
 import { businessText } from './business-copy'
 import { businessHistory, businessRejectionConfirmed, BusinessIntentRejected, projectBusinessRows } from './business-accounts'
@@ -732,6 +733,19 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
   const [through, setThrough] = useState('')
   const [auditOnly, setAuditOnly] = useState(false)
   const [visible, setVisible] = useState(20)
+  const [browserPrinting, setBrowserPrinting] = useState(false)
+  useEffect(() => {
+    // Browser print snapshots the document synchronously after beforeprint.
+    // The in-app Print/Export commands build a separate full document on demand.
+    const prepare = () => flushSync(() => setBrowserPrinting(true))
+    const release = () => flushSync(() => setBrowserPrinting(false))
+    window.addEventListener('beforeprint', prepare)
+    window.addEventListener('afterprint', release)
+    return () => {
+      window.removeEventListener('beforeprint', prepare)
+      window.removeEventListener('afterprint', release)
+    }
+  }, [])
   const reversed = new Set(entries.flatMap(({ command }) => command.kind === 'reversal' ? [command.originalId] : []))
   // Normal history and its opening/closing totals must use the same effective transactions.
   // Keep immutable original/reversal pairs only in the separately selected audit view.
@@ -810,7 +824,7 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
     <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
-      <tbody>{rows.map(({ command, credit, debit, opening, balance, description, person, personId }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
+      <tbody>{(browserPrinting ? rows : rows.slice(0, visible)).map(({ command, credit, debit, opening, balance, description, person, personId }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
         <td><time dateTime={command.date}>{dates.format(new Date(command.date))}</time></td>
         <td><div className="daily-history-description">{personId && person ?
           <button type="button" onClick={() => onPerson(personId)}>{person}</button> :

@@ -1,5 +1,98 @@
 {
   "files": {
+    "src/accounting/report-pages.ts": {
+      "behavior": "Optional private owner guard stops future pages or rejects a completed stale read without partial output. Preserve active revision and count checks and other consumers.",
+      "scenarios": [
+        "DB-KHATA-02",
+        "DB-KHATA-03"
+      ],
+      "tests": [
+        "src/accounting/report-pages.test.ts",
+        "src/accounting/LedgerExplorer.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Stops unneeded local read scheduling only; does not change gateway authorization, ledger values, database or Sync v2.",
+      "blob": "74203fd3419122c0a52be107d1cc8a23abfa6a4f"
+    },
+    "src/accounting/LedgerExplorer.tsx": {
+      "behavior": "Stop scheduling pages when their owning selection ends, without partial results or aborting shared requests. Index exact payee and category names per render without changing visible order or search.",
+      "scenarios": [
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/accounting/LedgerExplorer.test.tsx",
+        "src/accounting/report-pages.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only request ownership and label lookups; same complete active results, revisions, identity, storage and sync.",
+      "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
+      "behavior": "Index in-period seller sales once per Sales, Return, Commission or TDS projection. Preserve posted-then-draft source order, posted-only seller TDS, untouched stockist paths, empty books and exact financial/ticket output.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/ledger-layout.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only grouping in the existing same projection; no writer, sale command, funding, store, contracts, reconciliation or Sync v2 rollouts.",
+      "blob": "df6051a7bce80d4787421cfe3a4a01a4f6a95372"
+    },
+    "src/customer-view/relay/RelayStatement.tsx": {
+      "behavior": "Reuse the existing default-locale numeric collation once per render; preserve the full visible filtered statement, stable row ordering and exact minor-unit output.",
+      "scenarios": [
+        "central-statement-relay-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/RelayStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Render-only comparator resource; does not change customer scope, statement protocol, storage or Sync v2.",
+      "blob": "cf04811970d5b751ed6a444ad23ba548ca17c1dd"
+    },
+    "src/accounting/ledger-model.ts": {
+      "behavior": "Index explicit bill IDs and exact legacy date, kind, party and reference; missing explicit IDs never fall back, and ambiguous legacy links remain unmatched. Preserve posting identity, display order and exact closing.",
+      "scenarios": [
+        "DB-KHATA-02",
+        "DB-KHATA-03"
+      ],
+      "tests": [
+        "src/accounting/ledger-model.test.ts",
+        "src/accounting/correction-statements.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Indexes are reconstructed per report for the existing read model only; unchanged writes, commands, receipts, data and rollouts.",
+      "blob": "08f6b60ee397c4412f12e8fe5bc7ef99a536997c"
+    },
+    "src/inventory/Inventory.tsx": {
+      "blob": "1f162bd1af430bdd160c4f0e7c8e86df0083354c",
+      "behavior": "Do not mount inactive Inventory history rows and controls. Preserve parent-held pagination, bill preview, totals, existing presentation, and all storage and API behavior.",
+      "scenarios": [
+        "central-stock-transfer-01",
+        "central-stock-transfer-02",
+        "central-stock-transfer-03"
+      ],
+      "tests": [
+        "src/inventory/Inventory.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only controls when the existing browse-only card subtree is mounted; no financial, data, schema or Sync v2 contract changes."
+    },
+    "src/lottery-results/qr-reader.ts": {
+      "blob": "24148ec770551205d81f125cdcd96e6d9458f5b6",
+      "behavior": "Reuse one scratch crop per reader. Preserve centered and full-frame decode fallback and resize only when frame geometry changes.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/qr-reader.test.ts",
+        "src/lottery-results/TicketSearch.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Per-reader image scratch storage only; no identity, data, persistence, prize lookup, or synchronization contract changes."
+    },
     "vitest.config.ts": {
       "blob": "898d2e5ddb0187eb3d5a54fa7d8d852b55c82382",
       "behavior": "Measure coverage with Vitest’s official Istanbul provider and keep the existing reporting formats, scope, test inputs and thresholds unchanged.",
@@ -233,8 +326,8 @@
       "syncReason": "Feedback only; no new control or change in owner verification, restore format or Sync v2 behavior."
     },
     "src/native-local/DriveBackupPanel.tsx": {
-      "blob": "39b736814a4a9efc0e8840d749a9e7a4dab8900c",
-      "behavior": "Compact Drive hierarchy and independent legacy destination; offer latest Daily Ledger verified preview without modifying grouped financial archive or restore rules.",
+      "blob": "b14d33a8180f7791c53357041cd285f228c75683",
+      "behavior": "Preserve verified compact Drive restore/preview flow; preindex the recovered copy eligibility per company and selected IDs for checkbox rendering without changing the exact ordered restore request or native disclosure.",
       "scenarios": [
         "central-account-09"
       ],
@@ -526,20 +619,25 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "0c7f53404037ea30a7a48411cbe80793217bece8",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "11efd99bd6e6ef0ebdbef6432d9cd550f033544c",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. History mounts only the visible page until synchronous browser-print preparation; completion/cancellation restores the visible page and app Print/XLSX still use all selected rows.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "ledger-accounting-05",
+        "ledger-accounting-07"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
         "src/daily-ledger/BusinessEntryForm.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/accounting/ledger-export.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF.",
+      "reuse": "Existing DB-13 and Central business scenarios preserve exact business receipt and posting behavior. History unit and browser assertions cover pagination, before/afterprint and filtered print/workbook outputs without database changes."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "f2af27261f8ff02b5a4e3947f2e8169cd61d146d",
@@ -1203,14 +1301,16 @@
       "syncReason": "Preserves existing transport behavior and error messages; no accounting or Sync wire contract changes."
     },
     "src/demo/store.ts": {
-      "blob": "ae237fdd2950f3476205144d339ddc9796f87168",
-      "behavior": "Stage only canonical changes from a Lottery workspace open; explicit command replay stays idempotent.",
+      "blob": "8dbd4c2ef1406af404d82ffd6c342385e82664b0",
+      "behavior": "Preserve canonical Lottery workspace-open persistence and replay. Local expense read indexes first eligible originals, effective reversals, active settlements, and first-seen categories without changing the ordered journal, balances or result.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-optional-expenses-01"
       ],
       "tests": [
         "tests/lottery/native-recurring-sqlite.test.ts",
-        "src/native-local/snapshot.test.ts"
+        "src/native-local/snapshot.test.ts",
+        "src/demo/store.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."

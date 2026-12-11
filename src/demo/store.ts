@@ -126,19 +126,36 @@ function report(company: string, from: string, to: string, party: string | null,
 }
 function expenseReport(company: string, from: string, to: string, offset: number): ExpenseReport {
     const all = expenses.filter(e => e.company === company && e.date <= to);
-    const active = all.filter(e => e.kind !== 'reversal' && !all.some(r => r.kind === 'reversal' && r.parent === e.id));
+    const firstById = new Map<string | null, ExpenseCommand>();
+    const reversed = new Set<string | null>();
+    for (const row of all) {
+        if (!firstById.has(row.id)) firstById.set(row.id, row);
+        if (row.kind === 'reversal') reversed.add(row.parent);
+    }
+    const active = all.filter(e => e.kind !== 'reversal' && !reversed.has(e.id));
+    const payments = new Map<string | null, bigint>();
+    for (const row of active) {
+        if (row.kind === 'payment') payments.set(row.parent, (payments.get(row.parent) ?? 0n) + BigInt(row.amount));
+    }
     const journal = expenseJournal(company);
     const opening = parties.filter(p => p.company === company && p.kind === 'expense' && p.opening_side !== 'none').map(p => ({ effective_date: p.opening_date, amount_minor: p.opening_amount, debit_account: p.opening_side === 'due' ? 'opening_equity' : 'expense_payable', credit_account: p.opening_side === 'due' ? 'expense_payable' : 'opening_equity' } as Pick<Voucher, 'effective_date' | 'amount_minor' | 'debit_account' | 'credit_account'>));
     const computed = partyBalances([...journal, ...opening], from, to);
     const balances = Object.fromEntries(['expenses', 'cash', 'bank', 'expense_payable'].map(account => [account, computed[account as keyof typeof computed] ?? { opening: '0', movement: '0', closing: '0' }]));
-    const period = all.filter(e => e.date >= from);
-    const categoryMovements = period.flatMap(e => { const original = e.kind === 'reversal' ? all.find(r => r.id === e.parent) : e; return original?.kind === 'charge' ? [{ name: original.category, amount: BigInt(e.amount) * (e.kind === 'reversal' ? -1n : 1n) }] : []; });
-    const bills = active.filter(e => e.kind === 'charge').map(e => { const payments = active.filter(p => p.kind === 'payment' && p.parent === e.id).reduce((n, p) => n + BigInt(p.amount), 0n); return { id: e.id, effective_date: e.date, category: e.category, payee: e.payee, amount: e.amount, due: String((e.method ? 0n : BigInt(e.amount)) - payments) }; }).filter(e => BigInt(e.due) > 0n);
-    const openingBills = parties.filter(p => p.company === company && p.kind === 'expense' && p.opening_side === 'due' && p.opening_date <= to).map(p => ({ id: p.id, effective_date: p.opening_date, category: p.name, payee: p.name, amount: p.opening_amount, due: String(BigInt(p.opening_amount) - active.filter(e => e.kind === 'payment' && e.parent === p.id).reduce((n, e) => n + BigInt(e.amount), 0n)) })).filter(b => BigInt(b.due) > 0n);
-    bills.push(...openingBills);
-    const categories = [...new Set(categoryMovements.map(e => e.name))].map(name => ({ name, amount: String(categoryMovements.filter(e => e.name === name).reduce((sum, e) => sum + e.amount, 0n)) }));
     const ranged = all.filter(e => e.date >= from);
-    return { balances, categories, bills, entries: ranged.slice(offset, offset + 50).map(e => ({ bill_lines: expenseBillLines[e.id], id: e.id, kind: e.kind, amount: e.amount, category: e.category, payee: e.payee, method: (e.kind === 'reversal' ? all.find(original => original.id === e.parent)?.method : e.method) ?? null, reference: e.reference, note: e.note, effective_date: e.date, parent_id: e.parent, reverses_id: e.kind === 'reversal' ? e.parent : null, reversed: all.some(r => r.kind === 'reversal' && r.parent === e.id) })), count: ranged.length };
+    // Preserve the first category occurrence even when reversals net it to zero.
+    const categoryTotals = new Map<string, bigint>();
+    for (const row of ranged) {
+        const original = row.kind === 'reversal' ? firstById.get(row.parent) : row;
+        if (original?.kind === 'charge') {
+            const amount = BigInt(row.amount) * (row.kind === 'reversal' ? -1n : 1n);
+            categoryTotals.set(original.category, (categoryTotals.get(original.category) ?? 0n) + amount);
+        }
+    }
+    const bills = active.filter(e => e.kind === 'charge').map(e => ({ id: e.id, effective_date: e.date, category: e.category, payee: e.payee, amount: e.amount, due: String((e.method ? 0n : BigInt(e.amount)) - (payments.get(e.id) ?? 0n)) })).filter(e => BigInt(e.due) > 0n);
+    const openingBills = parties.filter(p => p.company === company && p.kind === 'expense' && p.opening_side === 'due' && p.opening_date <= to).map(p => ({ id: p.id, effective_date: p.opening_date, category: p.name, payee: p.name, amount: p.opening_amount, due: String(BigInt(p.opening_amount) - (payments.get(p.id) ?? 0n)) })).filter(b => BigInt(b.due) > 0n);
+    bills.push(...openingBills);
+    const categories = Array.from(categoryTotals, ([name, amount]) => ({ name, amount: String(amount) }));
+    return { balances, categories, bills, entries: ranged.slice(offset, offset + 50).map(e => ({ bill_lines: expenseBillLines[e.id], id: e.id, kind: e.kind, amount: e.amount, category: e.category, payee: e.payee, method: (e.kind === 'reversal' ? firstById.get(e.parent)?.method : e.method) ?? null, reference: e.reference, note: e.note, effective_date: e.date, parent_id: e.parent, reverses_id: e.kind === 'reversal' ? e.parent : null, reversed: reversed.has(e.id) })), count: ranged.length };
 }
 export async function saveDemoExpenseBill(command: ExpenseCommand, lines: {
     description: string;

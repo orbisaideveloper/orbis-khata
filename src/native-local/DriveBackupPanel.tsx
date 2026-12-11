@@ -24,6 +24,10 @@ export function DriveBackupPanel({ actor, language, onDailyRestored }: Readonly<
   const [copy, setCopy] = useState<Awaited<ReturnType<typeof import('./runtime').openNativeFinancialBackupCopy>>>()
   const [page,setPage] = useState<'overview'|'restore'|'history'|'legacy'>('overview')
   const [selected, setSelected] = useState<string[]>([])
+  const selectedIds = useMemo(() => new Set(selected), [selected])
+  const recoveredCompanies = useMemo(() => copy?.map(company => ({
+    ...company, eligibleIds: new Set(company.selectable),
+  })), [copy])
   const [versions, setVersions] = useState<{ email: string; rows: HistoryRow[]; partial: boolean }>()
   const [dailyPreview,setDailyPreview]=useState<Awaited<ReturnType<ReturnType<typeof nativeDailyDriveWorkflow>['preview']>>>()
   const [lifecycle] = useState(createDriveViewLifecycle)
@@ -363,14 +367,14 @@ export function DriveBackupPanel({ actor, language, onDailyRestored }: Readonly<
         <button className="settings-row" type="button" disabled={busy} onClick={()=>setPage('legacy')}>{legacyTitle}<ChevronRight size={18} aria-hidden="true"/></button>
       </details>
     </>}
-    {copy && <section aria-label={t('রিকভার করা কপি', 'रिकवरी कॉपी', 'Recovered copy')}>
+    {recoveredCompanies && <section aria-label={t('রিকভার করা কপি', 'रिकवरी कॉपी', 'Recovered copy')}>
       <h3>{t('রিকভার করা কপি', 'रिकवरी कॉपी', 'Recovered copy')}</h3>
       <button type="button" onClick={() => setCopy(undefined)}>{t('বন্ধ করুন', 'बंद करें', 'Close copy')}</button>
-      {copy.map(company => <details key={company.id}>
+      {recoveredCompanies.map(company => <details key={company.id}>
         <summary>{company.name} · {company.entries.length} {t('লেজার এন্ট্রি', 'लेजर प्रविष्टियाँ', 'ledger entries')}</summary>
         <ul>{company.entries.map(row => <li key={row.id}>
           <label>
-            {company.selectable?.includes(row.id) && <input type="checkbox" checked={selected.includes(row.id)}
+            {company.eligibleIds.has(row.id) && <input type="checkbox" checked={selectedIds.has(row.id)}
               onChange={event => toggleSelectedPosting(row.id, event.target.checked)}/>}
             {row.effective_date} · {row.party_name} · {money(row.amount_minor)}
           </label>

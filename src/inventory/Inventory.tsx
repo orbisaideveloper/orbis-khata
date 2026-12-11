@@ -228,9 +228,9 @@ export function Inventory({ userId, company, companyName, language, from, to, ve
    </div><div hidden={panel !== 'stock'}>{initialPanel!=='stock'&&<><h3>{t.warehouses}</h3>{data.warehouses.map(w => <p key={w.id}>{w.code} · {w.name}</p>)}</>}
    {panel==='stock'&&(initialPanel==='stock'?<StockWorkspace {...{company,userId,language,to,version,onChanged,onLock}} blocked={blocked||Boolean(pending)||busy} onSelect={(id,name)=>setSelectedItem({id,name})}/>:<StockTable data={data} language={language} search={search} onSelect={(id,name)=>setSelectedItem({id,name})} onEdit={demo?setEditing:undefined}/>)}
 
-   </div><div hidden={panel !== 'history'}><h3>{t.history} ({data.count})</h3>{data.documents.map(doc => <article className="inventory-stock" key={doc.id}><strong>{t[doc.kind]} · {doc.date} · {doc.reference}</strong>{doc.reversed && <span>{t.reversed}</span>}<button type="button" onClick={() => setBill(doc)}>{t.view}</button></article>)}
+   </div><div hidden={panel !== 'history'}>{panel === 'history' && <><h3>{t.history} ({data.count})</h3>{data.documents.map(doc => <article className="inventory-stock" key={doc.id}><strong>{t[doc.kind]} · {doc.date} · {doc.reference}</strong>{doc.reversed && <span>{t.reversed}</span>}<button type="button" onClick={() => setBill(doc)}>{t.view}</button></article>)}
    <div className="books-buttons"><button type="button" disabled={!offset} onClick={() => setOffset(n => Math.max(0, n - 50))}>{t.previous}</button><span>{Math.floor(offset / 50) + 1}</span><button type="button" disabled={offset + 50 >= data.count} onClick={() => setOffset(n => n + 50)}>{t.next}</button></div>
-  </div></>}
+  </>}</div></>}
   {bill && <section className="inventory-print" aria-label={t.invoice}><h2>{companyName}</h2><h3>{t[bill.kind]}</h3><p>{bill.reference} · {bill.date}</p><p>{bill.party_name}</p>{renderLines(bill)}{['sale', 'purchase'].includes(bill.kind) && <strong>{t.total}: {money(bill.total)}</strong>}<p>{bill.note}</p><small>ID: {bill.id}</small>{bill.reversed && <p>{t.reversed}</p>}<LedgerDocumentActions language={language} document={() => inventoryDocument(bill)}/><div className="books-buttons"><button type="button" onClick={() => setBill(null)}>{t.close}</button></div></section>}
  </section>;
 }

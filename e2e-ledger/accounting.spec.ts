@@ -264,12 +264,26 @@ test('selected History print excludes unrelated rows and preserves totals', asyn
       },
     })
   })
-  await page.getByRole('button', { name: 'Print ledger' }).click()
-  await expect.poll(() => page.locator('body').getAttribute('data-print-proof')).toContain('Print only this')
-  const printed = await page.locator('body').getAttribute('data-print-proof')
-  expect(printed).not.toContain('Excluded from print')
-  expect(printed).toContain('₹275.00')
-  expect(printed).toContain('₹2,300.00')
+  const print = page.getByRole('button', { name: 'Print ledger' })
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.locator('body').evaluate(body => { delete body.dataset.printProof })
+    await print.click()
+    await expect.poll(() => page.locator('body').getAttribute('data-print-proof')).toContain('Print only this')
+    const printed = await page.locator('body').getAttribute('data-print-proof')
+    expect(printed).not.toContain('Excluded from print')
+    expect(printed).toContain('₹275.00')
+    expect(printed).toContain('₹2,300.00')
+    await expect(page.locator('iframe')).toHaveCount(0)
+    await expect(print).toBeEnabled()
+  }
+  const downloadEvent = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download transaction history' }).click()
+  const download = await downloadEvent
+  const sheet = strFromU8(unzipSync(readFileSync(await download.path()))['xl/worksheets/sheet1.xml'])
+  expect(sheet).toContain('Print only this')
+  expect(sheet).not.toContain('Excluded from print')
+  expect(sheet).toContain('₹275.00')
+  expect(sheet).toContain('₹2,300.00')
 })
 
 test('Daily Ledger navigation fits all locales and both theme settings', async ({ page }) => {

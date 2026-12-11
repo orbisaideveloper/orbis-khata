@@ -1,8 +1,11 @@
-export async function allPages<T extends { count: number; revision?:string }, K extends keyof T>(first: T, key: K, load: (offset: number) => Promise<T>): Promise<T> {
+export async function allPages<T extends { count: number; revision?:string }, K extends keyof T>(first: T, key: K, load: (offset: number) => Promise<T>, isActive?: () => boolean): Promise<T> {
+  const requireActive = () => { if (isActive?.() === false) throw new Error('REPORT_READ_CANCELLED') }
+  requireActive()
   const values = [...(first[key] as unknown as unknown[])]
   async function append(offset: number): Promise<void> {
     if (offset >= first.count) return
     const next = await load(offset)
+    requireActive()
     assertReportRevision(first,next);
     if(next.count!==first.count)throw new Error('REPORT_CHANGED_RETRY');
     values.push(...next[key] as unknown as unknown[])

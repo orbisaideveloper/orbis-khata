@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DriveBackupPanel } from './DriveBackupPanel'
 
@@ -169,6 +169,47 @@ it('restores only the chosen eligible posting from the recovered copy', async ()
   click('Restore selected records (1)')
   await screen.findByText('Selected records were restored.')
   expect(mocks.restoreSelection).toHaveBeenCalledExactlyOnceWith(archive, actor, new Uint8Array(32).fill(0xaa), ['sale'])
+  expect(mocks.restore).not.toHaveBeenCalled()
+})
+
+it('indexes eligible rows per recovered company and keeps disclosure text and exact restore order', async () => {
+  mocks.recovery.mockResolvedValue(record)
+  const row = (id: string, party_name: string) => ({ id, party_name, effective_date: '2026-10-25', amount_minor: '100' })
+  let eligibilityReads = 0
+  const eligible = new Proxy(['second', 'first'], {
+    get(target, property, receiver) {
+      if (property === '0' || property === '1') eligibilityReads++
+      return Reflect.get(target, property, receiver)
+    },
+  })
+  mocks.openCopy.mockResolvedValue([
+    { id: 'a', name: 'Shop A', entries: [row('first', 'First'), row('second', 'Second'), row('other', 'Unselectable')], selectable: eligible },
+    { id: 'b', name: 'Shop B', entries: [row('first', 'Separate Company')] },
+  ])
+  mount()
+  click('Restore backup')
+  await screen.findByText(/Companies 2/u)
+  click('Open recovered copy')
+  const a = await screen.findByText(/Shop A/u, { selector: 'summary' })
+  const b = screen.getByText(/Shop B/u, { selector: 'summary' })
+  const group = within(a.closest('details')!)
+  expect(a.closest('details')).not.toHaveAttribute('open')
+  expect(group.getByText(/Unselectable/u)).toBeInTheDocument()
+  expect(eligibilityReads).toBe(2)
+  fireEvent.click(a)
+  fireEvent.click(b)
+  expect(within(b.closest('details')!).queryByRole('checkbox')).toBeNull()
+  fireEvent.click(group.getByRole('checkbox', { name: /Second/u }))
+  const first = group.getByRole('checkbox', { name: /First/u })
+  fireEvent.click(first)
+  fireEvent.click(a)
+  fireEvent.click(a)
+  expect(first).toBeChecked()
+  expect(group.getByRole('checkbox', { name: /Second/u })).toBeChecked()
+  expect(eligibilityReads).toBe(2)
+  click('Restore selected records (2)')
+  await screen.findByText('Selected records were restored.')
+  expect(mocks.restoreSelection).toHaveBeenCalledExactlyOnceWith(archive, actor, new Uint8Array(32).fill(0xaa), ['second', 'first'])
   expect(mocks.restore).not.toHaveBeenCalled()
 })
 

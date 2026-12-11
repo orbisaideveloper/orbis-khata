@@ -4,12 +4,21 @@ const decoder = vi.hoisted(() => vi.fn())
 vi.mock('@zxing/browser', () => ({ BrowserQRCodeReader: class { decodeFromCanvas(canvas: HTMLCanvasElement) { return decoder(canvas) } } }))
 afterEach(() => { vi.restoreAllMocks(); decoder.mockReset() })
 
-it('tries the central camera guide and falls back to the complete image', () => {
+const result = { getText: () => 'ticket' }
+
+function cropFixture(width: number, height: number) {
   const drawImage = vi.fn()
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D)
+  const clearRect = vi.fn()
+  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue({ drawImage, clearRect } as unknown as CanvasRenderingContext2D)
   const frame = document.createElement('canvas')
-  frame.width = 1920; frame.height = 1080
-  const result = { getText: () => 'ticket' }
+  frame.width = width
+  frame.height = height
+  return { frame, drawImage, clearRect, context }
+}
+
+it('tries the central camera guide and falls back to the complete image', () => {
+  const { frame, drawImage } = cropFixture(1920, 1080)
   decoder.mockImplementationOnce(() => { throw new Error('not found') }).mockReturnValueOnce(result)
   expect(new TicketQrReader().decodeFromCanvas(frame)).toBe(result)
   expect(drawImage).toHaveBeenCalledWith(frame, 582, 162, 756, 756, 0, 0, 756, 756)
@@ -17,14 +26,36 @@ it('tries the central camera guide and falls back to the complete image', () => 
 })
 
 it('returns a centered match directly and supports canvas context failure', () => {
-  const frame = document.createElement('canvas')
-  frame.width = 100; frame.height = 100
-  const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D)
-  const result = { getText: () => 'ticket' }
+  const { frame, context } = cropFixture(100, 100)
   decoder.mockReturnValue(result)
   expect(new TicketQrReader().decodeFromCanvas(frame)).toBe(result)
   expect(decoder).toHaveBeenCalledOnce()
   decoder.mockClear(); context.mockReturnValue(null)
   expect(new TicketQrReader().decodeFromCanvas(frame)).toBe(result)
   expect(decoder).toHaveBeenCalledWith(frame)
+})
+
+it('reuses one crop canvas for a scanner and resizes it on frame size change', () => {
+  const { frame, drawImage, clearRect } = cropFixture(1920, 1080)
+  decoder.mockReturnValue(result)
+  const scanner = new TicketQrReader()
+  expect(scanner.decodeFromCanvas(frame)).toBe(result)
+  const target = decoder.mock.calls[0][0] as HTMLCanvasElement
+  expect(target.width).toBe(756)
+  const width = vi.spyOn(target, 'width', 'set')
+  const height = vi.spyOn(target, 'height', 'set')
+  expect(scanner.decodeFromCanvas(frame)).toBe(result)
+  expect(decoder.mock.calls[1][0]).toBe(target)
+  expect(width).not.toHaveBeenCalled()
+  expect(height).not.toHaveBeenCalled()
+  expect(clearRect).toHaveBeenCalledTimes(2)
+  expect(clearRect).toHaveBeenLastCalledWith(0, 0, 756, 756)
+  frame.width = 720; frame.height = 1280
+  expect(scanner.decodeFromCanvas(frame)).toBe(result)
+  expect(decoder.mock.calls[2][0]).toBe(target)
+  expect(width).toHaveBeenLastCalledWith(503)
+  expect(height).toHaveBeenLastCalledWith(503)
+  expect(drawImage).toHaveBeenLastCalledWith(frame, 108.5, 388.5, 503, 503, 0, 0, 503, 503)
+  expect(new TicketQrReader().decodeFromCanvas(frame)).toBe(result)
+  expect(decoder.mock.calls[3][0]).not.toBe(target)
 })
