@@ -28,9 +28,10 @@ jobs:
     env:
       KHATA_LEDGER_INLINE_FIXTURE: '0'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, exact R3 hosted revision
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -134,7 +135,9 @@ jobs:
       KHATA_ACCOUNTING_SEED: '20261205'
       KHATA_NIGHTLY_ACCOUNTING: ${{ github.event_name == 'schedule' && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, exact R3 hosted revision
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -198,7 +201,9 @@ jobs:
       BROWSER_RESULT: ${{ needs.isolated-browser.result }}
       DATABASE_RESULT: ${{ needs.isolated-database.result }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, exact R3 hosted revision
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -267,7 +272,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, exact R3 hosted revision
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
