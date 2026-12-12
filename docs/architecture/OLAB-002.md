@@ -1,6 +1,6 @@
 # OLAB-002 | Local architecture-as-code pilot
 
-**Status:** isolated local preparation, not integrated; this is not release approval. The approved OLAB-001 blueprint, OMAIR registry, Test-with-Change, control inventory, existing ADRs and source recovery remain authoritative. No change to application, Sync V2 or production paths.
+**Status:** foundation published on main at 2d5a819; current operational extension is candidate-only until separately approved. Existing OMAIR/Test-with-Change/control/recovery records remain authoritative.
 
 ## Existing capability and design choice
 
@@ -53,4 +53,15 @@ Ordinary pushes use the unchanged source-export job and do not add a running ver
 
 ## Current integration candidate
 
-This candidate ports the recovered pilot onto current main without touching application source. The current declaration pins **this integration range**, not the original c4aefe pilot range. See [OFRA-001](OFRA-001.md) for the validated foundation register and partial/external dispositions. Use `owner-index.json` for the delivery-facing summary and the full manifest for independent proof. The opt-in hosted pilot rejects incomplete exact-range mapping; no hosted dispatch or mandatory promotion is implied.
+The foundation already incorporated the recovered pilot. The committed declaration pins **the present exact reviewed range**, not the original c4aefe pilot range. See [OFRA-001](OFRA-001.md) for the validated foundation register and partial/external dispositions. Use `owner-index.json` for the delivery-facing summary and the full manifest for independent proof. The opt-in hosted pilot rejects incomplete exact-range mapping; no hosted dispatch or mandatory promotion is implied.
+
+## Operational preflight and private reporting
+
+```sh
+npm run --silent architecture:preflight -- --draft "$BASE" "$HEAD"
+npm run architecture:preflight -- "$BASE" "$HEAD" "$(mktemp -d)"
+```
+
+The first command shows exact object candidates and renames/tombstones, without approving business intent or replacing the committed declaration. The second checks a clean checkout, exact ancestor and snapshot, then performs a cache-free rebuild. It issues no fetch/push, workflow run, or Drive write. Teams may use the repo-local hook at `scripts/olab/hooks/pre-push` after reviewing their existing hook chain; don't overwrite an existing hook or modify the Termux toolkit. The hook obtains the actual remote base from Git's pre-push input, not `HEAD^`. For a later report-only hosted integration, the same entry point can consume the GitHub push event file with `--event` and validate `before`, `after` and `GITHUB_SHA`. Disallow missing, create/delete, force or non-ancestor history. After a successful and independently replayed manual pilot, the proposed normal push lane is wired to the existing separate job behind `OLAB_AUTOMATIC_REPORT_ONLY=true`. It remains off unless explicitly authorized and enabled after exact publication. Failed/missing mapping is separately visible in the report outcome; it cannot gate the existing source export or global release.
+
+Run the report adapter with a cold-verified snapshot, the exact expected base/head/tree, SHA-256 of its trusted manifest, and the verified private recovery ID. Send the current canonical section text on standard input. Only append the returned payload on a matching Docs revision; read back the exact marker. `ALREADY_PRESENT` is a no-op; `CONFLICT` is a stop. An interrupted write is reconciled by re-reading before a single retry. It never grants access, writes Git, or treats an unverified hosted run as green. Report transport remains separate from GitHub; no unattended secret-based publisher.

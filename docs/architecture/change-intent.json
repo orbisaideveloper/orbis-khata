@@ -1,185 +1,52 @@
 {
   "schema": 1,
-  "base": "dc8eb8376367667144956df75be94da4c41932bd",
+  "base": "2d5a819f6b2d29f691194c792184428da5ff7bdf",
   "reviewedObjects": {
-    ".github/workflows/latest-source-recovery.yml": "100644:9731e834211f40fd7dc46015f161896174e0fe0c",
-    "docs/INDEX.md": "100644:90863a76b0202eaa19cf63a7ce6b9dfc41869b0c",
-    "docs/architecture/OFRA-001.md": "100644:5402f5204124745c3d3720b0c7fd9846e6197db8",
-    "docs/architecture/OLAB-002-ADR.md": "100644:d0687eda5b8e8f295ddd7be69458ca7d7259f4d5",
-    "docs/architecture/OLAB-002.md": "100644:712c90fe5f3780f059b5b3358b6357bdd48d2075",
+    "docs/architecture/OFRA-001.md": "100644:2cfa094a350e24f436f4d00db8a85deb1390dc2a",
+    "docs/architecture/OLAB-002.md": "100644:0fa458a26d5c0912c89466db15b0483766513aed",
+    "docs/architecture/foundation.json": "100644:3d1fee30468716d70158d20235ec390b4a472b19",
+    "package.json": "100644:b7c3353a5ce1650f7cefa214699c554bc00d9e9f",
+    "scripts/olab/contracts.mjs": "100644:e50f909e5d2ba285173830eb486a004d912cd3d0",
+    "scripts/olab/contracts.test.mjs": "100644:b94ef5d21ff092300b5d761667cdfb74d2fc7e31",
+    "scripts/olab/hooks/pre-push": "100755:1cc80b7015ab89c8bb7a39d69cddc911bf65803b",
+    "scripts/olab/operations.test.mjs": "100644:8119c7089b5a00da4da6b60228f5b3e91e044062",
+    "scripts/olab/preflight.mjs": "100644:20575bd05438a1bb6add9adb97d5084bfc7f8426",
+    "scripts/olab/report.mjs": "100644:2b9a8fd6234681c74de72e6ae457d7982db39d0d",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "docs/architecture/foundation.json": "100644:35826b9930ea4dcc3bae15071b1d6af711885cdb",
-    "docs/architecture/reviewed-blueprint.json": "100644:ac8349880a99c6cce17e6abb1df30396c18f070a",
-    "package-lock.json": "100644:517907fe9879a9464cb4640ff292ab77d4ec033a",
-    "package.json": "100644:c7bbd6043b1819468b4659c5b4645dd03bc6b84b",
-    "scripts/olab/blueprint.mjs": "100644:c3b99c20267a27fd05af29a3810c9d933f31b5c7",
-    "scripts/olab/blueprint.test.mjs": "100644:a65324f424932370dc47102fb295c8a54f7cb749",
-    "scripts/olab/cli.mjs": "100644:00ed358b83d5230b6067b4fba45ac6d4359b72fe",
-    "scripts/olab/contracts.mjs": "100644:71f120054185c0d57217afee558ebd97a3cf7199",
-    "scripts/olab/contracts.test.mjs": "100644:6a1f32ea3e9bcfc663621bd0b3887f6bac794365",
-    "scripts/olab/engine.test.mjs": "100644:750330867a2689551dfb727569b7989fea9966ca",
-    "scripts/olab/foundation.mjs": "100644:fc6674b7470d6380c3d7ce2d12a9bd711efb7de4",
-    "scripts/olab/foundation.test.mjs": "100644:a11b935211593a199d06a9e86da2d96bbaa438d5",
-    "scripts/olab/graph.mjs": "100644:ed49c3b24f4b1cd6a06e162d3881fb31bb3aa032",
-    "scripts/olab/graph.test.mjs": "100644:3d80ac416febe637e9aa82c3e75c863b651d010f",
-    "scripts/olab/mapping.mjs": "100644:7a78d5e22689e94a7fde2ea32780aab7209b9f82",
-    "scripts/olab/objects.mjs": "100644:a14319e7d9af46bf40a503cbc32afdf04710bb59",
-    "scripts/olab/parser.mjs": "100644:ef7f990d022f503510679b876c2f87190418a72a",
-    "scripts/olab/parser.test.mjs": "100644:cbad711547448e3e97f25256e4675864216b93b9",
-    "scripts/olab/rules.json": "100644:6cd107435f884e8600bba9740945537618188f2a",
-    "scripts/olab/schema-evidence.mjs": "100644:562c53faffde5e54a53bee3bd10a9905b92f2bbd",
-    "scripts/olab/sqlite-evidence.mjs": "100644:12826185371a9bb9ca450eb02ba70543d0a89dba",
-    "scripts/olab/sqlite-fixture.py": "100644:f802893c543344dbf5b90815de9b81101b1bc2e0",
-    "scripts/sql-fixture.mjs": "100644:858f3e35af6198307d3547587ab80a4a53a4005f",
-    "scripts/verify-phase2.mjs": "100644:8f91116b70ad4d8e023c9c09c1ef08c7e970f595"
+    ".github/workflows/latest-source-recovery.yml": "100644:025c6f1443817b3628fca4e78e7a9682cd7d9868"
   },
   "groups": [
     {
       "paths": [
-        "scripts/olab/cli.mjs",
-        "scripts/olab/objects.mjs",
-        "scripts/olab/mapping.mjs",
-        "scripts/olab/engine.test.mjs",
-        "docs/architecture/change-intent.json"
+        "docs/architecture/OFRA-001.md",
+        "docs/architecture/foundation.json",
+        "scripts/olab/contracts.mjs",
+        "scripts/olab/contracts.test.mjs"
       ],
-      "problem": "OLAB-002",
+      "problem": "OLAB-002 + OFRA-001 operations extension",
       "features": [
         "UI-CONTROL-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
-        "B03",
-        "B08",
-        "B09",
-        "B10"
-      ],
-      "intent": "Immutable Git collection, exact semantic coverage and manifest verification with a per-blob syntax cache. Integrate OFRA anchor validation and metadata-only owner index.",
-      "behavior": "Architecture tooling/evidence only; no runtime behavior, test threshold or existing control disposition changed.",
-      "contract": "Git object/metadata and tooling outputs only; business API/native compatibility unchanged.",
-      "persistence": "Private local cache and evidence artifacts; no app or live database writes.",
-      "verification": "Run exact cold/warm and tamper fixtures; the intent declaration itself is pinned in the output manifest.",
-      "reviewNotes": "Static relationships and human declarations are separate from executed evidence, and inferred or unsupported associations remain explicit.",
-      "tests": [
-        "scripts/olab/engine.test.mjs",
-        "scripts/olab/foundation.test.mjs"
-      ],
-      "evidence": [
-        "OLAB-002 recovery report and local raw receipts"
-      ],
-      "syncV2": "NONE",
-      "scopeReason": "Non-runtime tooling with no product control changed; existing control IDs are preserved.",
-      "testReason": "Targeted new or reused executable tests address the stated engineering behavior; not a substitute for existing gates.",
-      "syncReason": "No application writes, activation, feature flags, feeds, credentials or synchronization contracts changed."
-    },
-    {
-      "paths": [
-        "scripts/olab/parser.mjs",
-        "scripts/olab/parser.test.mjs",
-        "package.json",
-        "package-lock.json"
-      ],
-      "problem": "OLAB-002",
-      "features": [
-        "UI-CONTROL-ENFORCEMENT"
-      ],
-      "controls": [],
-      "views": [
-        "B03",
-        "B04",
-        "B06",
-        "B08"
-      ],
-      "intent": "Language syntax facts and explicit partial support. Expose test entry point and declare an already locked dev SAX dependency without changing resolutions or production dependencies.",
-      "behavior": "Architecture tooling/evidence only; no runtime behavior, test threshold or existing control disposition changed.",
-      "contract": "Git object/metadata and tooling outputs only; business API/native compatibility unchanged.",
-      "persistence": "Private local cache and evidence artifacts; no app or live database writes.",
-      "verification": "Validate exact lock versions, one-line symbol diffs, structured XML and supported parser lanes.",
-      "reviewNotes": "Static relationships and human declarations are separate from executed evidence, and inferred or unsupported associations remain explicit.",
-      "tests": [
-        "scripts/olab/parser.test.mjs"
-      ],
-      "evidence": [
-        "OLAB-002 recovery report and local raw receipts"
-      ],
-      "syncV2": "NONE",
-      "scopeReason": "Non-runtime tooling with no product control changed; existing control IDs are preserved.",
-      "testReason": "Targeted new or reused executable tests address the stated engineering behavior; not a substitute for existing gates.",
-      "syncReason": "No application writes, activation, feature flags, feeds, credentials or synchronization contracts changed."
-    },
-    {
-      "paths": [
-        "scripts/olab/graph.mjs",
-        "scripts/olab/graph.test.mjs",
-        "scripts/olab/rules.json"
-      ],
-      "problem": "OLAB-002",
-      "features": [
-        "UI-CONTROL-ENFORCEMENT",
-        "CI-REQUIRED-ENFORCEMENT"
-      ],
-      "controls": [],
-      "views": [
-        "B03",
-        "B04",
-        "B06",
-        "B07",
-        "B08"
-      ],
-      "intent": "Reverse impact, dependency cycles, canonical registry/evidence checks and explicit report-only boundary candidates; unresolved and inferred are not runtime facts.",
-      "behavior": "Architecture tooling/evidence only; no runtime behavior, test threshold or existing control disposition changed.",
-      "contract": "Git object/metadata and tooling outputs only; business API/native compatibility unchanged.",
-      "persistence": "Private local cache and evidence artifacts; no app or live database writes.",
-      "verification": "Validate static versus dynamic lanes, old/dangling relationships and exact tracked source.",
-      "reviewNotes": "Static relationships and human declarations are separate from executed evidence, and inferred or unsupported associations remain explicit.",
-      "tests": [
-        "scripts/olab/graph.test.mjs",
-        "scripts/omair/architecture.test.mjs"
-      ],
-      "evidence": [
-        "OLAB-002 recovery report and local raw receipts"
-      ],
-      "syncV2": "NONE",
-      "scopeReason": "Non-runtime tooling with no product control changed; existing control IDs are preserved.",
-      "testReason": "Targeted new or reused executable tests address the stated engineering behavior; not a substitute for existing gates.",
-      "syncReason": "No application writes, activation, feature flags, feeds, credentials or synchronization contracts changed."
-    },
-    {
-      "paths": [
-        "scripts/olab/blueprint.mjs",
-        "scripts/olab/blueprint.test.mjs",
-        "docs/architecture/OLAB-002-ADR.md",
-        "docs/architecture/reviewed-blueprint.json",
-        "docs/architecture/OLAB-002.md"
-      ],
-      "problem": "OLAB-002",
-      "features": [
-        "UI-CONTROL-ENFORCEMENT",
-        "RELEASE-VDCG"
-      ],
-      "controls": [],
-      "views": [
-        "B01",
-        "B02",
-        "B03",
         "B04",
         "B05",
         "B06",
-        "B07",
-        "B08",
-        "B09",
-        "B10"
+        "B08"
       ],
-      "intent": "B01\u2013B10 deterministic hierarchical views, reviewed facts separated from inference and a proposed ADR beside the existing history. Add B04\u2013B10 source-linked OFRA sections.",
-      "behavior": "Architecture tooling/evidence only; no runtime behavior, test threshold or existing control disposition changed.",
-      "contract": "Git object/metadata and tooling outputs only; business API/native compatibility unchanged.",
-      "persistence": "Private local cache and evidence artifacts; no app or live database writes.",
-      "verification": "Validate all ten view IDs, source anchors, stable module/symbol navigation, explicit missing-reference evidence.",
-      "reviewNotes": "Static relationships and human declarations are separate from executed evidence, and inferred or unsupported associations remain explicit.",
+      "intent": "Add operation ownership, ordered evidence and bounded validator action/field mapping.",
+      "behavior": "Evidence tooling and documentation only; no product runtime change.",
+      "contract": "Exact Git range and reviewed object IDs; reporting only from pinned cold-verified artifacts.",
+      "persistence": "Private evidence only, no production data.",
+      "verification": "Run source-specific fixtures, cold verification and recovery checks.",
+      "reviewNotes": "Existing gates remain mandatory; hosted activation is conditional on reviewed pilot.",
       "tests": [
-        "scripts/olab/blueprint.test.mjs"
+        "scripts/olab/contracts.test.mjs",
+        "scripts/verify-production.mjs",
+        "scripts/verify-statement-relay.mjs"
       ],
       "evidence": [
-        "OLAB-002 recovery report and local raw receipts"
+        "Exact candidate and raw recovery receipts"
       ],
       "syncV2": "NONE",
       "scopeReason": "Non-runtime tooling with no product control changed; existing control IDs are preserved.",
@@ -188,84 +55,42 @@
     },
     {
       "paths": [
+        "docs/architecture/OLAB-002.md",
+        "package.json",
+        "scripts/olab/hooks/pre-push",
+        "scripts/olab/operations.test.mjs",
+        "scripts/olab/preflight.mjs",
+        "scripts/olab/report.mjs",
+        "docs/architecture/change-intent.json",
         ".github/workflows/latest-source-recovery.yml"
       ],
-      "problem": "OLAB-002",
+      "problem": "OLAB-002 + OFRA-001 operations extension",
       "features": [
-        "CI-REQUIRED-ENFORCEMENT"
+        "UI-CONTROL-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
-        "B02",
-        "B07",
         "B08",
-        "B09"
+        "B09",
+        "B10"
       ],
-      "intent": "Optional read-only manual pilot with an independent cold rebuild and separate evidence; original tracked archive job untouched and no ordinary push overhead. Exact mapping required for a successful optional pilot.",
-      "behavior": "Architecture tooling/evidence only; no runtime behavior, test threshold or existing control disposition changed.",
-      "contract": "Git object/metadata and tooling outputs only; business API/native compatibility unchanged.",
-      "persistence": "Private local cache and evidence artifacts; no app or live database writes.",
-      "verification": "Validate YAML/Bash and original archive independence locally; no live dispatch.",
-      "reviewNotes": "Static relationships and human declarations are separate from executed evidence, and inferred or unsupported associations remain explicit.",
+      "intent": "Add exact-range preflight/draft and idempotent owner report receipts. Add the default-disabled independent report-only push lane, using exact event ranges after the successful manual pilot.",
+      "behavior": "Evidence tooling and documentation only; no product runtime change.",
+      "contract": "Exact Git range and reviewed object IDs; reporting only from pinned cold-verified artifacts.",
+      "persistence": "Private evidence only, no production data.",
+      "verification": "Run source-specific fixtures, cold verification and recovery checks.",
+      "reviewNotes": "Existing gates remain mandatory; hosted activation is conditional on reviewed pilot.",
       "tests": [
-        "scripts/test_lsre.py",
+        "scripts/olab/operations.test.mjs",
         "scripts/olab/engine.test.mjs"
       ],
       "evidence": [
-        "OLAB-002 recovery report and local raw receipts"
+        "Exact candidate and raw recovery receipts"
       ],
       "syncV2": "NONE",
       "scopeReason": "Non-runtime tooling with no product control changed; existing control IDs are preserved.",
       "testReason": "Targeted new or reused executable tests address the stated engineering behavior; not a substitute for existing gates.",
       "syncReason": "No application writes, activation, feature flags, feeds, credentials or synchronization contracts changed."
-    },
-    {
-      "paths": [
-        "docs/INDEX.md",
-        "docs/architecture/OFRA-001.md",
-        "docs/architecture/foundation.json",
-        "scripts/olab/foundation.mjs",
-        "scripts/olab/foundation.test.mjs",
-        "scripts/olab/schema-evidence.mjs",
-        "scripts/sql-fixture.mjs",
-        "scripts/verify-phase2.mjs",
-        "scripts/olab/contracts.mjs",
-        "scripts/olab/contracts.test.mjs",
-        "scripts/olab/sqlite-evidence.mjs",
-        "scripts/olab/sqlite-fixture.py"
-      ],
-      "problem": "OFRA-001",
-      "features": [
-        "UI-CONTROL-ENFORCEMENT"
-      ],
-      "controls": [],
-      "views": [
-        "B04",
-        "B05",
-        "B06",
-        "B07",
-        "B08",
-        "B09",
-        "B10"
-      ],
-      "intent": "Integrate typed foundation evidence, disposable migration dictionary and owner-safe index into recovered OLAB tooling. Extend deterministic TS/native and disposable RPC/SQLite contract evidence; verify duplicate, cross-owner and rollback behavior.",
-      "behavior": "Tooling/documentation only. SQL fixture reuses identical ordered schema replay; unchanged app behavior and existing mandatory gates.",
-      "contract": "No product contract change. Source anchors and exact staged blob IDs bind declarations; metadata-only Drive summary.",
-      "persistence": "Read-only Git source and fresh in-memory PGlite for schema metadata; no production writes.",
-      "verification": "Run OLAB positive/negative tests, full ordered synthetic migration safety test, cold regeneration and target registry checks.",
-      "reviewNotes": "The data dictionary is synthetic schema evidence, not a deployed schema or all-operation runtime graph. Explicit gaps remain.",
-      "tests": [
-        "scripts/olab/foundation.test.mjs",
-        "scripts/verify-phase2.mjs",
-        "scripts/olab/contracts.test.mjs"
-      ],
-      "testReason": "Checks stale anchors/invalid evidence and allowlisted summary; original phase2 suite covers the shared migration setup.",
-      "evidence": [
-        "Exact-snapshot verification and raw reconstruction/SQL receipts in the private handoff"
-      ],
-      "syncV2": "NONE",
-      "scopeReason": "No product control changed. Existing feature/control IDs remain canonical.",
-      "syncReason": "Existing isolated Sync V2 contracts reviewed but no code, merge, feed or activation."
     }
   ]
 }

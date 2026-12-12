@@ -748,6 +748,298 @@
         ]
       },
       "status": "source-observed"
+    },
+    {
+      "id": "OP-KHATA-INVOICE-WRITE",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05",
+        "B08"
+      ],
+      "title": "Invoice posting and settlement",
+      "statement": "The workspace contract bounds invoice writes; product database execution scopes the transaction; the independent settlement fixture checks accounting outcomes.",
+      "refs": [
+        {
+          "path": "src/accounting/workspace-contract.ts",
+          "anchor": "case 'invoice-save'"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation === 'workspace'"
+        },
+        {
+          "path": "scripts/verify-production.mjs",
+          "anchor": "reconcileKhataSettlement"
+        }
+      ],
+      "gap": "Managed and installed-device evidence is separate.",
+      "fields": {
+        "flow": [
+          "Khata workspace",
+          "bill or expense command",
+          "owner and company scoped writer",
+          "statement/balance projection"
+        ],
+        "evidence": [
+          "DB-KHATA-02",
+          "DB-KHATA-03"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-KHATA-CORRECT-REPORT",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B05",
+        "B08"
+      ],
+      "title": "Correction and period reporting",
+      "statement": "Reversal and replacement are explicit, not silent replacement. Report revision and cutoff must reconcile without crossing the company scope.",
+      "refs": [
+        {
+          "path": "src/accounting/workspace-contract.ts",
+          "anchor": "case 'correct'"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "input.action==='correct'"
+        },
+        {
+          "path": "scripts/verify-report-revision.mjs",
+          "anchor": "IDEMPOTENCY_CONFLICT"
+        }
+      ],
+      "gap": "No global production report-performance inference.",
+      "fields": {
+        "evidence": [
+          "scripts/verify-report-revision.mjs"
+        ],
+        "identities": [
+          "company UUID",
+          "operation and original record UUID",
+          "report revision"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-INVENTORY-PRODUCTION",
+      "priority": 3,
+      "views": [
+        "B05",
+        "B08"
+      ],
+      "title": "Stock and production reconciliation",
+      "statement": "Inventory write and report routes are distinct, and synthetic warehouse transfers verify atomic rollback, retry and fencing by stock availability.",
+      "refs": [
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation === 'inventory-post'"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation === 'inventory-report'"
+        },
+        {
+          "path": "scripts/verify-warehouse-transfer.mjs",
+          "anchor": "warehouseTransferCases"
+        },
+        {
+          "path": "scripts/verify-production.mjs",
+          "anchor": "reconcileKhataSettlement"
+        }
+      ],
+      "gap": "Hardware/browser performance and external material flows are not inferred.",
+      "fields": {
+        "evidence": [
+          "DB-KHATA-01",
+          "scripts/verify-warehouse-transfer.mjs"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-EXPENSE-VERSION",
+      "priority": 2,
+      "views": [
+        "B04",
+        "B05",
+        "B06",
+        "B08"
+      ],
+      "title": "Recurring expenses and scoped lookup",
+      "statement": "Expense profiles load/commit are scoped by company and include operation ID and version; expense-bill and report remain separate operations.",
+      "refs": [
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation==='expense-profiles'"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "khata_expense_bill_v2"
+        },
+        {
+          "path": "scripts/verify-expense-profiles.mjs",
+          "anchor": "rollback"
+        }
+      ],
+      "gap": "An old client still requires its applicable source/fixture compatibility evidence.",
+      "fields": {
+        "fields": [
+          "company",
+          "operationId",
+          "version",
+          "state"
+        ],
+        "evidence": [
+          "scripts/verify-expense-profiles.mjs"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-DAILY-PAGE-HISTORY",
+      "priority": 2,
+      "views": [
+        "B05",
+        "B06",
+        "B08"
+      ],
+      "title": "Daily Ledger read capabilities and rollback",
+      "statement": "A page advertises capabilities and pinned revision; persistence uses owner plus operation. Legacy category fallback does not reinterpret a monetary command.",
+      "refs": [
+        {
+          "path": "src/daily-ledger/web-contract.ts",
+          "anchor": "categorySchemaAvailable"
+        },
+        {
+          "path": "src/daily-ledger/repository.ts",
+          "anchor": "personal_ledger_outbox_v1"
+        },
+        {
+          "path": "tests/daily-ledger/web-postgres.test.ts",
+          "anchor": "reconciles a backdated business correction"
+        }
+      ],
+      "gap": "Requires real device SQLite/SQLCipher acceptance outside the fixture.",
+      "fields": {
+        "evidence": [
+          "tests/daily-ledger/web-postgres.test.ts",
+          "tests/daily-ledger/category-migration.test.ts"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-LOTTERY-VERSION-READ",
+      "priority": 2,
+      "views": [
+        "B05",
+        "B06",
+        "B08"
+      ],
+      "title": "Lottery versions and bounded read",
+      "statement": "Legacy store v1 rejects writes after migration. Active gateway uses v2 and serves export as a separate path; operation ID protects retries.",
+      "refs": [
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "public.khata_lottery_store_v2"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation === 'lottery-export'"
+        },
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "LOTTERY_GATEWAY_UPGRADE_REQUIRED"
+        },
+        {
+          "path": "scripts/verify-lottery-rows.mjs",
+          "anchor": "legacy"
+        }
+      ],
+      "gap": "Complete legacy payload catalog requires supported original fixtures; unknown shapes must not be inferred.",
+      "fields": {
+        "evidence": [
+          "scripts/verify-lottery-rows.mjs",
+          "src/lottery/workspace-history-contract.test.ts"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-CUSTOMER-ACK",
+      "priority": 2,
+      "views": [
+        "B05",
+        "B06",
+        "B07",
+        "B08"
+      ],
+      "title": "Customer View delivery is not a ledger write",
+      "statement": "Consented statement scope and versioned ACK control delivery, not transaction mutation. Relay rejects invalid or out-of-order data.",
+      "refs": [
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "operation.operation==='customer-relay'"
+        },
+        {
+          "path": "src/customer-view/relay/model.ts",
+          "anchor": "SHARE_RESYNC_REQUIRED"
+        },
+        {
+          "path": "scripts/verify-statement-relay.mjs",
+          "anchor": "ack"
+        }
+      ],
+      "gap": "Managed two-account provider acceptance remains separate.",
+      "fields": {
+        "evidence": [
+          "DB-RELAY-01",
+          "src/customer-view/relay/sync.test.ts"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "OP-RECOVERY-AUTHORITY",
+      "priority": 7,
+      "views": [
+        "B07",
+        "B09",
+        "B10"
+      ],
+      "title": "Native backup verification and restored owner binding",
+      "statement": "Selected restore and full restore are different native actions. Existing codec and owner gates are reused; GIT source recovery is independent from user-data recovery.",
+      "refs": [
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "restoreNativeBackupSelection"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "restoreNativeFinancialBackup"
+        },
+        {
+          "path": "src/sync/financial-backup.ts",
+          "anchor": "financialBackupCodec"
+        },
+        {
+          "path": "scripts/lsre.py",
+          "anchor": "git"
+        }
+      ],
+      "gap": "Owner-data restore, device keys and vendor/provider recovery permissions remain separate.",
+      "fields": {
+        "evidence": [
+          "src/sync/selected-backup-restore.test.ts",
+          "src/sync/financial-backup.test.ts"
+        ]
+      },
+      "status": "source-observed"
     }
   ]
 }

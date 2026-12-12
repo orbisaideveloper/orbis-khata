@@ -28,3 +28,16 @@ protected void unsupported(PluginCall call) {}
   assert.deepEqual(result.methods.map(x => x.name), ['actual'])
   assert.equal(result.unresolved, 1)
 })
+
+test('direct action cases list fields, alias fallthrough, and exact source lines without claiming helper coverage', () => {
+  const body = `export function validate(x: any) {
+    switch (x.action) {
+      case 'old':
+      case 'new': return x.id && x.payload.amount && verify(x)
+      default: return false
+    }
+  }`
+  const rows = typeSurface('wire.ts',body,['validate']).contracts[0].actions
+  assert.deepEqual(rows.map(x=>[x.action,x.directFields,x.aliasOrEmpty]),
+    [['old',[],true],['new',['id','payload'],false]])
+})

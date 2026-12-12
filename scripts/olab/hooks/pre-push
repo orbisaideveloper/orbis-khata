@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Optional, repo-local hook; never dispatch, fetch, or push here.
+[[ $# == 2 ]] || exit 1
+root=$(git rev-parse --show-toplevel)
+dir=$(mktemp -d "${TMPDIR:-/tmp}/khata-olab-prepush.XXXXXXXX")
+printf 'OLAB pre-push evidence: %s\n' "$dir" >&2
+cd "$root"
+node scripts/olab/preflight.mjs --hook "$2" "$dir"

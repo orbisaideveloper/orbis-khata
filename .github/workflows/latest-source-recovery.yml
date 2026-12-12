@@ -50,7 +50,12 @@ jobs:
 
   architecture-pilot:
     name: OLAB architecture snapshot (report-only pilot)
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.architecture_pilot
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.architecture_pilot) ||
+      (github.event_name == 'push' && vars.OLAB_AUTOMATIC_REPORT_ONLY == 'true'))
+    # Do not change the existing manual pilot or make push reporting a required gate.
+    continue-on-error: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -72,18 +77,21 @@ jobs:
           OLAB_BASE: ${{ inputs.architecture_base }}
         run: |
           set -euo pipefail
-          if [[ ! "$OLAB_BASE" =~ ^[a-f0-9]{40}$ ]]; then
-            echo 'architecture_base must be the full reviewed ancestor SHA.' >&2
-            exit 1
-          fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$OLAB_BASE" != "$GITHUB_SHA"
-          test "$(git rev-parse "$OLAB_BASE^{commit}")" = "$OLAB_BASE"
-          git merge-base --is-ancestor "$OLAB_BASE" "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ ! "$OLAB_BASE" =~ ^[a-f0-9]{40}$ ]]; then
+              echo 'architecture_base must be the full reviewed ancestor SHA.' >&2
+              exit 1
+            fi
+            test "$OLAB_BASE" != "$GITHUB_SHA"
+            test "$(git rev-parse "$OLAB_BASE^{commit}")" = "$OLAB_BASE"
+            git merge-base --is-ancestor "$OLAB_BASE" "$GITHUB_SHA"
+          fi
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package.json package-lock.json
           npm run test:olab
       - name: Generate and independently cold-verify the report
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           OLAB_BASE: ${{ inputs.architecture_base }}
@@ -100,6 +108,31 @@ jobs:
           common=(--base "$OLAB_BASE" --head "$GITHUB_SHA" --intent docs/architecture/change-intent.json)
           node scripts/olab/cli.mjs "${common[@]}" --out "$output/snapshot" 2>&1 | tee "$output/generation.log"
           node scripts/olab/cli.mjs "${common[@]}" --verify "$output/snapshot" 2>&1 | tee "$output/verification.log"
+      - name: Verify exact push range (report only)
+        id: push_verify
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/olab-pilot"
+          mkdir -p "$output"
+          {
+            printf 'repository=%s\nhead=%s\ntree=%s\n' \
+              "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})"
+            printf 'workflow=%s\nrun_id=%s\nrun_attempt=%s\nnode=%s\nmode=push-report-only\n' \
+              "$GITHUB_WORKFLOW_REF" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$(node --version)"
+          } > "$output/provenance.txt"
+          node scripts/olab/preflight.mjs --event "$GITHUB_EVENT_PATH" "$output" 2>&1 | tee "$output/push-verification.log"
+      - name: Keep the exact report outcome
+        if: ${{ always() && !cancelled() && github.event_name == 'push' }}
+        shell: bash
+        env:
+          VERIFY_OUTCOME: ${{ steps.push_verify.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/olab-pilot"
+          printf 'OLAB push verification (report only): %s\n' "$VERIFY_OUTCOME" \
+            | tee "$RUNNER_TEMP/olab-pilot/push-status.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Keep pilot reports separate from the source archive
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v5

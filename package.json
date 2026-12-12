@@ -22,6 +22,8 @@
     "test:sql": "node scripts/verify-lottery-rows.mjs && node scripts/verify-production.mjs && node scripts/verify-expense-profiles.mjs && node scripts/verify-party-sharing.mjs && node scripts/verify-report-revision.mjs && node scripts/verify-warehouse-transfer.mjs && node scripts/verify-phase2.mjs && node scripts/verify-company-export.mjs && node scripts/verify-lottery-live.mjs",
     "build:daily-ledger-preview": "vite build --config vite.daily-ledger-preview.config.ts && node preview/daily-ledger/worker-check.mjs",
     "preview:daily-ledger": "vite preview --config vite.daily-ledger-preview.config.ts --host 127.0.0.1",
+    "architecture:preflight": "node scripts/olab/preflight.mjs",
+    "architecture:report": "node scripts/olab/report.mjs",
     "test:olab": "node --test scripts/olab/*.test.mjs",
     "architecture:schema-evidence": "node scripts/olab/schema-evidence.mjs",
     "architecture:sqlite-evidence": "node scripts/olab/sqlite-evidence.mjs"

@@ -7,7 +7,7 @@ const selected = {
   'src/auth/customer-session.ts': ['CentralSession'],
   'src/daily-ledger/web-contract.ts': ['AuditEvent', 'AuditPage', 'CategoryPage', 'Receipt', 'Page', 'dailyWebInput'],
   'src/daily-ledger/journal.ts': ['Command', 'Entry', 'BusinessCash'],
-  'src/customer-view/relay/model.ts': ['Scope', 'Row', 'Dataset', 'Patch', 'Link', 'Envelope', 'RelayCommand'],
+  'src/customer-view/relay/model.ts': ['Scope', 'Row', 'Dataset', 'Patch', 'Link', 'Envelope', 'RelayCommand', 'relayCommand'],
   'src/lottery/protocol.ts': ['LotteryInput', 'lotteryInput'],
   'src/sync/protocol.ts': ['SyncEnvelope', 'SyncReceipt'],
   'src/sync/portable-backup.ts': ['PortableQueueBackup'],
@@ -34,6 +34,25 @@ function describeType(node, input) {
   return { form: 'source-type-reference-or-scalar', expression: typeText(node, input) }
 }
 
+function caseSurface(statement, param, input) {
+  const target = statement.expression
+  if (!ts.isPropertyAccessExpression(target) || !ts.isIdentifier(target.expression) ||
+      target.expression.text !== param || target.name.text !== 'action') return []
+  return statement.caseBlock.clauses.flatMap(clause => {
+    if (!ts.isCaseClause(clause) || !ts.isStringLiteral(clause.expression)) return []
+    const fields=new Set()
+    const visit = node => {
+      if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && node.expression.text===param) {
+        fields.add(node.name.text)
+      }
+      ts.forEachChild(node,visit)
+    }
+    clause.statements.forEach(visit)
+    return [{ action:clause.expression.text, directFields:[...fields].sort(compare), aliasOrEmpty:clause.statements.length===0,
+      line:input.getLineAndCharacterOfPosition(clause.getStart(input)).line+1 }]
+  })
+}
+
 export function typeSurface(path, body, names) {
   if (typeof body !== 'string') return { path, contracts: [], missing: names }
   const input = ts.createSourceFile(path, body, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
@@ -44,7 +63,11 @@ export function typeSurface(path, body, names) {
     const line = input.getLineAndCharacterOfPosition(node.getStart(input)).line + 1
     if (ts.isTypeAliasDeclaration(node)) return [{ name, line, shape: describeType(node.type, input) }]
     if (ts.isFunctionDeclaration(node)) {
-      return [{ name, line, parameters: node.parameters.map(p => ({
+      const principal=node.parameters[0]?.name
+      const actions=principal&&ts.isIdentifier(principal)
+        ? (node.body?.statements??[]).filter(ts.isSwitchStatement).flatMap(x=>caseSurface(x,principal.text,input))
+        : []
+      return [{ name, line, actions, parameters: node.parameters.map(p => ({
         name: p.name.getText(input), optional: Boolean(p.questionToken || p.initializer), type: typeText(p.type, input),
       })), returns: typeText(node.type, input), note: 'Runtime validation and handler semantics require independent tests.' }]
     }
