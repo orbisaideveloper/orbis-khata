@@ -101,11 +101,26 @@ does not run Android instrumentation.
   Playwright-pinned Chromium. If its default CDN is blocked, use the official
   Chrome for Testing headless shell for the exact version that Playwright
   reports, then point `KHATA_CHROMIUM_EXECUTABLE` at that binary.
-- For changed TypeScript functions or conditionals, use the same separate
-  ESLint + SonarJS setup on changed production files with
-  `'sonarjs/cognitive-complexity': ['error', 15]` and
-  `'sonarjs/no-nested-conditional': 'error'` (S3776, S3358). For a repair,
-  retain before/after outputs. Do not disable rules or call this hosted PASS.
+- On CI repairs, run the failing rule's local counterpart **and** the
+  cumulative local checks on every production TypeScript file touched by
+  the repair and its directly affected callers. In the separate pinned ESLint
+  setup above, pin `@typescript-eslint/eslint-plugin@8.74.0` with the matching
+  parser; import it as `tseslint` and register it under `'@typescript-eslint'`.
+  With `projectService: true` and `tsconfigRootDir: process.cwd()` from the
+  repository root, use these rules:
+
+  ```js
+  {
+    'sonarjs/cognitive-complexity': ['error', 15], // S3776
+    'sonarjs/no-nested-conditional': 'error', // S3358
+    '@typescript-eslint/require-await': 'error', // S7503
+  }
+  ```
+
+  Keep the failing baseline and passing candidate outputs as evidence. A
+  synchronous browser helper should stay synchronous; retain Promises at
+  actual async boundaries and test errors there. Do not insert a dummy
+  `await`, suppress rules, or treat this subset as hosted Sonar PASS.
 - If shared document, export, print, or Daily Ledger code changes its import
   graph, run `npm run build:daily-ledger-preview` from the exact candidate and
   the mapped `playwright.ledger.config.ts` tests. A production Vite build or

@@ -68,7 +68,7 @@ it('tracks repeated Web PDF opens with one timer and releases each closed viewer
 })
 
 
-it('uses only browser download for spreadsheets in the isolated preview even when native detection is true', async () => {
+it('uses only browser download for spreadsheets in the isolated preview even when native detection is true', () => {
   vi.useFakeTimers()
   vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
   const popup = vi.spyOn(window, 'open').mockReturnValue(null)
@@ -76,11 +76,40 @@ it('uses only browser download for spreadsheets in the isolated preview even whe
   const revokeObjectURL = vi.fn()
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:preview-xlsx', revokeObjectURL })
   const file = new File(['preview'], 'ledger.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  await expect(openBrowserDocument(file)).resolves.toBe('downloaded')
+  expect(openBrowserDocument(file)).toBe('downloaded')
   expect(click).toHaveBeenCalledOnce()
   expect(popup).not.toHaveBeenCalled()
   expect(cacheDocument).not.toHaveBeenCalled()
   expect(bridge).not.toHaveBeenCalled()
   vi.runOnlyPendingTimers()
   expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-xlsx')
+})
+
+it('falls back to one browser download if the reserved PDF window rejects navigation', () => {
+  vi.useFakeTimers()
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const close = vi.fn()
+  const target = { location: { replace: () => { throw new Error('navigation rejected') } }, close, closed: false }
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const revokeObjectURL = vi.fn()
+  const createObjectURL = vi.fn().mockReturnValueOnce('blob:viewer').mockReturnValueOnce('blob:download')
+  vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+  const file = new File(['pdf'], 'failure.pdf', { type: 'application/pdf' })
+
+  expect(openBrowserDocument(file, target as unknown as Window)).toBe('downloaded')
+  expect(open).not.toHaveBeenCalled()
+  expect(close).toHaveBeenCalledOnce()
+  expect(click).toHaveBeenCalledOnce()
+  expect(revokeObjectURL.mock.calls).toEqual([['blob:viewer']])
+  vi.runOnlyPendingTimers()
+  expect(revokeObjectURL.mock.calls).toEqual([['blob:viewer'], ['blob:download']])
+})
+
+it('keeps browser errors as rejected promises at the native-aware public boundary', async () => {
+  vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(false)
+  const failure = new Error('browser cannot create a URL')
+  vi.stubGlobal('URL', { createObjectURL: () => { throw failure } })
+  const file = new File(['pdf'], 'failure.pdf', { type: 'application/pdf' })
+  await expect(openDocument(file, null)).rejects.toBe(failure)
+  expect(bridge).not.toHaveBeenCalled()
 })

@@ -41,7 +41,7 @@ function selectPdfWindow(reserved: Window | null | undefined) {
   return reserved === undefined ? reservePdfWindow() : reserved
 }
 
-export async function openDocument(file: File, reserved?: Window | null): Promise<'opened' | 'downloaded'> {
+export function openDocument(file: File, reserved?: Window | null): 'opened' | 'downloaded' {
   // Browsers cannot open arbitrary local XLSX viewers. Download is the explicit browser fallback.
   const target = file.type === 'application/pdf' ? selectPdfWindow(reserved) : null
   if (!target || target.closed) {

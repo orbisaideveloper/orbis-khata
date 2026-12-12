@@ -1565,7 +1565,7 @@
       "reuse": "The filename suite asserts typed MIME and original extensions survive long Bengali names and the UTF-8 cap; existing billing flow still downloads and never auto-shares."
     },
     "src/accounting/browser-document.ts": {
-      "behavior": "Preserve private Blob handling, browser PDF preview and spreadsheet fallback without any Android plugin import.",
+      "behavior": "Keep browser-only document dispatch synchronous without delaying user activation; async native-aware and ledger-export boundaries retain rejected-Promise semantics.",
       "scenarios": [
         "central-bill-share-01",
         "ledger-accounting-04",
@@ -1577,7 +1577,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
-      "blob": "0f7b92847a5cdd09a0db3a39e655ab0ece78d493"
+      "blob": "70ffff812172ac29aa5b685ab826fc3592489b97"
     },
     "preview/daily-ledger/worker-check.mjs": {
       "behavior": "Validate the exact precached preview JavaScript never contains the production Android document-open bridge.",
