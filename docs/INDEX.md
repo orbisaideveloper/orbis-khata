@@ -29,6 +29,7 @@ Customer statement delivery review candidate: [Android/web statement relay](CUST
 | Task reporting format | [Work Report Template](WORK_REPORT_TEMPLATE.md) |
 | Current implementation checkpoint, older work history | [Project Status](PROJECT_STATUS.md), latest dated entry |
 | Owner decisions, supersession and historical intent | [Decision Log](DECISIONS.md) |
+| Living Architecture tooling and foundation | [OLAB-002](architecture/OLAB-002.md), [OFRA-001](architecture/OFRA-001.md), [reviewed register](architecture/foundation.json) |
 | Product/API/tenant model | [Architecture](ARCHITECTURE.md), [Accounting Policy](ACCOUNTING_POLICY.md), [Accounting V1](ACCOUNTING_V1.md) |
 | Requirements, MVP and long-range plans | [Product Blueprint](PRODUCT_BLUEPRINT.md), [MVP Specification](MVP_SPECIFICATION.md) |
 | Central identity/auth | [Auth Setup](AUTH_SETUP.md), [Central Account](CENTRAL-ACCOUNT.md) |

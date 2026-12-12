@@ -1,0 +1,408 @@
+{
+  "schema": 1,
+  "policy": "OLAB-001 owner-approved view model; these reviewed source descriptions are not new deployment, security or operating decisions",
+  "views": {
+    "B01": [
+      {
+        "id": "B01-CLIENTS",
+        "title": "Web/PWA and Android clients",
+        "status": "source-observed",
+        "statement": "Khata has a web application entry point and a Capacitor Android host. Identity infrastructure, API delivery and local device storage are separate trust and runtime boundaries.",
+        "refs": [
+          "src/main.tsx",
+          "src/App.tsx",
+          "capacitor.config.json",
+          "android/app/src/main/AndroidManifest.xml",
+          "src/auth/customer-session.ts",
+          "supabase/functions/orbis-khata-data/index.ts"
+        ]
+      },
+      {
+        "id": "B01-DELIVERY",
+        "title": "GitHub and Play distribution contracts",
+        "status": "source-observed",
+        "statement": "GitHub defines quality, candidate and recovery jobs. PlayUpdates is an Android integration boundary; source cannot prove which production track currently serves an artifact.",
+        "refs": [
+          ".github/workflows/quality.yml",
+          ".github/workflows/android.yml",
+          ".github/workflows/latest-source-recovery.yml",
+          "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java"
+        ]
+      },
+      {
+        "id": "B01-LIVE",
+        "title": "Live topology",
+        "status": "unknown",
+        "statement": "Render and managed provider configuration, effective production routes, credentials, installation state and tenant access are not inferred from this checkout.",
+        "refs": [
+          "docs/DECISIONS.md",
+          "docs/ANDROID_RELEASE.md"
+        ]
+      }
+    ],
+    "B02": [
+      {
+        "id": "B02-CONTAINERS",
+        "title": "Web bundle, Capacitor host and service-owned database",
+        "status": "source-observed",
+        "statement": "Vite builds the web bundle, a Capacitor Android host embeds it, and the Supabase Edge data function is a separately versioned remote service boundary. CI and artifact recovery are delivery containers, not writers to user ledgers.",
+        "refs": [
+          "vite.config.ts",
+          "capacitor.config.json",
+          "android/app/build.gradle",
+          "supabase/config.toml",
+          "supabase/functions/orbis-khata-data/index.ts",
+          ".github/workflows/latest-source-recovery.yml"
+        ]
+      }
+    ],
+    "B03": [
+      {
+        "id": "B03-ROUTES",
+        "title": "Application routes and feature traceability",
+        "status": "source-observed",
+        "statement": "Root application routes and individual feature views live beside the JSX control inventory. Control occurrence counts, stable identities, and mapping status are different measures.",
+        "refs": [
+          "src/App.tsx",
+          "src/ModulePicker.tsx",
+          "scripts/web-e2e/controls.json",
+          "scripts/omair/control-features.json",
+          "scripts/omair/registry.json"
+        ]
+      }
+    ],
+    "B04": [
+      {
+        "id": "B04-OWNERSHIP",
+        "title": "Separate PostgreSQL and device persistence",
+        "status": "source-observed",
+        "statement": "Remote schemas are versioned in SQL migrations, while Android uses owner-scoped local repository and native runtime boundaries. These source declarations are not proof of deployed schema or device storage state.",
+        "refs": [
+          "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "supabase/migrations/20261101191307_lottery_party_sharing.sql",
+          "src/local-db/sqlite-schema.ts",
+          "src/local-db/sqlite-repository.ts",
+          "src/native-local/runtime.ts",
+          "src/daily-ledger/journal.ts"
+        ]
+      }
+    ],
+    "B05": [
+      {
+        "id": "B05-LOGIN",
+        "title": "Authentication to owner-scoped application context",
+        "status": "source-observed",
+        "statement": "The Web Central and Android native-local paths must be distinguished.",
+        "refs": [
+          "src/App.tsx",
+          "src/auth/useAccount.ts",
+          "src/auth/customer-session.ts",
+          "src/native-local/runtime.ts"
+        ],
+        "sequence": [
+          "Resolve available sign-in/session context",
+          "Select the applicable web or native-local branch",
+          "Validate owner-bound application state before opening account routes"
+        ]
+      },
+      {
+        "id": "B05-POST",
+        "title": "Command submission and financial projection",
+        "status": "source-observed",
+        "statement": "This is a source-led boundary sketch, not a timing trace or a complete inventory of every writer.",
+        "refs": [
+          "src/accounting/api.ts",
+          "src/accounting/server-gateway.ts",
+          "src/daily-ledger/journal.ts",
+          "src/daily-ledger/repository.ts",
+          "src/native-local/runtime.ts",
+          "supabase/functions/orbis-khata-data/index.ts"
+        ],
+        "sequence": [
+          "Construct and validate a scoped command",
+          "Dispatch to the applicable authoritative writer",
+          "Derive or refresh report projections from authoritative state"
+        ]
+      },
+      {
+        "id": "B05-RECOVERY",
+        "title": "Encrypted backup, validation and restore",
+        "status": "source-observed",
+        "statement": "Archive compatibility and ownership are separate from provider/device acceptance. Distinct archive families do not imply an atomic common recovery point.",
+        "refs": [
+          "src/sync/financial-backup.ts",
+          "src/native-local/backup-set.ts",
+          "src/sync/selected-backup-restore.ts",
+          "src/daily-ledger/backup.ts"
+        ],
+        "sequence": [
+          "Export in existing owner scope",
+          "Authenticate and validate eligible archive contents",
+          "Restore through the existing archive-specific path"
+        ]
+      },
+      {
+        "id": "B05-SYNC",
+        "title": "Future cross-device flow",
+        "status": "planned",
+        "statement": "Sync V2 activation remains OFF. The planned transaction/outbox/receipt/feed design is not an observed runtime sequence.",
+        "refs": [
+          "src/sync/protocol.ts",
+          "src/sync/durable-outbox.ts"
+        ]
+      }
+    ],
+    "B06": [
+      {
+        "id": "B06-BOUNDARIES",
+        "title": "Versioned gateway and bridge boundaries",
+        "status": "source-observed",
+        "statement": "Contracts are kept in the gateway/client code and Android bridge declarations. Static findings do not assert complete Android/Web runtime parity.",
+        "refs": [
+          "src/accounting/api.ts",
+          "src/accounting/server-gateway.ts",
+          "src/sync/protocol.ts",
+          "src/lottery/protocol.ts",
+          "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataOfflineBridge.java"
+        ]
+      }
+    ],
+    "B07": [
+      {
+        "id": "B07-OWNERSHIP",
+        "title": "Identity, authorization and tenant isolation",
+        "status": "source-observed",
+        "statement": "Remote session admission and database authorization are distinct from client state; Android's native owner/keystore bridge and manifest form an independent boundary.",
+        "refs": [
+          "src/auth/customer-session.ts",
+          "src/accounting/gateway-admission.ts",
+          "supabase/functions/orbis-khata-data/index.ts",
+          "android/app/src/main/AndroidManifest.xml",
+          "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataKeyBridge.java"
+        ]
+      },
+      {
+        "id": "B07-MANAGED",
+        "title": "Full managed security acceptance",
+        "status": "deferred",
+        "statement": "Effective hosted settings, vendor facts and physical secure storage acceptance require independently authorized evidence. No secret values are included.",
+        "refs": [
+          "docs/DECISIONS.md",
+          "docs/ANDROID_RELEASE.md"
+        ]
+      }
+    ],
+    "B08": [
+      {
+        "id": "B08-GATES",
+        "title": "Existing mandatory checks and separate pilot",
+        "status": "source-observed",
+        "statement": "Existing control registries and Test-with-Change remain authoritative. The isolated architecture pilot does not replace existing quality, browser, Android, or source recovery jobs.",
+        "refs": [
+          "scripts/web-e2e/test-with-change.mjs",
+          "scripts/web-e2e/acceptance.json",
+          "scripts/omair/registry.json",
+          ".github/workflows/quality.yml",
+          ".github/workflows/full-web-e2e.yml",
+          ".github/workflows/android.yml"
+        ]
+      }
+    ],
+    "B09": [
+      {
+        "id": "B09-RECOVERY",
+        "title": "Exact-source recovery and separate dependency recovery",
+        "status": "source-observed",
+        "statement": "Tracked source export and restore verification are independent of package caches, runtime data, production deploys, and the proposed architecture verification artifact.",
+        "refs": [
+          "scripts/lsre.py",
+          "scripts/test_lsre.py",
+          ".github/workflows/latest-source-recovery.yml",
+          ".github/workflows/dependency-recovery.yml"
+        ]
+      },
+      {
+        "id": "B09-TARGETS",
+        "title": "Operational guarantees",
+        "status": "unknown",
+        "statement": "Do not derive recovery-time or recovery-point objectives, live operational capacity, incident response guarantees or current production health from this source inventory.",
+        "refs": [
+          ".github/workflows/customer-health.yml",
+          "scripts/verify-concurrency.mjs"
+        ]
+      }
+    ],
+    "B10": [
+      {
+        "id": "B10-DECISIONS",
+        "title": "Decision authority and pilot boundary",
+        "status": "source-observed",
+        "statement": "Historic decisions are in the existing project log; the companion ADR records the isolated preparation and rationale, not approval to integrate or publish.",
+        "refs": [
+          "docs/DECISIONS.md",
+          "docs/architecture/OLAB-002-ADR.md"
+        ]
+      },
+      {
+        "id": "B10-FUTURE",
+        "title": "Release-first and future Sync V2 decisions",
+        "status": "planned",
+        "statement": "Release isolation and separate approval remain required. OFRA-001 and Sync V2 rollout are not executed by this generator.",
+        "refs": [
+          "src/sync/protocol.ts",
+          "docs/DECISIONS.md",
+          "docs/architecture/OLAB-002-ADR.md"
+        ]
+      }
+    ]
+  },
+  "diagrams": {
+    "B01": {
+      "nodes": [
+        {
+          "id": "WEB",
+          "label": "Khata Web/PWA"
+        },
+        {
+          "id": "ANDROID",
+          "label": "Khata Android"
+        },
+        {
+          "id": "CENTRAL",
+          "label": "Central session boundary"
+        },
+        {
+          "id": "EDGE",
+          "label": "Supabase Edge data gateway"
+        },
+        {
+          "id": "SQL",
+          "label": "Remote PostgreSQL"
+        },
+        {
+          "id": "LOCAL",
+          "label": "Owner-scoped device SQLite"
+        },
+        {
+          "id": "PLAY",
+          "label": "Play update API"
+        }
+      ],
+      "edges": [
+        {
+          "id": "WEB_IDENTITY",
+          "from": "WEB",
+          "to": "CENTRAL",
+          "label": "Central customer session",
+          "status": "source-observed",
+          "refs": [
+            "src/auth/customer-session.ts",
+            "src/auth/useAccount.ts"
+          ]
+        },
+        {
+          "id": "WEB_GATEWAY",
+          "from": "WEB",
+          "to": "EDGE",
+          "label": "Khata data request",
+          "status": "source-observed",
+          "refs": [
+            "src/accounting/api.ts",
+            "supabase/functions/orbis-khata-data/index.ts"
+          ]
+        },
+        {
+          "id": "EDGE_DATABASE",
+          "from": "EDGE",
+          "to": "SQL",
+          "label": "Scoped database boundary",
+          "status": "source-observed",
+          "refs": [
+            "supabase/functions/orbis-khata-data/index.ts",
+            "supabase/migrations/20261101191307_lottery_party_sharing.sql"
+          ]
+        },
+        {
+          "id": "ANDROID_LOCAL",
+          "from": "ANDROID",
+          "to": "LOCAL",
+          "label": "Owner-local runtime and repository",
+          "status": "source-observed",
+          "refs": [
+            "src/native-local/runtime.ts",
+            "src/local-db/sqlite-repository.ts"
+          ]
+        },
+        {
+          "id": "ANDROID_PLAY",
+          "from": "ANDROID",
+          "to": "PLAY",
+          "label": "Update API integration only, not a release observation",
+          "status": "source-observed",
+          "refs": [
+            "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java"
+          ]
+        }
+      ]
+    },
+    "B02": {
+      "nodes": [
+        {
+          "id": "VITE",
+          "label": "Vite build"
+        },
+        {
+          "id": "WEB",
+          "label": "Web bundle"
+        },
+        {
+          "id": "CAP",
+          "label": "Capacitor Android host"
+        },
+        {
+          "id": "GIT",
+          "label": "GitHub source jobs"
+        },
+        {
+          "id": "ARCHIVE",
+          "label": "Source-only recovery artifact"
+        }
+      ],
+      "edges": [
+        {
+          "id": "VITE_WEB",
+          "from": "VITE",
+          "to": "WEB",
+          "label": "Frontend build",
+          "status": "source-observed",
+          "refs": [
+            "vite.config.ts",
+            "package.json"
+          ]
+        },
+        {
+          "id": "WEB_ANDROID",
+          "from": "WEB",
+          "to": "CAP",
+          "label": "Bundled web assets for Android candidate",
+          "status": "source-observed",
+          "refs": [
+            "capacitor.config.json",
+            ".github/workflows/android.yml"
+          ]
+        },
+        {
+          "id": "GIT_ARCHIVE",
+          "from": "GIT",
+          "to": "ARCHIVE",
+          "label": "Independent export and restore check",
+          "status": "source-observed",
+          "refs": [
+            ".github/workflows/latest-source-recovery.yml",
+            "scripts/lsre.py"
+          ]
+        }
+      ]
+    }
+  }
+}

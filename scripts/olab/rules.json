@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "boundaries": [
+    {
+      "id": "OLAB-PILOT-EDGE-NO-BROWSER-TEST",
+      "from": "supabase/functions",
+      "denyTo": "e2e-central",
+      "reason": "The source-defined Edge delivery boundary does not depend on synthetic browser harness code; report a static connection for review."
+    },
+    {
+      "id": "OLAB-PILOT-PROTOCOL-PURITY",
+      "from": "src/sync/protocol.ts",
+      "denyTo": "src/accounting/api.ts",
+      "reason": "Current Sync protocol is documented pure. A resolved import from the network gateway is a review signal, not runtime activation evidence."
+    }
+  ],
+  "protectedAssertions": []
+}

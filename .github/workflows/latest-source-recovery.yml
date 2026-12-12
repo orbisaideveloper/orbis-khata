@@ -3,10 +3,20 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      architecture_pilot:
+        description: Also run the independent, report-only architecture verification
+        type: boolean
+        default: false
+      architecture_base:
+        description: Full reviewed ancestor SHA (required only for the architecture pilot)
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
-  group: latest-source-recovery-main
+  # An optional pilot dispatch must not cancel a push's original source archive.
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.architecture_pilot && 'latest-source-recovery-main-architecture-pilot' || 'latest-source-recovery-main' }}
   cancel-in-progress: true
 jobs:
   export:
@@ -37,3 +47,64 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
+
+  architecture-pilot:
+    name: OLAB architecture snapshot (report-only pilot)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.architecture_pilot
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out exact triggering commit and ancestor history
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check scope and install locked tooling without lifecycle scripts
+        shell: bash
+        env:
+          OLAB_BASE: ${{ inputs.architecture_base }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$OLAB_BASE" =~ ^[a-f0-9]{40}$ ]]; then
+            echo 'architecture_base must be the full reviewed ancestor SHA.' >&2
+            exit 1
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$OLAB_BASE" != "$GITHUB_SHA"
+          test "$(git rev-parse "$OLAB_BASE^{commit}")" = "$OLAB_BASE"
+          git merge-base --is-ancestor "$OLAB_BASE" "$GITHUB_SHA"
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json
+          npm run test:olab
+      - name: Generate and independently cold-verify the report
+        shell: bash
+        env:
+          OLAB_BASE: ${{ inputs.architecture_base }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/olab-pilot"
+          mkdir -p "$output"
+          {
+            printf 'repository=%s\nhead=%s\nbase=%s\ntree=%s\n' \
+              "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$OLAB_BASE" "$(git rev-parse HEAD^{tree})"
+            printf 'workflow=%s\nrun_id=%s\nrun_attempt=%s\nnode=%s\n' \
+              "$GITHUB_WORKFLOW_REF" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$(node --version)"
+          } > "$output/provenance.txt"
+          common=(--base "$OLAB_BASE" --head "$GITHUB_SHA" --intent docs/architecture/change-intent.json)
+          node scripts/olab/cli.mjs "${common[@]}" --out "$output/snapshot" 2>&1 | tee "$output/generation.log"
+          node scripts/olab/cli.mjs "${common[@]}" --verify "$output/snapshot" 2>&1 | tee "$output/verification.log"
+      - name: Keep pilot reports separate from the source archive
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: olab-pilot-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/olab-pilot/
+          retention-days: 14
+          if-no-files-found: ignore

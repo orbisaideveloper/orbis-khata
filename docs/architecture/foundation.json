@@ -1,0 +1,753 @@
+{
+  "schema": 1,
+  "rows": [
+    {
+      "id": "DATA-KHATA",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05"
+      ],
+      "title": "Khata party and voucher authority",
+      "statement": "The PostgreSQL voucher is the posting; reports and cash/bank views are derived, not writers. Native request dispatch is a separate local writer path.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20260921184447_khata_accounting_v1.sql",
+          "anchor": "foreign key(company_id,party_id)"
+        },
+        {
+          "path": "supabase/migrations/20260921184447_khata_accounting_v1.sql",
+          "anchor": "create function public.khata_post_v1"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "nativeLocalRequest"
+        },
+        {
+          "path": "scripts/verify-production.mjs",
+          "anchor": "reconcileKhataSettlement"
+        },
+        {
+          "path": "src/accounting/api.ts",
+          "anchor": "nativeLocalRequest"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "public.khata_post_v1"
+        }
+      ],
+      "gap": "Full per-column diff across all historical schema revisions remains review work.",
+      "fields": {
+        "entities": [
+          "khata_parties",
+          "khata_vouchers"
+        ],
+        "keys": [
+          "party UUID / company UUID",
+          "voucher UUID",
+          "same-company reversal FK"
+        ],
+        "scope": "Company scoped through verified owner",
+        "units": "numeric integer paise; effective_date=date",
+        "flow": [
+          "Books entry",
+          "Khata operation / local request",
+          "RPC or encrypted local domain store",
+          "ledger/report projection"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "DATA-KHATA-LOCAL",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05",
+        "B07"
+      ],
+      "title": "Encrypted device-local authority",
+      "statement": "Device-local data is not the pilot local_outbox schema. Authoritative native posting is dispatched only after validated local identity.",
+      "refs": [
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "nativeLocalRequest"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "restoreNativeOfflineIdentity"
+        },
+        {
+          "path": "src/local-db/sqlite-schema.ts",
+          "anchor": "Not wired into live Khata"
+        }
+      ],
+      "gap": "Schema internals of encrypted native payloads need separate domain-level field audit.",
+      "fields": {
+        "scope": "verified actor; company scope inside product domain",
+        "flow": [
+          "local actor",
+          "native request",
+          "encrypted stores",
+          "backup and projections"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "DATA-LOTTERY",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05"
+      ],
+      "title": "Lottery records and retry receipts",
+      "statement": "Cloud storage persists owner/model/id rows; v1 is fail-closed after migration. The owner lock guards operation receipt replay and reconciliation.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "primary key(owner_id,model,id)"
+        },
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "LOTTERY_GATEWAY_UPGRADE_REQUIRED"
+        },
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "IDEMPOTENCY_CONFLICT"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "syncNativeLottery"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "public.khata_lottery_store_v2"
+        }
+      ],
+      "gap": "JSON per-model field and legacy deployment parity are not inferred from SQL alone.",
+      "fields": {
+        "entities": [
+          "khata_lottery_records",
+          "khata_lottery_state",
+          "khata_lottery_operations"
+        ],
+        "keys": [
+          "owner UUID + model TEXT + id TEXT",
+          "operation UUID scoped by owner"
+        ],
+        "units": "domain paise retained in validated JSONB",
+        "flow": [
+          "Lottery entry",
+          "Lottery transport",
+          "checked RPC or device writer",
+          "seller / journal / reports"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "DATA-DAILY",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05"
+      ],
+      "title": "Daily Ledger commands, postings and local journal",
+      "statement": "Cloud writes pair owner/operation and owner/revision; local journal and outbox use owner/operation and encrypted payloads. Local schema is not evidence of an active cloud feed.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "anchor": "PRIMARY KEY (owner_id, operation_id)"
+        },
+        {
+          "path": "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "anchor": "PRIMARY KEY (owner_id, operation_id, slot)"
+        },
+        {
+          "path": "src/daily-ledger/repository.ts",
+          "anchor": "personal_ledger_journal_v1"
+        },
+        {
+          "path": "src/daily-ledger/repository.ts",
+          "anchor": "openDailyLedger"
+        }
+      ],
+      "gap": "Managed performance and retention approval not inferred.",
+      "fields": {
+        "entities": [
+          "commands",
+          "postings",
+          "personal_ledger_journal_v1",
+          "personal_ledger_outbox_v1"
+        ],
+        "keys": [
+          "owner UUID + operation UUID",
+          "post slot 0/1; owner/revision unique",
+          "local owner TEXT + operation TEXT"
+        ],
+        "units": "BIGINT paise for cloud posting / sealed BLOB locally",
+        "flow": [
+          "Daily UI",
+          "validated command",
+          "owner-pinned transaction",
+          "daily summaries"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "DATA-CUSTOMER",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B05",
+        "B07"
+      ],
+      "title": "Customer View projection and transport",
+      "statement": "Relay is a scoped read projection; link/mutation only changes delivery state. ACK/revision are not ledger entries.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
+          "anchor": "link_id uuid primary key"
+        },
+        {
+          "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
+          "anchor": "interval '30 days'"
+        },
+        {
+          "path": "src/customer-view/relay/model.ts",
+          "anchor": "never a financial command"
+        },
+        {
+          "path": "src/customer-view/relay/model.ts",
+          "anchor": "SHARE_RESYNC_REQUIRED"
+        },
+        {
+          "path": "src/customer-view/relay/RelayPanel.tsx",
+          "anchor": "RelayPanel"
+        }
+      ],
+      "gap": "Two managed-account physical round trip remains deferred.",
+      "fields": {
+        "entities": [
+          "statement_links",
+          "statement_mailbox"
+        ],
+        "keys": [
+          "link UUID",
+          "mailbox FK link_id",
+          "owner/recipient/projected module-company-party scope"
+        ],
+        "units": "revision BIGINT; decimal integer paise strings in projection",
+        "flow": [
+          "owner statement projection",
+          "consented link",
+          "bounded patch mailbox",
+          "receiver save then ACK"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "DATA-AUTH-CONFIG",
+      "priority": 1,
+      "views": [
+        "B04",
+        "B07"
+      ],
+      "title": "Identity and configuration",
+      "statement": "Central owns credentials/session; Khata verifies the principal and scopes access to its product data. UI settings and write controls are not postings.",
+      "refs": [
+        {
+          "path": "src/auth/customer-session.ts",
+          "anchor": "Only central session material is stored"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "createKhataSessionVerifier"
+        },
+        {
+          "path": "supabase/migrations/20260921184447_khata_accounting_v1.sql",
+          "anchor": "create table public.khata_write_controls"
+        },
+        {
+          "path": "src/accounting/workspace-contract.ts",
+          "anchor": "validSettings"
+        }
+      ],
+      "gap": "Live Central/provider, operator privilege and managed enrollment are external.",
+      "fields": {
+        "scope": "Central identity proof, verified Khata principal",
+        "entities": [
+          "Central session",
+          "Khata configuration",
+          "write enable control"
+        ]
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "CONTRACT-GATEWAY",
+      "priority": 2,
+      "views": [
+        "B06",
+        "B07"
+      ],
+      "title": "Khata Edge contract",
+      "statement": "Parsed scoped product operation is distinct from the verified actor. Business errors are shaped rather than forwarding provider internals.",
+      "refs": [
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "khataOperation"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "createKhataGateway"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "safeBusinessReason"
+        },
+        {
+          "path": "src/accounting/workspace-contract.ts",
+          "anchor": "workspaceInput"
+        }
+      ],
+      "gap": "Not an exhaustive wire-field or deployed schema compatibility proof.",
+      "fields": {
+        "compatibility": "Existing request validation, response and errors unchanged"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "CONTRACT-DAILY",
+      "priority": 2,
+      "views": [
+        "B06"
+      ],
+      "title": "Daily owner-scoped gateway",
+      "statement": "Receipt and page contracts carry operation/entry, revision, digest and cursor/through boundary. Schema-dependent capabilities are advertised explicitly.",
+      "refs": [
+        {
+          "path": "src/daily-ledger/web-contract.ts",
+          "anchor": "export type Receipt"
+        },
+        {
+          "path": "src/daily-ledger/web-contract.ts",
+          "anchor": "export type Page"
+        },
+        {
+          "path": "src/daily-ledger/server-service.ts",
+          "anchor": "DailyLedgerDatabase"
+        }
+      ],
+      "gap": "No inferred support for cross-device synchronization.",
+      "fields": {
+        "compatibility": "Existing optional capability fields; test both old and new schemas"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "CONTRACT-LOTTERY-RELAY",
+      "priority": 2,
+      "views": [
+        "B06"
+      ],
+      "title": "Lottery operation and customer relay",
+      "statement": "Lottery has an optional operationId input; Customer View uses invite/accept/revoke/publish/pull/ack and rejects invalid or stale projection data.",
+      "refs": [
+        {
+          "path": "src/lottery/protocol.ts",
+          "anchor": "export type LotteryInput"
+        },
+        {
+          "path": "src/customer-view/relay/model.ts",
+          "anchor": "export type RelayCommand"
+        },
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "IDEMPOTENCY_CONFLICT"
+        }
+      ],
+      "gap": "Managed provider and deployed migration state not verified.",
+      "fields": {
+        "compatibility": "v1 fail-closed after lottery migration; relay scoped independently"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "CONTRACT-NATIVE",
+      "priority": 2,
+      "views": [
+        "B06",
+        "B07"
+      ],
+      "title": "Native bridges",
+      "statement": "Existing Capacitor bridge names are explicit; document-open is separate from financial write/cache authority. Drive and Keystore calls are not general HTTP contracts.",
+      "refs": [
+        {
+          "path": "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataOfflineBridge.java",
+          "anchor": "@CapacitorPlugin"
+        },
+        {
+          "path": "android/app/src/main/java/com/orbisaideveloper/khata/OrbisDocumentOpen.java",
+          "anchor": "acceptedMime"
+        },
+        {
+          "path": "android/app/src/main/java/com/orbisaideveloper/khata/OrbisDriveBridge.java",
+          "anchor": "@CapacitorPlugin"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "exportNativeFinancialBackup"
+        }
+      ],
+      "gap": "Installed viewer, permissions and physical bridge acceptance separate.",
+      "fields": {
+        "compatibility": "Preserve existing supported interfaces and Android permission policy"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "MONEY-VOUCHER",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B08"
+      ],
+      "title": "Sales, purchases and settlement",
+      "statement": "Unpaid sale raises receivable, not cash. Unpaid purchase raises payable, not cash. Cash/bank receipt/payment settle separately with same-company links and exact paise.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20260921184447_khata_accounting_v1.sql",
+          "anchor": "kind='receipt'"
+        },
+        {
+          "path": "scripts/web-e2e/khata-settlement.mjs",
+          "anchor": "reconcileKhataSettlement"
+        },
+        {
+          "path": "scripts/verify-production.mjs",
+          "anchor": "reconcileKhataSettlement"
+        }
+      ],
+      "gap": "No live accounting replay.",
+      "fields": {
+        "invariant": "Balances reconcile from vouchers, not invoice totals alone"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "MONEY-STOCK",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B08"
+      ],
+      "title": "Inventory, production and expense boundaries",
+      "statement": "Warehouse transfer, production consumption, expense schedules, and linked reversal retain distinct paths from cash posting.",
+      "refs": [
+        {
+          "path": "scripts/verify-warehouse-transfer.mjs",
+          "anchor": "warehouseTransferCases"
+        },
+        {
+          "path": "scripts/verify-production.mjs",
+          "anchor": "reconcileKhataSettlement"
+        },
+        {
+          "path": "scripts/verify-expense-profiles.mjs",
+          "anchor": "rollback"
+        }
+      ],
+      "gap": "Synthetic/accounting evidence does not verify managed warehouse scale.",
+      "fields": {
+        "invariant": "Retry or rejection must not duplicate or partially apply financial and stock mutations"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "MONEY-LOTTERY",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B08"
+      ],
+      "title": "Lottery non-cash settlement",
+      "statement": "PWT/PWD is a tracked non-cash adjustment and not counter cash/bank. Gross, commission and payment method splits are reconciled separately.",
+      "refs": [
+        {
+          "path": "tests/lottery/lottery-accounting-summary-reconciliation.test.ts",
+          "anchor": "pwtPaise"
+        },
+        {
+          "path": "tests/lottery/lottery-accounting-summary-reconciliation.test.ts",
+          "anchor": "methodBalances"
+        }
+      ],
+      "gap": "Physical result source and timing are separate.",
+      "fields": {
+        "invariant": "Method split and seller balance must reconcile without counting PWT as cash"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "MONEY-DAILY",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B08"
+      ],
+      "title": "Daily Ledger posting, backdating and correction",
+      "statement": "Journal normalizes commands and derives two postings where applicable. Effective date and linked reversal must preserve exact obligations and cash.",
+      "refs": [
+        {
+          "path": "src/daily-ledger/journal.ts",
+          "anchor": "export function post"
+        },
+        {
+          "path": "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "anchor": "posting_count IN (0, 2)"
+        },
+        {
+          "path": "tests/daily-ledger/web-postgres.test.ts",
+          "anchor": "reconciles a backdated business correction"
+        }
+      ],
+      "gap": "Business Collection remains HOLD.",
+      "fields": {
+        "invariant": "Projection changes exactly once on replay, or transaction rejects without partial write"
+      },
+      "status": "source-observed"
+    },
+    {
+      "id": "ENFORCEMENT",
+      "priority": 4,
+      "views": [
+        "B03",
+        "B08",
+        "B09"
+      ],
+      "title": "Pinned mapping, architecture and recovery checks",
+      "statement": "OLAB structural and semantic evidence is distinct from execution. Test-with-Change remains mandatory; manual hosted pilot is independent of source export and does not run on push.",
+      "refs": [
+        {
+          "path": "scripts/olab/mapping.mjs",
+          "anchor": "STALE_OR_MISSING_REVIEWED_OBJECT"
+        },
+        {
+          "path": "scripts/web-e2e/test-with-change.mjs",
+          "anchor": "Missing exact-source test declaration"
+        },
+        {
+          "path": ".github/workflows/latest-source-recovery.yml",
+          "anchor": "architecture-pilot:"
+        }
+      ],
+      "gap": "Hosted pilot, automatic schedule, and mandatory gate promotion await separate sequence and approval.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "DIAGNOSTICS",
+      "priority": 5,
+      "views": [
+        "B07",
+        "B09"
+      ],
+      "title": "Privacy-safe diagnostics and reporting",
+      "statement": "Only stage/code and numeric architecture aggregates belong in the owner-facing index. Do not include request bodies, business identifiers, file contents or secrets.",
+      "refs": [
+        {
+          "path": "src/native-local/diagnostic.ts",
+          "anchor": "const safe"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "safeBusinessReason"
+        },
+        {
+          "path": "src/accounting/server-gateway.test.ts",
+          "anchor": "does not echo database or credential details"
+        }
+      ],
+      "gap": "No service-side monitoring adapter activated; third-party routing and redaction boundaries must remain owner-reviewed.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "CAPACITY",
+      "priority": 6,
+      "views": [
+        "B08",
+        "B09"
+      ],
+      "title": "Isolated scale and concurrency",
+      "statement": "Existing 20,000-party indexed lookup, overlapping writes, request admission and relay tests cover scoped cases only.",
+      "refs": [
+        {
+          "path": "scripts/verify-report-revision.mjs",
+          "anchor": "generate_series(1,20000)"
+        },
+        {
+          "path": "scripts/verify-concurrency.mjs",
+          "anchor": "overlapping"
+        },
+        {
+          "path": "scripts/verify-statement-relay-concurrency.mjs",
+          "anchor": "32"
+        }
+      ],
+      "gap": "No production SLO/capacity claim; representative physical performance and managed load deferred.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "RECOVERY",
+      "priority": 7,
+      "views": [
+        "B09",
+        "B10"
+      ],
+      "title": "Source, dependencies and app-data recovery",
+      "statement": "LSRE source is exact Git source; DRE is separately pinned dependency reconstruction. Device financial backup is independently encrypted and owner-bound, not a source ZIP.",
+      "refs": [
+        {
+          "path": "scripts/lsre.py",
+          "anchor": "git"
+        },
+        {
+          "path": "scripts/dre.py",
+          "anchor": "sha256"
+        },
+        {
+          "path": "src/sync/financial-backup.ts",
+          "anchor": "financialBackupCodec"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "restoreNativeFinancialBackup"
+        },
+        {
+          "path": "scripts/olab/schema-evidence.mjs",
+          "anchor": "completeMigrationFixture"
+        }
+      ],
+      "gap": "Owner data restore and actual cloud disaster recovery not executed.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "MIGRATION-RELEASE",
+      "priority": 7,
+      "views": [
+        "B09",
+        "B10"
+      ],
+      "title": "Migration and release authority",
+      "statement": "Keep SQL migration order/version, signed Android build, Play track, Git publication and Render deploy as separate conditions. Source claims are not a live-deployment receipt.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20261031075245_lottery_row_storage.sql",
+          "anchor": "INVALID_LEGACY_LOTTERY_MODEL"
+        },
+        {
+          "path": "docs/ANDROID_RELEASE.md",
+          "anchor": "upload key"
+        },
+        {
+          "path": "AGENTS.md",
+          "anchor": "Never deploy"
+        },
+        {
+          "path": "scripts/verify-phase2.mjs",
+          "anchor": "PASS"
+        }
+      ],
+      "gap": "Live provider, operator restore, signer and device acceptance stay external.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "PERMISSION-THREATS",
+      "priority": 7,
+      "views": [
+        "B07",
+        "B09"
+      ],
+      "title": "Security and failure boundaries",
+      "statement": "Review tenant escalation, stale receipt, leaked diagnostic and incorrect rollback separately. RLS, scoped routes, synthetic tests and offline recovery do not prove live Git/Play/provider permissions.",
+      "refs": [
+        {
+          "path": "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "anchor": "FORCE ROW LEVEL SECURITY"
+        },
+        {
+          "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
+          "anchor": "revoke all on"
+        },
+        {
+          "path": "scripts/verify-party-sharing.mjs",
+          "anchor": "revoke"
+        },
+        {
+          "path": "docs/PRIVACY_OPERATIONS.md",
+          "anchor": "retention"
+        }
+      ],
+      "gap": "External admin settings and owner controlled retention are not inferred.",
+      "fields": {},
+      "status": "source-observed"
+    },
+    {
+      "id": "SYNC-READINESS",
+      "priority": 7,
+      "views": [
+        "B04",
+        "B06",
+        "B10"
+      ],
+      "title": "Sync V2 dormant compatibility register",
+      "statement": "Existing envelopes, receipts, encrypted queue and schema primitives are preparation only. Do not infer live provider, conflict merge, change-feed or device enrollment from their presence.",
+      "refs": [
+        {
+          "path": "src/sync/protocol.ts",
+          "anchor": "export type SyncEnvelope"
+        },
+        {
+          "path": "src/sync/protocol.ts",
+          "anchor": "confirmedReceipt"
+        },
+        {
+          "path": "src/sync/durable-outbox.ts",
+          "anchor": "createDurableEncryptedOutbox"
+        },
+        {
+          "path": "src/local-db/sqlite-schema.ts",
+          "anchor": "local_cursors"
+        },
+        {
+          "path": "src/native-local/README.md",
+          "anchor": "NOT accepted by a live server"
+        }
+      ],
+      "gap": "Separate approval for writer capture, migration and rollback, replay conflict policy and actor/tenant reconciliation, retention, managed deployment and activation.",
+      "fields": {
+        "present": [
+          "owner/company/operation scope",
+          "receipt digest verification",
+          "encrypted queue / cursor primitives",
+          "native encrypted backup"
+        ],
+        "notActive": [
+          "live change-feed",
+          "merge or activation",
+          "cross-device conflict policy",
+          "retention decision"
+        ]
+      },
+      "status": "source-observed"
+    }
+  ]
+}

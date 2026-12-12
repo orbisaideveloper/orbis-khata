@@ -21,7 +21,10 @@
     "check": "npm test -- --run && npx oxlint",
     "test:sql": "node scripts/verify-lottery-rows.mjs && node scripts/verify-production.mjs && node scripts/verify-expense-profiles.mjs && node scripts/verify-party-sharing.mjs && node scripts/verify-report-revision.mjs && node scripts/verify-warehouse-transfer.mjs && node scripts/verify-phase2.mjs && node scripts/verify-company-export.mjs && node scripts/verify-lottery-live.mjs",
     "build:daily-ledger-preview": "vite build --config vite.daily-ledger-preview.config.ts && node preview/daily-ledger/worker-check.mjs",
-    "preview:daily-ledger": "vite preview --config vite.daily-ledger-preview.config.ts --host 127.0.0.1"
+    "preview:daily-ledger": "vite preview --config vite.daily-ledger-preview.config.ts --host 127.0.0.1",
+    "test:olab": "node --test scripts/olab/*.test.mjs",
+    "architecture:schema-evidence": "node scripts/olab/schema-evidence.mjs",
+    "architecture:sqlite-evidence": "node scripts/olab/sqlite-evidence.mjs"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "8.1.1",
@@ -61,6 +64,7 @@
     "knip": "6.36.0",
     "oxlint": "^1.81.0",
     "postgres": "3.4.7",
+    "saxes": "6.0.0",
     "typescript": "~6.0.2",
     "vite": "8.3.5",
     "vitest": "4.1.12"
