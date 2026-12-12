@@ -1,53 +1,104 @@
 {
   "schema": 1,
-  "base": "aef7cdea6320642b9db49ba2ae6a1e0fd04141a5",
+  "base": "78f5f836a5d2e415a24b1f4f87844bef6af82a8e",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:22507f028aca9c587e31fc73e7e976fe06837675",
-    "e2e-central/account.spec.ts": "100644:c6e2a677fdc6d00a59751cb0bcf16a0e4da528f4",
-    "scripts/web-e2e/acceptance.json": "100644:f86a2ef7dd76cb5caff5b97280654ad6b48aa78a",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION"
+    ".github/workflows/latest-source-recovery.yml": "100644:54dd05ad99a6e446b374c5127ddd79c14bc2cd58",
+    "docs/architecture/OFRA-001.md": "100644:a9ac50835f50cec1a7265687f8e716a7a507cbfa",
+    "docs/architecture/OLAB-002.md": "100644:5f7d137e6d4cabd910027e4026fe4e14b01c71a2",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION",
+    "docs/architecture/foundation.json": "100644:7be84f914fa4457ed9a518456409d38400b2e671",
+    "scripts/olab/delivery.mjs": "100644:16784dcca257da07465928ce4b4629e2023f34e9",
+    "scripts/olab/delivery.test.mjs": "100644:ba23aaf436f50b6744cc965f59b555dcdff2755e",
+    "scripts/olab/hosted-report.mjs": "100644:21f632fa556580308c129d47123499ca2a2b3734",
+    "scripts/olab/run-inventory.mjs": "100644:51158f1e27d45ffda58039cbb0af1e31497be1ab",
+    "scripts/olab/run-inventory.test.mjs": "100644:b05bfbb5ab7d11d83bad4a6ae3e29005d829ad87",
+    "scripts/olab/worktree.test.mjs": "100644:054ad66473f3a580a2d06f6d74a53f71d86fd755"
   },
   "groups": [
     {
       "paths": [
-        "docs/PROJECT_STATUS.md",
-        "e2e-central/account.spec.ts",
-        "scripts/web-e2e/acceptance.json",
-        "docs/architecture/change-intent.json"
+        ".github/workflows/latest-source-recovery.yml",
+        "docs/architecture/OLAB-002.md",
+        "scripts/olab/delivery.mjs",
+        "scripts/olab/delivery.test.mjs",
+        "scripts/olab/hosted-report.mjs",
+        "scripts/olab/run-inventory.mjs",
+        "scripts/olab/run-inventory.test.mjs",
+        "scripts/olab/worktree.test.mjs"
       ],
-      "problem": "Full Web E2E #86 / Central logout evidence corrective addendum",
+      "problem": "AUD-01 through AUD-04 / OP-11",
       "features": [
-        "AUTH-SESSION"
+        "UI-CONTROL-ENFORCEMENT"
       ],
-      "controls": [
-        "src/WorkspaceMenu.tsx#e6f910a678711f55"
-      ],
+      "controls": [],
       "views": [
-        "B05",
-        "B06",
         "B07",
         "B08",
         "B09"
       ],
-      "intent": "Observe the logout response rather than reading the mock path array before the request arrives.",
-      "behavior": "Test asserts exact authenticated POST, successful synthetic acknowledgement, and private UI/storage cleared before and after reload.",
-      "contract": "Verifies the existing synthetic Central logout endpoint; no app, auth, API, native or storage contract change.",
-      "persistence": "Verifies removal of the existing Central storage key; no persistence format or write change.",
-      "verification": "Run original Central scenarios on mobile and desktop plus Central session unit regressions and locked Web inventory/architecture checks.",
-      "reviewNotes": "Hosted trace places logout POST after the failed probe; a missing, failed or wrong-endpoint logout still fails. No real provider acceptance implied.",
+      "intent": "Separate independent push concurrency, canonical receipt vs attempt, and explicit missing evidence; test isolated worktree preparation.",
+      "behavior": "Preserve all gates and source export; cancel/missing/conflict are not success and exact replay is a no-op.",
+      "contract": "Architecture tooling and source evidence only. Exact GitHub provenance and guarded private report delivery; no financial, API or persistence change.",
+      "persistence": "Owner-only append with exact document revision and distinct compact attempt receipt. Existing product data stores not modified.",
+      "verification": "Exact-range cold architecture verification and named synthetic replay, discovery, worktree and source-anchor checks.",
+      "reviewNotes": "Distinct pushes and source recovery remain independent. Cancelled, expired or uncertain outcomes are not pass. Keep hosted and physical acceptance separate.",
       "tests": [
-        "central-account-02",
-        "central-account-03",
-        "src/auth/customer-session.test.ts",
-        "src/auth/session-boundaries.test.ts"
+        "scripts/olab/delivery.test.mjs",
+        "scripts/olab/hosted-report.test.mjs",
+        "scripts/olab/run-inventory.test.mjs",
+        "scripts/olab/worktree.test.mjs",
+        "scripts/olab/foundation.test.mjs"
       ],
       "evidence": [
-        "Full Web E2E #86 run 48980640129, job 150652432849; local corrective recovery receipts"
+        "Closure recovery report and raw local receipts"
       ],
       "syncV2": "NONE",
-      "scopeReason": "Test and evidence metadata only; preserve existing registered scenario and control identities.",
-      "testReason": "Reuses the registered journey and strengthens the transport and reload assertions.",
-      "syncReason": "No synchronization, data write, or runtime changes."
+      "scopeReason": "No application-runtime controls changed; all original OMAIR and control IDs retained.",
+      "testReason": "Uses named tooling tests and independent existing compatibility/recovery fixtures.",
+      "syncReason": "Read-only readiness evidence; no writer, activation or branch modification."
+    },
+    {
+      "paths": [
+        "docs/architecture/OFRA-001.md",
+        "docs/architecture/foundation.json",
+        "docs/architecture/change-intent.json"
+      ],
+      "problem": "OFRA-001 / OP-04, OP-05, OP-07, OP-11",
+      "features": [
+        "UI-CONTROL-ENFORCEMENT"
+      ],
+      "controls": [],
+      "views": [
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10"
+      ],
+      "intent": "Correct verified source discrepancies and bind named financial, data and recovery relationships.",
+      "behavior": "Reconcile source dictionary, anchors and current boundaries with actual evidence; no product change.",
+      "contract": "Architecture tooling and source evidence only. Exact GitHub provenance and guarded private report delivery; no financial, API or persistence change.",
+      "persistence": "Owner-only append with exact document revision and distinct compact attempt receipt. Existing product data stores not modified.",
+      "verification": "Exact-range cold architecture verification and named synthetic replay, discovery, worktree and source-anchor checks.",
+      "reviewNotes": "Distinct pushes and source recovery remain independent. Cancelled, expired or uncertain outcomes are not pass. Keep hosted and physical acceptance separate.",
+      "tests": [
+        "scripts/olab/delivery.test.mjs",
+        "scripts/olab/hosted-report.test.mjs",
+        "scripts/olab/run-inventory.test.mjs",
+        "scripts/olab/worktree.test.mjs",
+        "scripts/olab/foundation.test.mjs",
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/native-local/backup-set.test.ts"
+      ],
+      "evidence": [
+        "Closure recovery report and raw local receipts"
+      ],
+      "syncV2": "NONE",
+      "scopeReason": "No application-runtime controls changed; all original OMAIR and control IDs retained.",
+      "testReason": "Uses named tooling tests and independent existing compatibility/recovery fixtures.",
+      "syncReason": "Read-only readiness evidence; no writer, activation or branch modification."
     }
   ]
 }

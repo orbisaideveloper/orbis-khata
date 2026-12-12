@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { digest, json } from './objects.mjs'
-import { makeReport, planReport } from './report.mjs'
+import { makeReport } from './report.mjs'
+import { planDelivery } from './delivery.mjs'
 
 const repo = 'orbisaideveloper/orbis-khata'
 const workflow = '.github/workflows/latest-source-recovery.yml'
@@ -87,18 +88,24 @@ function git(args) {
 function ancestor(base,head) {
   try {git(['merge-base','--is-ancestor',base,head]); return true} catch {return false}
 }
+function readVerifiedReport(metadataPath,zip,expected) {
+  const metadata = JSON.parse(readFileSync(metadataPath,'utf8'))
+  const evidence = selectHosted(metadata,expected)
+  const reader = fileURLToPath(new URL('read_hosted_archive.py',import.meta.url))
+  const snapshot = JSON.parse(execFileSync('python3',[reader,zip,evidence.architecture.digest],
+    {encoding:'utf8',maxBuffer:8*1024*1024,timeout:30_000}))
+  return makeHostedReport(metadata,expected,snapshot,{
+    tree:sha=>git(['rev-parse','--verify',sha+'^{tree}']),
+    workflow:sha=>git(['rev-parse','--verify',sha+':'+workflow]),ancestor})
+}
+
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const [metadataPath,zip,head,tree,trustedWorkflow] = process.argv.slice(2)
+    const [metadataPath,zip,head,tree,trustedWorkflow,oldMetadata,oldZip,...extra] = process.argv.slice(2)
+    if (extra.length || Boolean(oldMetadata)!==Boolean(oldZip)) throw Error('Supply both original metadata and original archive for legacy reconciliation')
     const expected = {head,tree,trustedWorkflow}
-    const metadata = JSON.parse(readFileSync(metadataPath,'utf8'))
-    const evidence = selectHosted(metadata,expected)
-    const reader = fileURLToPath(new URL('read_hosted_archive.py',import.meta.url))
-    const snapshot = JSON.parse(execFileSync('python3',[reader,zip,evidence.architecture.digest],
-      {encoding:'utf8',maxBuffer:8*1024*1024,timeout:30_000}))
-    const report = makeHostedReport(metadata,expected,snapshot,{
-      tree:sha=>git(['rev-parse','--verify',sha+'^{tree}']),
-      workflow:sha=>git(['rev-parse','--verify',sha+':'+workflow]),ancestor})
-    console.log(json(planReport(readFileSync(0,'utf8'),report)))
-  } catch (error) {console.error(error.message); process.exitCode=1}
+    const report = readVerifiedReport(metadataPath,zip,expected)
+    const previous = oldMetadata ? readVerifiedReport(oldMetadata,oldZip,expected) : null
+    console.log(json(planDelivery(readFileSync(0,'utf8'),report,previous)))
+  } catch (error) {console.error(error.message);process.exitCode=1}
 }

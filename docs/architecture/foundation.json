@@ -34,6 +34,10 @@
         {
           "path": "supabase/functions/orbis-khata-data/index.ts",
           "anchor": "public.khata_post_v1"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "export function khataOperation"
         }
       ],
       "gap": "Full per-column diff across all historical schema revisions remains review work.",
@@ -54,7 +58,11 @@
           "Khata operation / local request",
           "RPC or encrypted local domain store",
           "ledger/report projection"
-        ]
+        ],
+        "voucherKey": "UUID voucher ID; company plus party FK and company plus reversal FK",
+        "effectiveDate": "SQL DATE; distinct from transaction time",
+        "amount": "positive minor-unit paise numeric bounded by server validation; no display strings are authoritative",
+        "derived": "owner-scoped signed voucher projections and inventory/report views; not independent writers"
       },
       "status": "source-observed"
     },
@@ -67,7 +75,7 @@
         "B07"
       ],
       "title": "Encrypted device-local authority",
-      "statement": "Device-local data is not the pilot local_outbox schema. Authoritative native posting is dispatched only after validated local identity.",
+      "statement": "Native runtime initializes the local schema. Encrypted snapshots are authoritative; eligible Khata operations add an encrypted local draft event in the same SQL transaction. This is not a live remote Sync V2 transport.",
       "refs": [
         {
           "path": "src/native-local/runtime.ts",
@@ -78,11 +86,31 @@
           "anchor": "restoreNativeOfflineIdentity"
         },
         {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "await ensureLocalSchema(opened)"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "INSERT INTO local_outbox"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "localOperationCompany"
+        },
+        {
           "path": "src/local-db/sqlite-schema.ts",
-          "anchor": "Not wired into live Khata"
+          "anchor": "PRIMARY KEY(actor_id,company_id,operation_id)"
+        },
+        {
+          "path": "src/demo/store.ts",
+          "anchor": "export type DeviceLocalSnapshot"
+        },
+        {
+          "path": "src/demo/store.ts",
+          "anchor": "export function validateDeviceLocalSnapshot"
         }
       ],
-      "gap": "Schema internals of encrypted native payloads need separate domain-level field audit.",
+      "gap": "Physical SQLCipher and owner-data verification are not implied by source DDL or synthetic fixtures; encrypted codecs and all historical leaf shapes remain version-scoped.",
       "fields": {
         "scope": "verified actor; company scope inside product domain",
         "flow": [
@@ -90,7 +118,11 @@
           "native request",
           "encrypted stores",
           "backup and projections"
-        ]
+        ],
+        "snapshotKey": "actor/company/object type/object ID; encrypted state chunks and digest-bearing manifest",
+        "outboxKey": "actor/company/operation UUID; local journal event ID is not the authoritative domain command ID",
+        "recovery": "uncertain commit reads disk or locks the actor instead of blindly rolling back",
+        "legacy": "DeviceLocalSnapshot v1 validates top-level shape including workspace settings and document/party/item arrays; not proof of each historic leaf shape"
       },
       "status": "source-observed"
     },
@@ -123,6 +155,14 @@
         {
           "path": "supabase/functions/orbis-khata-data/index.ts",
           "anchor": "public.khata_lottery_store_v2"
+        },
+        {
+          "path": "src/lottery/protocol.ts",
+          "anchor": "export function lotteryInput"
+        },
+        {
+          "path": "src/native-local/runtime.ts",
+          "anchor": "localOperationCompany"
         }
       ],
       "gap": "JSON per-model field and legacy deployment parity are not inferred from SQL alone.",
@@ -142,7 +182,9 @@
           "Lottery transport",
           "checked RPC or device writer",
           "seller / journal / reports"
-        ]
+        ],
+        "projectionBoundary": "workspace/history are read projections; recurring local materialization can persist only on a guarded actual change",
+        "legacyBoundary": "v1 compatibility reader rejects invalid or retired shapes; v2 writes retain operation receipts and owner scope"
       },
       "status": "source-observed"
     },
@@ -171,6 +213,14 @@
         {
           "path": "src/daily-ledger/repository.ts",
           "anchor": "openDailyLedger"
+        },
+        {
+          "path": "supabase/migrations/20261128125000_daily_ledger_web.sql",
+          "anchor": "FOREIGN KEY (owner_id, reverses_operation_id)"
+        },
+        {
+          "path": "src/daily-ledger/repository.ts",
+          "anchor": "personal_ledger_outbox_v1"
         }
       ],
       "gap": "Managed performance and retention approval not inferred.",
@@ -192,7 +242,10 @@
           "validated command",
           "owner-pinned transaction",
           "daily summaries"
-        ]
+        ],
+        "cloudIdentity": "owner+operation primary key; owner+revision unique; same-owner reversal reference",
+        "postingShape": "owner+operation+slot with signed integer paise, format-checked command payload and balanced posting constraint",
+        "localShape": "encrypted JSON journal and outbox entry, not a copy of the PostgreSQL column model"
       },
       "status": "source-observed"
     },
@@ -226,6 +279,14 @@
         {
           "path": "src/customer-view/relay/RelayPanel.tsx",
           "anchor": "RelayPanel"
+        },
+        {
+          "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
+          "anchor": "check(revision=base+1)"
+        },
+        {
+          "path": "src/customer-view/relay/model.ts",
+          "anchor": "export function applyEnvelope"
         }
       ],
       "gap": "Two managed-account physical round trip remains deferred.",
@@ -245,7 +306,9 @@
           "consented link",
           "bounded patch mailbox",
           "receiver save then ACK"
-        ]
+        ],
+        "scope": "link UUID plus module/company/party; state and permission belong to the sharing boundary",
+        "mailboxVersion": "revision=base+1; bounded object patch; observed migration default 30 days; ACK is transport, not a financial writer"
       },
       "status": "source-observed"
     },
@@ -274,6 +337,10 @@
         {
           "path": "src/accounting/workspace-contract.ts",
           "anchor": "validSettings"
+        },
+        {
+          "path": "supabase/functions/orbis-khata-data/index.ts",
+          "anchor": "function dailyLedgerDatabase()"
         }
       ],
       "gap": "Live Central/provider, operator privilege and managed enrollment are external.",
@@ -283,7 +350,8 @@
           "Central session",
           "Khata configuration",
           "write enable control"
-        ]
+        ],
+        "boundary": "verified Central identity; dedicated Daily runtime configuration and no silent fallback"
       },
       "status": "source-observed"
     },
@@ -312,11 +380,17 @@
         {
           "path": "src/accounting/workspace-contract.ts",
           "anchor": "workspaceInput"
+        },
+        {
+          "path": "src/accounting/server-gateway.ts",
+          "anchor": "function gatewayFailure"
         }
       ],
       "gap": "Not an exhaustive wire-field or deployed schema compatibility proof.",
       "fields": {
-        "compatibility": "Existing request validation, response and errors unchanged"
+        "compatibility": "Existing request validation, response and errors unchanged",
+        "request": "versioned operation/input; owner admitted before write; company/party/date and command identity validated",
+        "errors": "bounded contract errors; no deployed grants or provider status inferred"
       },
       "status": "source-observed"
     },
@@ -530,7 +604,7 @@
         "B09"
       ],
       "title": "Pinned mapping, architecture and recovery checks",
-      "statement": "OLAB structural and semantic evidence is distinct from execution. Test-with-Change remains mandatory; manual hosted pilot is independent of source export and does not run on push.",
+      "statement": "The manual pilot and automatic report-only push route have genuine prior hosted receipts. Candidate isolates concurrency across push SHAs while retaining exact-range OLAB mapping and mandatory Test-with-Change.",
       "refs": [
         {
           "path": "scripts/olab/mapping.mjs",
@@ -543,9 +617,13 @@
         {
           "path": ".github/workflows/latest-source-recovery.yml",
           "anchor": "architecture-pilot:"
+        },
+        {
+          "path": ".github/workflows/latest-source-recovery.yml",
+          "anchor": "cancel-in-progress: false"
         }
       ],
-      "gap": "Hosted pilot, automatic schedule, and mandatory gate promotion await separate sequence and approval.",
+      "gap": "New workflow blob and consumer require independent exact-candidate review and demonstrated post-publication acceptance; mandatory promotion is not authorized.",
       "fields": {},
       "status": "source-observed"
     },
@@ -1030,6 +1108,10 @@
         {
           "path": "scripts/lsre.py",
           "anchor": "git"
+        },
+        {
+          "path": "src/sync/financial-backup.ts",
+          "anchor": "orbis.khata.financial.backup.v1"
         }
       ],
       "gap": "Owner-data restore, device keys and vendor/provider recovery permissions remain separate.",
@@ -1144,6 +1226,14 @@
         {
           "path": "scripts/olab/hosted-report.test.mjs",
           "anchor": "overall success does not conceal"
+        },
+        {
+          "path": "scripts/olab/delivery.mjs",
+          "anchor": "export function planDelivery"
+        },
+        {
+          "path": "scripts/olab/run-inventory.mjs",
+          "anchor": "export function inventory"
         }
       ],
       "gap": "No claim that a tracked hook is installed on owner Termux; structural mapping and automatic reporting are not independent hosted or behavioral certification.",

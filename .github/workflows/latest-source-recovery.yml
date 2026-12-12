@@ -15,9 +15,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  # An optional pilot dispatch must not cancel a push's original source archive.
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.architecture_pilot && 'latest-source-recovery-main-architecture-pilot' || 'latest-source-recovery-main' }}
-  cancel-in-progress: true
+  # Distinct pushes and manual dispatches must never supersede another push.
+  group: latest-source-recovery-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.run_id }}
+  cancel-in-progress: false
 jobs:
   export:
     if: github.ref == 'refs/heads/main'
