@@ -11,7 +11,6 @@
     <string name="lottery_pdf_page">Page %1$d of %2$d</string>
     <string name="lottery_pdf_zoom_in">Zoom in</string>
     <string name="lottery_pdf_zoom_out">Zoom out</string>
-    <string name="lottery_pdf_save">Download</string>
     <string name="lottery_pdf_share">Share</string>
     <string name="lottery_pdf_loading">Loading the original PDF…</string>
     <string name="lottery_pdf_pending">This draw PDF is not published yet. Try again after publication.</string>
@@ -20,9 +19,6 @@
     <string name="lottery_pdf_cached">Saved offline copy. Corrections could not be checked.</string>
     <string name="lottery_pdf_failed">The original PDF could not be downloaded. Please retry.</string>
     <string name="lottery_pdf_render_failed">The original PDF could not be displayed safely. Please retry.</string>
-    <string name="lottery_pdf_saving">Saving the original PDF…</string>
-    <string name="lottery_pdf_saved">Original PDF saved.</string>
-    <string name="lottery_pdf_save_failed">Could not save the original PDF.</string>
     <string name="lottery_pdf_share_failed">Could not share the original PDF.</string>
     <string name="lottery_pdf_slot1">1 PM</string>
     <string name="lottery_pdf_slot6">6 PM</string>

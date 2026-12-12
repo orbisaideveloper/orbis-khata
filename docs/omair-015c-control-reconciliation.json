@@ -1,0 +1,190 @@
+{
+  "base": "c4aefe4046fe3547b33e20ee543852cd01ff64db",
+  "baselineIdentities": 899,
+  "retainedActive": 893,
+  "supersededAndPreservedHere": 6,
+  "newActiveIdentities": 9,
+  "currentActiveIdentities": 902,
+  "dispositions": [
+    {
+      "id": "src/billing/BillShare.tsx#9cb0dea00c352079",
+      "status": "superseded-by-C",
+      "oldDisposition": {
+        "occurrences": 1,
+        "kind": "unmapped"
+      },
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#0f32c5a046105c8a",
+      "status": "superseded-by-C",
+      "oldDisposition": [
+        "central-lottery-results-01"
+      ],
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#506b203e8bbd7dab",
+      "status": "superseded-by-C",
+      "oldDisposition": [
+        "central-lottery-results-01"
+      ],
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#b3b92c65ad6cd312",
+      "status": "superseded-by-C",
+      "oldDisposition": {
+        "occurrences": 1,
+        "kind": "unmapped"
+      },
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/lottery-results/TicketSearch.tsx#3c3337da50c81a90",
+      "status": "superseded-by-C",
+      "oldDisposition": [
+        "central-lottery-results-01"
+      ],
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/lottery-results/TicketSearch.tsx#ee65f1fa79e771e7",
+      "status": "superseded-by-C",
+      "oldDisposition": [
+        "central-lottery-results-01"
+      ],
+      "formerFeatureAssociation": null
+    },
+    {
+      "id": "src/billing/BillShare.tsx#829e7e0e33a8414c",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/billing/BillShare.tsx#9cb0dea00c352079"
+      ],
+      "scenario": "central-bill-share-01",
+      "featureGroups": [
+        "KB-PRINT"
+      ],
+      "sourceLine": 54,
+      "element": "<button type=\"button\" onClick={() => { void open() }}>"
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#4e50ca01e35bb794",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/LotteryResults.tsx#0f32c5a046105c8a",
+        "src/lottery-results/LotteryResults.tsx#506b203e8bbd7dab",
+        "src/lottery-results/LotteryResults.tsx#b3b92c65ad6cd312"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 34,
+      "element": "<input aria-label={copy('ড্রয়ের তারিখ', 'ड्रॉ की तारीख', 'Draw date')} type=\"date\" value={date} max={indiaDate()} onChange={event => { setScannedTicket(undefined); setSelection({ date: event.target.value, slot }) }}/>"
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#cba5c1b0c97005cb",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/LotteryResults.tsx#0f32c5a046105c8a",
+        "src/lottery-results/LotteryResults.tsx#506b203e8bbd7dab",
+        "src/lottery-results/LotteryResults.tsx#b3b92c65ad6cd312"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 36,
+      "element": "<TicketSearch key={date + slot} onDrawLock={() => { if (date) setSelection(value => value ?? { date, slot }) }} date={date} slot={slot} language={language} onDrawChange={selectScannedTicket} initialTicket={scannedTicket}/>"
+    },
+    {
+      "id": "src/lottery-results/LotteryResults.tsx#ce49ad575dcddb62",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/LotteryResults.tsx#0f32c5a046105c8a",
+        "src/lottery-results/LotteryResults.tsx#506b203e8bbd7dab",
+        "src/lottery-results/LotteryResults.tsx#b3b92c65ad6cd312"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 34,
+      "element": "<select aria-label={copy('ড্রয়ের সময় (ভারতীয় সময়)', 'ड्रॉ का समय (भारतीय समय)', 'Draw time (IST)')} value={slot} onChange={event => { setScannedTicket(undefined); setSelection({ date, slot: event.target.value as DrawSlot }) }}>"
+    },
+    {
+      "id": "src/lottery-results/TicketResultDialog.tsx#aa81853193815f85",
+      "status": "added-by-C",
+      "samePathOldIdentities": [],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 42,
+      "element": "<dialog ref={dialog} className=\"ticket-result-dialog\" data-state={outcome.status} aria-labelledby={titleId} aria-describedby={detailId} onCancel={event => { event.preventDefault(); onClose() }}>"
+    },
+    {
+      "id": "src/lottery-results/TicketResultDialog.tsx#d1f68b443596e130",
+      "status": "added-by-C",
+      "samePathOldIdentities": [],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 50,
+      "element": "<button type=\"button\" onClick={onClose}>"
+    },
+    {
+      "id": "src/lottery-results/TicketSearch.tsx#3d63380d8ff21375",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/TicketSearch.tsx#3c3337da50c81a90",
+        "src/lottery-results/TicketSearch.tsx#ee65f1fa79e771e7"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 111,
+      "element": "<TicketResultDialog outcome={verdict} language={language} opener={resultOpener} onClose={dismissVerdict}/>"
+    },
+    {
+      "id": "src/lottery-results/TicketSearch.tsx#7ac86055fea12db7",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/TicketSearch.tsx#3c3337da50c81a90",
+        "src/lottery-results/TicketSearch.tsx#ee65f1fa79e771e7"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 105,
+      "element": "<input aria-label={copy('টিকিট সিরিজ', 'टिकट सीरीज़', 'Ticket series')} value={series} maxLength={3} autoCapitalize=\"characters\" autoComplete=\"off\" placeholder=\"35B\" onChange={event => { onDrawLock?.(); invalidate(); setSeries(event.target.value.toUpperCase()) }}/>"
+    },
+    {
+      "id": "src/lottery-results/TicketSearch.tsx#c6e75af7f9dd96cb",
+      "status": "added-by-C",
+      "samePathOldIdentities": [
+        "src/lottery-results/TicketSearch.tsx#3c3337da50c81a90",
+        "src/lottery-results/TicketSearch.tsx#ee65f1fa79e771e7"
+      ],
+      "scenario": "central-lottery-results-01",
+      "featureGroups": [
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "sourceLine": 105,
+      "element": "<input value={number} inputMode=\"numeric\" maxLength={5} autoComplete=\"off\" placeholder=\"00000\" onChange={event => { onDrawLock?.(); invalidate(); setNumber(event.target.value.replace(/\\D/g, '')) }}/>"
+    }
+  ]
+}

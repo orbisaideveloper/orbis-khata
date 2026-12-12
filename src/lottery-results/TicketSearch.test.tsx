@@ -216,3 +216,55 @@ it('returns to typed ticket entry when Enter number instead is selected', async 
   expect(qr.stop).toHaveBeenCalled()
   expect(checkTicket).not.toHaveBeenCalled()
 })
+
+it.each([
+  ['pending', 'Awaiting draw publication'],
+  ['not_found', 'This ticket result is not confirmed yet'],
+] as const)('shows an accessible %s result without prize or negative wording, and permits repeat search', async (status, title) => {
+  vi.mocked(checkTicket).mockResolvedValueOnce({ ...ticket, status, prize: null })
+  view(); fill()
+  const opener = screen.getByRole('button', { name: 'Check number' })
+  fireEvent.click(opener)
+  const dialog = await screen.findByRole('dialog', { name: title })
+  expect(dialog).toHaveTextContent('35B 00220')
+  expect(dialog).toHaveTextContent('2026-11-20 · 8PM IST')
+  expect(dialog).not.toHaveTextContent(/₹0|No prize match/)
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(opener).toHaveFocus()
+  expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('00220')
+  vi.mocked(checkTicket).mockResolvedValueOnce({ ...ticket, status: 'no_prize', prize: null })
+  fireEvent.click(opener)
+  expect(await screen.findByRole('dialog', { name: 'No prize match in this draw' })).toBeVisible()
+  expect(checkTicket).toHaveBeenCalledTimes(2)
+})
+
+it('explains offline checks in the same result dialog without calling the gateway', async () => {
+  const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  try {
+    view(); fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Check number' }))
+    expect(await screen.findByRole('dialog', { name: 'You are offline' })).toHaveTextContent('This does not mean no prize.')
+    expect(checkTicket).not.toHaveBeenCalled()
+  } finally { offline.mockRestore() }
+})
+
+it('checks a scanned exact historical draw once and shows its winning receipt in the same dialog', async () => {
+  const historical = { date: '2026-11-20', slot: '6pm' as const, series: '94B', number: '00340' }
+  vi.mocked(checkTicket).mockResolvedValueOnce({ ...historical, status: 'win', prize: { tier: '5th', amount: 120 } })
+  render(<LotteryResults language="en" onBack={vi.fn()}/>)
+  const callback = await openScanner()
+  act(() => {
+    callback({ getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }, null, { stop: qr.stop })
+    callback({ getText: () => '35B00220' }, null, { stop: qr.stop })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Check number' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Prize match found' })
+  expect(dialog).toHaveTextContent('2026-11-20 · 6PM IST')
+  expect(dialog).toHaveTextContent('94B 00340')
+  expect(dialog).toHaveTextContent('₹120')
+  expect(checkTicket).toHaveBeenCalledExactlyOnceWith(historical, expect.any(AbortSignal))
+  const back = new Event('orbis-native-back', { cancelable: true })
+  act(() => { expect(window.dispatchEvent(back)).toBe(false) })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

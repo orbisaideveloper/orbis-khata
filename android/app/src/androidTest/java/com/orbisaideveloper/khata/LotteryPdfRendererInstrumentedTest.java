@@ -1,7 +1,11 @@
 package com.orbisaideveloper.khata;
 
+import android.accessibilityservice.AccessibilityService;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
@@ -10,6 +14,8 @@ import android.graphics.Paint;
 import android.graphics.pdf.PdfDocument;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.core.content.FileProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -34,6 +40,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -91,6 +98,28 @@ public final class LotteryPdfRendererInstrumentedTest {
             LotteryPdfFiles.discard(source);
             LotteryPdfFiles.discard(pin);
             LotteryPdfFiles.discard(shared);
+        }
+    }
+
+    @Test public void viewerOffersShareButNoDownloadOrExternalFallback() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        UiAutomation ui = instrumentation.getUiAutomation();
+        // No source supplied: exercise the real cross-process toolbar without publisher network access.
+        Intent viewer = new Intent(context, LotteryPdfActivity.class).putExtra("language", "en")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ui.executeAndWaitForEvent(() -> context.startActivity(viewer), event ->
+                    event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                            && LotteryPdfActivity.class.getName().equals(String.valueOf(event.getClassName())), 10_000);
+            ui.waitForIdle(250, 5_000);
+            AccessibilityNodeInfo screen = ui.getRootInActiveWindow();
+            assertNotNull(screen);
+            assertEquals(context.getPackageName(), screen.getPackageName().toString());
+            assertFalse(screen.findAccessibilityNodeInfosByText("Share").isEmpty());
+            assertTrue(screen.findAccessibilityNodeInfosByText("Download").isEmpty());
+        } finally {
+            ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
         }
     }
 

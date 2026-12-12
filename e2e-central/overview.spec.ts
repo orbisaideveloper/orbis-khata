@@ -38,7 +38,7 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
             data = expenses;
         }
         if (operation === 'inventory-report') {
-            data = { items: [{id:'milk',name:'Milk',code:'M1',unit:'litre'}], warehouses: [{id:'main',name:'Main godown'}], stocks: [{item:'milk',warehouse:'main',opening:'0',incoming:'2000000',outgoing:'0',closing:'2000000'}], documents: Array.from({length:20},(_,n)=>({id:'bill'+n,kind:'purchase',date:'2026-10-25',party_name:'Supplier',reference:'P'+n,reversed:false,lines:[{item:'milk',warehouse:'main',to:null,quantity:'1000000',rate:'5000'}]})), count: 20 };
+            data = { items: [{id:'milk',name:'Milk',code:'M1',unit:'litre'}], warehouses: [{id:'main',name:'Main godown'}], stocks: [{item:'milk',warehouse:'main',opening:'0',incoming:'2000000',outgoing:'0',closing:'2000000'}], documents: Array.from({length:20},(_,n)=>({id:'bill'+n,kind:'purchase',date:'2026-10-25',party_name:'Supplier',reference:'P'+n,total:'5000',reversed:false,lines:[{item:'milk',warehouse:'main',to:null,quantity:'1000000',rate:'5000'}]})), count: 20 };
         }
         if (operation === 'report') {
             if (input.party) {
@@ -58,10 +58,23 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     await page.goto('/');
     await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
     await expect(page.getByRole('button', { name: 'To receive', exact: true })).toBeVisible();
+    const bottomNav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+    const assertFlatSelectedTab = async (name: string) => {
+        const tab = bottomNav.getByRole('button', { name, exact: true });
+        await expect(bottomNav.locator('button[aria-current="page"]')).toHaveCount(1);
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+        await expect(tab).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(tab).toHaveCSS('box-shadow', 'none');
+        await expect(tab).toHaveCSS('font-weight', '700');
+        await expect(tab.locator('svg')).toHaveCSS('box-shadow', 'none');
+        await expect(bottomNav).toHaveCSS('backdrop-filter', 'none');
+    };
+    await assertFlatSelectedTab('Home');
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ width: 768, height: 1024 });
     expect((await page.locator('.phone.kh-app').boundingBox())!.width).toBeGreaterThan(560);
     await expect(page.locator('.kh-bottom-nav')).toHaveCSS('position', 'sticky');
+    await assertFlatSelectedTab('Home');
     await page.setViewportSize(viewport);
     const longPartyName = 'Shiva Bikaner Sweets Extremely Long Customer Name '.repeat(8).trim();
     await page.locator('.kh-top-parties>span').first().evaluate((el, name) => {
@@ -103,7 +116,8 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     await page.getByRole('button', { name: 'Expense details', exact: true }).click();
     await page.getByRole('button', { name: /Rent/ }).click();
     await expect(page.getByRole('heading', { name: 'Rent', exact: true })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('button', { name: 'Ledger', exact: true }).click();
+    await bottomNav.getByRole('button', { name: 'Ledger', exact: true }).click();
+    await assertFlatSelectedTab('Ledger');
     await expect(page.getByRole('button', { name: 'Customer A Party', exact: true })).toBeVisible();
     await expect(page.getByPlaceholder('Search by name or item code')).toBeVisible();
     await page.getByRole('combobox',{name:'Ledger',exact:true}).selectOption('party');
@@ -128,4 +142,20 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     expect(await page.locator('.item-movements').evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
     await page.screenshot({path:test.info().outputPath('compact-item-statement.png'),fullPage:true});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    const bills = bottomNav.getByRole('button', { name: 'Bills', exact: true });
+    await bills.click();
+    await assertFlatSelectedTab('Bills');
+    const more = bottomNav.getByRole('button', { name: 'More', exact: true });
+    await more.click();
+    await expect(menu).toBeVisible();
+    await expect(more).not.toHaveAttribute('aria-current', 'page');
+    await assertFlatSelectedTab('Bills');
+    await page.getByLabel('More options').click();
+    await bills.focus();
+    await page.keyboard.press('Shift+Tab');
+    const home = bottomNav.getByRole('button', { name: 'Home', exact: true });
+    await expect(home).toBeFocused();
+    await expect(home).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Enter');
+    await assertFlatSelectedTab('Home');
 });

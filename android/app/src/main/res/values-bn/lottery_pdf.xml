@@ -11,7 +11,6 @@
     <string name="lottery_pdf_page">পৃষ্ঠা %1$d / %2$d</string>
     <string name="lottery_pdf_zoom_in">বড় করুন</string>
     <string name="lottery_pdf_zoom_out">ছোট করুন</string>
-    <string name="lottery_pdf_save">ডাউনলোড</string>
     <string name="lottery_pdf_share">শেয়ার</string>
     <string name="lottery_pdf_loading">মূল PDF লোড হচ্ছে…</string>
     <string name="lottery_pdf_pending">এই ড্রয়ের PDF এখনও প্রকাশিত হয়নি। প্রকাশের পর আবার চেষ্টা করুন।</string>
@@ -20,9 +19,6 @@
     <string name="lottery_pdf_cached">ফোনে রাখা কপি। পরে সংশোধন হয়েছে কি না যাচাই করা যায়নি।</string>
     <string name="lottery_pdf_failed">মূল PDF ডাউনলোড করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="lottery_pdf_render_failed">মূল PDF নিরাপদে দেখানো যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="lottery_pdf_saving">মূল PDF সেভ হচ্ছে…</string>
-    <string name="lottery_pdf_saved">মূল PDF সেভ হয়েছে।</string>
-    <string name="lottery_pdf_save_failed">মূল PDF সেভ করা যায়নি।</string>
     <string name="lottery_pdf_share_failed">মূল PDF শেয়ার করা যায়নি।</string>
     <string name="lottery_pdf_slot1">দুপুর ১টা</string>
     <string name="lottery_pdf_slot6">সন্ধ্যা ৬টা</string>

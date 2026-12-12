@@ -54,14 +54,14 @@ it.each([
 ])('selects today and the current IST draw at %s', (time, date, slot) => {
   expect(currentDraw(new Date(time))).toEqual({ date, slot })
 })
-it('opens today despite older cached results and preserves manual selection', () => {
+it('opens the latest validated draw despite the clock and preserves manual selection', () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-21T07:48:00Z'))
   const view = render(<LotteryResults language="en" onBack={vi.fn()}/>)
-  expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-21')
-  expect(screen.getByRole('combobox')).toHaveValue('1pm')
-  fireEvent.change(screen.getByLabelText('Draw date'), { target: { value: '2026-11-20' } })
-  view.rerender(<LotteryResults language="en" onBack={vi.fn()}/>)
   expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-20')
+  expect(screen.getByRole('combobox')).toHaveValue('1pm')
+  fireEvent.change(screen.getByLabelText('Draw date'), { target: { value: '2026-11-19' } })
+  view.rerender(<LotteryResults language="en" onBack={vi.fn()}/>)
+  expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-19')
   vi.useRealTimers()
 })
 

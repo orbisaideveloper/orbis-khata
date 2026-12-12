@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { canShareFile, shareCancelled, shareFile } from '../native/share-file';
-import { isNativeApp } from '../native/platform';
+import { downloadDocument, openDocument } from '../native/open-document';
 export type LedgerExport = {
     name: string;
     from: string;
@@ -9,10 +9,11 @@ export type LedgerExport = {
     rows: string[][];
     opening?: string;
     totals: string[];
+    workbookTotals?: string[];
 };
 function xml(value: string) { return value.replace(/[&<>"']/gu, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]!)).split('').filter(char => { const n = char.codePointAt(0) ?? 0; return n >= 32 || n === 9 || n === 10 || n === 13; }).join(''); }
 export function ledgerWorkbook(data: LedgerExport): Uint8Array {
-    const rows = [[data.name], [data.from + ' — ' + data.to], ...(data.opening === undefined ? [] : [['Opening', data.opening]]), data.headings, ...data.rows, data.totals];
+    const rows = [[data.name], [data.from + ' — ' + data.to], ...(data.opening === undefined ? [] : [['Opening', data.opening]]), data.headings, ...data.rows, data.workbookTotals ?? data.totals];
     const sheet = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows.map((row, i) => '<row r="' + (i + 1) + '">' + row.map((cell, j) => '<c r="' + String.fromCodePoint(65 + j) + (i + 1) + '" t="inlineStr"><is><t xml:space="preserve">' + xml(cell) + '</t></is></c>').join('') + '</row>').join('') + '</sheetData></worksheet>';
     return zipSync({
         '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
@@ -77,11 +78,12 @@ async function printLedger(data: LedgerExport) {
         '</tbody></table><p>' + xml(data.totals.join(' · ')) + '</p></body></html>'
     await printLedgerHtml(data.name, html)
 }
-export async function exportLedger(data: LedgerExport, kind: 'pdf' | 'xlsx' | 'share' | 'print') {
+export async function exportLedger(data: LedgerExport, kind: 'pdf' | 'xlsx' | 'share' | 'print', reserved?: Window | null) {
     if (kind === 'print') return printLedger(data)
     const name = data.name.replace(/[^\p{L}\p{M}\p{N}._-]/gu, '-').slice(0, 80) || 'ledger';
     const file = kind === 'xlsx' ? new File([ledgerWorkbook(data) as Uint8Array<ArrayBuffer>], name + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : await ledgerPdf(data);
-    if (isNativeApp() || (kind === 'share' && canShareFile(file))) {
+    if (kind === 'pdf' || kind === 'xlsx') return openDocument(file, reserved);
+    if (canShareFile(file)) {
         try {
             await shareFile(file, data.name);
         }
@@ -92,11 +94,5 @@ export async function exportLedger(data: LedgerExport, kind: 'pdf' | 'xlsx' | 's
         }
         return;
     }
-    const url = URL.createObjectURL(file), link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    downloadDocument(file);
 }

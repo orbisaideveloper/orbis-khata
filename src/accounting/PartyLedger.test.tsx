@@ -25,9 +25,10 @@ function mount(report = data, source: 'voucher' | 'expense' = 'voucher') {
   return onChanged
 }
 beforeEach(() => { exported.mockReset(); exported.mockResolvedValue(undefined) })
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('exports the same selected effective ledger, opening and closing for each document action', async () => {
+  vi.spyOn(window, 'open').mockReturnValue(null)
   mount()
   expect(screen.getByText('Opening balance: ₹50.00')).toBeVisible()
   const expected = {
@@ -35,14 +36,25 @@ it('exports the same selected effective ledger, opening and closing for each doc
     rows: [[day, 'RECEIPT-1', 'Receipt', 'Partial payment', '₹0.00', '₹25.00', '₹25.00'],
       [day, 'SALE-1', 'Sale', 'Selected sale', '₹100.00', '₹0.00', '₹125.00']],
     opening: '₹50.00', totals: ['Total', '₹100.00', '₹25.00', '₹125.00'],
+    workbookTotals: ['Total', '', '', '', '₹100.00', '₹25.00', '₹125.00'],
   }
   for (const [label, kind] of [['PDF', 'pdf'], ['Excel', 'xlsx'], ['Share', 'share'], ['Print', 'print']]) {
     fireEvent.click(screen.getByRole('button', { name: label }))
-    await waitFor(() => expect(exported).toHaveBeenLastCalledWith(expected, kind))
+    await waitFor(() => expect(exported).toHaveBeenLastCalledWith(expected, kind, null))
     await waitFor(() => expect(screen.getByRole('button', { name: label })).toBeEnabled())
   }
   expect(screen.getByRole('table')).not.toHaveTextContent('OLD-1')
   expect(screen.getByRole('table')).not.toHaveTextContent('REV-1')
+})
+
+it('does not open Share automatically when the spreadsheet viewer is unavailable', async () => {
+  exported.mockResolvedValueOnce('no-viewer')
+  mount()
+  fireEvent.click(screen.getByRole('button', { name: 'Excel' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Install a spreadsheet app')
+  expect(exported.mock.calls.map(([, kind]) => kind)).toEqual(['xlsx'])
+  fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+  await waitFor(() => expect(exported.mock.calls.map(([, kind]) => kind)).toEqual(['xlsx', 'share']))
 })
 
 it('allows only the selected voucher to be reviewed, edited or deleted, and reports a completed change', () => {

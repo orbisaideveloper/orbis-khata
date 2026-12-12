@@ -74,3 +74,13 @@ it('retains the last exact published result after a failed HTTP response or over
   })
   expect(cachedResults()).toEqual(previous)
 })
+
+it('keeps the newest validated draw when a stale successful snapshot omits it', async () => {
+  const evening = { ...sample, slot: '8pm', draw: sample.draw + 1 }
+  const response = (results: unknown[]) => ({ ok: true, text: async () => JSON.stringify({ schema: 1, results }) })
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response([sample, evening])).mockResolvedValueOnce(response([sample])))
+  const signal = new AbortController().signal
+  expect(await refreshResults(signal)).toEqual(expect.arrayContaining([evening]))
+  expect(await refreshResults(signal)).toEqual(expect.arrayContaining([evening]))
+  expect(cachedResults()).toEqual(expect.arrayContaining([evening]))
+})

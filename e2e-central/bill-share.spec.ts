@@ -1,6 +1,8 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
 import {defaultSettings} from '../src/accounting/workspace-contract';
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 test('bill settings stay collapsed and export the selected Bengali invoice as a PDF', async ({ page }) => {
     test.setTimeout(60000);
     const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' };
@@ -54,8 +56,9 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
     await page.getByRole('button', { name: 'Confirm & save', exact: true }).click();
     await expect(page.getByText('Bill saved.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Prepare bill PDF', exact: true }).click();
-    const button = page.getByRole('button', { name: 'Download PDF', exact: true });
+    const button = page.getByRole('button', { name: 'Open PDF', exact: true });
     await expect(button).toBeVisible({ timeout: 30000 });
+    await page.evaluate(() => { window.open = () => null; }); // Exercise the supported popup-blocked download fallback.
     const downloaded = page.waitForEvent('download');
     await button.click();
     const file = await downloaded;
@@ -69,6 +72,14 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
   await expect(page.locator('.professional-ledger tfoot')).toContainText('₹100.00')
   await expect(page.locator('.professional-ledger tfoot')).toContainText('₹40.00')
   await expect(page.locator('.professional-ledger tfoot')).toContainText('−₹60.00')
+  const ledgerDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Excel', exact: true }).click();
+  const ledgerFile = await ledgerDownload;
+  const exported = unzipSync(await readFile((await ledgerFile.path())!));
+  const sheet = strFromU8(exported['xl/worksheets/sheet1.xml']);
+  expect(sheet).toContain('r="E6" t="inlineStr"><is><t xml:space="preserve">₹100.00<');
+  expect(sheet).toContain('r="F6" t="inlineStr"><is><t xml:space="preserve">₹40.00<');
+  expect(sheet).toContain('r="G6" t="inlineStr"><is><t xml:space="preserve">−₹60.00<');
   await page.locator('.professional-ledger tbody td:nth-child(2) button').click()
   const dialog=page.getByRole('dialog',{name:'Entry details'})
   await expect(dialog.locator('.record-items table')).toBeVisible()

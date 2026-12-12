@@ -1,10 +1,11 @@
 import { ExpenseRecordDetail } from './ExpenseRecordDetail';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Language } from '../i18n';
 import { inLanguage } from '../localize';
 import { DesignIcon } from '../demo/DesignIcon';
 import { money, type Report } from './model';
 import { ledgerRows } from './ledger-model';
+import { reservePdfWindow } from '../native/open-document';
 import { RecordDetail } from './RecordDetail';
 const labels = {
     bn: { date: 'তারিখ', reference: 'বিল নং', kind: 'ধরন', bill: 'বিল', paid: 'জমা/দেওয়া', balance: 'ব্যালেন্স', opening: 'আগের ব্যালেন্স', total: 'মোট', sale: 'সেল', purchase: 'পারচেজ', receipt: 'জমা', payment: 'পেমেন্ট', reversal: 'সংশোধন', edit: 'এডিট', remove: 'ডিলিট', description: 'বিবরণ', due: 'আগের বাকি', advance: 'অ্যাডভান্স' },
@@ -28,17 +29,26 @@ export function PartyLedger({ data, language, company, from, to, name, onChanged
     if (source === 'expense') {
         t.purchase = inLanguage(language, 'খরচ', 'खर्च', 'Expense');
     }
+    const exportingRef = useRef(false);
     async function download(kind: 'pdf' | 'xlsx' | 'share' | 'print') {
+        if (exportingRef.current) return;
+        exportingRef.current = true;
         setExporting(true);
         setError('');
+        let target: Window | null = null;
         try {
+            if (kind === 'pdf') target = reservePdfWindow();
             const { exportLedger } = await import('./ledger-export');
-            await exportLedger({ name, from, to, headings: [t.date, t.reference, t.kind, t.description, t.bill, t.paid, t.balance], rows: result.rows.map(row => [row.date, row.reference, t[row.kind as keyof typeof t] ?? row.kind, row.description, money(row.bill), money(row.paid), money(row.balance)]), opening: money(result.opening), totals: [t.total, money(result.bills), money(result.payments), money(result.closing)] }, kind);
+            const status = await exportLedger({ name, from, to, headings: [t.date, t.reference, t.kind, t.description, t.bill, t.paid, t.balance], rows: result.rows.map(row => [row.date, row.reference, t[row.kind as keyof typeof t] ?? row.kind, row.description, money(row.bill), money(row.paid), money(row.balance)]), opening: money(result.opening), totals: [t.total, money(result.bills), money(result.payments), money(result.closing)], workbookTotals: [t.total, '', '', '', money(result.bills), money(result.payments), money(result.closing)] }, kind, target);
+            if (status === 'no-viewer' && kind === 'xlsx') setError(inLanguage(language, 'স্প্রেডশিট খোলার অ্যাপ ইনস্টল করে আবার Excel বেছে নিন।', 'स्प्रेडशीट ऐप इंस्टॉल करके Excel फिर से चुनें।', 'Install a spreadsheet app, then choose Excel again.'));
+            else if (status === 'no-viewer') setError(inLanguage(language, 'ফাইল খোলার অ্যাপ নেই। শেয়ার বেছে নিন বা উপযুক্ত অ্যাপ ইনস্টল করুন।', 'फ़ाइल खोलने वाला ऐप नहीं है। शेयर चुनें या उपयुक्त ऐप इंस्टॉल करें।', 'No compatible viewer. Choose Share, or install an app that opens this file.'));
         }
         catch {
+            target?.close();
             setError(inLanguage(language, 'ডাউনলোড তৈরি হয়নি। আবার চেষ্টা করুন।', 'डाउनलोड नहीं बना। फिर कोशिश करें।', 'Could not prepare download. Retry.'));
         }
         finally {
+            exportingRef.current = false;
             setExporting(false);
         }
     }

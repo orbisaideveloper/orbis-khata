@@ -6,6 +6,11 @@ const print = vi.hoisted(() => vi.fn())
 vi.mock('./bill-print', () => ({ printBill: print }))
 const create = vi.hoisted(() => vi.fn())
 const nativeShare = vi.hoisted(() => vi.fn().mockResolvedValue({}))
+vi.mock('../native/open-document', async (original) => {
+  const module = await original<typeof import('../native/open-document')>()
+  return { ...module, openDocument: (file: File) => Capacitor.isNativePlatform()
+    ? Promise.resolve('no-viewer') : module.openDocument(file) }
+})
 vi.mock('./bill-pdf', () => ({ createBillPdf: create }))
 vi.mock('@capacitor/share', () => ({ Share: { share: nativeShare } }))
 vi.mock('@capacitor/filesystem', () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: vi.fn().mockResolvedValue({ uri: 'file:///cache/shares/bill.pdf' }) } }))
@@ -26,8 +31,9 @@ it('offers PDF download when file sharing is unsupported and releases its URL', 
   vi.stubGlobal('navigator', {})
   const createObjectURL = vi.fn(() => 'blob:bill'), revokeObjectURL = vi.fn(), click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+  vi.spyOn(window, 'open').mockReturnValue(null)
   mount(); fireEvent.click(screen.getByRole('button', { name: 'Prepare bill PDF' }))
-  const download = await screen.findByRole('button', { name: 'Download PDF' })
+  const download = await screen.findByRole('button', { name: 'Open PDF' })
   vi.useFakeTimers(); fireEvent.click(download); expect(click).toHaveBeenCalledOnce()
   vi.runAllTimers(); expect(revokeObjectURL).toHaveBeenCalledWith('blob:bill'); vi.useRealTimers()
   expect(screen.queryByRole('button', { name: 'Share bill' })).not.toBeInTheDocument()
@@ -37,7 +43,7 @@ it('keeps the prepared PDF when the share chooser is cancelled', async () => {
   vi.stubGlobal('navigator', { canShare: () => true, share: vi.fn().mockRejectedValue(new DOMException('Cancelled', 'AbortError')) })
   mount(); fireEvent.click(screen.getByRole('button', { name: 'Prepare bill PDF' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Share bill' }))
-  expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Open PDF' })).toBeEnabled()
 })
 it('reports PDF errors without losing the bill', async () => {
   create.mockRejectedValue(new Error('Renderer unavailable'))
@@ -45,16 +51,16 @@ it('reports PDF errors without losing the bill', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Retry')
   expect(screen.getByText('Bill')).toBeInTheDocument()
 })
-it('offers one native file chooser without relying on browser download support', async () => {
+it('opens native PDF via the document path and preserves a separate WhatsApp-capable Share action', async () => {
   vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
   create.mockResolvedValue(new File(['PDF'], 'bill.pdf', { type: 'application/pdf' }))
   mount()
   fireEvent.click(screen.getByRole('button', { name: 'Prepare bill PDF' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Save / share PDF' }))
-  const { waitFor } = await import('@testing-library/react')
+  fireEvent.click(await screen.findByRole('button', { name: 'Open PDF' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Choose Share bill')
+  expect(nativeShare).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Share bill' }))
   await waitFor(() => expect(nativeShare).toHaveBeenCalledWith({ title: 'Shop-1', files: ['file:///cache/shares/bill.pdf'] }))
-  expect(screen.queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Share bill' })).not.toBeInTheDocument()
 })
 
 it('prints only the selected invoice sheets and reports a retryable native print error', async () => {

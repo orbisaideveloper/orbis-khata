@@ -15,8 +15,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
@@ -26,7 +24,6 @@ import androidx.core.view.WindowInsetsCompat;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,8 +33,6 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
     private static final String STATE_PAGE = "page";
     private static final int INK = 0xff152342;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private final ActivityResultLauncher<String> createDocument = registerForActivityResult(
-            new ActivityResultContracts.CreateDocument("application/pdf"), this::saveTo);
     private Context copy;
     private LotteryPdfRequest request;
     private LotteryPdfRenderer renderer;
@@ -52,7 +47,6 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
     private Button zoomIn;
     private Button zoomOut;
     private Button share;
-    private Button download;
     private File pinned;
     private boolean cached;
     private boolean pageReady;
@@ -134,7 +128,7 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
         canvas.setBackgroundColor(0xffeef0f4);
         root.addView(canvas, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(pageActions());
-        root.addView(exportActions());
+        root.addView(viewerActions());
         setContentView(root);
         updateControls();
     }
@@ -153,7 +147,7 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
         return controls;
     }
 
-    private LinearLayout exportActions() {
+    private LinearLayout viewerActions() {
         LinearLayout controls = new LinearLayout(this);
         zoomOut = makeButton(R.string.lottery_pdf_zoom_out, () -> canvas.changeZoom(0.75f));
         zoomIn = makeButton(R.string.lottery_pdf_zoom_in, () -> canvas.changeZoom(1.35f));
@@ -162,11 +156,9 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
         zoomIn.setContentDescription(copy.getText(R.string.lottery_pdf_zoom_in));
         zoomOut.setText("−");
         zoomIn.setText("+");
-        download = makeButton(R.string.lottery_pdf_save, this::chooseDownload);
         share = makeButton(R.string.lottery_pdf_share, this::shareOriginal);
         controls.addView(zoomOut, weighted());
         controls.addView(zoomIn, weighted());
-        controls.addView(download, new LinearLayout.LayoutParams(0, -2, 1.65f));
         controls.addView(share, new LinearLayout.LayoutParams(0, -2, 1.65f));
         return controls;
     }
@@ -312,7 +304,6 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
         zoomIn.setEnabled(usable);
         zoomOut.setEnabled(usable);
         share.setEnabled(usable && !exporting);
-        download.setEnabled(usable && !exporting);
         if (total > 0) {
             String label = copy.getString(R.string.lottery_pdf_page, page + 1, total);
             indicator.setText(label);
@@ -321,40 +312,6 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
             indicator.setText("");
             canvas.setContentDescription(null);
         }
-    }
-
-    private void chooseDownload() {
-        if (!pageReady || pinned == null || exporting) return;
-        try {
-            createDocument.launch(request.filename);
-        } catch (RuntimeException unavailable) {
-            exportComplete(session, R.string.lottery_pdf_save_failed);
-        }
-    }
-
-    private void saveTo(Uri uri) {
-        if (uri == null) return;
-        if (pinned == null || !"content".equals(uri.getScheme())) {
-            exportComplete(session, R.string.lottery_pdf_save_failed);
-            return;
-        }
-        final File file = pinned;
-        final AtomicBoolean token = session;
-        exporting = true;
-        setStatus(R.string.lottery_pdf_saving);
-        updateControls();
-        io.execute(() -> {
-            boolean success;
-            try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
-                if (output == null) throw new IOException("Save location unavailable");
-                LotteryPdfFiles.copy(file, output, token);
-                success = true;
-            } catch (IOException | RuntimeException error) {
-                success = false;
-            }
-            final boolean saved = success;
-            runOnUiThread(() -> exportComplete(token, saved ? R.string.lottery_pdf_saved : R.string.lottery_pdf_save_failed));
-        });
     }
 
     private void shareOriginal() {
@@ -367,7 +324,7 @@ public final class LotteryPdfActivity extends AppCompatActivity implements Lotte
             File shared = null;
             try {
                 shared = LotteryPdfFiles.share(getCacheDir(), file, token);
-            } catch (IOException | RuntimeException ignored) { /* alternate action: save */ }
+            } catch (IOException | RuntimeException ignored) { /* report failure without exposing private storage */ }
             final File ready = shared;
             runOnUiThread(() -> offerShare(token, ready));
         });

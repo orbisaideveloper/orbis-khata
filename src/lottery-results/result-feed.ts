@@ -47,8 +47,11 @@ export async function refreshResults(signal: AbortSignal): Promise<PublishedResu
   if (!response.ok) throw new Error('RESULT_DOWNLOAD_UNAVAILABLE')
   const body = await response.text()
   if (body.length > 1_000_000) throw new Error('RESULT_FEED_TOO_LARGE')
-  const records = parseFeed(JSON.parse(body))
-  // One atomic storage replacement; a failed download never clears an existing cache.
+  const incoming = parseFeed(JSON.parse(body))
+  const recordsByDraw = new Map(cachedResults().map(row => [row.date + ':' + row.slot, row]))
+  for (const row of incoming) recordsByDraw.set(row.date + ':' + row.slot, row)
+  const records = [...recordsByDraw.values()]
+  // Preserve accepted draws across stale fetches; newer evidence for the same identity wins.
   try { localStorage.setItem(key, JSON.stringify({ schema: 1, results: records })) } catch { /* Results remain visible for this session. */ }
   return records
 }

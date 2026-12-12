@@ -25,8 +25,10 @@ Neither a scanner nor a financial operation is triggered by opening a PDF.
   file; a corrected or withdrawn online result is not silently replaced by
   old bytes. An explicitly labelled offline copy is eligible only for the same
   source and within 24 hours of its last successful check. The official POST
-  is verified anew online. Save/share export the unchanged original by Android
-  document picker or narrowly scoped read-only grants. No storage-wide access.
+  is verified anew online. Android sharing sends the unchanged original only after the viewer
+  Share action, via a narrowly scoped read-only grant. The viewer does not
+  expose a Download/picker action. Browser-owned PDF controls on the existing
+  Web publisher link are distinct. No storage-wide access.
 - Multipage rendering, page navigation, bounded zoom and panning operate on
   visible page pixels. This is not a PDF editor or a text-extraction path.
 
@@ -37,8 +39,8 @@ Neither a scanner nor a financial operation is triggered by opening a PDF.
 | Vitest | Source routing, all draw slots, pending/recovery deadline and 30-second cadence, correction, stale async cancellation and Web POST regression. |
 | Chromium | `central-lottery-results-01` Web result interaction; `central-lottery-results-02` real TS bridge dispatch into a synthetic Android Capacitor bridge, no popup, separate sources and retained draw. This is not an Android renderer or Keystore test. |
 | Java | `LotteryPdfRequestTest`, `LotteryPdfCacheTest`, `LotteryPdfRenderSpecTest`: public-source bounds, checked cache reuse/correction, unchanged bytes, abort and resource caps. |
-| Android runtime | `LotteryPdfRendererInstrumentedTest`: non-exported isolated renderer, original multipage document and pixels, corrupt document refusal, byte-for-byte output. Runs via the existing candidate instrumentation path. |
-| Physical acceptance | API 24 and current device builds: Chrome, Browser+, Samsung Internet and no reader; all slots and real publication/refresh, cache/slow/offline/correction/cancellation, zoom/pan/page/share/save/back; compare extracted exported bytes to original. Measure cold/revalidated open separately and log configuration and units. |
+| Android runtime | `LotteryPdfRendererInstrumentedTest`: non-exported isolated renderer, original multipage document and pixels, corrupt document refusal, byte-for-byte share, and native toolbar without Download. Runs via the existing candidate instrumentation path. |
+| Physical acceptance | API 24 and current device builds: Chrome, Browser+, Samsung Internet and no reader; all slots and real publication/refresh, cache/slow/offline/correction/cancellation, zoom/pan/page/share/back; compare extracted exported bytes to original. Measure cold/revalidated open separately and log configuration and units. |
 
 Keep original-source checks independent from ticket verification. Keep failed
 or unsupported official documents visibly distinct from Lottery Sambad. Do not

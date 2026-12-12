@@ -1,3 +1,7 @@
+## 12 December 2026 IST — OMAIR-015-C Version 21 corrective candidate
+
+Consolidated C01–C09 correction: [technical disposition and review scope](OMAIR-015C.md), exact Test-with-Change declarations, and [control fingerprint history](omair-015c-control-reconciliation.json). Preserve financial writes, all problem record identities, the prior scoped physical evidence, approvals and ongoing deferrals. No deployment, Play, Sync v2, Business Collection or production changes. A private exact-candidate audit and separate exact push approval remain required.
+
 ## 12 December 2026 IST — OMAIR-014-R3, Quality #382 local correction
 
 Published base `a9092a67e66098a363b879533903329e2d328100` (R2 tree `6f3683b758b7a0317eca1a48493c3f5057cc48db`). Quality #382 failed at invitation request count, before Sonar. The same two retries plus a third fresh-ID request were reproduced by retaining the old profile-save render after acknowledgement and list refresh. The corrected Web invitation hook binds the action to the current draft and selection and consumes the acknowledged draft before releasing the pending guard; old callback calls cannot allocate an additional invitation. Failed send or list refresh still retries the original ID. No server, persisted sharing, financial, Android-local or Sync V2 contract change.

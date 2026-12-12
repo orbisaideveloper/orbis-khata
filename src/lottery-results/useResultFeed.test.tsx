@@ -3,9 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { useResultFeed } from './useResultFeed'
 import { refreshResults } from './result-feed'
 import { refreshDocuments } from './document-feed'
+import { recoverDocument } from './ticket-client'
+import sample from './sample-2026-11-20.json'
+vi.mock('./ticket-client', () => ({ recoverDocument: vi.fn() }))
 vi.mock('./document-feed', () => ({ cachedDocuments: () => [], refreshDocuments: vi.fn(async () => []) }))
 vi.mock('./result-feed', () => ({ cachedResults: () => [], refreshResults: vi.fn() }))
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.resetAllMocks(); localStorage.clear() })
 it('refreshes on opening, online, foreground and 30 seconds, then cleans up', async () => {
   vi.useFakeTimers()
   vi.mocked(refreshResults).mockResolvedValue([])
@@ -66,4 +69,27 @@ it('receives a newly published draw on the next thirty-second refresh', async ()
   await act(async () => { vi.advanceTimersByTime(30000) })
   expect(view.result.current.documents).toEqual(links)
   view.unmount()
+})
+
+it('keeps a validated prior result through IST midnight, a missing draw and then advances on a validated response', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-20T18:31:00Z'))
+  vi.mocked(refreshResults).mockResolvedValue([{ ...sample, slot: '6pm' }])
+  vi.mocked(refreshDocuments).mockResolvedValue([])
+  vi.mocked(recoverDocument).mockResolvedValueOnce(null).mockResolvedValue({
+    date: '2026-11-20', slot: '8pm', sambadUrl: 'https://sambad.com/verified.pdf'
+  })
+  const view = renderHook(() => useResultFeed(true, true, true))
+  await act(async () => {})
+  expect(view.result.current.published).toEqual({ date: '2026-11-20', slot: '6pm' })
+  expect(recoverDocument).toHaveBeenCalledExactlyOnceWith('2026-11-20', '8pm', expect.any(AbortSignal))
+  await act(async () => { vi.advanceTimersByTime(30000) })
+  expect(view.result.current.published).toEqual({ date: '2026-11-20', slot: '8pm' })
+  expect(view.result.current.documents).toContainEqual(expect.objectContaining({ sambadUrl: 'https://sambad.com/verified.pdf' }))
+  expect(recoverDocument).toHaveBeenCalledTimes(2)
+  view.unmount()
+  vi.mocked(refreshResults).mockRejectedValue(new Error('offline'))
+  const next = renderHook(() => useResultFeed(true, true, true))
+  await act(async () => {})
+  expect(next.result.current.published).toEqual({ date: '2026-11-20', slot: '8pm' })
 })

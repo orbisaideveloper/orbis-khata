@@ -124,16 +124,18 @@ it('shows saved optional contact details only for the selected person', () => {
 })
 
 it('downloads and shares the same full statement shown in print', async () => {
+  const popup = vi.spyOn(window, 'open').mockReturnValue(null)
   openAnna()
   const statement = expect.objectContaining({
     name: 'Anna Seller', from: '2026-10-15',
     rows: expect.arrayContaining([['2026-11-20', expect.stringContaining('November principal'), '—', '₹12.00', '₹37.00']]),
   })
   fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
-  await waitFor(() => expect(exportStatement).toHaveBeenCalledWith(statement, 'pdf'))
+  await waitFor(() => expect(exportStatement).toHaveBeenCalledWith(statement, 'pdf', null))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share statement' })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: 'Share statement' }))
   await waitFor(() => expect(exportStatement).toHaveBeenCalledWith(statement, 'share'))
+  popup.mockRestore()
 })
 
 it('filters a reversed payment in the displayed and exported settlement with the proper negative amount',async ()=>{

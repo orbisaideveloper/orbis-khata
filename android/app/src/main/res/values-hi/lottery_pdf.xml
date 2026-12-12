@@ -11,7 +11,6 @@
     <string name="lottery_pdf_page">पृष्ठ %1$d / %2$d</string>
     <string name="lottery_pdf_zoom_in">ज़ूम बढ़ाएँ</string>
     <string name="lottery_pdf_zoom_out">ज़ूम घटाएँ</string>
-    <string name="lottery_pdf_save">डाउनलोड</string>
     <string name="lottery_pdf_share">शेयर</string>
     <string name="lottery_pdf_loading">मूल PDF लोड हो रहा है…</string>
     <string name="lottery_pdf_pending">इस ड्रॉ का PDF अभी प्रकाशित नहीं हुआ है। प्रकाशन के बाद फिर कोशिश करें।</string>
@@ -20,9 +19,6 @@
     <string name="lottery_pdf_cached">ऑफ़लाइन सहेजी गई प्रति। बाद के सुधारों की जाँच नहीं हो सकी।</string>
     <string name="lottery_pdf_failed">मूल PDF डाउनलोड नहीं हो सका। फिर कोशिश करें।</string>
     <string name="lottery_pdf_render_failed">मूल PDF सुरक्षित रूप से नहीं दिखाया जा सका। फिर कोशिश करें।</string>
-    <string name="lottery_pdf_saving">मूल PDF सहेजा जा रहा है…</string>
-    <string name="lottery_pdf_saved">मूल PDF सहेजा गया।</string>
-    <string name="lottery_pdf_save_failed">मूल PDF सहेजा नहीं जा सका।</string>
     <string name="lottery_pdf_share_failed">मूल PDF शेयर नहीं किया जा सका।</string>
     <string name="lottery_pdf_slot1">दोपहर १ बजे</string>
     <string name="lottery_pdf_slot6">शाम ६ बजे</string>

@@ -771,31 +771,30 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": {
-      "blob": "911e61701d1995c41d070ec232a0ddf7fb1eed7c",
-      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "behavior": "Register dedicated accounting document open bridge without changing print, share or lottery bridge registration.",
       "scenarios": [
-        "central-lottery-results-02"
+        "central-bill-share-01"
       ],
       "tests": [
-        "src/lottery-results/ResultSheet.test.tsx"
+        "src/native/open-document.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "8a145d02c672ad5b06b780400e6cc2cbecdae21f",
+      "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
     },
     "src/lottery-results/LotteryResults.tsx": {
-      "blob": "c66d0e17cb41a1be2fe29ecc763fcd32755d30bb",
-      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "behavior": "Verified draw defaults; retained explicit date/slot and QR identity; no unfounded latest.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-results-02"
       ],
       "tests": [
-        "src/lottery-results/ResultSheet.test.tsx",
-        "src/lottery-results/document-feed.test.ts",
-        "src/lottery-results/useResultFeed.test.tsx"
+        "src/lottery-results/LotteryResults.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "aa09ec9c0bdca2a4805c4980dba589a9b43d554c"
     },
     "src/lottery-results/ResultSheet.tsx": {
       "blob": "137f2650d470cab8af7cb595d3ccb28a6a577dfb",
@@ -828,19 +827,17 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/lottery-results/useResultFeed.ts": {
-      "blob": "89e395789dd3f269d7701e328bb5d82cd2fe8d47",
-      "behavior": "Android hands the selected original exact-source PDF to the native viewer; no external handoff. The existing publisher and 30-second recovery are retained; corrected publisher metadata wins on Android. Web links and form remain.",
+      "behavior": "Bounded validation of new candidates using existing backend receipt; maintain publication separate from clock.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-results-02"
       ],
       "tests": [
-        "src/lottery-results/ResultSheet.test.tsx",
-        "src/lottery-results/document-feed.test.ts",
         "src/lottery-results/useResultFeed.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "f9487c08771f744f5ed9d4df49356c950045d3e7"
     },
     "src/tutorial.ts": {
       "blob": "23d43a843106c4159d372a4eb64df5c6ed65b169",
@@ -857,8 +854,7 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfActivity.java": {
-      "blob": "7fae2e83ea78882e6f079a932dd6a8bf95099a23",
-      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "behavior": "Remove local picker action and keep explicit read-only original-byte Share, isolation and cache.",
       "scenarios": [
         "central-lottery-results-02"
       ],
@@ -866,7 +862,9 @@
         "src/lottery-results/ResultSheet.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "17bd9babbf65142c0b6494abaa105a4b5b97cebe",
+      "reuse": "ResultSheet exact draw and source, native no browser fallback; device toolbar regression is LotteryPdfRendererInstrumentedTest (compiled locally; independent runtime remains pending)."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfCache.java": {
       "blob": "8d8b158cd0e3343b2400f3df1f3c17248ab18b94",
@@ -977,8 +975,7 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "android/app/src/main/res/values-bn/lottery_pdf.xml": {
-      "blob": "4800aca83024d82685f27e8866a77f3090453ff5",
-      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "behavior": "Bengali removes unused Download/picker messages but retains Share and status copy.",
       "scenarios": [
         "central-lottery-results-02"
       ],
@@ -986,11 +983,12 @@
         "src/lottery-results/ResultSheet.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "5b3f76c7cea20d64cc65a567f251e732e45c255d",
+      "reuse": "ResultSheet exact draw and source, native no browser fallback; device toolbar regression is LotteryPdfRendererInstrumentedTest (compiled locally; independent runtime remains pending)."
     },
     "android/app/src/main/res/values-hi/lottery_pdf.xml": {
-      "blob": "e0b3f00e493ebac3bb982e822474023d952a881b",
-      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "behavior": "Hindi removes unused Download/picker messages but retains Share and status copy.",
       "scenarios": [
         "central-lottery-results-02"
       ],
@@ -998,11 +996,12 @@
         "src/lottery-results/ResultSheet.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "eb121f65c56e982cf4d86b80fe32856f4385dd25",
+      "reuse": "ResultSheet exact draw and source, native no browser fallback; device toolbar regression is LotteryPdfRendererInstrumentedTest (compiled locally; independent runtime remains pending)."
     },
     "android/app/src/main/res/values/lottery_pdf.xml": {
-      "blob": "0e81447a948b6fa3b3a83c4c4d4146e8139d56b4",
-      "behavior": "Device-only native original PDF pipeline for approved public lottery sources. Browser fixture verifies typed Capacitor source intent; dedicated Android PDF JUnit and device tests exercise native rules and isolated rendering.",
+      "behavior": "English removes unused Download/picker messages but retains Share and status copy.",
       "scenarios": [
         "central-lottery-results-02"
       ],
@@ -1010,7 +1009,9 @@
         "src/lottery-results/ResultSheet.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "e7894df4eef4e332009095ec629acf18374d8d50",
+      "reuse": "ResultSheet exact draw and source, native no browser fallback; device toolbar regression is LotteryPdfRendererInstrumentedTest (compiled locally; independent runtime remains pending)."
     },
     "android/app/src/main/res/xml/lottery_pdf_paths.xml": {
       "blob": "b28d9cc0c56649819ef535692a9112ebdf02f0be",
@@ -1321,16 +1322,14 @@
       "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."
     },
     "src/responsive-shell.css": {
-      "blob": "e73f71bbab8f3373d1bfb0507080934eb824b712",
-      "behavior": "Reuse the existing 600px responsive login breakpoint and 480px form measure for direct reset and native manual sign-in.",
+      "behavior": "Scope selected fill/shadow to other tab surfaces; preserve focus.",
       "scenarios": [
-        "central-account-05",
-        "central-account-15"
+        "central-overview-01"
       ],
       "tests": [],
-      "reuse": "Both registered scenarios assert width on portrait/landscape, retain narrow layout and exercise the auth flow.",
       "syncImpact": "NONE",
-      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "b2b0d5c4e05703ffa8f4f65f14350ddad2ed2213"
     },
     "src/lottery/lottery.css": {
       "blob": "a789706f4d84cc4fd242c624b9f6c846a3383d7f",
@@ -1382,6 +1381,184 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Transient Web invitation intent and organization lifecycle only. No financial write, sharing gateway shape, authority, scope, persistence, backup, receipt or Sync V2 protocol or activation changed."
+    },
+    "src/demo/design.css": {
+      "behavior": "Opaque unblurred Books dock; colored bold selection with no filled box or icon shadow.",
+      "scenarios": [
+        "central-overview-01"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "ce1748568c4e84b859488f6636a5e90ca796aeb4"
+    },
+    "src/lottery-results/TicketSearch.tsx": {
+      "behavior": "Shared exact ticket verdict dialog with separate pending/offline/invalid states and explicit retry.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/TicketSearch.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "5a6ad1010efecf36fa736aaf1f17edd147ae56c9"
+    },
+    "src/lottery-results/TicketResultDialog.tsx": {
+      "behavior": "Localized result modal, label and exact draw/ticket; close and return focus.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/TicketSearch.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "eaba30c6d77155ba0795c64c84a9400d02060b62"
+    },
+    "src/lottery-results/ticket-result-dialog.css": {
+      "behavior": "Responsive centered dialog and backdrop isolated from other dialogs.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/TicketSearch.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "b664419d15c1298f5538afa4d3b6a8a7622ef7bb"
+    },
+    "src/lottery-results/published-draw.ts": {
+      "behavior": "Bounded IST validation and offline verified checkpoint; schedule probed but never treated as result.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/published-draw.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "129f8063316ceb0af05aa504be5bdad6eb29afad"
+    },
+    "src/lottery-results/result-feed.ts": {
+      "behavior": "Reject structurally incomplete dated draws before treating the reviewed feed as verified.",
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "tests": [
+        "src/lottery-results/result-feed.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "ae2c505fc802812d8131962d2967950305968dc1"
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/OrbisDocumentOpen.java": {
+      "behavior": "Type and confine URI; launch read-only VIEW only, visible fallback if no viewer.",
+      "scenarios": [
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/native/open-document.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "20e5501050f593ae32f36ab780504081ee4ab94e",
+      "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
+    },
+    "src/accounting/PartyLedger.tsx": {
+      "behavior": "PDF and XLSX open separately from Share and Print; XLSX numeric-display totals land in E/F/G without changing values.",
+      "scenarios": [
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/accounting/PartyLedger.test.tsx",
+        "src/accounting/ledger-export.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "ff04d43062836cd0a97286739384903c9b8fdf75"
+    },
+    "src/accounting/ledger-export.ts": {
+      "behavior": "Dispatch Open/Share/Print separately; preserve PDF and print layout using distinct positional worksheet footer.",
+      "scenarios": [
+        "central-bill-share-01",
+        "DB-KHATA-02",
+        "DB-KHATA-03"
+      ],
+      "tests": [
+        "src/accounting/ledger-export.test.ts",
+        "src/accounting/ledger-download.test.ts",
+        "src/accounting/PartyLedger.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "3219455131c821a5de7c62218ced03e09afd745f"
+    },
+    "src/billing/BillShare.tsx": {
+      "behavior": "Invoice PDF opens prepared bytes; explicit Share and existing Print stay separate.",
+      "scenarios": [
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/billing/BillShare.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "05f9184262c24017d4f47f47a7fba8028df3d521"
+    },
+    "src/daily-ledger/LedgerDocumentActions.tsx": {
+      "behavior": "Open spreadsheet with existing private export payload; no automatic Share; retain separate Print.",
+      "scenarios": [
+        "ledger-accounting-01"
+      ],
+      "tests": [
+        "src/daily-ledger/HouseholdPanel.test.tsx",
+        "src/accounting/ledger-export.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "63cfb61e04eda2c893c2322da6dd021e24748601",
+      "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
+    },
+    "src/daily-ledger/PersonStatementActions.tsx": {
+      "behavior": "Apply separated spreadsheet open/share/print to scoped person statement.",
+      "scenarios": [
+        "ledger-accounting-01"
+      ],
+      "tests": [
+        "src/daily-ledger/HouseholdPanel.test.tsx",
+        "src/accounting/ledger-export.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "8c1bcfc322ecb56f3f51ae3669f6fe6e77e7a97c",
+      "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
+    },
+    "src/native/open-document.ts": {
+      "behavior": "Dedicated Web object URL/explicit download fallback and constrained native viewer bridge.",
+      "scenarios": [
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/native/open-document.test.ts",
+        "src/accounting/ledger-download.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "2aeca4efd0df18731db819dadc5de2ff42951a02"
+    },
+    "src/native/share-file.ts": {
+      "behavior": "Reuse private cache generation for intentional Open and Share with distinct native consumers.",
+      "scenarios": [
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/native/open-document.test.ts",
+        "src/native/share-file.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
+      "blob": "e54dde9cadf810ebc1c587cbf16846cfbfb23ce0"
     }
   }
 }

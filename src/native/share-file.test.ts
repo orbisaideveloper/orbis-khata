@@ -66,3 +66,18 @@ it.each(['read-error', null, 'not-a-data-url', 'data:application/pdf;base64'])('
   expect(mocks.write).not.toHaveBeenCalled()
   expect(mocks.share).not.toHaveBeenCalled()
 })
+
+it.each([
+  ['application/pdf', '.pdf'],
+  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx'],
+])('preserves %s suffix and safe byte lengths for long Unicode names', async (mime, suffix) => {
+  mocks.native.mockReturnValue(true)
+  mocks.write.mockResolvedValueOnce({ uri: 'file:///cache/shares/document' + suffix })
+  mocks.share.mockResolvedValueOnce({})
+  await shareFile(new File(['data'], 'বাংলা'.repeat(80) + suffix, { type: mime }), 'Long document')
+  const name = (mocks.write.mock.calls[0][0].path as string).split('/').at(-1)!
+  expect(name).toMatch(/^বাংলা/u)
+  expect(name.endsWith(suffix)).toBe(true)
+  expect(name.length).toBeLessThanOrEqual(110)
+  expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(240)
+})

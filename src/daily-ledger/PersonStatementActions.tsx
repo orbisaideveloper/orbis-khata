@@ -1,5 +1,7 @@
 import { Download, Printer, Share2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { reservePdfWindow } from '../native/open-document'
+import { inLanguage } from '../localize'
 import type { Language } from '../i18n'
 import { displayAmount, label } from './copy'
 import type { Command, Entry } from './journal'
@@ -39,6 +41,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
   const busyRef = useRef(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [noViewer, setNoViewer] = useState(false)
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const headings = [t('date'), t('descriptionColumn'), t('personReceivedColumn'), t('personPaidColumn'), t('runningColumn')]
   const rows = statementRows(entries, through, loanIds, language)
@@ -52,10 +55,15 @@ export function PersonStatementActions({ language, name, through, entries, loanI
     busyRef.current = true
     setBusy(true)
     setFailed(false)
+    setNoViewer(false)
+    let target: Window | null = null
     try {
+      if (kind === 'pdf') target = reservePdfWindow()
       const { exportLedger } = await import('../accounting/ledger-export')
-      await exportLedger({ name, from: rows[0].cells[0], to: through, headings, rows: rows.map(row => row.cells), totals: [t('personBalanceHint')] }, kind)
+      const status = await exportLedger({ name, from: rows[0].cells[0], to: through, headings, rows: rows.map(row => row.cells), totals: [t('personBalanceHint')] }, kind, ...(kind === 'pdf' ? [target] as const : [] as const))
+      setNoViewer(status === 'no-viewer')
     } catch {
+      target?.close()
       setFailed(true)
     } finally {
       busyRef.current = false
@@ -97,6 +105,7 @@ export function PersonStatementActions({ language, name, through, entries, loanI
         disabled={!rows.length || busy} onClick={() => { void save('print') }}>
         <Printer size={18} aria-hidden="true"/>
       </button>
+      {noViewer && <p role="alert">{inLanguage(language, 'PDF খোলার অ্যাপ নেই। শেয়ার বেছে নিন।', 'PDF खोलने वाला ऐप नहीं है। शेयर चुनें।', 'No compatible PDF viewer. Choose Share.')}</p>}
       {failed && <p role="alert">{t('statementError')}</p>}
     </footer>
   </>

@@ -6,9 +6,29 @@ export function canShareFile(file: File | null) {
 
 export async function shareFile(file: File, title: string) {
   if (!isNativeApp()) return navigator.share({ files: [file], title })
-  const [{ Filesystem, Directory }, { Share }] = await Promise.all([
-    import('@capacitor/filesystem'), import('@capacitor/share'),
-  ])
+  const { Share } = await import('@capacitor/share')
+  const { uri } = await cacheDocument(file)
+  await Share.share({ title, files: [uri] })
+}
+
+function cacheFilename(file: File) {
+  const sanitized = file.name.replace(/[^\p{L}\p{M}\p{N}._-]/gu, '-')
+  // Keep typed document extensions intact, and fit Android's byte-based segment limit.
+  const extension = file.type === 'application/pdf' && /\.pdf$/iu.test(sanitized) ? '.pdf'
+    : file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' && /\.xlsx$/iu.test(sanitized) ? '.xlsx' : ''
+  const stem = extension ? sanitized.slice(0, -extension.length) : sanitized
+  const encoder = new TextEncoder()
+  let clipped = '', bytes = extension.length
+  for (const character of stem) {
+    bytes += encoder.encode(character).length
+    if (bytes > 240 || clipped.length + character.length + extension.length > 110) break
+    clipped += character
+  }
+  return (clipped && clipped !== '.' && clipped !== '..' ? clipped : 'document') + extension
+}
+
+export async function cacheDocument(file: File) {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('FILE_READ_FAILED'))
@@ -24,14 +44,15 @@ export async function shareFile(file: File, title: string) {
     }
     reader.readAsDataURL(file)
   })
-  const safeName = file.name.replace(/[^\p{L}\p{M}\p{N}._-]/gu, '-').slice(0, 110) || 'document'
+  const safeName = cacheFilename(file)
   // Cache is private and excluded from backup. Keep the file after chooser return:
   // the receiving application may still be reading the granted content URI.
+  const path = 'shares/' + crypto.randomUUID() + '/' + safeName
   const { uri } = await Filesystem.writeFile({
-    path: 'shares/' + crypto.randomUUID() + '/' + safeName,
+    path,
     data, directory: Directory.Cache, recursive: true,
   })
-  await Share.share({ title, files: [uri] })
+  return { uri, path }
 }
 
 export function shareCancelled(error: unknown) {

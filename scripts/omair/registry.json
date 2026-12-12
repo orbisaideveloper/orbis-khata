@@ -739,7 +739,8 @@
         "central-daily-business-v1",
         "central-daily-business-v1-write",
         "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-shell-02",
+        "central-overview-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -765,6 +766,14 @@
             {
               "path": "src/lottery/lottery.css",
               "anchor": ".workspace-settings[open]>summary"
+            },
+            {
+              "path": "src/responsive-shell.css",
+              "anchor": ":not(.kh-bottom-nav)"
+            },
+            {
+              "path": "src/demo/design.css",
+              "anchor": ".kh-bottom-nav button[aria-current=page]"
             }
           ]
         },
@@ -3754,7 +3763,8 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "KB",
       "scenarioCandidates": [
-        "central-business-reports-01"
+        "central-business-reports-01",
+        "central-bill-share-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -3806,6 +3816,14 @@
             {
               "path": "supabase/functions/orbis-khata-data/index.ts",
               "anchor": "import { readSellerRecovery } from './seller-recovery-read.ts';"
+            },
+            {
+              "path": "src/accounting/PartyLedger.tsx",
+              "anchor": "exportLedger"
+            },
+            {
+              "path": "src/accounting/ledger-export.ts",
+              "anchor": "exportLedger"
             }
           ]
         },
@@ -4085,6 +4103,26 @@
             {
               "path": "src/accounting/RecordDetail.tsx",
               "anchor": "import { LedgerDocumentActions } from '../daily-ledger/LedgerDocumentActions';"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
+              "anchor": "registerPlugin(OrbisDocumentOpen.class)"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/OrbisDocumentOpen.java",
+              "anchor": "acceptedMime"
+            },
+            {
+              "path": "src/billing/BillShare.tsx",
+              "anchor": "openDocument"
+            },
+            {
+              "path": "src/native/open-document.ts",
+              "anchor": "openDocument"
+            },
+            {
+              "path": "src/native/share-file.ts",
+              "anchor": "cacheDocument"
             }
           ]
         },
@@ -9155,6 +9193,34 @@
             {
               "path": "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfActivity.java",
               "anchor": "LotteryPdfActivity"
+            },
+            {
+              "path": "src/lottery-results/LotteryResults.tsx",
+              "anchor": "selectScannedTicket"
+            },
+            {
+              "path": "src/lottery-results/published-draw.ts",
+              "anchor": "latestPublishedDraw"
+            },
+            {
+              "path": "src/lottery-results/useResultFeed.ts",
+              "anchor": "rememberVerifiedPublishedDraw"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/LotteryPdfActivity.java",
+              "anchor": "shareOriginal"
+            },
+            {
+              "path": "android/app/src/main/res/values/lottery_pdf.xml",
+              "anchor": "lottery_pdf_share"
+            },
+            {
+              "path": "android/app/src/main/res/values-bn/lottery_pdf.xml",
+              "anchor": "lottery_pdf_share"
+            },
+            {
+              "path": "android/app/src/main/res/values-hi/lottery_pdf.xml",
+              "anchor": "lottery_pdf_share"
             }
           ]
         },
@@ -9385,6 +9451,10 @@
             {
               "path": "src/lottery-results/qr-reader.ts",
               "anchor": "TicketQrReader"
+            },
+            {
+              "path": "src/lottery-results/ticket-result-dialog.css",
+              "anchor": ".ticket-result-dialog"
             }
           ]
         },
@@ -9407,6 +9477,14 @@
             {
               "path": "supabase/functions/orbis-lottery-ticket/index.ts",
               "anchor": "env"
+            },
+            {
+              "path": "src/lottery-results/TicketSearch.tsx",
+              "anchor": "dismissVerdict"
+            },
+            {
+              "path": "src/lottery-results/TicketResultDialog.tsx",
+              "anchor": "TicketResultDialog"
             }
           ]
         },
@@ -9858,7 +9936,9 @@
       "auditStatus": "BLOCKED",
       "technicalStatus": "PARTIAL",
       "contractProfile": "PUBLIC",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-lottery-results-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "not-applicable",
@@ -9885,6 +9965,10 @@
             {
               "path": "src/lottery-results/draw-worker.ts",
               "anchor": "createDrawWorker"
+            },
+            {
+              "path": "src/lottery-results/result-feed.ts",
+              "anchor": "validResult"
             }
           ]
         },

@@ -442,7 +442,7 @@ body .phone[data-view="daily"][data-theme] {
   outline-color: var(--kh-brand, #2456a5);
 }
 
-.phone:is([data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(nav, [role="tablist"]) button:is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]) {
+.phone:is([data-view="khata"], [data-view="lottery"], [data-view="results"], [data-view="customer"]) :is(nav, [role="tablist"]):not(.kh-bottom-nav) button:is([aria-current]:not([aria-current="false"]), [aria-pressed="true"]) {
   background: var(--kh-brand, #2456a5);
   color: white;
   border-color: transparent;
