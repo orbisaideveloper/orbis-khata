@@ -101,6 +101,17 @@ does not run Android instrumentation.
   Playwright-pinned Chromium. If its default CDN is blocked, use the official
   Chrome for Testing headless shell for the exact version that Playwright
   reports, then point `KHATA_CHROMIUM_EXECUTABLE` at that binary.
+- For changed TypeScript functions or conditionals, use the same separate
+  ESLint + SonarJS setup on changed production files with
+  `'sonarjs/cognitive-complexity': ['error', 15]` and
+  `'sonarjs/no-nested-conditional': 'error'` (S3776, S3358). For a repair,
+  retain before/after outputs. Do not disable rules or call this hosted PASS.
+- If shared document, export, print, or Daily Ledger code changes its import
+  graph, run `npm run build:daily-ledger-preview` from the exact candidate and
+  the mapped `playwright.ledger.config.ts` tests. A production Vite build or
+  Central Playwright does not exercise the preview allowlist. Keep preview
+  browser-only: the built worker check rejects the production document-open
+  bridge. Record preview and production as separate dispositions.
 - For Android navigation, use JDK 21, the wrapper's pinned Gradle, SDK 36 to
   compile, and an API 35 Google APIs x86_64 emulator to run the same packaged
   instrumentation. With an emulator ready, use

@@ -4059,7 +4059,8 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "DOC",
       "scenarioCandidates": [
-        "central-bill-share-01"
+        "central-bill-share-01",
+        "ledger-accounting-04"
       ],
       "domains": {
         "routesAndControls": {
@@ -4123,6 +4124,18 @@
             {
               "path": "src/native/share-file.ts",
               "anchor": "cacheDocument"
+            },
+            {
+              "path": "src/native/open-document.ts",
+              "anchor": "downloadDocument"
+            },
+            {
+              "path": "src/accounting/browser-document.ts",
+              "anchor": "trackPdfViewer"
+            },
+            {
+              "path": "src/native/share-file.ts",
+              "anchor": "cacheFilename"
             }
           ]
         },
@@ -9485,6 +9498,10 @@
             {
               "path": "src/lottery-results/TicketResultDialog.tsx",
               "anchor": "TicketResultDialog"
+            },
+            {
+              "path": "src/lottery-results/TicketSearch.tsx",
+              "anchor": "ticketFailureStatus"
             }
           ]
         },
@@ -14021,7 +14038,10 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "VERIFIED",
       "contractProfile": "UNKNOWN",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "ledger-accounting-04",
+        "ledger-accounting-05"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -14056,6 +14076,10 @@
             {
               "path": "preview/daily-ledger/worker-check.mjs",
               "anchor": "import assert from 'node:assert/strict'"
+            },
+            {
+              "path": "vite.daily-ledger-preview.config.ts",
+              "anchor": "browserDocument"
             }
           ]
         },
@@ -14137,6 +14161,10 @@
             {
               "path": "vite.daily-ledger-preview.config.ts",
               "anchor": "Production authentication, persistence and native repository modules"
+            },
+            {
+              "path": "preview/daily-ledger/worker-check.mjs",
+              "anchor": "Preview must not bundle"
             }
           ]
         },

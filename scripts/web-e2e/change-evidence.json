@@ -1231,14 +1231,18 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "vite.daily-ledger-preview.config.ts": {
-      "blob": "61460a9abf2a1aca5dc4b1cdc5b465f2cfa6b08e",
-      "behavior": "Allow only the five reviewed pure Business Accounts view/copy/projection dependencies in the synthetic preview; keep production adapters excluded and the network CSP unchanged.",
+      "behavior": "Alias only the document-open import to the shared browser-only helper in the isolated preview; keep the exact bundle allowlist fail-closed.",
       "scenarios": [
-        "ledger-accounting-01"
+        "ledger-accounting-04",
+        "ledger-accounting-05"
       ],
-      "tests": [],
+      "tests": [
+        "src/native/open-document.test.ts"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Synthetic preview packaging only; no production journal, store, schema, or sync changes."
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "578e31000d0fc0caae210b9db632366abbede689",
+      "reuse": "Existing ledger accounting 04/05 load the independently built preview and verify exported data/print. Worker check now explicitly rejects inclusion of OrbisDocumentOpen."
     },
     "src/daily-ledger/browser-business-intents.ts": {
       "blob": "2f6b4744968c072087905b4468efe8a44e60a755",
@@ -1393,7 +1397,7 @@
       "blob": "ce1748568c4e84b859488f6636a5e90ca796aeb4"
     },
     "src/lottery-results/TicketSearch.tsx": {
-      "behavior": "Shared exact ticket verdict dialog with separate pending/offline/invalid states and explicit retry.",
+      "behavior": "Strict rule fixes keep current-request guard, exact ticket, offline/busy/unavailable outcomes and cancellation.",
       "scenarios": [
         "central-lottery-results-01"
       ],
@@ -1401,8 +1405,8 @@
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
-      "blob": "5a6ad1010efecf36fa736aaf1f17edd147ae56c9"
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "fabb6f3379e48ced3a12f8da021b44c67b457417"
     },
     "src/lottery-results/TicketResultDialog.tsx": {
       "behavior": "Localized result modal, label and exact draw/ticket; close and return focus.",
@@ -1535,30 +1539,59 @@
       "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
     },
     "src/native/open-document.ts": {
-      "behavior": "Dedicated Web object URL/explicit download fallback and constrained native viewer bridge.",
+      "behavior": "Keep typed private Android open; delegate browsers to the browser-only opener.",
+      "scenarios": [
+        "central-bill-share-01",
+        "ledger-accounting-04"
+      ],
+      "tests": [
+        "src/native/open-document.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "82cbdb8f2c5dcc922405fd267cec9d358088fcfd"
+    },
+    "src/native/share-file.ts": {
+      "behavior": "Separate known PDF/XLSX MIME suffix selection, preserving exact sanitized filename, byte budget and share behavior.",
       "scenarios": [
         "central-bill-share-01"
+      ],
+      "tests": [
+        "src/native/share-file.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "df601791c384961ae9d62cad71c3906e1ddffcac",
+      "reuse": "The filename suite asserts typed MIME and original extensions survive long Bengali names and the UTF-8 cap; existing billing flow still downloads and never auto-shares."
+    },
+    "src/accounting/browser-document.ts": {
+      "behavior": "Preserve private Blob handling, browser PDF preview and spreadsheet fallback without any Android plugin import.",
+      "scenarios": [
+        "central-bill-share-01",
+        "ledger-accounting-04",
+        "DB-KHATA-02"
       ],
       "tests": [
         "src/native/open-document.test.ts",
         "src/accounting/ledger-download.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
-      "blob": "2aeca4efd0df18731db819dadc5de2ff42951a02"
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "0f7b92847a5cdd09a0db3a39e655ab0ece78d493"
     },
-    "src/native/share-file.ts": {
-      "behavior": "Reuse private cache generation for intentional Open and Share with distinct native consumers.",
+    "preview/daily-ledger/worker-check.mjs": {
+      "behavior": "Validate the exact precached preview JavaScript never contains the production Android document-open bridge.",
       "scenarios": [
-        "central-bill-share-01"
+        "ledger-accounting-04",
+        "ledger-accounting-05"
       ],
       "tests": [
-        "src/native/open-document.test.ts",
-        "src/native/share-file.test.ts"
+        "src/native/open-document.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
-      "blob": "e54dde9cadf810ebc1c587cbf16846cfbfb23ce0"
+      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
+      "blob": "8134eb69345d10234c7147368d07d8a5095b96e7",
+      "reuse": "The actual preview build invokes this assertion; the ledger browser cases preserve export and print behavior and offline boundaries."
     }
   }
 }

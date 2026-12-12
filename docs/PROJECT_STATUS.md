@@ -1,3 +1,16 @@
+## 12 December 2026 IST — OMAIR-015-C hosted corrective candidate
+
+Published base `6f4f1f783ddb95f0b687412c616834887b6d58ba`, tree
+`ed4510d172f3a08787d9cbc473b68146b59bebea`. Full Web #80 failed at the
+isolated Daily Ledger preview because shared export had begun importing the
+native document bridge. Quality #384 passed its standard Sonar gate but
+failed strict zero-issue checking on S3776 and three S3358 findings. This
+repair reuses the pure browser opener in preview, asserts the native bridge
+is absent there, and simplifies the exact branching without changing any
+verdict, filename limit or authorization. Independent hosted verification
+of this candidate remains pending. See `DEVELOPMENT_WORKFLOW.md` for the
+changed-TypeScript and isolated-preview preflight to avoid recurrence.
+
 ## 12 December 2026 IST — OMAIR-015-C Version 21 corrective candidate
 
 Consolidated C01–C09 correction: [technical disposition and review scope](OMAIR-015C.md), exact Test-with-Change declarations, and [control fingerprint history](omair-015c-control-reconciliation.json). Preserve financial writes, all problem record identities, the prior scoped physical evidence, approvals and ongoing deferrals. No deployment, Play, Sync v2, Business Collection or production changes. A private exact-candidate audit and separate exact push approval remain required.

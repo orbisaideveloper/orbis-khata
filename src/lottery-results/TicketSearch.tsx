@@ -9,6 +9,20 @@ import { TicketResultDialog, type TicketOutcome } from './TicketResultDialog'
 import { checkTicket } from './ticket-client'
 import { parseTicket, ticketFromQr, type TicketInput } from './ticket'
 
+function ticketFailureStatus(error: unknown) {
+  if (!navigator.onLine) return 'offline'
+  if (error instanceof Error && error.message === 'TICKET_BUSY') return 'busy'
+  return 'unavailable'
+}
+
+async function resolveTicketCheck(input: TicketInput, signal: AbortSignal): Promise<TicketOutcome> {
+  try {
+    return await checkTicket(input, signal)
+  } catch (error) {
+    return { ...input, status: ticketFailureStatus(error), prize: null }
+  }
+}
+
 export function TicketSearch({ date, slot, language, onDrawChange, initialTicket, onDrawLock }: Readonly<{ date: string; slot: DrawSlot; language: Language; onDrawChange?: (ticket: TicketInput) => void; initialTicket?: TicketInput; onDrawLock?: () => void }>) {
   const copy = (bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en)
   const seed = initialTicket?.date === date && initialTicket.slot === slot ? initialTicket : undefined
@@ -90,12 +104,8 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
     setBusy(true)
     const timer = window.setTimeout(() => controller.abort(), 30000)
     try {
-      const result = await checkTicket(input, controller.signal)
+      const result = await resolveTicketCheck(input, controller.signal)
       if (current === generation.current) setVerdict(result)
-    } catch (error) {
-      if (current !== generation.current) return
-      const limited = error instanceof Error && error.message === 'TICKET_BUSY'
-      setVerdict({ ...input, status: !navigator.onLine ? 'offline' : limited ? 'busy' : 'unavailable', prize: null })
     } finally { window.clearTimeout(timer); if (current === generation.current) { request.current = null; setBusy(false) } }
   }
   return <section className="ticket-search" aria-labelledby="ticket-search-title">

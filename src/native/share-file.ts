@@ -11,11 +11,16 @@ export async function shareFile(file: File, title: string) {
   await Share.share({ title, files: [uri] })
 }
 
+function documentExtension(mime: string, name: string) {
+  if (mime === 'application/pdf' && /\.pdf$/iu.test(name)) return '.pdf'
+  if (mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' && /\.xlsx$/iu.test(name)) return '.xlsx'
+  return ''
+}
+
 function cacheFilename(file: File) {
   const sanitized = file.name.replace(/[^\p{L}\p{M}\p{N}._-]/gu, '-')
   // Keep typed document extensions intact, and fit Android's byte-based segment limit.
-  const extension = file.type === 'application/pdf' && /\.pdf$/iu.test(sanitized) ? '.pdf'
-    : file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' && /\.xlsx$/iu.test(sanitized) ? '.xlsx' : ''
+  const extension = documentExtension(file.type, sanitized)
   const stem = extension ? sanitized.slice(0, -extension.length) : sanitized
   const encoder = new TextEncoder()
   let clipped = '', bytes = extension.length

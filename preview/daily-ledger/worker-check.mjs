@@ -58,6 +58,9 @@ assert.equal(html.toString(), readFileSync(new URL('index.html', path), 'utf8'))
 assert.ok(html.includes("connect-src 'none'"))
 assert.ok(entries.has(new URL('manifest.webmanifest', scope).href))
 assert.ok(entries.size > 5)
+for (const [url, bytes] of entries) {
+  if (url.endsWith('.js')) assert.ok(!bytes.includes('OrbisDocumentOpen'), 'Preview must not bundle the Android document-open bridge')
+}
 for (const [url, bytes] of entries) assert.deepEqual(await request(url, { mode: 'cors' }), bytes)
 for (const url of ['/api/books', '/sw.js', '/other/', 'https://identity.test/auth', './?session=test']) {
   assert.equal(request(url), undefined)

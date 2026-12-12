@@ -117,6 +117,24 @@ it('translates a current failure after a language change without losing the type
 })
 
 
+it.each([
+  [true, 'Could not check now'],
+  [false, 'You are offline'],
+])('keeps an interrupted online check unverified when connection-after-request=%s', async (onlineAfterRequest, title) => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+  vi.mocked(checkTicket).mockImplementationOnce(async () => {
+    online.mockReturnValue(onlineAfterRequest)
+    throw new Error('NETWORK_FAILED')
+  })
+  try {
+    view(); fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Check number' }))
+    const result = await screen.findByRole('dialog', { name: title })
+    expect(result).toHaveTextContent('This does not mean no prize.')
+    expect(checkTicket).toHaveBeenCalledOnce()
+  } finally { online.mockRestore() }
+})
+
 it('shows the selected paper-ticket draw and sends exactly that date and slot', async () => {
   vi.mocked(checkTicket).mockResolvedValue({ ...ticket, status: 'no_prize', prize: null })
   view(); fill()

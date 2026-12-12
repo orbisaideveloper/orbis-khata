@@ -10,6 +10,7 @@ vi.mock('@capacitor/core', async (original) => ({
 vi.mock('./share-file', () => ({ cacheDocument }))
 
 import { openDocument, reservePdfWindow } from './open-document'
+import { openDocument as openBrowserDocument } from '../accounting/browser-document'
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); cacheDocument.mockReset(); bridge.mockReset() })
 
@@ -64,4 +65,22 @@ it('tracks repeated Web PDF opens with one timer and releases each closed viewer
   vi.advanceTimersByTime(1000)
   expect(revokeObjectURL.mock.calls).toEqual([['blob:first'], ['blob:second']])
   expect(vi.getTimerCount()).toBe(0)
+})
+
+
+it('uses only browser download for spreadsheets in the isolated preview even when native detection is true', async () => {
+  vi.useFakeTimers()
+  vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+  const popup = vi.spyOn(window, 'open').mockReturnValue(null)
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const revokeObjectURL = vi.fn()
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:preview-xlsx', revokeObjectURL })
+  const file = new File(['preview'], 'ledger.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  await expect(openBrowserDocument(file)).resolves.toBe('downloaded')
+  expect(click).toHaveBeenCalledOnce()
+  expect(popup).not.toHaveBeenCalled()
+  expect(cacheDocument).not.toHaveBeenCalled()
+  expect(bridge).not.toHaveBeenCalled()
+  vi.runOnlyPendingTimers()
+  expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-xlsx')
 })

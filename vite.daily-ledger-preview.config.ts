@@ -6,6 +6,7 @@ import { defineConfig, normalizePath, type Plugin } from 'vite'
 
 const root = fileURLToPath(new URL('./preview/daily-ledger/', import.meta.url))
 const source = normalizePath(fileURLToPath(new URL('./src/', import.meta.url)))
+const browserDocument = fileURLToPath(new URL('./src/accounting/browser-document.ts', import.meta.url))
 const publicFiles = ['daily-ledger-preview-icon.svg', 'manifest.webmanifest']
 
 function previewBoundary(): Plugin {
@@ -14,7 +15,7 @@ function previewBoundary(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const allowed = new Set(['accounting/model.ts', 'accounting/ledger-export.ts', 'billing/bill-pdf.ts',
+      const allowed = new Set(['accounting/model.ts', 'accounting/ledger-export.ts', 'accounting/browser-document.ts', 'billing/bill-pdf.ts',
         'native/share-file.ts', 'native/ledger-print.ts', 'native/platform.ts', 'index.css', 'localize.ts', ...[
         'DailyLedger.tsx', 'budget.ts', 'calendar.ts', 'copy.ts', 'daily-ledger.css', 'journal.ts', 'household.ts', 'HouseholdPanel.tsx', 'ledger-rows.ts',
         // The shared ledger renders these pure calculations/controls even when the sample store cannot write business data.
@@ -53,6 +54,8 @@ export default defineConfig({
   root,
   base: './',
   envDir: false,
+  // The isolated preview uses the same browser opener without bundling the production Android bridge.
+  resolve: { alias: [{ find: /^\.\.\/native\/open-document$/, replacement: browserDocument }] },
   plugins: [react(), previewBoundary()],
   build: {
     outDir: fileURLToPath(new URL('./dist-daily-ledger-preview/', import.meta.url)),
