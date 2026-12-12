@@ -25,7 +25,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "login and logout clear private workspace and stored central session",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "login and logout clear private workspace and stored central session",
+      "expected": "Clears private workspace and local session, receives the acknowledged authenticated logout POST before reload, and remains signed out after reload.",
       "profiles": [
         "central-mobile",
         "central-desktop"

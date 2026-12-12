@@ -222,16 +222,29 @@ test('same signup source on mobile/desktop; session reload and gateway ownership
     expect(await page.evaluate(() => Object.values(localStorage).join(''))).not.toContain('test-password');
 });
 test('login and logout clear private workspace and stored central session', async ({ page }) => {
-    const state = await backend(page);
+    await backend(page);
     await login(page);
     await fits(page);
     await page.getByLabel('More options', { exact: true }).click();
-    await page.getByRole('button', { name: 'Log out', exact: true }).click();
-    await expect(page.getByText(customer.displayId, { exact: true })).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('orbis.central.customer.v1'))).toBeNull();
-    expect(state.paths).toContain('logout');
+
+    // Local sign-out is synchronous; the cross-origin POST can follow its preflight later.
+    const [acknowledgement] = await Promise.all([
+        page.waitForResponse(response => response.url() === 'https://admin.example.test/api/v1/customer/logout'
+            && response.request().method() === 'POST'),
+        (async () => {
+            await page.getByRole('button', { name: 'Log out', exact: true }).click();
+            await expect(page.getByText(customer.displayId, { exact: true })).toHaveCount(0);
+            expect(await page.evaluate(() => localStorage.getItem('orbis.central.customer.v1'))).toBeNull();
+        })(),
+    ]);
+    expect(acknowledgement.ok()).toBe(true);
+    expect(acknowledgement.request().headers().authorization).toBe('Bearer test.access');
+    expect(await acknowledgement.json()).toEqual({ signedOut: true });
+
     await page.reload();
     await expect(page.getByRole('button', { name: 'Get started →', exact: true })).toBeVisible();
+    await expect(page.getByText(customer.displayId, { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('orbis.central.customer.v1'))).toBeNull();
 });
 test('expired server session cannot reopen the financial workspace', async ({ page }) => {
     const state = await backend(page);

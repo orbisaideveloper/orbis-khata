@@ -1,96 +1,53 @@
 {
   "schema": 1,
-  "base": "ed87f44b206be2b8fa3ab3afdfda490a61a0af5c",
+  "base": "aef7cdea6320642b9db49ba2ae6a1e0fd04141a5",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:2c0514cb354d77bd9df92680b1133742baf462fb",
-    "docs/architecture/OFRA-001.md": "100644:0d58b0eafc909e9dffb9c838bfb5445e76955ced",
-    "docs/architecture/OLAB-002.md": "100644:48c3a89ba6e9df795cabf2f9d216c2d797e7d3b4",
-    "docs/architecture/foundation.json": "100644:031994ec6ebd62ad61071b42db1f575a66ddafaa",
-    "scripts/olab/hosted-report.mjs": "100644:88eb915fc98ec93a28a88b83cfcd441bdc887a84",
-    "scripts/olab/hosted-report.test.mjs": "100644:3173f986a2af589806e336250bf4e77595d0c9d5",
-    "scripts/olab/read_hosted_archive.py": "100644:3e755d777224bd49a10d503d1ee5dada78e59545",
-    "scripts/olab/report.mjs": "100644:6253fc953d607d898e4c2b1b4ca6475f2f3fc0b7",
-    "scripts/olab/test_read_hosted_archive.py": "100644:831aee899b066d9ca51a1d8837a1e686533f71cd",
+    "docs/PROJECT_STATUS.md": "100644:22507f028aca9c587e31fc73e7e976fe06837675",
+    "e2e-central/account.spec.ts": "100644:c6e2a677fdc6d00a59751cb0bcf16a0e4da528f4",
+    "scripts/web-e2e/acceptance.json": "100644:f86a2ef7dd76cb5caff5b97280654ad6b48aa78a",
     "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "paths": [
-        "scripts/olab/report.mjs",
-        "scripts/olab/hosted-report.mjs",
-        "scripts/olab/hosted-report.test.mjs",
-        "scripts/olab/read_hosted_archive.py",
-        "scripts/olab/test_read_hosted_archive.py"
+        "docs/PROJECT_STATUS.md",
+        "e2e-central/account.spec.ts",
+        "scripts/web-e2e/acceptance.json",
+        "docs/architecture/change-intent.json"
       ],
-      "problem": "OLAB-002 + OFRA-001 / OP-04, OP-05, OP-07, OP-11",
+      "problem": "Full Web E2E #86 / Central logout evidence corrective addendum",
       "features": [
-        "UI-CONTROL-ENFORCEMENT"
+        "AUTH-SESSION"
       ],
-      "controls": [],
+      "controls": [
+        "src/WorkspaceMenu.tsx#e6f910a678711f55"
+      ],
       "views": [
+        "B05",
+        "B06",
         "B07",
         "B08",
         "B09"
       ],
-      "intent": "Validate automatic LSRE report provenance and produce a private idempotent delivery plan.",
-      "behavior": "Architecture verification/evidence only; no changed application runtime behavior.",
-      "contract": "Trusted workflow/job/attempt, independent source export, integrity-bound ZIP and exact Git range.",
-      "persistence": "Private existing canonical Docs tab only; guarded append after readback. No user-ledger data.",
-      "verification": "Exact mapping, targeted fixtures and cache-free verification.",
-      "reviewNotes": "Review provenance/failure handling and distinguish automatic, manual, physical and independent acceptance.",
+      "intent": "Observe the logout response rather than reading the mock path array before the request arrives.",
+      "behavior": "Test asserts exact authenticated POST, successful synthetic acknowledgement, and private UI/storage cleared before and after reload.",
+      "contract": "Verifies the existing synthetic Central logout endpoint; no app, auth, API, native or storage contract change.",
+      "persistence": "Verifies removal of the existing Central storage key; no persistence format or write change.",
+      "verification": "Run original Central scenarios on mobile and desktop plus Central session unit regressions and locked Web inventory/architecture checks.",
+      "reviewNotes": "Hosted trace places logout POST after the failed probe; a missing, failed or wrong-endpoint logout still fails. No real provider acceptance implied.",
       "tests": [
-        "scripts/olab/hosted-report.test.mjs",
-        "scripts/olab/operations.test.mjs",
-        "scripts/olab/test_read_hosted_archive.py"
+        "central-account-02",
+        "central-account-03",
+        "src/auth/customer-session.test.ts",
+        "src/auth/session-boundaries.test.ts"
       ],
       "evidence": [
-        "Exact candidate and raw verification receipts"
+        "Full Web E2E #86 run 48980640129, job 150652432849; local corrective recovery receipts"
       ],
       "syncV2": "NONE",
-      "scopeReason": "Non-runtime metadata and tooling preserve existing control IDs.",
-      "testReason": "Named regression fixtures establish bounded existing guarantees; no certification inferred.",
-      "syncReason": "No authoritative writer, synchronization transport, schema, activation, or permissions change."
-    },
-    {
-      "paths": [
-        "docs/PROJECT_STATUS.md",
-        "docs/architecture/OFRA-001.md",
-        "docs/architecture/OLAB-002.md",
-        "docs/architecture/foundation.json",
-        "docs/architecture/change-intent.json"
-      ],
-      "problem": "OLAB-002 + OFRA-001 / OP-04, OP-05, OP-07, OP-11",
-      "features": [
-        "UI-CONTROL-ENFORCEMENT"
-      ],
-      "controls": [],
-      "views": [
-        "B04",
-        "B05",
-        "B06",
-        "B08",
-        "B09",
-        "B10"
-      ],
-      "intent": "Reconcile the approved architecture program and named OFRA residual boundaries against pinned source.",
-      "behavior": "Architecture verification/evidence only; no changed application runtime behavior.",
-      "contract": "Link OFRA recoverability, finance, privacy and Sync adapter evidence without changing contracts.",
-      "persistence": "Private existing canonical Docs tab only; guarded append after readback. No user-ledger data.",
-      "verification": "Exact mapping, targeted fixtures and cache-free verification.",
-      "reviewNotes": "Review provenance/failure handling and distinguish automatic, manual, physical and independent acceptance.",
-      "tests": [
-        "scripts/olab/foundation.test.mjs",
-        "scripts/verify-report-revision.mjs",
-        "src/native-local/backup-set.test.ts",
-        "src/accounting/api.test.ts"
-      ],
-      "evidence": [
-        "Exact candidate and raw verification receipts"
-      ],
-      "syncV2": "NONE",
-      "scopeReason": "Non-runtime metadata and tooling preserve existing control IDs.",
-      "testReason": "Named regression fixtures establish bounded existing guarantees; no certification inferred.",
-      "syncReason": "No authoritative writer, synchronization transport, schema, activation, or permissions change."
+      "scopeReason": "Test and evidence metadata only; preserve existing registered scenario and control identities.",
+      "testReason": "Reuses the registered journey and strengthens the transport and reload assertions.",
+      "syncReason": "No synchronization, data write, or runtime changes."
     }
   ]
 }

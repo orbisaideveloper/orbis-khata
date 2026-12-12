@@ -1,3 +1,14 @@
+## 12 December 2026 IST — Full Web E2E #86 logout test correction
+
+At published base `aef7cdea6320642b9db49ba2ae6a1e0fd04141a5`, Central mobile
+`central-account-02` confirmed local logout but failed before its mock
+observed the cross-origin POST. The hosted trace recorded the POST after
+the failed assertion. The test now watches the exact POST before clicking,
+keeps the immediate local privacy assertions, requires an authenticated
+fixture acknowledgement, and checks the signed-out state again after
+reload. No production auth, retry, timeout, or workflow change. Hosted
+acceptance requires the exact candidate run after owner publication.
+
 ## 12 December 2026 IST — OMAIR-015-C hosted corrective candidate
 
 Published base `6f4f1f783ddb95f0b687412c616834887b6d58ba`, tree
