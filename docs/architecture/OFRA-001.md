@@ -7,8 +7,8 @@ The versioned semantic source is [foundation.json](foundation.json), not the Dri
 | 1. Data and write ownership | SQL migrations, native runtime, Daily journal, relay and Central session guards | Source-linked owner/keys/units/transaction/reader register for the six domains; disposable schema dictionary | PARTIAL: historical JSON/SQLite per-field and all-operation provenance are not inferred, deployed schema not read back |
 | 2. API/native/DB compatibility | Edge validation, SQL RPCs, Java Capacitor bridges, Daily receipts, Customer View v1 | Source-linked wire boundaries, version and fail-closed notes | PARTIAL: no exhaustive field-level bridge matrix or independently managed deployment checks |
 | 3. Financial invariants | Khata settlement/reversal, warehouse/production/expense, Lottery split, Daily journal/SQL tests | Authority, amount units, replay and derived-report relationships linked to executable evidence | PARTIAL: does not certify each business operation or real-device acceptance |
-| 4. Enforcement and mapping | Original OLAB parser, stable IDs, tombstones, diff/impact, cache; existing OMAIR | Reconciled with current base, exact mapping and OFRA stale-anchor check, cold verify; manual hosted job remains opt-in | BLOCKED (hosted): exact publication and manual dispatch approval; automatic/mandatory promotion separate |
-| 5. Observability and errors | Existing native sanitized stages and gateway redaction tests | Strict allowlisted owner index, bounded metadata and structural status; existing authorized connector handover | PARTIAL: no continuous Drive writer or service telemetry/alerts activated |
+| 4. Enforcement and mapping | Original OLAB parser, stable IDs, tombstones, diff/impact, cache; existing OMAIR | Reconciled with current base, exact mapping and OFRA stale-anchor check, cold verify; manual pilot verified; report-only push route published and enabled | First eligible automatic push job and separate export remain to verify; mandatory promotion not authorized |
+| 5. Observability and errors | Existing native sanitized stages and gateway redaction tests | Strict allowlisted owner index, bounded metadata and structural status; existing scheduled connector and strict authenticated artifact adapter | Scheduled transport can write only after a genuine eligible push and private readback; no service telemetry changes |
 | 6. Capacity and resilience | Existing synthetic 20,000-party and financial/tenant/retry scenarios | Isolated timings and regression evidence, no limits or SLO changed | PARTIAL: scope not a production load benchmark; device and managed workload evidence excluded |
 | 7. Recovery, migration, permission review | LSRE/DRE and recovery tests, accounting holds and existing legal/operator handoffs | Exact-source recovery, migration replay, source-linked threats and Sync readiness | PARTIAL/BLOCKED: owner-data restore, external entitlement/provider audit and device acceptance; policy decisions remain owner-only |
 
@@ -25,10 +25,10 @@ The first command uses the same disposable ordered migration replay as the secon
 
 ## Operator and reporting boundaries
 
-- The LSRE pilot keeps the original export job independent. Both generation and cache-free verification must pass; missing intent or a stale source anchor is not a successful run. After independent hosted evidence, a separate change may propose enabling a non-required push verifier. Do not change gate policy or add secrets to make this candidate run.
-- `owner-index.json` is an allowlisted projection: exact source commit/tree/range, mapping status, counts, deterministic digest and review boundary. Raw source metadata stays in the evidence package. A hosted workflow must not infer Drive permission from local connector access. Manual or Dot connector delivery to the existing private location is supported; unattended writing is **not active**. If it is needed after hosted pilot, authorize only a connector action targeting the existing private folder and canonical index, with no broad Drive scope or permanent credential. Recovery link, test results and known limitations are appended by the operator after validating readback.
-- Trust counterexamples: a Git blob can have the expected path but different content; a cache or report can be tampered; a live grant or dynamic writer is not proven by a source anchor; an installed device can behave differently from fixtures; provider/owner data is not valid test payload. Use exact blobs, cold rebuild, explicit unknowns, disposable evidence and independent acceptance rather than extending a production permission boundary.
-- The compatibility foundation is published; this operations change is a separate candidate. Isolated branch observations are not implementation permission. Sync V2 OFF; Business Collection HOLD. No migration, merge of Sync branches, Play release or Render deployment.
+- The LSRE report job keeps the original source export independent. The manual pilot was verified separately; verify the activated push lane against the next genuine approved push. Never infer a successful report from overall workflow status.
+- The private delivery and retry procedure is in [OLAB-002](OLAB-002.md). The report contains allowlisted metadata only, not source snippets, raw error messages, customer data, private credentials, or forecasts.
+- A path with a changed Git blob, tampered artifact, inaccessible live grant, partially understood writer, or missing device proof is not verified by an otherwise green fixture.
+- Sync V2 remains OFF and isolated; Business Collection remains HOLD. No migrations, release, deployment, or new retention policy.
 
 ## Local completion extension
 
@@ -41,8 +41,24 @@ The first command uses the same disposable ordered migration replay as the secon
 
 Historical contracts remain anchored in current migration sources and tests, not guessed from active wrappers. See Lottery v1 store fail-closed and v2 idempotency, Daily v1 journal/outbox, owner-scoped schema fallback, financial backup legacy/current codecs, and Customer View revision resync. An archived format not exercised by a fixture is not certified. There are no changes under app or migration directories.
 
-Published foundation acceptance and candidate rollout are distinct. Review this exact candidate before publication, and separately authorize the optional automatic push reporting setting. Manual opt-in remains available regardless of that setting. Run a separate reviewer check on the actual production/managed deployment and Android device using only approved test accounts/devices. Preserve existing thresholds and issue holds. No automated Drive writer is installed; the generated private allowlisted index can be written and independently read back with the existing owner connector. Adding an unattended writer scoped to this existing destination remains a separate authorization.
+## OMAIR residuals and future adaptations
 
-## Operational extension coverage
+| Existing identity | Verified architecture boundary | Still separate |
+| --- | --- | --- |
+| OP-04 | Actor-scoped archive validity, separate recovery points, backup continuation/retry, selected restore atomicity | Cross-archive atomic checkpoint is a separate policy; managed provider and actual owner-data restore remain external |
+| OP-05 | Named integer-money/persistence witnesses and explicitly different SQLite/PostgreSQL storage shapes | Exhaustive per-writer/adapter parity and real encrypted Android storage are not certified |
+| OP-07 | Current bounded Lottery v1 response; compact workspace is not bulk export | Larger snapshots/pagination/export policy and device/provider load |
+| OP-11 | All changed Git paths bound to reviewed blobs; advisory symbol/effect metadata, test trace and explicit unknowns | First eligible hosted proof, deployed/browser/managed/device behavioral gates |
+| OP-08 / OP-09 | Existing dormant draft policy and protected visual requirements preserved | Unified Sync V2 policy and protected visual track remain deferred |
 
-The current register adds eight operation-level ownership routes (invoice, correction/report, inventory, expenses, Daily Ledger, Lottery, Customer View and restore), linked to exact existing fixtures. B06 adds bounded direct validator action and field references; fields inside helpers, aliases with no body, and dynamically constructed payloads remain explicitly unresolved. OMAIR unchanged. The local operational adapter is tested with multi-ref, nonancestor, rename/deletion, corrupt, duplicate and interrupted cases. Without a successful independent hosted pilot, keep automatic GitHub activation staged only. Real device, managed credentials/permissions, unsupported historical data, and live capacity/restore are separate evidence. No architecture rule changes product accounting.
+The [foundation register](foundation.json) adds six source-linked rows for these boundaries, privacy diagnostics and dormant Sync readiness. The local SQL witnesses do not certify production permissions, provider schemas, latency or capacity. Device operation and protected visual acceptance remain out of scope.
+
+### Unified Sync V2 readiness (no implementation)
+
+| Boundary | Current source | Later integration decision or proof |
+| --- | --- | --- |
+| Identity and authority | Owner/company scope and immutable operation receipts are verified locally. Web and Android have separate authoritative writers today. | Confirm the authoritative writer for each approved operation; old-client behavior and compatibility remain explicit. |
+| Command and outbox | Existing device encrypted queue and Daily Ledger journal primitives; approved fixture replay rejects changed digest. | Use an atomic command/data/outbox adapter, not parallel writers. Re-test interruption and lost acknowledgement with exact same IDs. |
+| Server receipt | Current protocol validates company plus operation identity; success variants distinguish initial commit from replay. | Verify the approved server receipt transaction and replay with every adapter. |
+| Ordered change feed | Local cursor primitives exist. Daily Ledger does not acquire a unified feed from this tooling. | Establish server cursor ordering, catch-up, ownership and retention before enabling anything. |
+| Recovery and financial invariants | Current completed fixtures preserve protected owner/amount semantics and the existing backup formats. | Define conflict resolution, retention, recovery objectives and device compatibility separately. Physical and managed evidence remains outstanding. |

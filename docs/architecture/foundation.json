@@ -1040,6 +1040,174 @@
         ]
       },
       "status": "source-observed"
+    },
+    {
+      "id": "OP04-ARCHIVE-RECOVERY",
+      "priority": 7,
+      "views": [
+        "B04",
+        "B07",
+        "B09"
+      ],
+      "title": "Encrypted archive ownership and retry",
+      "statement": "Financial and Daily Ledger archives have separate owners’ recovery points. Verify the encrypted financial payload for the actor before deciding whether to reuse it; failed Daily upload does not undo financial archive.",
+      "refs": [
+        {
+          "path": "src/native-local/backup-set.ts",
+          "anchor": "backUpArchiveSet"
+        },
+        {
+          "path": "src/native-local/backup-set.test.ts",
+          "anchor": "retains and independently recovers two authenticated dated archives"
+        },
+        {
+          "path": "src/sync/selected-backup-restore.test.ts",
+          "anchor": "fails atomically on duplicate selected references"
+        }
+      ],
+      "gap": "Atomic cross-archive recovery is not an approved contract; managed Drive and device keys are not fixture evidence.",
+      "status": "source-observed"
+    },
+    {
+      "id": "OP05-PARITY-WRITE-BOUNDARY",
+      "priority": 3,
+      "views": [
+        "B04",
+        "B05",
+        "B08"
+      ],
+      "title": "Parity witnesses for distinct writers",
+      "statement": "Device schema stores owner/company-scoped sealed operations; the Web SQL writer checks company scope, operation identity and effective dates. Exact invariants have fixture evidence; different persistence or field shapes are not automatically equivalent.",
+      "refs": [
+        {
+          "path": "src/local-db/sqlite-schema.ts",
+          "anchor": "local_outbox"
+        },
+        {
+          "path": "src/local-db/sqlite-repository.test.ts",
+          "anchor": "rejects same id with changed digest"
+        },
+        {
+          "path": "scripts/verify-report-revision.mjs",
+          "anchor": "Same-ID replay cannot post or revise twice"
+        }
+      ],
+      "gap": "Hardware SQLCipher and exhaustive all-writer equivalence remain separate; a local SQLite fixture is not the device runtime.",
+      "status": "source-observed"
+    },
+    {
+      "id": "OP07-BOUNDED-EXPORT-V1",
+      "priority": 6,
+      "views": [
+        "B05",
+        "B06",
+        "B09"
+      ],
+      "title": "Large Lottery export compatibility boundary",
+      "statement": "The existing Lottery full export counts decoded UTF-16 units and stops reading past the v1 limit; workspace compact reads remain a separate contract, not a complete export.",
+      "refs": [
+        {
+          "path": "src/accounting/api.ts",
+          "anchor": "readLotteryExportText"
+        },
+        {
+          "path": "src/accounting/api.test.ts",
+          "anchor": "2_000_000"
+        },
+        {
+          "path": "src/lottery/workspace-unavailable.test.tsx",
+          "anchor": "compact-v1"
+        }
+      ],
+      "gap": "No new pagination, data limit, ownership or snapshot policy is authorized; verified v1 failure is not complete oversized transfer.",
+      "status": "source-observed"
+    },
+    {
+      "id": "OP11-STRUCTURAL-DELIVERY",
+      "priority": 4,
+      "views": [
+        "B07",
+        "B08",
+        "B09"
+      ],
+      "title": "Mapping, publication and owner evidence boundaries",
+      "statement": "The normal local preflight binds the exact Git range and cold-verifies its reviewed mapping. The authenticated push evidence reader checks the separate LSRE job and produces a private revision-guarded delivery plan.",
+      "refs": [
+        {
+          "path": "scripts/olab/preflight.mjs",
+          "anchor": "export function draftObjects"
+        },
+        {
+          "path": "scripts/olab/hosted-report.mjs",
+          "anchor": "export function makeHostedReport"
+        },
+        {
+          "path": "scripts/olab/hosted-report.test.mjs",
+          "anchor": "overall success does not conceal"
+        }
+      ],
+      "gap": "No claim that a tracked hook is installed on owner Termux; structural mapping and automatic reporting are not independent hosted or behavioral certification.",
+      "status": "source-observed"
+    },
+    {
+      "id": "DIAGNOSTICS-ERROR-BOUNDARY",
+      "priority": 5,
+      "views": [
+        "B06",
+        "B07",
+        "B09"
+      ],
+      "title": "Diagnostics data minimization",
+      "statement": "Native auth diagnostic stages are constrained; only known-shaped machine codes cross into the UI, with unclassified text replaced. Git reports serialize a fixed subset and distinguish actual computation from unknown runtime relationships.",
+      "refs": [
+        {
+          "path": "src/native-local/diagnostic.ts",
+          "anchor": "UNCLASSIFIED"
+        },
+        {
+          "path": "src/accounting/server-gateway.test.ts",
+          "anchor": "does not echo database or credential details"
+        },
+        {
+          "path": "scripts/olab/report.mjs",
+          "anchor": "export function makeReport"
+        }
+      ],
+      "gap": "Existing code-shaped native messages are not a general redaction layer; no new collection of real credentials, payloads or telemetry.",
+      "status": "source-observed"
+    },
+    {
+      "id": "SYNC-V2-OPERATION-BOUNDARIES",
+      "priority": 2,
+      "views": [
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B10"
+      ],
+      "title": "Dormant Sync V2 adaptation boundaries",
+      "statement": "Current protocol verifies company and operation identity; the encrypted outbox and account/company cursor tables are primitives. Daily Ledger uses its existing independent journal, not an active unified server feed.",
+      "refs": [
+        {
+          "path": "src/sync/protocol.ts",
+          "anchor": "export function confirmedReceipt"
+        },
+        {
+          "path": "src/sync/durable-outbox.ts",
+          "anchor": "createDurableEncryptedOutbox"
+        },
+        {
+          "path": "src/local-db/sqlite-schema.ts",
+          "anchor": "local_cursors"
+        },
+        {
+          "path": "src/daily-ledger/journal.ts",
+          "anchor": "export"
+        }
+      ],
+      "gap": "Future authoritative write adapter, old-client protocol, ordered feed, conflict policy and retention need approved integration work; no Sync activation here.",
+      "status": "source-observed"
     }
   ]
 }

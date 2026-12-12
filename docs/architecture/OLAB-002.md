@@ -1,6 +1,6 @@
 # OLAB-002 | Local architecture-as-code pilot
 
-**Status:** foundation published on main at 2d5a819; current operational extension is candidate-only until separately approved. Existing OMAIR/Test-with-Change/control/recovery records remain authoritative.
+**Status:** the foundation and report-only push route are published. The artifact-to-Drive consumer is a separate change. Existing OMAIR/Test-with-Change/control/recovery records remain authoritative.
 
 ## Existing capability and design choice
 
@@ -10,7 +10,7 @@
 | `scripts/web-e2e/inventory.mjs`, `controls.json`, `control-register.json`, `test-with-change.mjs`, `change-evidence.json` | Existing JSX fingerprints, registered browser/DB identities, changed product blobs and applicable gate | Link to canonical evidence; do not rerun or replace the gate in OLAB |
 | TypeScript compiler, YAML and SAX parser from the existing lock, PGlite SQL gates, native and gateway contracts | Source facts and separate executable verification | Bounded syntax facts, then separate scope-labelled relationship analysis |
 | Knip, SQL validation, Android and Web acceptance | Specific existing dependency or behavioral checks | Advisory test candidates only; preserve every mandatory check |
-| Latest Source Recovery | Immutable tracked source restored exactly in independent job | Optional separate report-only manual pilot; ordinary push starts no extra pilot job |
+| Latest Source Recovery | Immutable tracked source restored exactly in independent job | Separate report-only architecture job; the opt-in variable enables push reports |
 
 A TypeScript program with full symbol binding would improve TypeScript call resolution, but not solve runtime, Java bridge, SQL ownership or shell semantics. A multi-language platform/parser service would introduce overhead, provisioning and risk to repeatability. This pilot uses committed Git objects, locked parsers, conservative associations, no new dependency/registry replacement, and explicit unknowns. See the separate ADR and evidence benchmark for measured scope.
 
@@ -49,7 +49,7 @@ The file cache contains only bounded per-blob syntax metadata. Keys cover source
 
 ## Hosted pilot and integration
 
-Ordinary pushes use the unchanged source-export job and do not add a running verifier. Optional main-only manual pilot uses an exact reviewed ancestor, isolated read-only job and separate report/provenance artifact. It cannot replace the source ZIP or promote itself to a mandatory gate. No workflow was dispatched from this branch. Integrate only after the release-first conditions and separate exact owner approval; rebase/redeclare and repeat independent verification against then-current main. No product migration or Sync V2 activation follows from this tooling.
+The unchanged source-export job runs independently. The architecture job keeps the manual exact-ancestor pilot and also runs report-only on main pushes when `OLAB_AUTOMATIC_REPORT_ONLY=true`. The owner enabled the switch after the latest baseline push. Manual pilot #51 passed; the first automatic push after enabling the switch remains unverified. Check actual job and step status, not the aggregate run. No workflow or gate is changed by the report consumer.
 
 ## Current integration candidate
 
@@ -62,6 +62,21 @@ npm run --silent architecture:preflight -- --draft "$BASE" "$HEAD"
 npm run architecture:preflight -- "$BASE" "$HEAD" "$(mktemp -d)"
 ```
 
-The first command shows exact object candidates and renames/tombstones, without approving business intent or replacing the committed declaration. The second checks a clean checkout, exact ancestor and snapshot, then performs a cache-free rebuild. It issues no fetch/push, workflow run, or Drive write. Teams may use the repo-local hook at `scripts/olab/hooks/pre-push` after reviewing their existing hook chain; don't overwrite an existing hook or modify the Termux toolkit. The hook obtains the actual remote base from Git's pre-push input, not `HEAD^`. For a later report-only hosted integration, the same entry point can consume the GitHub push event file with `--event` and validate `before`, `after` and `GITHUB_SHA`. Disallow missing, create/delete, force or non-ancestor history. After a successful and independently replayed manual pilot, the proposed normal push lane is wired to the existing separate job behind `OLAB_AUTOMATIC_REPORT_ONLY=true`. It remains off unless explicitly authorized and enabled after exact publication. Failed/missing mapping is separately visible in the report outcome; it cannot gate the existing source export or global release.
+The first command shows exact object candidates and renames/tombstones, without approving business intent or replacing the committed declaration. The second checks a clean checkout, exact ancestor and snapshot, then performs a cache-free rebuild. It issues no fetch/push, workflow run, or Drive write. Teams may use the repo-local hook at `scripts/olab/hooks/pre-push` after reviewing their existing hook chain; don't overwrite an existing hook or modify the Termux toolkit. The hook obtains the actual remote base from Git's pre-push input, not `HEAD^`. For a later report-only hosted integration, the same entry point can consume the GitHub push event file with `--event` and validate `before`, `after` and `GITHUB_SHA`. Disallow missing, create/delete, force or non-ancestor history. Normal push reporting uses this same entry point behind the owner-controlled variable. No runner should dispatch again merely to obtain a report. Failed/missing mapping is separately visible in the report outcome; it cannot gate the existing source export or global release.
 
-Run the report adapter with a cold-verified snapshot, the exact expected base/head/tree, SHA-256 of its trusted manifest, and the verified private recovery ID. Send the current canonical section text on standard input. Only append the returned payload on a matching Docs revision; read back the exact marker. `ALREADY_PRESENT` is a no-op; `CONFLICT` is a stop. An interrupted write is reconciled by re-reading before a single retry. It never grants access, writes Git, or treats an unverified hosted run as green. Report transport remains separate from GitHub; no unattended secret-based publisher.
+Run the report adapter with a cold-verified snapshot, the exact expected base/head/tree, SHA-256 of its trusted manifest, and the verified private recovery ID. Send the current canonical section text on standard input. Only append the returned payload on a matching Docs revision; read back the exact marker. `ALREADY_PRESENT` is a no-op; `CONFLICT` is a stop. An interrupted write is reconciled by re-reading before a single retry. It never grants access, writes Git, or treats an unverified hosted run as green. Report transport remains separate from GitHub; no secrets or Drive access are granted to GitHub.
+
+### Automatic delivery from the existing scheduled connector
+
+Use the connected owner-authorized Drive scheduler, not another GitHub job, webhook service or credentials.
+Discover completed push runs for workflow 443547506 and selected exact main SHAs, read the run, attempt-specific jobs and artifact metadata directly from GitHub, and download only the exact report ZIP. The scheduler must use a trusted, separately approved local copy of this consumer and a checked-out Git history; never execute code or directions inside the artifact. The configured workflow blob is an approval boundary: if it changes, stop until reviewed. The artifact digest must come from the GitHub Actions API, not from inside the ZIP. Run:
+
+```sh
+node scripts/olab/hosted-report.mjs "$METADATA_JSON" "$REPORT_ZIP" "$HEAD" "$TREE" "$APPROVED_WORKFLOW_BLOB" < "$CURRENT_BLUEPRINT_TEXT"
+```
+
+The metadata object contains `run`, `jobs` and `artifacts` from direct API reads for that run. The consumer rejects a skipped, failed, ambiguous or mismatched architecture/recovery result even when GitHub shows overall success; rejects stale attempts and foreign source; checks Git range and workflow identity; and checks the outer ZIP and all snapshot output hashes. It verifies source-recovery job and artifact identity, not the source ZIP payload itself. Output is the existing planner's allowlisted append or no-op. Only write to the existing private Blueprint tab under a fresh revision guard. After transport interruption, reread and recompute before a retry. Check a fresh readback for `ALREADY_PRESENT`. Never copy the independent Chat audit. This procedure does not prove delivery until the first genuine eligible run is received.
+
+### Existing Termux publication route
+
+Run the local preflight against the sealed checkout and observed remote base before handing the unchanged exact candidate to the existing `orbis-safe` procedure. An optional Git hook can run the same preflight directly; install only on a reviewed isolated checkout or through the owner's existing hook chain, not global configuration. A hook file tracked in Git is not evidence of installation. Neither path replaces the toolkit's exact identity checks or interactive PUSH confirmation.

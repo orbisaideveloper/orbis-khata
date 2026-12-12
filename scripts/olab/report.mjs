@@ -44,17 +44,31 @@ export function planReport(existing, report) {
   const checksum = digest(json(report))
   const prefix = '[OLAB_REPORT:'+key+':'
   const marker = prefix+checksum+']'
-  const markers = existing.split(/\r?\n/u).filter(line=>line.startsWith(prefix))
+  const lines = existing.split(/\r?\n/u)
+  const markers = lines.filter(line=>line.includes('[OLAB_REPORT:'+key))
   const c=report.counts
-  const rows=[marker, 'OLAB implementation evidence • '+report.repository,
-    'Verified local source '+report.head+' / '+report.tree+' · compared with '+report.base,
+  const hosted=report.hosted
+  const origin=hosted ? [
+    'Automatic architecture implementation receipt (not independent audit) • '+report.repository,
+    'Selected source '+report.head+' / '+report.tree+' · compared with '+report.base
+  ] : ['OLAB implementation evidence • '+report.repository,
+    'Verified local source '+report.head+' / '+report.tree+' · compared with '+report.base]
+  const details=hosted ? [
+    'Architecture tooling tests, exact push verification and separate source export: successful for this report.',
+    'Application and independent hosted acceptance are not certified here. Static unknowns remain explicit.',
+    'Run: https://github.com/'+report.repository+'/actions/runs/'+hosted.run+'/attempts/'+hosted.attempt,
+    'Architecture artifact '+hosted.artifact+'; source recovery artifact '+hosted.recovery+'.',
+    'Blueprint index SHA256 '+hosted.blueprint+'; snapshot manifest SHA256 '+hosted.manifest+'.'
+  ] : ['GitHub hosted status is not attested by this record. Symbol counts are static; unknown relationships remain explicit.']
+  const rows=[marker, ...origin,
     'Mapping '+c.mapped+'/'+c.changed+'; '+c.views+' views; '+c.modules+' modules; '+c.foundationRefs+' source anchors; '+c.findings+' drift findings.',
-    'GitHub hosted status is not attested by this record. Symbol counts are static; unknown relationships remain explicit.',
+    ...details,
     ...report.paths.map(row=>row.status+' '+(row.previous?row.previous+' → ':'')+row.path+
       ' ('+row.symbols+' symbols; '+row.unknowns+' unknown annotations)'),
     ...(report.recovery?['Private recovery: https://drive.google.com/file/d/'+report.recovery+'/view']:[])]
   const rendered = rows.join('\n')
-  if (markers.length===1 && markers[0]===marker && existing.replace(/\r\n/gu,'\n').includes(rendered)) {
+  const start = lines.indexOf(marker)
+  if (markers.length===1 && start>=0 && lines.slice(start,start+rows.length).join('\n')===rendered) {
     return {status:'ALREADY_PRESENT', key, marker}
   }
   if (markers.length) return {status:'CONFLICT', key, marker}

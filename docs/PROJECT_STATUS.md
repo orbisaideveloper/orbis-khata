@@ -2790,3 +2790,8 @@ See [SONAR-CORRECTIONS-20261017.md](SONAR-CORRECTIONS-20261017.md) for every rep
 ### Khata post-merge quality repair — 2026-12-04 IST
 - Baseline a0e8e82e: main quality failed three tests and statements/functions coverage; Android candidate and Full Web E2E passed. Correct stale assertions and add targeted regressions for Google account actions, printing and selected document exports. Remove unused correction-helper export without changing its behavior.
 - 90 focused tests PASS; 48 correction regression tests PASS (overlap 35). Typecheck, lint (zero errors), JSCPD (zero clones) and KNIP with supported parser fallback PASS. Full coverage/Sonar pending hosted CI; no gate configuration changes. See docs/handovers/2026-12-04-ORBIS-KHATA-QUALITY-REPAIR.md for recovery, dependency limitation and evidence.
+
+### OLAB/OFRA automatic delivery implementation checkpoint
+- Base ed87f44: current LSRE report-only lane belongs to the existing workflow, separate from source export. The owner enabled the optional push route after that commit's push. Manual pilot and first automatic push evidence are not interchangeable.
+- Add a strict consumer for exact-run push artifacts and the existing revision-guarded private report planner. Extend the existing foundation register with named recovery, parity, export, mapping, diagnostics and dormant synchronization boundaries.
+- Audit the sealed candidate before any normal push. The next genuine approved main push is the hosted/Drive proof. No product runtime, mandatory CI gate, deployment or Sync V2 activation.
