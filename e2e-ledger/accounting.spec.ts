@@ -126,6 +126,9 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
         await expect(form).toHaveCount(0)
         await expect(food).toContainText(`₹350.00 / ₹${plan}.00`)
         const details = page.getByRole('dialog', { name: 'Food' })
+        // Saving returns to the category list. Verify that the saved limit survives reopening.
+        await expect(details).not.toBeVisible()
+        await food.click()
         await expect(details).toBeVisible()
         await details.getByRole('button', { name: 'Cancel', exact: true }).click()
         await expect(details).not.toBeVisible()

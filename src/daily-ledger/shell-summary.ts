@@ -1,6 +1,6 @@
 import { recurringDueDate } from './calendar'
 import { householdView } from './household'
-import { loanDirection, summarize, type Entry } from './journal'
+import { loanDirection, summarize, summarizeDailyIncome, type Entry } from './journal'
 import { effectiveLedgerEntries } from './ledger-rows'
 
 export function periodEnd(month: string, day: string) {
@@ -19,14 +19,14 @@ function rangedIncomeExpense(entries: readonly Entry[], from: string, through: s
   let income = 0n
   let expense = 0n
   for (const [month, rows] of byMonth) {
-    const result = summarize(rows, periodEnd(month, through)).month
+    const result = summarizeDailyIncome(rows, periodEnd(month, through)).month
     income += result.income
     expense += result.expense
   }
   return {income, expense}
 }
 
-export function shellSummary(entries: readonly Entry[], from: string, through: string) {
+export function shellSummary(entries: readonly Entry[], from: string, through: string, wallet?: 'cash'|'bank') {
   // The same effective-history rules as regular Daily Ledger views apply before date filtering.
   const effective = effectiveLedgerEntries(entries)
   const {balance} = summarize(effective, through)
@@ -34,5 +34,22 @@ export function shellSummary(entries: readonly Entry[], from: string, through: s
   const due = (kind:'lend'|'borrow') => loans.filter(row => !row.reversed && loanDirection(row.command.kind) === kind)
     .reduce((sum,row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
   const bills = billRows.filter(row => !row.reversed).reduce((sum,row) => sum + BigInt(row.amountMinor) - row.paid, 0n)
-  return {cash:balance.cash, ...rangedIncomeExpense(effective, from, through), receivable:due('lend'), payable:due('borrow')+bills}
+  const scope = wallet ? effective.filter(({postings})=>postings.some(posting=>posting.account===wallet)) : effective
+  return {cash:balance.cash, ...rangedIncomeExpense(scope, from, through), receivable:due('lend'), payable:due('borrow')+bills}
+}
+
+export function explainWalletBalance(entries: readonly Entry[], from: string, through: string, wallet?: 'cash'|'bank') {
+  const result = {opening:0n, cashSetup:0n, received:0n, paid:0n}
+  for (const {command, postings} of effectiveLedgerEntries(entries)) {
+    if (command.date > through) continue
+    const movement = postings.reduce((sum, row) =>
+      (wallet ? row.account === wallet : row.account === 'cash' || row.account === 'bank')
+        ? sum + BigInt(row.delta) : sum, 0n)
+    if (command.date < from) result.opening += movement
+    else if (command.kind === 'opening') result.cashSetup += movement
+    else if (movement > 0n) result.received += movement
+    else result.paid -= movement
+  }
+  const {opening, cashSetup, received, paid} = result
+  return {...result, closing: opening + cashSetup + received - paid}
 }

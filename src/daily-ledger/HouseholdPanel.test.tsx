@@ -66,7 +66,9 @@ it('shows the corrected statement without cancelled repayments or entry controls
   openAnna([reversed, paid, ...entries])
   expect(screen.queryByRole('row', { name: /Partial/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('row', { name: /Cancelled payment/ })).not.toBeInTheDocument()
-  expect(screen.getByRole('row', { name: /November principal.*37[.]00/ })).toBeVisible()
+  expect(screen.getByRole('row', { name: /20\/11\/26 Cash.*12[.]00/ })).toBeVisible()
+  expect(screen.getByText('Closing balance').closest('p')).toHaveTextContent('₹37.00')
+  expect(screen.getByRole('table')).not.toHaveTextContent('November principal')
   expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
   expect(screen.queryByText('Loan action')).not.toBeInTheDocument()
 })
@@ -127,7 +129,8 @@ it('downloads and shares the same full statement shown in print', async () => {
   const popup = vi.spyOn(window, 'open').mockReturnValue(null)
   openAnna()
   const statement = expect.objectContaining({
-    name: 'Anna Seller', from: '2026-10-15',
+    name: 'Anna Seller', from: '2026-10-15', to: date, layout: 'party-statement',
+    totals: ['Received: ₹0.00', 'Paid: ₹37.00', 'Closing balance: ₹37.00', expect.stringContaining('Balance:')],
     rows: expect.arrayContaining([['2026-11-20', expect.stringContaining('November principal'), '—', '₹12.00', '₹37.00']]),
   })
   fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
@@ -230,4 +233,75 @@ it('acceptance reverses only the targeted recorded bill payment, not its parent 
  fireEvent.click(within(row).getByRole('button',{name:'Reverse entry'}))
  expect(onAction).toHaveBeenCalledExactlyOnceWith({kind:'reversal',originalId:payment.command.id})
  expect(screen.getByText(/Outstanding.*77[.]00/u)).toBeVisible()
+})
+
+it('keeps compact controls on the exact eligible row and the full export on the exact party', async () => {
+  const records = fixture()
+  const partial = postHousehold({ kind: 'loanRepay', version: 1, id: crypto.randomUUID(),
+    obligationId: records[0].command.id, wallet: 'bank', amountMinor: '500', date: '2026-11-21', note: 'Bank receipt' }, records, date)
+  const other = postHousehold({ kind: 'borrow', version: 1, id: crypto.randomUUID(), personId: records[3].command.id,
+    wallet: 'cash', amountMinor: '9999', date: '2026-11-22', note: 'Other party only' }, records, date)
+  const onPersonEdit = vi.fn(), onPersonDelete = vi.fn()
+  render(<HouseholdPanel entries={[other, partial, ...records]} day={date} language="en" screen="people"
+    onAction={vi.fn()} onGroup={vi.fn()} onPersonEdit={onPersonEdit} onPersonDelete={onPersonDelete}/>)
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller.*32[.]00/ }))
+  const table = screen.getByRole('table')
+  const settlement = within(table).getByRole('row', { name: /21\/11\/26 Bank.*5[.]00/ })
+  expect(settlement).not.toHaveTextContent('Bank receipt')
+  expect(table).not.toHaveTextContent('₹32.00')
+  expect(within(table).queryByRole('row', { name: /22\/11\/26/ })).toBeNull()
+  const blocked = within(table).getByRole('row', { name: /20\/11\/26 Cash/ })
+  expect(within(blocked).getByRole('button', { name: 'Edit' })).toBeDisabled()
+  expect(within(blocked).getByRole('button', { name: 'Delete' })).toBeDisabled()
+  fireEvent.click(within(settlement).getByRole('button', { name: 'Edit' }))
+  fireEvent.click(within(settlement).getByRole('button', { name: 'Delete' }))
+  expect(onPersonEdit).toHaveBeenCalledExactlyOnceWith(partial.command)
+  expect(onPersonDelete).toHaveBeenCalledExactlyOnceWith(partial.command)
+  fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+  await waitFor(() => expect(exportStatement).toHaveBeenLastCalledWith(expect.objectContaining({
+    name: 'Anna Seller', from: '2026-10-15', to: date,
+    rows: [
+      ['2026-10-15', expect.stringContaining('October principal'), '—', '₹25.00', '₹25.00'],
+      ['2026-11-20', expect.stringContaining('November principal'), '—', '₹12.00', '₹37.00'],
+      ['2026-11-21', expect.stringContaining('Bank receipt'), '₹5.00', '—', '₹32.00'],
+    ],
+    totals: ['Received: ₹5.00', 'Paid: ₹37.00', 'Closing balance: ₹32.00', expect.stringContaining('Balance:')],
+  }), 'print'))
+})
+
+it('uses the resolved account name for all three outputs, not on the phone statement', async () => {
+  const reader = vi.fn().mockResolvedValue('Synthetic Account Owner')
+  const popup = vi.spyOn(window, 'open').mockReturnValue(null)
+  render(<HouseholdPanel entries={fixture()} day={date} language="en" screen="people"
+    onAction={vi.fn()} onGroup={vi.fn()} readStatementIssuer={reader}/>)
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+  expect(screen.queryByText('Synthetic Account Owner')).toBeNull()
+  expect(reader).not.toHaveBeenCalled()
+  const document = expect.objectContaining({
+    name: 'Anna Seller',
+    statementHeading: { issuer: 'Synthetic Account Owner', partyLabel: 'Party statement' },
+  })
+  for (const [label, kind] of [['Download PDF', 'pdf'], ['Share statement', 'share'], ['Print', 'print']]) {
+    const button = screen.getByRole('button', { name: label })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    await waitFor(() => expect(exportStatement).toHaveBeenLastCalledWith(document, kind, null, expect.any(AbortSignal)))
+  }
+  expect(screen.queryByText('Synthetic Account Owner')).toBeNull()
+  popup.mockRestore()
+})
+it('does not start a document output if the selected party closes while resolving the account', async () => {
+  exportStatement.mockClear()
+  let finish: (name: string) => void = () => {}
+  const reader = vi.fn(() => new Promise<string>(done => { finish = done }))
+  render(<HouseholdPanel entries={fixture()} day={date} language="en" screen="people"
+    onAction={vi.fn()} onGroup={vi.fn()} readStatementIssuer={reader}/>)
+  fireEvent.click(screen.getByRole('button', { name: /Anna Seller/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Share statement' }))
+  await waitFor(() => expect(reader).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: 'People' }))
+  finish('Stale account')
+  expect(reader.mock.calls).toHaveLength(1)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(exportStatement).not.toHaveBeenCalled()
 })

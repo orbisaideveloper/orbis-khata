@@ -66,3 +66,15 @@ test('reports orphaned and duplicate control-to-feature edges and malformed inpu
   options.controlFeatures = null
   assert.equal(inspect(fixture(),read,[],options).findings[0].code,'INVALID_CONTROL_FEATURE_SCHEMA')
 })
+
+test('a reviewed binary dependency must match its exact Git blob, not a decoded header or missing object',()=>{
+  const m=fixture()
+  const path='src/ledger-texture.png', blob='a'.repeat(40)
+  m.features[0].domains.dependencies.refs.push({path,blob})
+  const options={changeEvidence:{[path]:{}},readTrackedBlob:key=>key===path?blob:null}
+  assert.equal(inspect(m,read,[path],options).findings.length,0)
+  assert.ok(inspect(m,read,[path],{...options,readTrackedBlob:()=> 'b'.repeat(40)}).findings.some(x=>x.code==='STALE_REFERENCE'))
+  assert.ok(inspect(m,read,[path],{}).findings.some(x=>x.code==='STALE_REFERENCE'))
+  m.features[0].domains.dependencies.refs[0].anchor='PNG'
+  assert.ok(inspect(m,read,[path],options).findings.some(x=>x.code==='INVALID_REFERENCE'))
+})

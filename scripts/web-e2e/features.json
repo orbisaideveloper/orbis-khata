@@ -275,13 +275,18 @@
         "ledger-accounting-04",
         "ledger-accounting-08",
         "DB-11",
-        "DB-12"
+        "DB-12",
+        "central-daily-budget-r3",
+        "central-daily-household-category-r3",
+        "central-daily-emi-r3",
+        "central-daily-bill-edit-r3"
       ],
       "negative": [
         "ledger-accounting-08",
         "DB-02",
         "DB-08",
-        "DB-10"
+        "DB-10",
+        "DB-18"
       ],
       "boundary": [
         "ledger-accounting-07",
@@ -289,7 +294,7 @@
         "DB-03"
       ],
       "status": "PARTIAL",
-      "blocker": "Full category, savings, dues and month boundary real-browser matrix pending."
+      "blocker": "Scoped synthetic month/day, bills, savings and dues now covered; broader category/device/provider acceptance remains separate."
     },
     {
       "id": "DOC-01",

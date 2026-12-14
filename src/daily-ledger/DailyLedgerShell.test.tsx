@@ -15,7 +15,11 @@ const layers = () => screen.getByRole('dialog')
 const nav = () => within(screen.getByRole('navigation',{name:'Daily Ledger shortcuts'}))
 const click = (name: string|RegExp, scope = screen) => fireEvent.click(scope.getByRole('button',{name}))
 const clickIn = (name: string|RegExp) => fireEvent.click(within(layers()).getByRole('button',{name}))
-const menu = () => click('Open navigation')
+const menu = () => {
+  click('Open navigation')
+  fireEvent.click(within(layers()).getByText('More options',{selector:'summary'}))
+}
+const entryContext = (direction:'Receive'|'Payment') => { menu(); clickIn(new RegExp('^'+direction+'\\s*›$','u')) }
 const back = () => window.dispatchEvent(new Event('orbis-native-back',{cancelable:true}))
 
 beforeEach(()=>{window.history.replaceState({khataView:'daily'},'')})
@@ -41,7 +45,7 @@ function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={},
 
 it('routes the exact menu groups to existing panels, keeps business writes inactive, and hands off canonical settings, backup, and help',async()=>{
   const {links,save,view}=setup([person()])
-  await screen.findByRole('region',{name:'Current cash'})
+  await screen.findByRole('region',{name:'Current balance'})
   const selectSection=(section:string,action:string)=>{
     menu()
     const heading=within(layers()).getByText(section,{selector:'summary',exact:true})
@@ -51,7 +55,7 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   selectSection('Monthly Budget','Budget overview')
   expect(view.container.querySelector('.daily-budget-dashboard')).toBeVisible()
   fireEvent.click(nav().getByRole('button',{name:'Home'}))
-  expect(screen.getByRole('region',{name:'Current cash'})).toBeVisible()
+  expect(screen.getByRole('region',{name:'Current balance'})).toBeVisible()
   selectSection('Monthly Budget','Categories')
   expect(screen.getByRole('button',{name:'Budget categories'})).toBeVisible()
   selectSection('Monthly Budget','Monthly bills')
@@ -85,7 +89,7 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent('—')
   menu()
   clickIn(/Reports/)
-  expect(nav().getByRole('button',{name:'Reports'})).toHaveAttribute('aria-current','page')
+  expect(nav().getByRole('button',{name:'Daily Ledger'})).toHaveAttribute('aria-current','page')
   menu();clickIn(/Backup & Restore/)
   menu();clickIn(/Help & Tutorials/)
   expect(links.onBackup).toHaveBeenCalledOnce()
@@ -95,10 +99,10 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   clickIn('Opening balance')
   expect(screen.getByRole('button',{name:/Opening balance · Cash/})).toBeVisible()
   fireEvent.click(nav().getByRole('button',{name:'Home'}))
-  expect(screen.getByRole('region',{name:'Current cash'})).toBeVisible()
-  click('Modules');clickIn(/Daily Ledger/)
+  expect(screen.getByRole('region',{name:'Current balance'})).toBeVisible()
+  menu();clickIn(/^Modules/u);clickIn(/Daily Ledger/)
   expect(links.onModule).not.toHaveBeenCalled()
-  click('Modules');clickIn('Khata Boi')
+  menu();clickIn(/^Modules/u);clickIn('Khata Boi')
   expect(links.onModule).toHaveBeenCalledWith('khata')
   click('Home')
   expect(links.onHome).toHaveBeenCalledOnce()
@@ -108,18 +112,12 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
 it('sets and validates monthly and custom periods using existing journal entries; ignores invalid route state',async()=>{
   const {view,save}=setup([post({...header(),kind:'income',wallet:'cash',amountMinor:'100500'})])
   expect(await screen.findByText(currency+'1,005.00',{selector:'.ms-cash'})).toBeVisible()
-  const prev=screen.getByRole('button',{name:'Previous month'})
-  fireEvent.click(prev)
-  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹0.00')
-  click('Next month')
-  expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹1,005.00')
-  click(/^Select month,/)
+  fireEvent.click(view.container.querySelector('.dl-r3-toolbar .dl-r3-period')!)
   const month=layers().querySelector('input[type=month]')!
   fireEvent.change(month,{target:{value:'2025-01'}})
   clickIn('Apply')
   expect(view.container.querySelector('.ms-cash')).toHaveTextContent('₹0.00')
-  click('Date range')
-  click(/^Date range,/)
+  fireEvent.change(screen.getByLabelText('Date range'),{target:{value:'range'}})
   const from=layers().querySelector('input[name=start]')!, to=layers().querySelector('input[name=end]')!
   fireEvent.change(from,{target:{value:'2025-12-31'}})
   fireEvent.change(to,{target:{value:'2025-12-01'}})
@@ -132,7 +130,7 @@ it('sets and validates monthly and custom periods using existing journal entries
     window.history.replaceState({khataView:'daily',dailyLocation:{page:'not-a-route'}},'')
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
-  expect(screen.getByRole('heading',{name:'ORBIS Daily Ledger'})).toBeVisible()
+  expect(screen.getByRole('heading',{name:'Daily Ledger'})).toBeVisible()
   expect(save).not.toHaveBeenCalled()
 })
 
@@ -140,7 +138,7 @@ it('selects the exact transaction context before any write and preserves the sin
   const who=person()
   const original=post({...header(),kind:'borrow',wallet:'cash',amountMinor:'3000',personId:who.command.id})
   const {save,view}=setup([original,who])
-  await screen.findByRole('region',{name:'Current cash'})
+  await screen.findByRole('region',{name:'Current balance'})
   const groupAction=(group:string,label:string)=>{
     menu()
     const heading=within(layers()).getByText(group,{selector:'summary',exact:true})
@@ -158,10 +156,10 @@ it('selects the exact transaction context before any write and preserves the sin
   act(()=>{back()})
   groupAction('Debts & Dues','Make payment')
   act(()=>{back()})
-  fireEvent.click(nav().getByRole('button',{name:'Receive'}))
+  entryContext('Receive')
   clickIn('Monthly Budget')
   act(()=>{back()})
-  fireEvent.click(nav().getByRole('button',{name:'Payment'}))
+  entryContext('Payment')
   expect(within(layers()).getByRole('button',{name:'Simple Business Accounts'})).toBeDisabled()
   clickIn('Debts & Dues')
   const form=view.container.querySelector<HTMLFormElement>('.daily-form')!
@@ -180,9 +178,12 @@ it('retries a failed list without exposing a write and closes overlays on native
   const list=vi.fn<LedgerStore['list']>().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce([])
   const h=setup([],{list})
   await screen.findByRole('alert')
-  expect(nav().getByRole('button',{name:'Receive'})).toBeDisabled()
+  expect(screen.queryByRole('button',{name:/Money received Record income/})).toBeNull()
+  entryContext('Receive')
+  expect(within(layers()).getByRole('button',{name:'Monthly Budget'})).toBeDisabled()
+  act(()=>{back()})
   click('Try again')
-  await screen.findByRole('region',{name:'Current cash'})
+  await screen.findByRole('region',{name:'Current balance'})
   menu()
   act(()=>{expect(back()).toBe(false)})
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -209,8 +210,8 @@ function inMemoryIntent() {
 }
 
 async function openBusinessReceipt() {
-  await screen.findByRole('region',{name:'Current cash'})
-  fireEvent.click(nav().getByRole('button',{name:'Receive'}))
+  await screen.findByRole('region',{name:'Current balance'})
+  entryContext('Receive')
   clickIn('Simple Business Accounts')
   const save = await screen.findByRole('button',{name:'Save receipt'})
   await screen.findByRole('button',{name:'Synthetic receipt party'})
@@ -265,7 +266,7 @@ it.each([422,401,409])('handles a %d response without converting an inconclusive
   }
 })
 
-it('rejects a future month and keeps business cash separate from personal budget across a custom period',async ()=>{
+it('rejects a future month and keeps business cash in the main balance but outside Income across a custom period',async ()=>{
   const date='2026-12-07', inPeriod='2026-12-02'
   const partyId=businessParty.id, categoryId=businessCategory.id
   const receipt=(day:string,minor:string)=>post({...header(),date:day,kind:'businessCash',direction:'receive',
@@ -276,32 +277,31 @@ it('rejects a future month and keeps business cash separate from personal budget
   vi.setSystemTime(new Date(date+'T09:00Z'))
   try{
     const data=[receipt(date,'2400'),receipt(inPeriod,'2000'),receipt('2026-11-07','4400'),payment,personal,payCategory,...businessJournal]
-    const {save}=setup(data,{businessAccounts:true})
-    await screen.findByRole('region',{name:'Current cash'})
-    const card=()=>screen.getByRole('button',{name:/Simple Business Accounts.*Collections/u})
-    expect(card()).toHaveTextContent('₹44.00')
-    expect(card()).toHaveTextContent('₹8.00')
-    expect(card()).toHaveTextContent('₹36.00')
-    expect(screen.getByRole('button',{name:/Monthly Budget.*Income/u})).toHaveTextContent('₹7.00')
-    click(/^Select month,/)
+    const {save,view}=setup(data,{businessAccounts:true})
+    await screen.findByRole('region',{name:'Current balance'})
+    const openBusiness=()=>{ menu(); clickIn('Simple Business Accounts') }
+    const profit=()=>screen.getByRole('region',{name:'Net cash profit'})
+    expect(screen.getByRole('region',{name:'Current balance'})).toHaveTextContent('₹87.00')
+    expect(screen.getByRole('button',{name:/Income.*₹7.00/u})).toBeVisible()
+    openBusiness()
+    expect(profit()).toHaveTextContent(/Net cash profit₹36Total collections₹44Total expenses₹8/u)
+    fireEvent.click(nav().getByRole('button',{name:'Home'}))
+    fireEvent.click(view.container.querySelector('.dl-r3-toolbar .dl-r3-period')!)
     const month=layers().querySelector('input[type=month]')!
     fireEvent.change(month,{target:{value:'2027-01'}})
     fireEvent.submit(month.closest('form')!)
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a valid date range.')
-    expect(card()).toHaveTextContent('₹44.00')
+    expect(screen.getByRole('button',{name:/Income.*₹7.00/u})).toBeVisible()
     clickIn('Close')
-    click('Date range')
-    click(/^Date range,/)
+    fireEvent.change(screen.getByLabelText('Date range'),{target:{value:'range'}})
     const from=layers().querySelector('input[name=start]')!, through=layers().querySelector('input[name=end]')!
     fireEvent.change(from,{target:{value:'2026-12-01'}})
     fireEvent.change(through,{target:{value:inPeriod}})
     clickIn('Apply')
-    expect(card()).toHaveTextContent('₹20.00')
-    expect(card()).toHaveTextContent('₹12.00')
-    fireEvent.click(card())
-    expect(screen.queryByRole('region',{name:'Current cash'})).toBeNull()
+    openBusiness()
+    expect(screen.queryByRole('region',{name:'Current balance'})).toBeNull()
     expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent(/Net cash profit₹12Total collections₹20Total expenses₹8/u)
-    fireEvent.click(nav().getByRole('button',{name:'Payment'}))
+    click('+ Expense')
     expect(await screen.findByRole('button',{name:'Save payment'})).toBeVisible()
     expect(save).not.toHaveBeenCalled()
   }finally{vi.useRealTimers()}
@@ -309,7 +309,7 @@ it('rejects a future month and keeps business cash separate from personal budget
 
 it('reopens the budget from Categories without creating a journal entry', async () => {
   const {save,view}=setup([])
-  await screen.findByRole('region',{name:'Current cash'})
+  await screen.findByRole('region',{name:'Current balance'})
   menu()
   const section=within(layers()).getByText('Monthly Budget',{selector:'summary',exact:true})
   fireEvent.click(section)
@@ -322,7 +322,7 @@ it('reopens the budget from Categories without creating a journal entry', async 
 it('selects the correct debt direction from the People shortcuts without posting',async()=>{
   const party=person()
   const {save,view}=setup([party])
-  await screen.findByRole('region',{name:'Current cash'})
+  await screen.findByRole('region',{name:'Current balance'})
   menu()
   const section=within(layers()).getByText('Debts & Dues',{selector:'summary',exact:true})
   fireEvent.click(section)
@@ -345,7 +345,7 @@ it('selects the correct debt direction from the People shortcuts without posting
 it('acceptance uses the dedicated savings page and saves only the confirmed allocation without spending it',async()=>{
  const bank=post({...header(),kind:'opening',wallet:'bank',amountMinor:'98500'})
  const {save}=setup([bank])
- await screen.findByRole('region',{name:'Current cash'})
+ await screen.findByRole('region',{name:'Current balance'})
  menu()
  fireEvent.click(within(layers()).getByText('Monthly Budget',{selector:'summary'}))
  clickIn('Savings')
@@ -362,7 +362,7 @@ it('acceptance opening balance route disables active Cash and targets the origin
  const bank=post({...header(),kind:'opening',wallet:'bank',amountMinor:'9500'})
  const reversal=post({...header(),kind:'reversal',originalId:bank.command.id},bank)
  const {save}=setup([reversal,bank,cash])
- await screen.findByRole('region',{name:'Current cash'})
+ await screen.findByRole('region',{name:'Current balance'})
  menu();clickIn(/Settings/);clickIn('Opening balance')
  expect(screen.getByRole('button',{name:'Opening balance · Cash'})).toBeDisabled()
  click('Opening balance · Bank')
@@ -381,7 +381,7 @@ it.each(['categories','budget'] as const)('acceptance refreshes the stable categ
  const saveCategory=vi.fn(async()=>{category=replacement;return category})
  const existing=post({...header(),kind:'expense',wallet:'cash',category:'other',categoryLabel:old.name,amountMinor:'975'})
  const {save,journal}=setup([existing],{categoryMaster:{list:read,save:saveCategory}})
- await screen.findByRole('region',{name:'Current cash'})
+ await screen.findByRole('region',{name:'Current balance'})
  act(()=>{window.dispatchEvent(new CustomEvent('orbis-daily-navigate',{detail:target}))})
  const before=await screen.findByText(old.name,{selector:'.daily-category-master li > span'})
  const startedReads=read.mock.calls.length
@@ -394,4 +394,122 @@ it.each(['categories','budget'] as const)('acceptance refreshes the stable categ
  await vi.waitFor(()=>expect(read.mock.calls.length).toBeGreaterThan(startedReads+1))
  expect(journal).toEqual([existing])
  expect(save).not.toHaveBeenCalled()
+})
+
+it('shows the fixed R3 navigation order, one current tab, the approved header controls and exact account balance',async()=>{
+  const wallet=(kind:'cash'|'bank',value:string)=>post({...header(),kind:'opening',wallet:kind,amountMinor:value})
+  const {save,view}=setup([wallet('cash','4500'),wallet('bank','5535')])
+  expect(await screen.findByRole('region',{name:'Current balance'})).toHaveTextContent('₹100.35')
+  const banner=within(screen.getByRole('banner'))
+  expect(banner.getByText('ORBIS')).toBeVisible()
+  expect(banner.getByRole('heading',{name:'Daily Ledger'})).toBeVisible()
+  expect(banner.getAllByRole('button').map(b=>b.getAttribute('aria-label'))).toEqual(['Open navigation','Back'])
+  const tabs=nav().getAllByRole('button')
+  expect(tabs.map(x=>x.textContent)).toEqual(['Home','Daily Ledger','Budget','Debts & Dues'])
+  expect(tabs.filter(x=>x.hasAttribute('aria-current'))).toEqual([tabs[0]])
+  fireEvent.change(screen.getByRole('combobox',{name:'Accounts'}),{target:{value:'bank'}})
+  expect(screen.getByRole('region',{name:'Current balance · Bank'})).toHaveTextContent('₹55.35')
+  click('Open navigation')
+  expect([...layers().querySelectorAll('.dl-r3-menurow')].map(x=>x.textContent)).toEqual([
+    'Daily Ledger','Budget','Debts & Dues','Categories','Simple Business Accounts','Monthly bills','Reports','Accounts','Settings','Help & Tutorials',
+  ])
+  act(()=>{back()})
+  fireEvent.click(view.container.querySelector('[data-action=receive]')!)
+  expect(view.container.querySelector('form[data-flow=income]')).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('opens the selected period picker and keeps the committed filter until a valid range is applied',async()=>{
+  vi.useFakeTimers({toFake:['Date']})
+  vi.setSystemTime(new Date('2026-12-08T12:00:00Z'))
+  try {
+    const {view,save}=setup([post({...header(),date:'2026-12-07',kind:'income',wallet:'cash',amountMinor:'200'})])
+    await screen.findByRole('region',{name:'Current balance'})
+    const toolbar=within(view.container.querySelector('.dl-r3-toolbar')!)
+    const mode=toolbar.getByRole('combobox',{name:'Date range'})
+    const select=(value:string)=>fireEvent.change(mode,{target:{value}})
+    expect(toolbar.getByRole('button',{name:'December'})).toBeVisible()
+    select('range')
+    expect(layers()).toHaveAccessibleName('Date range')
+    clickIn('Close')
+    expect(mode).toHaveValue('month')
+    select('range')
+    const start=within(layers()).getByLabelText('Start date')
+    const end=within(layers()).getByLabelText('End date')
+    fireEvent.change(start,{target:{value:'2026-12-07'}})
+    fireEvent.change(end,{target:{value:'2026-12-09'}})
+    fireEvent.submit(end.closest('form')!)
+    expect(screen.getByRole('alert')).toBeVisible()
+    fireEvent.change(end,{target:{value:'2026-12-07'}})
+    clickIn('Apply')
+    expect(toolbar.getByRole('button',{name:/07.*12.*26.*07.*12.*26/u})).toBeVisible()
+    expect(screen.getByRole('button',{name:/Income.*₹2.00/u})).toBeVisible()
+    select('all')
+    expect(toolbar.queryByRole('button')).toBeNull()
+    select('month')
+    expect(layers()).toHaveAccessibleName('Select month')
+    clickIn('Apply')
+    expect(toolbar.getByRole('button',{name:'December'})).toBeVisible()
+    expect(save).not.toHaveBeenCalled()
+  } finally {vi.useRealTimers()}
+})
+
+it('labels closing balances by account, distinguishes flows, and never shows fake budget progress',async()=>{
+  vi.setSystemTime(new Date('2026-12-08T12:00:00Z'))
+  try {
+    const {view}=setup([
+      post({...header(),kind:'income',wallet:'bank',date:'2026-11-02',amountMinor:'4500'}),
+      post({...header(),kind:'income',wallet:'cash',date:'2026-12-03',amountMinor:'500'}),
+    ])
+    await screen.findByRole('region',{name:'Current balance'})
+    expect(screen.getByText('No budget set')).toBeVisible()
+    expect(view.container.querySelector('.dl-r3-budgetbody progress')).toBeNull()
+    fireEvent.change(screen.getByRole('combobox',{name:'Accounts'}),{target:{value:'bank'}})
+    expect(screen.getByRole('region',{name:'Current balance · Bank'})).toHaveTextContent('₹45.00')
+    expect(screen.getByText('Dues include all accounts.')).toBeVisible()
+    expect(screen.getByRole('button',{name:/Income.*₹0.00/u})).toBeVisible()
+    click('December')
+    fireEvent.change(layers().querySelector('input[type=month]')!,{target:{value:'2026-11'}})
+    clickIn('Apply')
+    expect(screen.getByRole('region',{name:/Closing balance · Bank · .*Nov 2026/u})).toHaveTextContent('₹45.00')
+    expect(screen.getByRole('button',{name:/Income.*₹45.00/u})).toBeVisible()
+    fireEvent.click(nav().getByRole('button',{name:'Budget'}))
+    expect(screen.getByText('No budget set')).toBeVisible()
+    expect(view.container.querySelector('.daily-budget-status progress')).toBeNull()
+    expect(view.container.querySelector('.daily-budget-totals')).not.toHaveTextContent('Over budget')
+  } finally {vi.useRealTimers()}
+})
+
+it('updates one live quick-entry preview without writing or creating a pending receipt',async()=>{
+  const {save,view}=setup()
+  await screen.findByRole('region',{name:'Current balance'})
+  fireEvent.click(view.container.querySelector('[data-action=receive]')!)
+  const form=view.container.querySelector<HTMLFormElement>('form[data-flow=income]')!
+  const amount=form.querySelector('input[name=amount]')!
+  fireEvent.change(amount,{target:{value:'30.25'}})
+  expect(within(form).getByText('Entry preview',{exact:true})).toBeInTheDocument()
+  expect(within(form).queryByRole('button',{name:'Entry preview'})).not.toBeInTheDocument()
+  expect(form.querySelector('output')).toHaveTextContent('Money received ₹30.25')
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.change(amount,{target:{value:'40.25'}})
+  expect(form.querySelector('output')).toHaveTextContent('Money received ₹40.25')
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.submit(form)
+  await screen.findByRole('region',{name:'Current balance'})
+  expect(save).toHaveBeenCalledOnce()
+  expect(save.mock.calls[0][0]).toMatchObject({kind:'income',wallet:'cash',amountMinor:'4025'})
+})
+
+
+it('opens a read-only full-page balance explanation without changing the journal', async()=>{
+  const income=post({...header(),kind:'income',wallet:'cash',amountMinor:'8000'})
+  const {save}=setup([income])
+  await screen.findByRole('region',{name:'Current balance'})
+  click('How this balance is calculated')
+  const region=within(screen.getByRole('region',{name:'How this balance is calculated'}))
+  expect(region.getByText('Closing balance').parentElement).toHaveTextContent('₹80.00')
+  expect(region.getByText(/A past debt added/u)).toBeInTheDocument()
+  expect(region.getByText(/Business receipts and payments change the main balance, but do not count as Income/u)).toBeInTheDocument()
+  expect(region.queryByRole('button')).not.toBeInTheDocument()
+  expect(save).not.toHaveBeenCalled()
 })

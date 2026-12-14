@@ -2,11 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react
 import './module-shell.css'
 
 const paths = {
-  home: 'm3 10 9-7 9 7v10h-6v-6H9v6H3z', receive: 'M19 5 5 19M5 9v10h10',
-  payment: 'M5 19 19 5M9 5h10v10', reports: 'M4 20V4M4 20h16M8 16l4-5 4 2 4-7',
-  budget: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8 12h2m4 0h2M8 16h2m4 0h2',
-  dues: 'M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4',
-  business: 'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6M3 9h18',
+  receive: 'M19 5 5 19M5 9v10h10', payment: 'M5 19 19 5M9 5h10v10',
 } as const
 
 function ShellIcon({ kind }: Readonly<{kind: keyof typeof paths | 'modules'}>) {
@@ -16,7 +12,6 @@ function ShellIcon({ kind }: Readonly<{kind: keyof typeof paths | 'modules'}>) {
 }
 
 type Action = Readonly<{ label: string; run: () => void; disabled?: boolean }>
-type Shortcut = Action & { icon: 'home' | 'receive' | 'payment' | 'reports'; current?: boolean }
 type Group = Readonly<{ label: string; actions: readonly Action[] }>
 export type Metric = Readonly<{label: string; value: string; tone?: 'green' | 'red'; symbol?: 'receive' | 'payment' | '＋' | '−'}>
 
@@ -46,24 +41,16 @@ function useKeyboardViewport() {
   return frame
 }
 
-export function ApplicationShell({header, children, bottom, layer, page}: Readonly<{
-  header: ReactNode; children: ReactNode; bottom: ReactNode; layer: ReactNode; page: string
+export function ApplicationShell({header, children, bottom, layer, page, appearance}: Readonly<{
+  header: ReactNode; children: ReactNode; bottom: ReactNode; layer: ReactNode; page: string; appearance?: string
 }>) {
   const frame = useKeyboardViewport()
   const scroll = useRef<HTMLDivElement>(null)
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0 }, [page])
-  return <div className="module-shell" data-page={page} ref={frame}>
+  return <div className={appearance ? 'module-shell '+appearance : 'module-shell'} data-page={page} ref={frame}>
     <div className="ms-scroll" ref={scroll}><div className="ms-content">{header}{children}</div></div>
     {bottom}{layer}
   </div>
-}
-
-export function ModuleHeader({ title, menu, back }: Readonly<{title:string; menu:Action; back:Action}>) {
-  return <header className="ms-header">
-    <button type="button" className="ms-iconbtn" aria-label={menu.label} onClick={menu.run}>⋯</button>
-    <h1 tabIndex={-1}>{title}</h1>
-    <button type="button" className="ms-iconbtn" aria-label={back.label} onClick={back.run}>←</button>
-  </header>
 }
 
 export function ModuleSwitcher({ action }: Readonly<{action: Action}>) {
@@ -138,13 +125,6 @@ export function NavigationAction({action,arrow}: Readonly<{action:Action;arrow?:
   return <button type="button" disabled={action.disabled} onClick={action.run}>{action.label}{arrow?' ›':''}</button>
 }
 
-export function BottomShortcuts({label, actions, inactive}: Readonly<{label:string;actions:readonly Shortcut[];inactive?:boolean}>) {
-  return <nav className="ms-bottom daily-tab-bar" aria-label={label} inert={inactive} aria-hidden={inactive || undefined}>
-    {actions.map(action => <button type="button" key={action.icon} aria-current={action.current?'page':undefined}
-      onClick={action.run} disabled={action.disabled}><ShellIcon kind={action.icon}/>{action.label}</button>)}
-  </nav>
-}
-
 export function SummaryMetrics({cash, metrics}: Readonly<{cash:Metric;metrics:readonly Metric[]}>) {
   return <section className="ms-summary" aria-label={cash.label}>
     <div className="ms-muted">{cash.label}</div><div className="ms-cash" data-tone={cash.tone}>{cash.value}</div>
@@ -153,15 +133,4 @@ export function SummaryMetrics({cash, metrics}: Readonly<{cash:Metric;metrics:re
       <dd data-tone={metric.tone}>{metric.value}</dd>
     </div>)}</dl>
   </section>
-}
-
-export function ModuleCard({ title, icon, stats, onOpen }: Readonly<{
-  title:string; icon:'budget' | 'dues' | 'business'; stats:readonly Metric[]; onOpen:()=>void
-}>) {
-  return <button type="button" className="ms-card" onClick={onOpen}>
-    <span className="ms-cardhead"><span className="ms-tile"><ShellIcon kind={icon}/></span>{title}
-      <span className="ms-chevron" aria-hidden="true">›</span></span>
-    <span className="ms-stats" data-columns={stats.length}>{stats.map(stat => <span key={stat.label}>
-      <span className="ms-muted">{stat.label}</span><b data-tone={stat.tone}>{stat.value}</b></span>)}</span>
-  </button>
 }

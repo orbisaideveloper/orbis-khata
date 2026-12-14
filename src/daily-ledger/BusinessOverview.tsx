@@ -1,3 +1,4 @@
+import { TransactionPages } from './TransactionPages'
 import {useId, useState} from 'react'
 import {Pencil, Trash2} from 'lucide-react'
 import {businessText} from './business-copy'
@@ -72,7 +73,7 @@ export function BusinessOverview({language, filter, onFilter, from, through, bus
       </div>
     </fieldset>
     <div className="dl-business-row dl-business-columns"><span>{s('businessDate')}</span><span>{s('businessName')}</span><span>{s('businessAmount')}</span></div>
-    {visible?.map(row=>{
+    <TransactionPages key={from+through+filter} rows={visible ?? []} language={language}>{shown => shown.map(row=>{
       const open=expanded===row.id
       const day=date.format(new Date(row.date))
       const signed=row.kind==='expense'?-row.minor:row.minor
@@ -86,7 +87,7 @@ export function BusinessOverview({language, filter, onFilter, from, through, bus
           onEdit={onEdit && (()=>onEdit(row.id))} onDelete={onDelete && (()=>onDelete(row.id))}
           close={()=>{document.getElementById(detailId+'-row')?.focus();setExpanded(undefined)}}/>}
       </div>
-    })}
+    })}</TransactionPages>
     {!visible?.length && <p className="ms-business-note">{s(visible?'businessEmpty':'businessPending')}</p>}
   </section>
 }

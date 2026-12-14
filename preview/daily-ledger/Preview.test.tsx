@@ -72,15 +72,15 @@ it('shows sample household debt and records a partial bill payment only in the m
   fireEvent.click(screen.getByRole('button', { name: /Sample A/ }))
   const statement = screen.getByRole('table', { name: 'Print this person’s statement' })
   expect(within(statement).getAllByRole('columnheader').map(cell => cell.textContent)).toEqual([
-    'Date', 'Description', 'Received', 'Paid', 'Running balance', 'Edit / Delete',
+    'Date', 'Account', 'Received', 'Paid', 'Edit / Delete',
   ])
   const borrowed = within(statement).getByRole('row', { name: /Borrowed/ })
   const lent = within(statement).getByRole('row', { name: /Lent/ })
-  expect(within(borrowed).getAllByRole('cell').slice(1, 5).map(cell => cell.textContent)).toEqual([
-    'Borrowed', '₹150.00', '—', '−₹150.00',
+  expect(within(borrowed).getAllByRole('cell').slice(1, 4).map(cell => cell.textContent)).toEqual([
+    'Cash Borrowed', '₹150.00', '—',
   ])
-  expect(within(lent).getAllByRole('cell').slice(1, 5).map(cell => cell.textContent)).toEqual([
-    'Lent', '—', '₹150.00', '₹0.00',
+  expect(within(lent).getAllByRole('cell').slice(1, 4).map(cell => cell.textContent)).toEqual([
+    'Cash Lent', '—', '₹150.00',
   ])
   for (const row of [borrowed, lent]) {
     expect(within(row).getByRole('button', { name: 'Edit' })).toBeEnabled()

@@ -264,3 +264,22 @@ it('accepts only verified write receipts and never overwrites assignments on a m
   await expect(store.categoryMaster?.save({id:category,name:'Fixture',parentId:null,expectedRevision:1,retire:false})).rejects
     .toThrow('DAILY_WEB_RESPONSE_INVALID')
 })
+
+it('requires an explicit new capability before sending a bill correction to an older gateway', async () => {
+  const bill={version:1 as const,id:crypto.randomUUID(),kind:'bill' as const,date:'2026-12-01',dueDate:'2026-12-12',
+    billType:'electricity' as const,category:'monthlyBillBudget' as const,note:'fixture electricity',amountMinor:'90000'}
+  const input={reversal:{kind:'reversal' as const,version:1 as const,id:crypto.randomUUID(),originalId:bill.id,date:bill.date,note:''},
+    replacement:{...bill,id:crypto.randomUUID(),correctionOf:bill.id,amountMinor:'95000'}}
+  const request=vi.fn().mockResolvedValueOnce({...snapshotFlags,through:'0',nextCursor:null,records:[]})
+    .mockResolvedValueOnce({...snapshotFlags,atomicBillCorrection:true,through:'0',nextCursor:null,records:[]})
+    .mockResolvedValueOnce(webReceipt(input.replacement,'2'))
+  const store=webLedgerStore(<T,>(value:unknown)=>request(value) as Promise<T>)
+  await store.list()
+  expect(store.atomicBillCorrection).toBe(false)
+  await expect(store.savePartyCorrection!(input)).rejects.toThrow('DAILY_WEB_UPGRADE_REQUIRED')
+  expect(request).toHaveBeenCalledTimes(1)
+  await store.list()
+  expect(store.atomicBillCorrection).toBe(true)
+  await expect(store.savePartyCorrection!(input)).resolves.toEqual(post(input.replacement))
+  expect(request.mock.lastCall?.[0]).toMatchObject({action:'savePartyCorrection',...input})
+})

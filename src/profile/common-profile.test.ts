@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { parseAccountProfile, requestAccountProfile } from './common-profile'
+import { parseAccountProfile, requestAccountProfile, requestStatementIssuer } from './common-profile'
 const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
 const profile={name:'Sample',address:null,alternatePhone:null,dateOfBirth:null,gender:null}
 const value={version:'orbis.customer.profile.v1',customer,profile,contact:{email:'sample@example.test',phone:null}}
@@ -36,4 +36,30 @@ describe('common account profile boundary',()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('private',{status})));await expect(requestAccountProfile(reader,'sample-user',new AbortController().signal)).rejects.toThrow('PROFILE_UNAVAILABLE')
  })
  it('rejects oversized responses',async()=>{vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('x'.repeat(65537))));await expect(requestAccountProfile(reader,'sample-user',new AbortController().signal)).rejects.toThrow('PROFILE_INVALID')})
+})
+
+describe('statement issuer uses only the active account profile name', () => {
+ const active = { ...session, data: { session: { ...session.data.session, user: { id: customer.orbisIdentityId } } } }
+ const read = () => vi.fn().mockResolvedValue(active)
+ const signal = () => new AbortController().signal
+ it('returns only the name, not any contact detail or identity value', async () => {
+   expect(await requestStatementIssuer(read(), customer.orbisIdentityId, signal())).toBe('Sample')
+ })
+ it('does not reuse a previously displayed name offline', async () => {
+   const offline = { ...active, data: { session: { ...active.data.session, access_token: '' } } }
+   expect(await requestStatementIssuer(read().mockResolvedValue(offline), customer.orbisIdentityId, signal())).toBeUndefined()
+   expect(fetch).not.toHaveBeenCalled()
+ })
+ it('does not attribute the document during an account change', async () => {
+   const changing = read().mockResolvedValueOnce(active).mockResolvedValueOnce(session)
+   await expect(requestStatementIssuer(changing, customer.orbisIdentityId, signal())).rejects.toThrow('PROFILE_SESSION_CHANGED')
+ })
+ it('rejects a successfully returned profile from a different account', async () => {
+   const intended = { ...active, data: { session: { ...active.data.session, user: { id: '22222222-2222-7222-8222-222222222222' } } } }
+   await expect(requestStatementIssuer(read().mockResolvedValue(intended), intended.data.session.user.id, signal())).rejects.toThrow('PROFILE_SESSION_CHANGED')
+ })
+ it('keeps the same-account export available when its profile is unavailable', async () => {
+   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })))
+   expect(await requestStatementIssuer(read(), customer.orbisIdentityId, signal())).toBeUndefined()
+ })
 })

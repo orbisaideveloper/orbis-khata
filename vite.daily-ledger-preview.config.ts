@@ -22,6 +22,8 @@ function previewBoundary(): Plugin {
         // Production authentication, persistence and native repository modules are not part of this allowlist.
         'business-accounts.ts', 'business-copy.ts', 'BusinessEntryForm.tsx', 'business-entry.css', 'shell-copy.ts',
         'PersonStatementActions.tsx', 'LedgerDocumentActions.tsx', 'party-correction.ts', 'person-opening.ts', 'CategoryMasterPanel.tsx', 'category-report.ts', 'settlement-export.ts',
+        // These shared views and the bill comparison helper use the injected sample store, not production I/O.
+        'TransactionPages.tsx', 'TodayStatement.tsx', 'BillReviewNotice.tsx', 'bill-review.ts',
       ].map(name => 'daily-ledger/' + name)])
       for (const output of Object.values(bundle)) {
         if (output.type !== 'chunk') continue

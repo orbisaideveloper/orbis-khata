@@ -14,6 +14,7 @@ export interface LedgerStore {
   readonly businessIntents?: BusinessIntentRecovery
   readonly openingBalances?: boolean
   readonly atomicTransactionCorrection?: boolean
+  readonly atomicBillCorrection?: boolean
   readonly linkedCashCorrections?: boolean
   list(): Promise<readonly Entry[]>
   readonly atomicPersonOpening?: boolean

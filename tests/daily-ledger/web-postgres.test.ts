@@ -7,7 +7,8 @@ import { createDailyLedgerDatabase } from '../../supabase/functions/orbis-khata-
 import { businessHistory, businessPartyBalance, projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { executeDailyLedgerWeb } from '../../src/daily-ledger/server-service'
 import { webLedgerStore } from '../../src/daily-ledger/web-store'
-import type { Command, Entry } from '../../src/daily-ledger/journal'
+import { summarizeDailyIncome, type Command, type Entry } from '../../src/daily-ledger/journal'
+import { explainWalletBalance } from '../../src/daily-ledger/shell-summary'
 import { checkHouseholdAdapterParity, checkRecoveredSqliteParity, type ParityWriter } from './adapter-parity'
 import type { Page } from '../../src/daily-ledger/web-contract'
 
@@ -61,7 +62,7 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner, 'parity-owner': parityOwner }
+      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner, 'parity-owner': parityOwner, 'bill-edit-owner':'018d0000-0000-7000-8000-000000000111', 'bill-edit-other':'018d0000-0000-7000-8000-000000000112' }
       const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
@@ -199,13 +200,14 @@ it.skipIf(!fixtureUrl)('advertises cash correction support and checks owner and 
 })
 
 it.skipIf(!fixtureUrl)('keeps atomic openings scoped and idempotent across web sessions', async () => {
-  const person = { version: 1, id: crypto.randomUUID(), kind: 'person', name: 'Atomic fixture', date: when, note: '' } as const
+  const person = { version: 1, id: crypto.randomUUID(), kind: 'person', name: 'Atomic fixture', date: '2025-03-17', note: '' } as const
   const due = { id: crypto.randomUUID(), kind: 'openingReceivable', amountMinor: '4200' } as const
   const input = { person, due }
   const web = session('owner')
   await web.list()
   expect(web.atomicPersonOpening).toBe(true)
   await expect(call('no-grant', { action: 'savePersonOpening', ...input })).resolves.toHaveProperty('status', 403)
+  const before = explainWalletBalance(await web.list(),when,when)
   const result = await web.savePersonOpening!(input)
   expect(result.command.id).toBe(person.id)
   const reopened = session('owner')
@@ -215,6 +217,15 @@ it.skipIf(!fixtureUrl)('keeps atomic openings scoped and idempotent across web s
   expect(snapshot.filter(entry => [person.id, due.id].includes(entry.command.id))).toHaveLength(2)
   expect(snapshot.find(entry => entry.command.id === due.id)?.postings.map(posting => posting.account))
     .toEqual(['receivable', 'openingEquity'])
+  expect(snapshot.find(entry => entry.command.id === due.id)?.command.date).toBe(person.date)
+  expect(explainWalletBalance(snapshot,when,when)).toEqual(before)
+  const payment = {version:1,id:crypto.randomUUID(),kind:'loanRepay',wallet:'cash',obligationId:due.id,
+    amountMinor:'1700',date:when,note:''} as const
+  const receipt = await reopened.save(payment)
+  await expect(reopened.save(payment)).resolves.toEqual(receipt)
+  const after = explainWalletBalance(await reopened.list(),when,when)
+  expect(after.received-before.received).toBe(1700n)
+  expect(after.closing-before.closing).toBe(1700n)
   expect((await session('other').list()).some(entry => entry.command.id === person.id)).toBe(false)
 })
 
@@ -532,6 +543,10 @@ it.skipIf(!fixtureUrl)('reconciles a backdated business correction across Postgr
     expect(businessPartyBalance(history, party.id, '2026-11-17')).toBe(0n)
     expect(businessPartyBalance(history, party.id, '2026-11-18')).toBe(709n)
     expect(businessPartyBalance(history, party.id, '2026-11-28')).toBe(501n)
+    const daily = summarizeDailyIncome(entries, '2026-11-28')
+    expect(daily.balance.cash).toBe(1501n)
+    expect(daily.month.income).toBe(1000n)
+
     const projected = projectBusinessRows(entries).map(({ id, date, kind, minor, reference }) => ({
       id, date, kind, amount: String(minor), reference,
     }))
@@ -575,4 +590,43 @@ it.skipIf(!fixtureUrl)('replays household corrections and partial settlements id
     { account: 'income', total: '-805' }, { account: 'openingEquity', total: '-9600' },
     { account: 'payable', total: '-1000' }, { account: 'receivable', total: '1275' },
   ])
+})
+
+it.skipIf(!fixtureUrl)('keeps bill edits atomic, gated, payment-safe and owner-scoped in PostgreSQL', async () => {
+  const web=session('bill-edit-owner')
+  expect(await web.list()).toEqual([])
+  expect(web.atomicBillCorrection).toBe(true)
+  const base={version:1 as const,date:when,kind:'bill' as const,note:'Test bill',
+    billType:'electricity' as const,category:'monthlyBillBudget' as const,dueDate:'2026-12-05',amountMinor:'90000'}
+  const bill={...base,id:crypto.randomUUID()}
+  const paid={...base,id:crypto.randomUUID()}
+  await web.save(bill)
+  await web.save(paid)
+  const payment:Command={version:1,id:crypto.randomUUID(),kind:'billPay',date:when,obligationId:paid.id,wallet:'cash',note:'',amountMinor:'5000'}
+  await web.save(payment)
+  const correction=(old:typeof bill)=>({reversal:{kind:'reversal' as const,version:1 as const,id:crypto.randomUUID(),
+    originalId:old.id,date:old.date,note:''},
+    replacement:{...old,id:crypto.randomUUID(),correctionOf:old.id,amountMinor:'95000',dueDate:'2026-12-07'}})
+  const input=correction(bill)
+  const before=await web.list()
+  await expect(web.savePartyCorrection!(correction(paid))).rejects.toThrow('DAILY_SETTLEMENT_EXISTS')
+  await expect(web.savePartyCorrection!({...input,replacement:{...input.replacement,note:'unexpected rename'}}))
+    .rejects.toThrow('DAILY_CORRECTION_INVALID')
+  const outsider=session('bill-edit-other')
+  await outsider.list()
+  await expect(outsider.savePartyCorrection!(input)).rejects.toThrow('DAILY_CORRECTION_INVALID')
+  expect(await outsider.list()).toEqual([])
+  expect(await web.list()).toEqual(before)
+  const [first,retry]=await Promise.all([web.savePartyCorrection!(input),web.savePartyCorrection!(input)])
+  expect(first).toEqual(retry)
+  expect(first.postings).toEqual([])
+  const reopened=await session('bill-edit-owner').list()
+  expect(reopened).toHaveLength(before.length+2)
+  expect(reopened.find(row=>row.command.id===payment.id)).toEqual(before.find(row=>row.command.id===payment.id))
+  const racing={...base,id:crypto.randomUUID()}
+  await web.save(racing)
+  const race=await Promise.allSettled([web.savePartyCorrection!(correction(racing)),
+    web.save({...payment,id:crypto.randomUUID(),obligationId:racing.id})])
+  expect(race.filter(row=>row.status==='fulfilled')).toHaveLength(1)
+  expect(race.filter(row=>row.status==='rejected')).toHaveLength(1)
 })

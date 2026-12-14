@@ -40,3 +40,22 @@ export async function requestAccountProfile(readSession:SessionReader, userId:st
   if(raw.length>65536)throw new Error('PROFILE_INVALID')
   return parseAccountProfile(JSON.parse(raw))
 }
+
+// An exported statement identifies the active ledger account, not a contact or email.
+// Read on demand and never cache a previous account's name for offline export.
+export async function requestStatementIssuer(readSession: SessionReader, userId: string, signal: AbortSignal) {
+  const initial = await readSession()
+  if (signal.aborted || initial.data.session?.user.id !== userId) throw new Error('PROFILE_SESSION_CHANGED')
+  if (initial.error || !initial.data.session.access_token) return undefined
+  let profile: ProfileResult | undefined
+  try {
+    profile = await requestAccountProfile(() => Promise.resolve(initial), userId,
+      AbortSignal.any([signal, AbortSignal.timeout(7000)]))
+  } catch {
+    // Network/profile unavailable: export can still work without claiming a name.
+  }
+  const current = await readSession()
+  if (signal.aborted || current.error || current.data.session?.user.id !== userId ||
+      (profile && profile.customer.orbisIdentityId !== userId)) throw new Error('PROFILE_SESSION_CHANGED')
+  return profile?.profile.name.trim()
+}

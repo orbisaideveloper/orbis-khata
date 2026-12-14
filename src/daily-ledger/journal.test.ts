@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { envelope, normalize, post, summarize, type Command } from './journal'
+import { businessWalletOperations, envelope, normalize, post, summarize, summarizeDailyIncome, type Command } from './journal'
 
 const id=(sequence:number)=>'11111111-1111-4111-8111-'+String(sequence).padStart(12,'0')
 const header=(sequence:number)=>({version:1 as const,id:id(sequence),date:'2026-12-01',note:''})
@@ -59,5 +59,23 @@ it('keeps future cash out of today and reconciles an opening payable repayment w
   expect(envelope(person.id,partial.command).childIds).toEqual([payment.id+':0',payment.id+':1'])
   expect(summarize([future,open,partial,current],'2026-12-01')).toEqual({
     balance:{cash:0n,bank:-500n},month:{income:0n,expense:100n},day:{income:0n,expense:100n},
+  })
+})
+
+
+it('excludes business receipts and their cross-period reversals from displayed income only',()=>{
+  const sale = post({...header(20),kind:'businessCash',direction:'receive',amountMinor:'6000',
+    partyId:person.id,categoryId:businessCategory.id})
+  const cancel = post({...header(21),date:'2027-01-01',kind:'reversal',originalId:sale.command.id},sale)
+  const ordinary = post(income)
+  const outgoing = post({...header(22),kind:'businessCash',direction:'payment',amountMinor:'500',
+    partyId:person.id,categoryId:businessCategory.id})
+  const rows=[sale,ordinary,outgoing]
+  expect(summarize(rows,'2026-12-01').day.income).toBe(7000n)
+  expect(summarizeDailyIncome(rows,'2026-12-01')).toEqual({
+    balance:{cash:6500n,bank:0n},month:{income:1000n,expense:500n},day:{income:1000n,expense:500n},
+  })
+  expect(summarizeDailyIncome([cancel],'2027-01-01',businessWalletOperations([...rows,cancel]))).toEqual({
+    balance:{cash:-6000n,bank:0n},month:{income:0n,expense:0n},day:{income:0n,expense:0n},
   })
 })

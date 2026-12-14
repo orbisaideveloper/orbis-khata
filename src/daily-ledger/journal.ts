@@ -316,7 +316,24 @@ function tallyPosting(row: Posting, balance: Record<Wallet, bigint>, month: Earn
   if (onDay) day[row.account] += delta
 }
 
+export function businessWalletOperations(entries: readonly Entry[]): ReadonlySet<string> {
+  return new Set(entries.flatMap(({command}) => command.kind === 'businessCash' ? [command.id] : []))
+}
+
+export function isBusinessWalletMovement(command: Command, businessOperations: ReadonlySet<string>) {
+  return command.kind === 'businessCash' || (command.kind === 'reversal' && businessOperations.has(command.originalId))
+}
+
+// The Income display excludes business receipts. The main wallet and journal postings stay shared.
+export function summarizeDailyIncome(entries: readonly Entry[], today: string, businessOperations = businessWalletOperations(entries)) {
+  return summarizeWithDisplayScope(entries, today, businessOperations)
+}
+
 export function summarize(entries: readonly Entry[], today: string) {
+  return summarizeWithDisplayScope(entries, today)
+}
+
+function summarizeWithDisplayScope(entries: readonly Entry[], today: string, businessOperations?: ReadonlySet<string>) {
   const balance = { cash: 0n, bank: 0n }
   const month = { income: 0n, expense: 0n }
   const day = { income: 0n, expense: 0n }
@@ -324,7 +341,11 @@ export function summarize(entries: readonly Entry[], today: string) {
   for (const { command, postings } of entries) {
     if (command.date > today) continue
     const inMonth = command.date.startsWith(period)
-    for (const row of postings) tallyPosting(row, balance, month, day, inMonth, command.date === today)
+    const business = businessOperations && isBusinessWalletMovement(command, businessOperations)
+    for (const row of postings) {
+      if (business && row.account === 'income') continue
+      tallyPosting(row, balance, month, day, inMonth, command.date === today)
+    }
   }
   return { balance, month, day }
 }

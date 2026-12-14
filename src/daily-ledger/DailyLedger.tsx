@@ -1,4 +1,8 @@
-import { flushSync } from 'react-dom'
+import { TransactionPages } from './TransactionPages'
+import { TodayStatement } from './TodayStatement'
+import { BillReviewNotice } from './BillReviewNotice'
+import { billReviewIssues } from './bill-review'
+import { createPortal, flushSync } from 'react-dom'
 import { BusinessEntryForm, type BusinessDraft } from './BusinessEntryForm'
 import { businessText } from './business-copy'
 import { businessHistory, businessRejectionConfirmed, BusinessIntentRejected, projectBusinessRows } from './business-accounts'
@@ -6,19 +10,20 @@ import { LedgerDocumentActions } from './LedgerDocumentActions'
 import type { PartyCorrection } from './party-correction'
 import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { effectiveLedgerEntries, ledgerHistoryReferences, ledgerPeriod, ledgerRows } from './ledger-rows'
-import { Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
+import { ChevronRight, Pencil, Trash2, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, CircleAlert, CircleCheck, Clock3, Landmark, ListChecks, TrendingDown, TrendingUp, CalendarDays, CalendarRange, ChartNoAxesColumnIncreasing, Clapperboard, Coins, GraduationCap, HeartPulse, House, Plane, Plus, ReceiptText, ShoppingBag, Target, Users, Utensils, WalletCards } from 'lucide-react'
 import { recurringDueDate } from './calendar'
 import CategoryMasterPanel from './CategoryMasterPanel'
-import type { CategoryAssignment, CategoryRecord } from './category-master'
+import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
 import { categoryTotals } from './category-report'
-import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode, type KeyboardEvent } from 'react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
-import { budgetBreakdown, budgetLabels, budgetTransactions, budgetYearMonths, budgets, customBudgetNote, yearlyBudgets } from './budget'
+import { budgetBillTransactions, budgetBreakdown, budgetCategoryScope, budgetLabels, budgetSpentPercent, budgetStart, budgetTransactions, budgetYearMonths, budgets, customBudgetNote, foodCategoryTransactions, foodSpending, foodSpendingKind, foodSpendingKinds, foodSpendingLabels, householdBudgetNote, householdCategoryName, householdCategoryRoot, rangeExpenses, yearlyBudgets, type BudgetCategoryScope, type BudgetSpan, type FoodSpendingKind } from './budget'
 import { displayAmount, label, locale, type LedgerKey } from './copy'
+import { shellText } from './shell-copy'
 import { householdView } from './household'
 import { HouseholdPanel, type HouseholdFlow, type BillGroup } from './HouseholdPanel'
-import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, post, summarize, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
+import { billTypes, categories, normalize, isCategory, isOpeningDue, loanDirection, parseAmount, post, summarize, summarizeDailyIncome, businessWalletOperations, validDate, type BillType, type Category, type Command, type Entry, type Wallet } from './journal'
 import type { LedgerStore, CategoryStore } from './ledger-store'
 import './daily-ledger.css'
 import type { DailyLedgerShellProps, LedgerContext, LedgerLayer } from './DailyLedgerShell'
@@ -42,7 +47,9 @@ function LedgerNavigation({ page, language, onSelect, inactive = false }: Readon
   </nav>
 }
 
-type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string; shellContext?: LedgerContext } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicEdit?: true }
+type FoodEntryKind = FoodSpendingKind | 'plain'
+
+type Flow = ({ kind: 'income' | 'expense' | 'transfer'; correctionOf?: string; budgetCategory?: Category; budgetLabel?: string; householdId?: string; shellContext?: LedgerContext; initialPartyId?: string } | { kind: 'opening'; wallet: Wallet; correctionOf?: string } | { kind: 'reversal'; originalId: string; offWallet?: boolean; confirmDelete?: boolean } | { kind: 'budget'; category: Category; budgetName?: string; householdId?: string; addBudgetCategory?: boolean } | { kind: 'bankSavings' } | HouseholdFlow) & { atomicEdit?: true; budgetCategory?: Category; foodEntry?: FoodEntryKind; budgetBillType?: BillType }
 type Props = Readonly<{
   store: LedgerStore
   language: Language
@@ -62,7 +69,11 @@ function field(form: FormData, name: string) {
 
 function commandDate(kind: Flow['kind'], form: FormData, currentDay: string) {
   if (kind === 'budget') return currentDay.slice(0, 7) + '-01'
-  if (kind === 'billOccurrence' || kind === 'person') return currentDay
+  if (kind === 'billOccurrence') return currentDay
+  if (kind === 'person') {
+    const historical = field(form, 'openingAmount').trim() ? field(form, 'openingDueDate') : ''
+    return historical || currentDay
+  }
   return field(form, 'date')
 }
 
@@ -112,7 +123,7 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
   switch (flow.kind) {
     case 'budget': {
       const name = flow.addBudgetCategory ? field(form, 'budgetName') : flow.budgetName
-      const note = name !== undefined ? customBudgetNote(name) : common.note
+      const note = flow.householdId ? householdBudgetNote(flow.householdId) : name !== undefined ? customBudgetNote(name) : common.note
       return { ...common, note, kind: 'budget', category: flow.category, amountMinor }
     }
     case 'opening':
@@ -133,8 +144,13 @@ function makeCommand(flow: Flow, wallet: Wallet, form: FormData): Command {
       return makeBill(flow, form, common, amountMinor)
     case 'income':
     case 'expense': {
-      const category = field(form, 'category')
-      const categoryLabel = field(form, 'categoryLabel') || field(form, 'savedCategoryLabel')
+      const foodEntry = flow.kind === 'expense' && flow.foodEntry !== undefined
+      const category = foodEntry ? 'food' : field(form, 'category')
+      const suppliedFoodKind = foodEntry ? field(form, 'foodKind') : 'plain'
+      const foodKind = foodSpendingKinds.find(kind => kind === suppliedFoodKind)
+      if (foodEntry && suppliedFoodKind !== 'plain' && !foodKind) throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
+      const categoryLabel = foodEntry ? (foodKind && foodSpendingLabels[foodKind])
+        : field(form, 'categoryLabel') || field(form, 'savedCategoryLabel')
       return { ...common, kind: flow.kind, wallet, amountMinor,
         ...(isCategory(category) && { category }), ...(categoryLabel && { categoryLabel }), ...correctionReference(flow.correctionOf) }
     }
@@ -176,13 +192,136 @@ function BillPaymentPicker({ rows, language, billType, billId, onType, onBill }:
   </>
 }
 
+async function ensureHouseholdCategoryRoot(master: CategoryStore) {
+  const isRoot = (row: CategoryRecord) => row.id === householdCategoryRoot && row.parentId === null && !row.retired
+  if ((await master.list()).some(isRoot)) return
+  try {
+    const row = await master.save({id: householdCategoryRoot, parentId:null, name:householdCategoryName, expectedRevision:0, retire:false})
+    if (!isRoot(row)) throw Error('DAILY_CATEGORY_SAVE_FAILED')
+  } catch (reason) {
+    if (!(await master.list()).some(isRoot)) throw reason
+  }
+}
+
+function QuickCategoryCreate({master, parentId, language, onSaved, onCancel, household = false}: Readonly<{
+  master:CategoryStore; parentId:string|null; language:Language; onSaved:(row:CategoryRecord)=>void; onCancel:()=>void; household?:boolean
+}>) {
+  const dialog=useRef<HTMLDialogElement>(null)
+  const busy=useRef(false)
+  const attempted=useRef<CategoryChange>(undefined)
+  const [saving,setSaving]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const t=text(language)
+  const title=t(parentId && !household ? 'r3AddSubcategory' : 'addCategory')
+  useEffect(()=>{dialog.current?.showModal?.()},[])
+  function matches(row:CategoryRecord,change:CategoryChange) {
+    return row.id===change.id && row.parentId===change.parentId && row.name===change.name && !row.retired
+  }
+  async function persist(name:string) {
+    if (busy.current || !name) return
+    busy.current=true
+    setSaving(true)
+    setFailed(false)
+    const change=attempted.current?.name===name ? attempted.current : {id:crypto.randomUUID(),parentId,name,expectedRevision:0,retire:false}
+    attempted.current=change
+    try {
+      if (household) await ensureHouseholdCategoryRoot(master)
+      const row=await master.save(change)
+      if (!matches(row,change)) throw Error('DAILY_CATEGORY_SAVE_FAILED')
+      onSaved(row)
+    } catch {
+      try {
+        const row=(await master.list()).find(item=>matches(item,change))
+        if (row) {onSaved(row);return}
+      } catch {
+        // Preserve the same draft identity after an uncertain acknowledgement.
+      }
+      setFailed(true)
+    } finally {busy.current=false;setSaving(false)}
+  }
+  return createPortal(<dialog ref={dialog} className="daily-ledger daily-detail-dialog daily-related-entry"
+    aria-label={title} open={typeof HTMLDialogElement!=='undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}
+    onCancel={event=>{event.preventDefault();if(!busy.current)onCancel()}}>
+    <form className="daily-panel daily-form" onSubmit={event=>{
+      event.preventDefault();event.stopPropagation()
+      const name=field(new FormData(event.currentTarget),'name').trim().normalize('NFC')
+      void persist(name)
+    }}>
+      <h2>{title}</h2>
+      <label>{t('r3CategoryName')}<input name="name" required maxLength={80} disabled={saving}/></label>
+      {failed && <p role="alert">{t('r3CategoryNotSaved')}</p>}
+      <div className="daily-actions">
+        <button type="button" disabled={saving} onClick={onCancel}>{t('cancel')}</button>
+        <button type="submit" disabled={saving}>{t('save')}</button>
+      </div>
+    </form>
+  </dialog>,document.body)
+}
+
+function QuickCategoryFields({language, records, legacyLabels, defaultCategory, master, onCategoryAdded}: Readonly<{
+  language: Language; records: readonly CategoryRecord[]; legacyLabels: readonly string[]; defaultCategory: Category | '';
+  master?:CategoryStore; onCategoryAdded?:(row:CategoryRecord)=>void
+}>) {
+  const t=text(language)
+  const [choice,setChoice]=useState('base:'+defaultCategory)
+  const [child,setChild]=useState('')
+  const [creating,setCreating]=useState<{parentId:string|null}>()
+  const active=records.filter(record=>!record.retired)
+  const ids=new Set(active.map(record=>record.id))
+  const roots=active.filter(record=>!record.parentId || !ids.has(record.parentId))
+  const masterId=choice.startsWith('master:') ? choice.slice(7) : ''
+  const children=active.filter(record=>record.parentId===masterId)
+  const legacyLabel=choice.startsWith('label:') ? choice.slice(6) : ''
+  const baseCategory=choice.startsWith('base:') ? choice.slice(5) : defaultCategory
+  const canAdd=Boolean(master && onCategoryAdded)
+  const canAddChild=canAdd && active.some(row=>row.id===masterId && row.parentId===null)
+  function chooseCategory(value:string) {
+    if (value==='add-root') {setCreating({parentId:null});return}
+    if (value==='add-child') {setCreating({parentId:masterId});return}
+    setChoice(value);setChild('')
+  }
+  function chooseChild(value:string) {
+    if (value==='add-child') {setCreating({parentId:masterId});return}
+    setChild(value)
+  }
+  function saved(row:CategoryRecord) {
+    onCategoryAdded?.(row)
+    if (row.parentId) setChild(row.id)
+    else {setChoice('master:'+row.id);setChild('')}
+    setCreating(undefined)
+  }
+  return <div className="dl-r3-category-choice">
+    <label>{paymentFieldCaption(true,t('entryCategory'),'tag')}<select value={choice} onChange={event=>chooseCategory(event.currentTarget.value)}>
+      {canAdd && <option value="add-root">+ {t('addCategory')}</option>}
+      {canAddChild && children.length===0 && <option value="add-child">+ {t('r3AddSubcategory')}</option>}
+      {defaultCategory==='' && <option value="base:">{t('noCategory')}</option>}
+      {categories.map(category=><option key={category} value={'base:'+category}>{t(category)}</option>)}
+      {roots.length > 0 && <optgroup label={t('customCategory')}>
+        {roots.map(record=><option key={record.id} value={'master:'+record.id}>{record.name}</option>)}
+      </optgroup>}
+      {!active.length && legacyLabels.map(name=><option key={name} value={'label:'+name}>{name}</option>)}
+    </select></label>
+    {children.length > 0 && <label>{shellText(language,'businessSubcategory')}<select value={child} onChange={event=>chooseChild(event.currentTarget.value)}>
+      {canAddChild && <option value="add-child">+ {t('r3AddSubcategory')}</option>}
+      <option value="">{t('r3NoSubcategory')}</option>
+      {children.map(record=><option key={record.id} value={record.id}>{record.name}</option>)}
+    </select></label>}
+    <input type="hidden" name="category" value={baseCategory}/>
+    <input type="hidden" name="categoryMasterId" value={child || masterId}/>
+    {legacyLabel && <input type="hidden" name="savedCategoryLabel" value={legacyLabel}/>}
+    {creating && master && <QuickCategoryCreate master={master} parentId={creating.parentId} language={language}
+      onSaved={saved} onCancel={()=>setCreating(undefined)}/>}
+  </div>
+}
+
 function CustomCategoryFields({ language, categoryLabels, categoryRecords, addCategory, onToggle, defaultLabel, defaultId }: Readonly<{
   language: Language; categoryLabels: readonly string[]; categoryRecords: readonly CategoryRecord[]; addCategory: boolean; onToggle: () => void; defaultLabel?: string; defaultId?: string
 }>) {
   const t = text(language)
   const activeRecords = categoryRecords.filter(row => !row.retired || row.id === defaultId)
+  const selectMaster = activeRecords.length > 0 && !addCategory
   return <div className="daily-category-fields">
-    {activeRecords.length > 0 && !addCategory && <label>{t('customCategory')}
+    {selectMaster && <label>{t('customCategory')}
       <select name="categoryMasterId" defaultValue={defaultId || (defaultLabel ? "legacy" : "")}>
         <option value="">{t('noCategory')}</option>
         {defaultLabel && !defaultId && <option value="legacy">{defaultLabel}</option>}
@@ -234,15 +373,174 @@ function defaultEntryCategory(kind: Flow['kind']) {
 }
 
 type Household = ReturnType<typeof householdView>
+type DailyPerson = Extract<Command, { kind: 'person' }>
+const normalizedPartySearch = (value: string, language: Language) => value.trim().normalize('NFC').toLocaleLowerCase(locale[language])
+const partySearchLabel = { bn: 'নাম বা ফোন দিয়ে খুঁজুন', hi: 'नाम या फ़ोन से खोजें', en: 'Search by name or phone' } as const
 
-function LoanEntryFields({ direction, people, loans, day, language, initialPerson, allowOpening, repayOnly, onSelect, onAdd }: Readonly<{
+function LoanPartySummary({ person, loans, language }: Readonly<{
+  person: DailyPerson; loans: Household['loans']; language: Language
+}>) {
+  const totals = { lend: 0n, borrow: 0n }
+  for (const { command, paid, reversed } of loans) {
+    if (command.personId === person.id && !reversed) {
+      totals[loanDirection(command.kind)] += BigInt(command.amountMinor) - paid
+    }
+  }
+  return <div className="daily-loan-party-summary" aria-live="polite">
+    <strong>{person.name}</strong>
+    <span>{label(language,'receivable')} · <b>{displayAmount(totals.lend,language)}</b></span>
+    <span>{label(language,'payable')} · <b>{displayAmount(totals.borrow,language)}</b></span>
+  </div>
+}
+
+function LoanPartySelect({ people, selected, language, onSelect, required = true }: Readonly<{
+  people: readonly DailyPerson[]; selected?: DailyPerson; language: Language; onSelect: (id: string) => void; required?: boolean
+}>) {
+  const [query, setQuery] = useState('')
+  const t = text(language)
+  const needle = normalizedPartySearch(query, language)
+  const options = people.filter(person => person.id === selected?.id ||
+    [person.name,person.phone ?? ''].some(value => normalizedPartySearch(value,language).includes(needle)))
+  return <>
+    <label><span>{partySearchLabel[language]}</span><input type="search" value={query} maxLength={80}
+      onChange={event => setQuery(event.currentTarget.value)} /></label>
+    <label><span>{t('personName')}</span><select required={required} value={selected?.id ?? ''} onChange={event => {
+      onSelect(event.currentTarget.value)
+      setQuery('')
+    }}>
+      <option value="">{t('choosePerson')}</option>
+      {options.map(person => <option key={person.id} value={person.id}>
+        {person.name}{person.phone && ' · '+person.phone}
+      </option>)}
+    </select></label>
+  </>
+}
+
+function R3PartyIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+}
+
+function R3PaymentArrow({ incoming }: Readonly<{incoming: boolean}>) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={incoming ? 'm18 6-12 12M6 9v9h9' : 'M6 18 18 6M9 6h9v9'}/></svg>
+}
+
+function partyChoices(people: readonly DailyPerson[], draft: string | undefined, language: Language, allowClear: boolean) {
+  const query=normalizedPartySearch(draft ?? '',language)
+  const count=new Map<string,number>()
+  const contact=(person:DailyPerson)=>JSON.stringify([person.name,person.phone])
+  for (const person of people) count.set(contact(person),(count.get(contact(person)) ?? 0)+1)
+  const options=people.filter(person=>[person.name,person.phone ?? ''].some(value=>normalizedPartySearch(value,language).includes(query)))
+    .map(person=>({id:person.id,label:[person.name,person.phone,(count.get(contact(person)) ?? 0)>1 && person.id.slice(-8)].filter(Boolean).join(' · ')}))
+  if (allowClear && !query) options.unshift({id:'',label:text(language)('r3NoParty')})
+  return options
+}
+
+function R3PartyPicker({people, selected, language, onSelect, onAdd}: Readonly<{
+  people: readonly DailyPerson[]; selected?: DailyPerson; language: Language; onSelect: (id: string) => void; onAdd: () => void
+}>) {
+  const id=useId()
+  const [open,setOpen]=useState(false)
+  const [draft,setDraft]=useState<string>()
+  const [index,setIndex]=useState(-1)
+  const t=text(language)
+  const options=[{id:'add-party',label:'+ '+t('r3AddParty')},...partyChoices(people,draft,language,Boolean(selected))]
+  function closePicker() {setOpen(false);setDraft(undefined);setIndex(-1)}
+  function commitChoice(person?: {id: string}) {
+    if (!person) return
+    closePicker()
+    if (person.id==='add-party') onAdd()
+    else onSelect(person.id)
+  }
+  function step(delta: number) {
+    setOpen(true)
+    setIndex(previous=>{
+      if (!options.length) return -1
+      if (previous < 0) return delta > 0 ? 0 : options.length - 1
+      return (previous + delta + options.length) % options.length
+    })
+  }
+  function onKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+    switch(event.key) {
+      case 'ArrowDown': event.preventDefault(); step(1); break
+      case 'ArrowUp': event.preventDefault(); step(-1); break
+      case 'Enter': event.preventDefault(); if (open) commitChoice(options[index]); else setOpen(true); break
+      case 'Escape':
+        if (open) {event.preventDefault();event.stopPropagation();closePicker()}
+        break
+      default: break
+    }
+  }
+  useEffect(()=>{
+    if (open && index >= 0) document.getElementById(id+'-'+index)?.scrollIntoView?.({block:'nearest'})
+  },[open,index,id])
+  const listId=id+'-options'
+  return <div className="dl-r3-party-picker">
+    <label className="dl-r3-party-label" htmlFor={id}><R3PartyIcon/>{t('r3PartyName')}</label>
+    <div className="dl-r3-party-combo">
+      <input id={id} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={listId}
+        aria-activedescendant={open && options[index] ? id+'-'+index : undefined}
+        autoComplete="off" maxLength={80} placeholder={t('r3ChooseParty')} value={draft ?? selected?.name ?? ''}
+        onFocus={()=>setOpen(true)} onClick={()=>setOpen(true)} onBlur={closePicker} onKeyDown={onKey}
+        onChange={event=>{setDraft(event.currentTarget.value);setOpen(true);setIndex(-1)}}/>
+      <button type="button" className="dl-r3-party-arrow" tabIndex={-1} aria-label={t('r3ChooseParty')}
+        onPointerDown={event=>event.preventDefault()} onClick={()=>{document.getElementById(id)?.focus();setOpen(true)}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div className="dl-r3-party-list" role="listbox" id={listId} aria-label={t('r3PartyName')} hidden={!open}>
+        {options.map((person,i)=><button type="button" role="option" key={person.id} id={id+'-'+i} aria-selected={person.id===selected?.id}
+          data-highlighted={i===index} tabIndex={-1} onPointerDown={event=>event.preventDefault()} onClick={()=>commitChoice(person)}>
+          {person.label}
+        </button>)}
+      </div>
+    </div>
+  </div>
+}
+
+function QuickPartyHeader({ people, loans, selected, language, direction, onSelect, onAdd, onDirection }: Readonly<{
+  people: readonly DailyPerson[]; loans: Household['loans']; selected?: DailyPerson; language: Language;
+  direction: 'income' | 'expense'; onSelect: (id: string) => void; onAdd: () => void;
+  onDirection: (kind: 'income' | 'expense') => void
+}>) {
+  const t = text(language)
+  const incoming = direction === 'income'
+  const dueKind = incoming ? 'lend' : 'borrow'
+  const activeLoans = loans.filter(({command,reversed}) =>
+    selected && command.personId === selected.id && !reversed && loanDirection(command.kind) === dueKind)
+  const principal = activeLoans.reduce((sum,row)=>sum + BigInt(row.command.amountMinor),0n)
+  const repaid = activeLoans.reduce((sum,row)=>sum + row.paid,0n)
+  const money = (amount: bigint) => selected ? displayAmount(amount,language) : '—'
+  return <div className="dl-r3-payment-top">
+    <div className="dl-r3-party-card" aria-live="polite">
+      <div><span className="dl-r3-party-badge"><R3PartyIcon/></span><div><strong>{selected?.name ?? t('r3SelectParty')}</strong><small>{t('r3PartyRole')}</small></div></div>
+      <dl>
+        <div><dt>{t(incoming ? 'totalPartyReceivable' : 'totalPartyPayable')}:</dt><dd>{money(principal)}</dd></div>
+        <div><dt>{t('r3PartySettled')}:</dt><dd>{money(repaid)}</dd></div>
+        <div><dt>{t('remainingDue')}:</dt><dd>{money(principal-repaid)}</dd></div>
+      </dl>
+    </div>
+    <div className="dl-r3-payment-tabs">
+      <button type="button" aria-pressed={incoming} onClick={()=>onDirection('income')}><R3PaymentArrow incoming/>{t('r3Received')}</button>
+      <button type="button" aria-pressed={!incoming} onClick={()=>onDirection('expense')}><R3PaymentArrow incoming={false}/>{t('r3Paid')}</button>
+    </div>
+    <R3PartyPicker people={people} selected={selected} language={language} onSelect={onSelect} onAdd={onAdd}/>
+  </div>
+}
+
+function initialLoanAction(repayOnly?: boolean, externalPicker?: boolean) {
+  if (repayOnly) return 'repay'
+  return externalPicker ? '' : 'new'
+}
+
+function LoanEntryFields({ direction, people, loans, day, language, initialPerson, allowOpening, repayOnly, externalPicker, onSelect, onAdd }: Readonly<{
   direction: 'income' | 'expense'; people: readonly Extract<Command, { kind: 'person' }>[];
   loans: Household['loans']; day: string; language: Language;
-  initialPerson: string; allowOpening: boolean; repayOnly?: boolean; onSelect: (flow?: Flow) => void; onAdd: () => void
+  initialPerson: string; allowOpening: boolean; repayOnly?: boolean; externalPicker?: boolean; onSelect: (flow?: Flow) => void; onAdd: () => void
 }>) {
   const t = text(language)
   const [personId, setPersonId] = useState(initialPerson)
-  const [action, setAction] = useState(repayOnly?'repay':'new')
+  const [action, setAction] = useState(() => initialLoanAction(repayOnly,externalPicker))
+  const selected = people.find(person => person.id === personId)
   const repay = action === 'repay'
   const originalKind = direction === 'income' ? 'borrow' : 'lend'
   const settlementKind = direction === 'income' ? 'lend' : 'borrow'
@@ -250,21 +548,21 @@ function LoanEntryFields({ direction, people, loans, day, language, initialPerso
   const choices = loans.filter(row => row.command.personId === personId && loanDirection(row.command.kind) === settlementKind &&
     !row.reversed && row.command.date <= day && row.paid < BigInt(row.command.amountMinor))
   return <>
-    <label>{t('personName')}<select required value={personId} onChange={event => {
-      const id = event.currentTarget.value
+    {!externalPicker && selected && <LoanPartySummary person={selected} loans={loans} language={language}/>}
+    {!externalPicker && <LoanPartySelect people={people} selected={selected} language={language} onSelect={id=>{
       setPersonId(id)
       setAction(repayOnly?'repay':'new')
       onSelect(id && !repayOnly ? { kind: originalKind, personId: id } : undefined)
-    }}>
-      <option value="">{t('choosePerson')}</option>
-      {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-    </select></label>
-    {!repayOnly && <button type="button" onClick={onAdd}>{t('person')}</button>}
+    }}/>}
+    {!externalPicker && !repayOnly && <button type="button" onClick={onAdd}>{t('person')}</button>}
     {personId && !repayOnly && <label>{t('loanAction')}<select value={action} onChange={event => {
       const next = event.currentTarget.value
       setAction(next)
-      onSelect(next === 'repay' ? undefined : { kind: next === 'opening' ? openingKind : originalKind, personId })
+      if (next === 'opening') onSelect({kind:openingKind,personId})
+      else if (next === 'new') onSelect({kind:originalKind,personId})
+      else onSelect(undefined)
     }}>
+      {externalPicker && <option value="">{t('choosePartyAction')}</option>}
       <option value="new">{t(originalKind)}</option>
       <option value="repay">{t(direction === 'income' ? 'repaymentReceived' : 'repaymentPaid')}</option>
       {allowOpening && <option value="opening">{t(openingKind)}</option>}
@@ -294,7 +592,7 @@ function EntrySurface({ children, modal, title }: Readonly<{ children: ReactNode
 }
 
 function RelatedEntry({ kind, language, store, onAdded, onClose }: Readonly<{
-  kind: 'bill' | 'person'; language: Language; store: LedgerStore; onAdded: (entry: Entry) => void; onClose: () => void
+  kind: 'bill' | 'person'; language: Language; store: LedgerStore; onAdded: (entry: Entry, refresh?: boolean) => void; onClose: () => void
 }>) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal?.() }, [])
@@ -460,6 +758,7 @@ function PersonOpeningFields({ t }: Readonly<{ t: (key: LedgerKey) => string }>)
       <option value="openingReceivable">{t('openingReceivable')}</option>
     </select></label>
     <label>{t('personOpeningOptional')}<input name="openingAmount" inputMode="decimal" maxLength={16}/></label>
+    <label>{t('personOpeningDate')}<input name="openingDueDate" type="date" max={today()}/></label>
   </>
 }
 
@@ -475,9 +774,9 @@ function matchingCategoryRecord(form: FormData, records: readonly CategoryRecord
   return categoryRecord
 }
 
-function EntryNoteFields({ t, kind, isNewRecharge, noteLabel, categorized, note }: Readonly<{
+function EntryNoteFields({ t, kind, isNewRecharge, noteLabel, categorized, note, quick }: Readonly<{
   t: (key: LedgerKey) => string; kind: Flow['kind']; isNewRecharge: boolean;
-  noteLabel: 'note' | 'openingSource'; categorized: boolean; note: string | undefined
+  noteLabel: 'note' | 'openingSource'; categorized: boolean; note: string | undefined; quick?: boolean
 }>) {
   if (isNewRecharge) return <>
     <label>{t('rechargeName')}<input name="rechargeName" maxLength={80} required /></label>
@@ -485,11 +784,69 @@ function EntryNoteFields({ t, kind, isNewRecharge, noteLabel, categorized, note 
   </>
   if (kind === 'budget') return null
   const title = noteLabel === 'note' && categorized ? 'entryNameNote' : noteLabel
+  if (quick && noteLabel === 'note') return <label className="dl-r3-description">
+    {paymentFieldCaption(true,t('entryDescription'),'edit')}
+    <textarea name="note" defaultValue={note} maxLength={240} rows={2} placeholder={t('optionalEntryField')}/>
+  </label>
   return <label>{t(title)}<input name="note" defaultValue={note} maxLength={240} required={noteLabel !== 'note'} /></label>
 }
 
-function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, defaultCategoryId, onRelatedSaved }: Props & Readonly<{
-  defaultCategoryId?: string; onRelatedSaved?: (entry: Entry) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean) => void; onCancel: () => void
+function previewMinor(amount: string) {
+  try {return BigInt(parseAmount(amount))}
+  catch {return 0n}
+}
+
+function QuickEntryPreview({language, kind, amount}: Readonly<{language: Language; kind: 'income' | 'expense'; amount: string}>) {
+  const t=text(language)
+  return <div className="dl-r3-entry-preview">
+    <span>{t('r3Preview')}</span>
+    <output><strong>{t(kind === 'income' ? 'r3Received' : 'r3Paid')} {displayAmount(previewMinor(amount),language)}</strong></output>
+  </div>
+}
+
+const r3ActionPaths={
+  cancel:'M4 11a8 8 0 1 1 2 7M4 5v6h6',
+  another:'M12 4v16M4 12h16',
+  save:'m4 12 5 5L20 6',
+} as const
+
+function R3EntryActionIcon({action}:Readonly<{action:keyof typeof r3ActionPaths}>) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={r3ActionPaths[action]}/></svg>
+}
+
+function R3FieldIcon({kind}: Readonly<{kind:'coin' | 'cal' | 'tag' | 'book' | 'edit'}>) {
+  const glyphs={
+    coin:<><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></>,
+    cal:<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4m10-4v4"/></>,
+    tag:<><path d="M3 3h10l8 8-10 10-8-8z"/><circle cx="8" cy="8" r="1"/></>,
+    book:<><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M11 8h5m-5 4h5"/></>,
+    edit:<path d="m4 16 12-12 4 4L8 20H4z"/>,
+  }
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{glyphs[kind]}</svg>
+}
+
+function paymentFieldCaption(quick:boolean, copy:string, icon:Parameters<typeof R3FieldIcon>[0]['kind'], required=false) {
+  return quick ? <span className="dl-r3-field-caption"><R3FieldIcon kind={icon}/>{copy}
+    {required && <span className="dl-r3-required" aria-hidden="true"/>}</span> : copy
+}
+
+function paymentWalletCaption(quick:boolean, kind:Flow['kind']):LedgerKey {
+  if (!quick) return kind==='transfer' ? 'from' : 'account'
+  return kind==='income' ? 'r3AccountReceived' : 'r3AccountFrom'
+}
+
+function isQuickPaymentEntry(flow: Flow) {
+  return (flow.kind === 'income' || flow.kind === 'expense') && flow.shellContext === 'quick'
+}
+
+function paymentCommandFlow(flow: Flow, loanMode: boolean, loanFlow: Flow | undefined, pickBill: boolean, billId: string): Flow | undefined {
+  if (isQuickPaymentEntry(flow)) return flow
+  if (loanMode) return loanFlow
+  return pickBill ? {kind:'billPay',obligationId:billId} : flow
+}
+
+function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabels, categoryRecords, billRows, entries, defaultCategoryId, onRelatedSaved, onDirection, onCategoryAdded }: Props & Readonly<{
+  onCategoryAdded?: (row:CategoryRecord)=>void; onDirection?: (kind: 'income' | 'expense', partyId: string) => void; defaultCategoryId?: string; onRelatedSaved?: (entry: Entry, refresh?: boolean) => void; entries: readonly Entry[]; categoryLabels: readonly string[]; categoryRecords?: readonly CategoryRecord[]; billRows: readonly BillRow[]; flow: Flow; onSave: (entry: Entry, refreshStoredHistory: boolean, again?: {partyId: string}) => void; onCancel: () => void
 }>) {
   const t = text(language)
   const headingId = useId()
@@ -499,21 +856,25 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   const [pending, setPending] = useState<EntryInput>()
   const [saving, setSaving] = useState(false)
   const [issue, setIssue] = useState<LedgerKey>()
+  const [previewAmount, setPreviewAmount] = useState('')
+  const continueEntry = useRef(false)
+  const completedEntry = useRef(false)
   const busy = useRef(false)
   const [addCategory, setAddCategory] = useState(false)
-  const fixedContext = 'shellContext' in flow ? flow.shellContext : undefined
+  const fixedContext = 'shellContext' in flow && flow.shellContext!=='quick' ? flow.shellContext : undefined
   const [loanMode, setLoanMode] = useState(fixedContext === 'dues' || fixedContext === 'newDues')
   const [loanFlow, setLoanFlow] = useState<Flow>()
   const [entryDate, setEntryDate] = useState(() => defaults.date ?? today())
   const [relatedKind, setRelatedKind] = useState<'person' | 'bill'>()
-  const [addedPersonId, setAddedPersonId] = useState('')
+  const [addedPersonId, setAddedPersonId] = useState(()=>'initialPartyId' in flow ? flow.initialPartyId ?? '' : '')
+  const hasEditedPayment = useRef(false)
   const household = householdView(entries, today())
   const people = household.history.filter((command): command is Extract<Command, { kind: 'person' }> => command.kind === 'person')
 
   const payment = useBillPaymentSelection(flow, billRows)
   const { payBill, setPayBill, billId, setBillId, billType, setBillType, activeBill,
     singleRecharge, remainder, choosePayment, pickBill, saveLabel } = payment
-  const [newBillType, setNewBillType] = useState<BillType>(billTypes[0])
+  const [newBillType, setNewBillType] = useState<BillType>(flow.budgetBillType ?? billTypes[0])
   const { bill, money, noteLabel, selectWallet, categorized, isNewRecharge } =
     entryFields(flow.kind, loanMode, payBill, newBillType)
   const defaultCategory = defaults.category ?? ('budgetCategory' in flow ? flow.budgetCategory : undefined) ?? defaultEntryCategory(flow.kind)
@@ -522,10 +883,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
 
   function prepareInput(element: HTMLFormElement): EntryInput {
     const form = new FormData(element)
-    const paymentFlow = loanMode ? loanFlow : flow
-    const selectedFlow: Flow | undefined = pickBill && !loanMode
-      ? { kind: 'billPay', obligationId: billId }
-      : paymentFlow
+    const selectedFlow = paymentCommandFlow(flow,loanMode,loanFlow,pickBill,billId)
     const categoryRecord = matchingCategoryRecord(form, categoryRecords, store, selectedFlow, defaultCategoryId)
     if (field(form, 'categoryMasterId') === 'legacy' && defaults.categoryLabel) form.set('savedCategoryLabel', defaults.categoryLabel)
     if (categoryRecord) {
@@ -533,7 +891,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       form.set('categoryLabel', categoryRecord.name)
       form.delete('savedCategoryLabel')
     }
-    const command = pending?.command ?? prepareEntry(selectedFlow, wallet, form, singleRecharge ? remainder : undefined)
+    const command = pending?.command ?? prepareEntry(selectedFlow, wallet, form, singleRecharge && !isQuickEntry ? remainder : undefined)
     const original = !pending && flow.atomicEdit && 'correctionOf' in command
       ? entries.find(row => row.command.id === command.correctionOf)?.command : undefined
     if (!pending && flow.atomicEdit && (!original || !store.savePartyCorrection)) throw new Error('DAILY_CORRECTION_INVALID')
@@ -544,25 +902,27 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       } } }) }
   }
 
-  async function save(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy.current) return
+  async function commitEntry(element: HTMLFormElement, again: boolean) {
+    if (busy.current || completedEntry.current) return
     let input: EntryInput
     try {
-      input = prepareInput(event.currentTarget)
+      input = prepareInput(element)
     }
     catch (error) {
       setIssue(error instanceof Error && error.message === 'DAILY_OPENING_SOURCE_REQUIRED' ? 'openingSource' : 'invalid')
       return
     }
     busy.current = true
+    if (!pending) continueEntry.current = again
     setPending(input)
     setSaving(true)
     setIssue(undefined)
     try {
       const result = await saveEntryInput(store, input, Boolean(pending))
-      if (result.receipt) onSave(result.receipt, Boolean(input.opening || input.categoryId))
-      else {
+      if (result.receipt) {
+        completedEntry.current = true
+        onSave(result.receipt, Boolean(input.opening || input.categoryId), continueEntry.current ? {partyId: addedPersonId} : undefined)
+      } else {
         if (result.issue) setPending(undefined)
         setIssue(result.issue ?? 'saveFailed')
       }
@@ -577,63 +937,98 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
     return deleted ? 'confirmDeleteEntry' : saveLabel
   }
 
-  function renderEntryFields(deletedCommand: Command | undefined, awaitingTarget: boolean) {
-    return <div className="daily-entry-fields" hidden={awaitingTarget}>
-      {money && <>
-        {!singleRecharge && <label>{t('amount')}<input name="amount" inputMode="decimal" maxLength={16} defaultValue={defaults.amount} required /></label>}
-        {selectWallet && !isOpeningDue(loanFlow?.kind ?? '') && <label>{t(flow.kind === 'transfer' ? 'from' : 'account')}
+  const isQuickEntry = isQuickPaymentEntry(flow)
+
+  function chooseQuickParty(id: string) {
+    setAddedPersonId(id)
+    setLoanFlow(undefined)
+  }
+
+  function changeQuickDirection(kind: 'income' | 'expense') {
+    if (kind === flow.kind || pending || busy.current || !onDirection) return
+    if (hasEditedPayment.current && !window.confirm(t('discardPaymentDraft'))) return
+    onDirection(kind,addedPersonId)
+  }
+
+  function renderQuickPartyHeader() {
+    if (!isQuickEntry || (flow.kind !== 'income' && flow.kind !== 'expense')) return null
+    return <QuickPartyHeader people={people} loans={household.loans}
+      selected={people.find(person=>person.id === addedPersonId)} direction={flow.kind}
+      language={language} onSelect={chooseQuickParty} onDirection={changeQuickDirection}
+      onAdd={()=>setRelatedKind('person')}/>
+  }
+
+  function renderWallet() {
+    if (!selectWallet || isOpeningDue(loanFlow?.kind ?? '')) return null
+    return <label className="daily-entry-wallet">{paymentFieldCaption(isQuickEntry,t(paymentWalletCaption(isQuickEntry,flow.kind)),'book',true)}
           <select value={wallet} onChange={event => setWallet(event.target.value === 'bank' ? 'bank' : 'cash')}>
             <option value="cash">{t('cash')}</option><option value="bank">{t('bank')}</option>
           </select>
-        </label>}
+        </label>
+  }
+
+  function renderDate(deletedCommand: Command | undefined) {
+    return deletedCommand ? <input type="hidden" name="date" value={entryDate}/> :
+      flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
+        <label className="daily-entry-date">{paymentFieldCaption(isQuickEntry,t('date'),'cal',true)}<input name="date" type="date" value={entryDate} min={flow.atomicEdit ? defaults.date : undefined} max={today()} required onChange={event => {
+          setEntryDate(event.currentTarget.value)
+          if (!isQuickEntry) setAddedPersonId('')
+          setLoanFlow(undefined)
+        }} /></label>
+  }
+
+  function renderCustomEntryCategories() {
+    if (!categorized) return null
+    if ('householdId' in flow && flow.householdId) return <p>{t('category')} · {'budgetLabel' in flow ? flow.budgetLabel : ''}
+      <input type="hidden" name="categoryMasterId" value={flow.householdId}/>
+    </p>
+    if (flow.foodEntry) return <label>{t('foodSpendTypes')}
+      <select name="foodKind" defaultValue={flow.foodEntry}>
+        <option value="plain">{t('foodPlain')}</option>
+        {foodSpendingKinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}
+      </select>
+    </label>
+    if (isQuickEntry) return <QuickCategoryFields language={language} records={categoryRecords ?? []}
+      legacyLabels={categoryLabels} defaultCategory={defaultCategory} master={store.saveCategorized ? store.categoryMaster : undefined}
+      onCategoryAdded={onCategoryAdded}/>
+    return <CustomCategoryFields language={language} categoryLabels={categoryLabels} categoryRecords={categoryRecords ?? []}
+      defaultId={defaultCategoryId} defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>
+  }
+
+  function renderEntryFields(deletedCommand: Command | undefined, awaitingTarget: boolean) {
+    return <div className="daily-entry-fields" hidden={awaitingTarget}>
+      {money && <>
+        {!singleRecharge && <label>{paymentFieldCaption(isQuickEntry,t('amount'),'coin',true)}<input name="amount" inputMode="decimal" maxLength={16} defaultValue={defaults.amount} placeholder={isQuickEntry ? '₹ 0' : undefined} required /></label>}
+        {isQuickEntry ? renderDate(deletedCommand) : renderWallet()}
         {flow.kind === 'transfer' && <p>{t('to')} · {t(wallet === 'cash' ? 'bank' : 'cash')}</p>}
-        {bill && <label>{t('billType')}<select name="billType" value={newBillType} onChange={event => setNewBillType(event.target.value as BillType)}>
+        {bill && !flow.budgetBillType && <label>{t('billType')}<select name="billType" value={newBillType} onChange={event => setNewBillType(event.target.value as BillType)}>
           {billTypes.map(type => <option key={type} value={type}>{t(type)}</option>)}
         </select></label>}
-        {(bill || categorized) && <label>{t('category')}<select name="category" defaultValue={defaultCategory}>
+        {bill && flow.budgetBillType && <p>{t('billType')} · {t(flow.budgetBillType)}
+          <input type="hidden" name="billType" value={flow.budgetBillType}/>
+          <input type="hidden" name="category" value={defaultCategory}/>
+        </p>}
+        {!isQuickEntry && !flow.budgetBillType && !flow.foodEntry && !('householdId' in flow && flow.householdId) && (bill || categorized) && <label>{t('category')}<select name="category" defaultValue={defaultCategory}>
           {flow.kind === 'income' && <option value="">{t('noCategory')}</option>}
           {categories.map(category => <option key={category} value={category}>{t(category)}</option>)}
         </select></label>}
       </>}
-      {categorized && <CustomCategoryFields language={language} categoryLabels={categoryLabels} categoryRecords={categoryRecords ?? []}
-        defaultId={defaultCategoryId} defaultLabel={defaults.categoryLabel ?? ('budgetLabel' in flow ? flow.budgetLabel : undefined)} addCategory={addCategory} onToggle={() => setAddCategory(value => !value)}/>}
+      {flow.kind === 'expense' && flow.householdId && <input type="hidden" name="category" value="other"/>}
+    {renderCustomEntryCategories()}
       {flow.kind === 'bill' && <label>{t('dueDate')}<input name="dueDate" type="date" defaultValue={today()} required /></label>}
       {flow.kind === 'billSeries' && <label>{t('monthlyAnchor')}<input name="dueDay" type="number" min={1} max={31} defaultValue={1} required /></label>}
-      {deletedCommand ? <input type="hidden" name="date" value={entryDate}/> :
-      flow.kind !== 'budget' && flow.kind !== 'billOccurrence' && flow.kind !== 'person' &&
-        <label>{t('date')}<input name="date" type="date" value={entryDate} min={flow.atomicEdit ? defaults.date : undefined} max={today()} required onChange={event => {
-          setEntryDate(event.currentTarget.value)
-          setAddedPersonId('')
-          setLoanFlow(undefined)
-        }} /></label>}
-      {!deletedCommand && <EntryNoteFields t={t} kind={flow.kind} isNewRecharge={isNewRecharge} noteLabel={noteLabel}
-        categorized={categorized} note={defaults.note}/>}
+      {!isQuickEntry && renderDate(deletedCommand)}
+      {isQuickEntry && renderWallet()}
+      {!deletedCommand && (flow.foodEntry ? <label>{t('entryDescription')} · {t('optionalEntryField')}
+        <textarea name="note" defaultValue={defaults.note} maxLength={240} rows={2} placeholder={t('foodDescriptionHint')}/>
+      </label> : <EntryNoteFields t={t} kind={flow.kind} isNewRecharge={isNewRecharge} noteLabel={noteLabel}
+        categorized={categorized} note={defaults.note} quick={isQuickEntry}/>)}
       </div>
   }
 
-  const deletedCommand = flow.kind === 'reversal' && flow.confirmDelete
-    ? entries.find(entry => entry.command.id === flow.originalId)?.command : undefined
-  const deletedPerson = deletedCommand && ledgerHistoryReferences(entries)(deletedCommand).person
-  const awaitingTarget = (pickBill && !activeBill) || (loanMode && !loanFlow)
-  return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onSubmit={event => { void save(event) }}>
-    <h2 id={headingId} tabIndex={-1} ref={heading}>{deletedCommand ? t('cancelConfirmTitle') : entryHeading(flow, t)}</h2>
-    <fieldset disabled={Boolean(pending)}>
-      <OpeningEntryHelp kind={flow.kind} language={language}/>
-      {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
-      {deletedCommand && <p>{[t(deletedCommand.kind), deletedPerson,
-        'amountMinor' in deletedCommand && displayAmount(BigInt(deletedCommand.amountMinor), language),
-        deletedCommand.date, deletedCommand.note].filter(Boolean).join(' · ')}</p>}
-      {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
-        <input name="budgetName" maxLength={80} required />
-      </label>}
-      {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
-      {flow.kind === 'person' && <div className="daily-person-create-fields">
-        <label>{t('personName')}<input name="name" maxLength={80} required autoComplete="name" /></label>
-        <label>{t('personPhone')}<input name="phone" maxLength={32} type="tel" autoComplete="tel" /></label>
-        {store.atomicPersonOpening && <PersonOpeningFields t={t}/>}
-        <label>{t('personAddress')}<textarea name="address" maxLength={240} rows={2} autoComplete="street-address" /></label>
-      </div>}
-      {!fixedContext && (choosePayment || (flow.kind === 'income' && !flow.correctionOf)) && <label>{t('payCategory')}
+  function renderPaymentKind() {
+    if (isQuickEntry || fixedContext || !(choosePayment || (flow.kind === 'income' && !flow.correctionOf))) return null
+    return <label>{t('payCategory')}
         <select value={paymentCategory} onChange={event => {
           const choice = event.currentTarget.value
           setPayBill(choice === 'bills')
@@ -647,9 +1042,59 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
           {choosePayment && <option value="bills">{t('monthlyBills')}</option>}
           <option value="loans">{t('people')}</option>
         </select>
+      </label>
+  }
+
+  function renderPaymentPreview() {
+    if (!isQuickEntry || (flow.kind !== 'income' && flow.kind !== 'expense')) return null
+    return <QuickEntryPreview language={language} kind={flow.kind} amount={previewAmount}/>
+  }
+
+  function renderEntryActions(deleted: Command | undefined, blocked: boolean) {
+    if (!isQuickEntry || pending) return <div className="daily-actions">
+      <button type="submit" className="daily-primary" disabled={saving || blocked}>{t(submitLabel(deleted))}</button>
+      {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
+    </div>
+    return <div className="daily-actions">
+      <button type="button" onClick={onCancel}><R3EntryActionIcon action="cancel"/>{t('cancel')}</button>
+      <button type="button" disabled={saving || blocked} onClick={event=>{
+        const form=event.currentTarget.form
+        if (form?.reportValidity()) void commitEntry(form,true)
+      }}><R3EntryActionIcon action="another"/>{t('r3AddAnother')}</button>
+      <button type="submit" className="daily-primary" disabled={saving || blocked}><R3EntryActionIcon action="save"/>{t('r3Save')}</button>
+    </div>
+  }
+
+  const deletedCommand = flow.kind === 'reversal' && flow.confirmDelete
+    ? entries.find(entry => entry.command.id === flow.originalId)?.command : undefined
+  const deletedPerson = deletedCommand && ledgerHistoryReferences(entries)(deletedCommand).person
+  const awaitingTarget = (pickBill && !activeBill) || (loanMode && !loanFlow)
+  return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onChange={event => {
+      if (!(event.target instanceof Element && event.target.closest('.dl-r3-payment-top'))) hasEditedPayment.current = true
+      if (event.target instanceof HTMLInputElement && event.target.name === 'amount') setPreviewAmount(event.target.value)
+    }} onSubmit={event => {event.preventDefault();void commitEntry(event.currentTarget,false)}}>
+    <h2 id={headingId} tabIndex={-1} ref={heading} className={isQuickEntry ? 'dl-r3-entry-heading' : undefined}>{deletedCommand ? t('cancelConfirmTitle') : entryHeading(flow, t)}</h2>
+    <fieldset disabled={Boolean(pending)}>
+      {renderQuickPartyHeader()}
+      <OpeningEntryHelp kind={flow.kind} language={language}/>
+      {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
+      {deletedCommand && <p>{[t(deletedCommand.kind), deletedPerson,
+        'amountMinor' in deletedCommand && displayAmount(BigInt(deletedCommand.amountMinor), language),
+        deletedCommand.date, deletedCommand.note].filter(Boolean).join(' · ')}</p>}
+      {flow.kind === 'budget' && flow.householdId && <p>{t('category')} · {flow.budgetName}</p>}
+      {flow.kind === 'budget' && flow.addBudgetCategory && <label>{t('budgetCategoryName')}
+        <input name="budgetName" maxLength={80} required />
       </label>}
+      {flow.kind === 'billSeries' && <p>{t('recurringHelp')}</p>}
+      {flow.kind === 'person' && <div className="daily-person-create-fields">
+        <label>{t('personName')}<input name="name" maxLength={80} required autoComplete="name" /></label>
+        <label>{t('personPhone')}<input name="phone" maxLength={32} type="tel" autoComplete="tel" /></label>
+        {store.atomicPersonOpening && <PersonOpeningFields t={t}/>}
+        <label>{t('personAddress')}<textarea name="address" maxLength={240} rows={2} autoComplete="street-address" /></label>
+      </div>}
+      {renderPaymentKind()}
       {loanMode && (flow.kind === 'income' || flow.kind === 'expense') &&
-        <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
+        <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} externalPicker={isQuickEntry} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
           language={language} allowOpening={!web || store.openingBalances === true} repayOnly={fixedContext==='dues'} onSelect={setLoanFlow} onAdd={() => setRelatedKind('person')}/>}
       {pickBill && <>
         <BillPaymentPicker rows={billRows} language={language} billType={billType} billId={billId}
@@ -660,21 +1105,19 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
       {renderEntryFields(deletedCommand, awaitingTarget)}
     </fieldset>
     {issue && <p role="alert">{t(issue)}</p>}
-    <div className="daily-actions">
-      <button type="submit" className="daily-primary" disabled={saving || awaitingTarget}>{t(submitLabel(deletedCommand))}</button>
-      {!pending && <button type="button" onClick={onCancel}>{t('cancel')}</button>}
-    </div>
+    {renderPaymentPreview()}
+    {renderEntryActions(deletedCommand,awaitingTarget)}
   </form>
   {relatedKind && <RelatedEntry kind={relatedKind} language={language} store={store} onClose={() => setRelatedKind(undefined)}
-    onAdded={entry => {
-      onRelatedSaved?.(entry)
+    onAdded={(entry, refresh) => {
+      onRelatedSaved?.(entry, refresh)
       setRelatedKind(undefined)
       if (entry.command.kind === 'bill') {
         setBillType(entry.command.billType)
         setBillId(entry.command.id)
       } else if (entry.command.kind === 'person') {
         setAddedPersonId(entry.command.id)
-        setLoanFlow({ kind: flow.kind === 'income' ? 'borrow' : 'lend', personId: entry.command.id })
+        if (!isQuickEntry) setLoanFlow({ kind: flow.kind === 'income' ? 'borrow' : 'lend', personId: entry.command.id })
       }
     }}/>}
   </>
@@ -732,7 +1175,7 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
   const [from, setFrom] = useState('')
   const [through, setThrough] = useState('')
   const [auditOnly, setAuditOnly] = useState(false)
-  const [visible, setVisible] = useState(20)
+  const [month, setMonth] = useState('')
   const [browserPrinting, setBrowserPrinting] = useState(false)
   useEffect(() => {
     // Browser print snapshots the document synchronously after beforeprint.
@@ -761,8 +1204,9 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
     if (group) group.push(entry)
     else months.set(month, [entry])
   }
+  const businessOperations = businessWalletOperations(displayEntries)
   for (const [month, records] of months) {
-    const totals = summarize(records, recurringDueDate(month, 31)).month
+    const totals = summarizeDailyIncome(records, recurringDueDate(month, 31), businessOperations).month
     earnings.income += totals.income
     earnings.expense += totals.expense
   }
@@ -789,17 +1233,18 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
     const formatted = money(amount)
     return personId ? <button type="button" onClick={() => onPerson(personId)}>{formatted}</button> : formatted
   }
+  const documentAmount = (value: bigint) => displayAmount(value, language, 'document')
   const historyDocument = () => ({
-    name: t('history'), from: from || period.rows[0].command.date, to: through || period.rows.at(-1)!.command.date,
+    name: t('history'), fullRows: true, from: from || period.rows[0].command.date, to: through || period.rows.at(-1)!.command.date,
     headings: [t('date'), t('descriptionColumn'), t('creditColumn'), t('debitColumn'), t('runningColumn')],
-    rows: rows.map(row => [row.command.date, row.person || [t(row.command.kind), row.command.note, row.description].filter(Boolean).join(' · '),
-      row.credit ? money(row.credit) : '—', row.debit ? money(row.debit) : '—', money(row.balance)]),
-    totals: [t('periodTotals'), t('opening') + ': ' + money(period.opening),
-      t('creditColumn') + ': ' + money(period.credit), t('debitColumn') + ': ' + money(period.debit),
-      t('closingColumn') + ': ' + money(period.closing),
+    rows: rows.map(row => [row.command.date, [row.person || t(row.command.kind), row.command.note, row.person ? '' : row.description].filter(Boolean).join(' · '),
+      row.credit ? documentAmount(row.credit) : '—', row.debit ? documentAmount(row.debit) : '—', documentAmount(row.balance)]),
+    totals: [t('periodTotals'), t('opening') + ': ' + documentAmount(period.opening),
+      t('creditColumn') + ': ' + documentAmount(period.credit), t('debitColumn') + ': ' + documentAmount(period.debit),
+      t('closingColumn') + ': ' + documentAmount(period.closing),
       ...(rows.length !== period.rows.length ? [t('filteredTotals'),
-        t('creditColumn') + ': ' + money(rows.reduce((sum, row) => sum + row.credit, 0n)),
-        t('debitColumn') + ': ' + money(rows.reduce((sum, row) => sum + row.debit, 0n))] : [])],
+        t('creditColumn') + ': ' + documentAmount(rows.reduce((sum, row) => sum + row.credit, 0n)),
+        t('debitColumn') + ': ' + documentAmount(rows.reduce((sum, row) => sum + row.debit, 0n))] : [])],
   })
   return <section className="daily-panel daily-print-ledger" aria-label={t('history')}>
     <h2>{t('history')}</h2>
@@ -813,22 +1258,30 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
     </dl>
     {(from || through) && <p>{t('periodTotals')} · {from || '—'} – {through || '—'}</p>}
     <div className="daily-ledger-controls daily-ledger-filters">
+      <label>{t('budgetMonth')}<input type="month" value={month} max={today().slice(0, 7)} onChange={event => {
+        const value = event.currentTarget.value
+        setMonth(value)
+        setFrom(value ? value + '-01' : '')
+        const now = today()
+        setThrough(value ? (value === now.slice(0, 7) ? now : recurringDueDate(value, 31)) : '')
+      }}/></label>
       <label>{t('periodFrom')}<input type="date" value={from} max={through || undefined}
-        onChange={event => { setFrom(event.currentTarget.value); setVisible(20) }}/></label>
+        onChange={event => { setFrom(event.currentTarget.value); setMonth('') }}/></label>
       <label>{t('periodThrough')}<input type="date" value={through} min={from || undefined}
-        onChange={event => { setThrough(event.currentTarget.value); setVisible(20) }}/></label>
-      <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value); setVisible(20) }}/></label>
-      <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked); setVisible(20) }}/><span>{t('auditOnly')}</span></label>
+        onChange={event => { setThrough(event.currentTarget.value); setMonth('') }}/></label>
+      <label>{t('search')}<input type="search" value={query} onChange={event => { setQuery(event.target.value) }}/></label>
+      <label className="daily-audit-filter"><input type="checkbox" checked={auditOnly} onChange={event => { setAuditOnly(event.currentTarget.checked) }}/><span>{t('auditOnly')}</span></label>
     </div>
     {!rows.length && <p>{t('empty')}</p>}
-    <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
+    <TransactionPages key={JSON.stringify([from, through, query, auditOnly])} rows={browserPrinting ? rows : rows.toReversed()} language={language} unpaged={browserPrinting}>
+      {shown => <section className="daily-history-scroll" aria-label={t('allHistory')}><table className="daily-ledger-table">
       <thead><tr>{(['date', 'descriptionColumn', 'creditColumn', 'debitColumn', 'runningColumn', 'editColumn', 'deleteColumn'] as const)
         .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
-      <tbody>{(browserPrinting ? rows : rows.slice(0, visible)).map(({ command, credit, debit, opening, balance, description, person, personId }, index) => <tr key={command.id} className={index >= visible ? 'daily-print-only' : undefined}>
+      <tbody>{shown.map(({ command, credit, debit, opening, balance, description, person, personId }) => <tr key={command.id}>
         <td><time dateTime={command.date}>{dates.format(new Date(command.date))}</time></td>
         <td><div className="daily-history-description">{personId && person ?
           <button type="button" onClick={() => onPerson(personId)}>{person}</button> :
-          <><strong>{t(command.kind)}</strong>{command.note && <span>{command.note}</span>}{description && <span>{description}</span>}</>}
+          <><strong>{t(command.kind)}</strong>{command.note && <span className="daily-single-line-description">{command.note}</span>}{description && <span>{description}</span>}</>}
           {'categoryLabel' in command && command.categoryLabel && <small>{command.categoryLabel}</small>}<LedgerEntryDetails command={command} language={language} personLinked={Boolean(personId)}/></div></td>
         <td className="daily-ledger-number" data-label={t('creditColumn')}>{linkedAmount(credit, personId)}</td>
         <td className="daily-ledger-number" data-label={t('debitColumn')}>{linkedAmount(debit, personId)}</td>
@@ -840,9 +1293,9 @@ function History({ entries, language, atomicTransactionCorrection, onPerson, onD
         <td><button type="button" aria-label={t('reversal')} disabled={command.kind === 'reversal' || reversed.has(command.id) || linked.has(command.id)}
           onClick={() => onDelete(command)}><Trash2 size={16} aria-hidden="true"/></button></td>
       </tr>)}</tbody>
-    </table></section>
+    </table></section>}</TransactionPages>
     <LedgerDocumentActions language={language} empty={!rows.length} document={historyDocument} downloadLabel="exportHistory" printLabel="printHistory"/>
-    {visible < rows.length && <button type="button" className="daily-ledger-controls" onClick={() => setVisible(value => value + 20)}>{t('more')}</button>}
+    <LedgerDocumentActions language={language} empty={!rows.length} document={historyDocument} format="pdf" downloadOnly/>
   </section>
 }
 
@@ -862,20 +1315,36 @@ function budgetIcon(row: BudgetRow) {
   return budgetIcons.other
 }
 
-function BudgetHero({ limit, actual, language, yearly }: Readonly<{
-  limit: bigint; actual: bigint; language: Language; yearly: boolean
+type BudgetDisclosure = Readonly<{ open: boolean; toggle: () => void; panelId: string }>
+type BudgetPanelMode = 'detail' | 'unused' | 'record'
+
+function BudgetHero({ limit, actual, language, yearly, r3, daily, range, spendActions, spendDetail, remainingDetail }: Readonly<{
+  limit: bigint; actual: bigint; language: Language; yearly: boolean; r3?: boolean; daily?: boolean; range?: boolean; spendActions?: ReactNode; spendDetail?: BudgetDisclosure; remainingDetail?: BudgetDisclosure
 }>) {
   const t = text(language)
-  const percent = limit > 0n && actual > 0n ? (actual * 100n + limit / 2n) / limit : 0n
+  const percent = budgetSpentPercent(limit,actual)
   const fill = Number(percent > 100n ? 100n : percent)
   const remaining = limit - actual
   const balanceLabel = remaining < 0n ? 'over' : 'unusedBudget'
   const amounts = [
-    { key: 'planned', icon: Target, amount: limit },
+    ...(daily ? [] : [{ key: r3 ? 'budgetPlanHeading' : 'planned', icon: Target, amount: limit } as const]),
     { key: 'spent', icon: WalletCards, amount: actual },
-    { key: balanceLabel, icon: Coins, amount: remaining < 0n ? -remaining : remaining },
+    ...(limit > 0n ? [{key:balanceLabel,icon:Coins,amount:remaining < 0n ? -remaining : remaining} as const] : []),
   ] as const
-  return <section className="daily-budget-hero" aria-label={t('budgetStatus')}>
+  const renderAmounts = (values: readonly (typeof amounts)[number][]) => <dl className="daily-budget-totals">
+    {values.map(({ key, icon: Icon, amount }) => {
+      const control = key === 'spent' ? spendDetail : key === balanceLabel ? remainingDetail : undefined
+      const amountText = displayAmount(amount, language)
+      return <div className={'r3-budget-amount--' + key} key={key}>
+        <dt><Icon size={20} aria-hidden="true"/>{t(key)}</dt>
+        <dd>{control ? <button type="button" className="r3-budget-summary-amount"
+          aria-label={t(key === 'spent' ? 'budgetSpendDetail' : key) + ' · ' + amountText}
+          aria-expanded={control.open} aria-controls={control.open ? control.panelId : undefined}
+          onClick={control.toggle}>{amountText}<ChevronRight size={15} aria-hidden="true"/></button> : amountText}</dd>
+      </div>
+    })}
+  </dl>
+  return <section className={'daily-budget-hero' + (daily ? ' r3-budget-day-hero' : '')} aria-label={t('budgetStatus')}>
     <div className="daily-budget-hero-main">
       <div className="daily-budget-ring">
         <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -884,16 +1353,16 @@ function BudgetHero({ limit, actual, language, yearly }: Readonly<{
         </svg>
         <div><strong>{limit > 0n ? new Intl.NumberFormat(locale[language], { style: 'percent' }).format(Number(percent) / 100) : '—'}</strong><span>{t('spent')}</span></div>
       </div>
-      <dl className="daily-budget-totals">
-        {amounts.map(({ key, icon: Icon, amount }) => <div key={key}>
-          <dt><Icon size={20} aria-hidden="true"/>{t(key)}</dt>
-          <dd>{displayAmount(amount, language)}</dd>
-        </div>)}
-      </dl>
+      {r3 && spendActions ? <>
+        {renderAmounts(amounts.slice(0, 1))}
+        <div className="r3-budget-record-slot">{spendActions}</div>
+        {renderAmounts(amounts.slice(1))}
+      </> : renderAmounts(amounts)}
     </div>
     <div className="daily-budget-status">
-      <div><strong>{t('budgetStatus')}</strong><span>{displayAmount(actual, language)} / {displayAmount(limit, language)}</span></div>
-      <BudgetMeter limit={limit} actual={actual} language={language}/>
+      <div><strong>{daily ? t(range ? 'budgetRangeNote' : 'budgetDailyNote') : limit > 0n ? t('budgetStatus') : shellText(language,'noBudget')}</strong>
+        <span>{displayAmount(actual, language)}{limit > 0n && ' / '+displayAmount(limit, language)}</span></div>
+      {limit > 0n && <BudgetMeter limit={limit} actual={actual} language={language}/>}
       {yearly && <small>{t('budgetForecast')}</small>}
     </div>
   </section>
@@ -928,10 +1397,385 @@ function BudgetMonthBreakdown({ months, category, language, onSelect }: Readonly
   })}</ul>
 }
 
-function BudgetPanel({ initialMonth, entries, language, category, onCategory, onPlan, onAdd, onSpend, categoryMaster, onCategoryUpdated }: Readonly<{
+const budgetGroups = [
+  ['budgetHousehold', House], ['budgetDues', Users], ['other', WalletCards], ['savingsTitle', Target],
+] as const
+const householdBudgetKeys = ['food', 'monthlyBillBudget', 'emi', 'education', 'travel', 'home'] as const
+
+function R3BudgetRow({ row, language, open, edit, schedule }: Readonly<{
+  row: BudgetRow; language: Language; open: () => void; edit?: () => void; schedule?: EmiSchedule
+}>) {
+  const t = text(language)
+  const name = row.key === 'emi' ? t('emi') : row.name || t(row.category)
+  return <li className={edit ? "r3-budget-subrow" : "r3-budget-subrow r3-budget-card"}>
+    <button type="button" className="r3-budget-open-row" id={row.householdId && 'household-budget-card-' + row.householdId} onClick={open}><strong>{name}</strong>
+      <span>{displayAmount(schedule?.total ?? row.actual, language)}{!schedule && row.limit !== undefined && ' / ' + displayAmount(row.limit, language)}</span></button>
+    {row.limit !== undefined && <BudgetMeter limit={row.limit} actual={row.actual} language={language}/>}
+    <div><small>{schedule ? t('paid') + ' · ' + displayAmount(schedule.paid, language) + ' / ' + t('outstanding') + ' · ' + displayAmount(schedule.total - schedule.paid, language) : row.limit === undefined ? t('budgetNoRemaining') :
+      t((row.remaining ?? 0n) < 0n ? 'over' : 'remaining') + ' · ' + displayAmount((row.remaining ?? 0n) < 0n ? -(row.remaining ?? 0n) : row.remaining ?? 0n, language)}</small>
+      {edit && <button type="button" aria-label={t('editColumn') + ' · ' + name} onClick={edit}>{t('editColumn')} <Pencil size={13} aria-hidden="true"/></button>}
+    </div>
+  </li>
+}
+
+type PlannedBill = ReturnType<typeof householdView>['billRows'][number]
+type BillFilter = 'bills' | 'emi' | 'school'
+type EmiSchedule = Readonly<{ total: bigint; paid: bigint }>
+const sumEmiSchedule = (rows: readonly PlannedBill[]): EmiSchedule => rows.reduce((sum, row) => ({
+  total: sum.total + BigInt(row.amountMinor), paid: sum.paid + row.paid,
+}), {total:0n, paid:0n})
+
+function plannedBudgetBills(entries: readonly Entry[], day: string, filter?: BillFilter) {
+  const rows = householdView(entries, day).billRows.filter(row => !row.reversed && row.dueDate.startsWith(day.slice(0, 7)))
+  if (!filter) return rows
+  if (filter === 'bills') return rows.filter(row => row.billType !== 'emi' && row.billType !== 'school')
+  const filtered = rows.filter(row => row.billType === filter)
+  return filter === 'emi' ? filtered.sort((a, b) => a.dueDate.localeCompare(b.dueDate)) : filtered
+}
+
+function plannedBillName(row: PlannedBill, language: Language) {
+  const reference = row.billType === 'mobileRecharge' ? row.reference.replace(/\d(?=(?:[ -]?\d){4,})/gu, '•') : row.reference
+  return reference || label(language, row.billType === 'other' ? 'budgetBillOther' : row.billType)
+}
+
+type SaveBillEdit = (input: PartyCorrection, retry: boolean) => Promise<{ receipt?: Entry; issue?: LedgerKey }>
+
+function billEditAmount(raw: string) {
+  try { return parseAmount(raw) }
+  catch { return undefined }
+}
+
+function R3BillEditForm({ bill, language, save, close, done }: Readonly<{
+  bill: Extract<Command, {kind:'bill'}>; language: Language; save: SaveBillEdit;
+  close: () => void; done: (old: Extract<Command,{kind:'bill'}>, next: Command) => void
+}>) {
+  const t = text(language)
+  const initial = BigInt(bill.amountMinor)
+  const [amount, setAmount] = useState(() => (initial / 100n).toString() + '.' + (initial % 100n).toString().padStart(2, '0'))
+  const [dueDate, setDueDate] = useState(bill.dueDate)
+  const [amountError, setAmountError] = useState(false)
+  const [dateError, setDateError] = useState(false)
+  const [pending, setPending] = useState<PartyCorrection>()
+  const [issue, setIssue] = useState<LedgerKey>()
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const parsed = billEditAmount(amount)
+  const amountChanged = parsed !== undefined && parsed !== bill.amountMinor
+  const dateValid = validDate(dueDate) && dueDate >= bill.date
+  const dateChanged = dateValid && dueDate !== bill.dueDate
+
+  async function submit() {
+    if (busy.current) return
+    if (!parsed || !dateValid) { setAmountError(!parsed); setDateError(!dateValid); return }
+    if (!amountChanged && !dateChanged) { setIssue('billEditSame'); return }
+    const correction = pending ?? {
+      reversal: {kind:'reversal' as const, version:1 as const, id:crypto.randomUUID(), date:bill.date, note:'', originalId:bill.id},
+      replacement: {...bill,id:crypto.randomUUID(),correctionOf:bill.id,amountMinor:parsed,dueDate},
+    }
+    busy.current = true
+    setSaving(true)
+    setPending(correction)
+    setIssue(undefined)
+    try {
+      const result = await save(correction, Boolean(pending))
+      if (result.receipt) { done(bill, result.receipt.command); return }
+      if (result.issue) setPending(undefined)
+      setIssue(result.issue === 'correctFirst' ? 'billEditPaid' : result.issue ?? 'saveFailed')
+    } finally { busy.current = false; setSaving(false) }
+  }
+
+  return <form className="daily-form r3-edit-bill-form" aria-label={t('billEdit')} noValidate
+    onSubmit={event=>{event.preventDefault();void submit()}}>
+    <p>{t('category')} · {t(bill.billType === 'emi' ? 'emi' : bill.category)}</p>
+    <fieldset disabled={!!pending}>
+      <label>{t('amount')}<input name="bill-edit-amount" inputMode="decimal" value={amount} aria-invalid={amountError}
+        onChange={event=>{setAmount(event.currentTarget.value);setAmountError(false);setIssue(undefined)}}/></label>
+      {amountError && <p role="alert">{t('billEditAmountInvalid')}</p>}
+      <label>{t('dueDate')}<input name="bill-edit-due" type="date" min={bill.date} value={dueDate} aria-invalid={dateError}
+        onChange={event=>{setDueDate(event.currentTarget.value);setDateError(false);setIssue(undefined)}}/></label>
+      {dateError && <p role="alert">{t('billEditDateInvalid')}</p>}
+    </fieldset>
+    {(amountChanged || dateChanged) && <div className="r3-bill-diff" aria-live="polite">
+      {amountChanged && <p>{t('amount')}: {displayAmount(initial, language)} → {displayAmount(BigInt(parsed), language)}</p>}
+      {dateChanged && <p>{t('dueDate')}: {bill.dueDate} → {dueDate}</p>}
+    </div>}
+    {issue && <p role="alert" className="r3-bill-edit-warning">{t(issue)}</p>}
+    <div className="daily-actions">
+      {!pending && <button type="button" onClick={close}>{t('cancel')}</button>}
+      <button type="submit" className="daily-primary" disabled={saving}>{t(pending ? 'retry' : 'save')}</button>
+    </div>
+  </form>
+}
+
+function R3SingleBill({ row, entries, day, language, back, pay, edit, allowEdit, onEdited }: Readonly<{
+  row: PlannedBill; entries: readonly Entry[]; day: string; language: Language; back?: () => void; pay?: () => void;
+  edit?: SaveBillEdit; allowEdit?: boolean; onEdited: (old: Extract<Command,{kind:'bill'}>, next: Command) => void
+}>) {
+  const t = text(language)
+  const amount = (value: bigint) => displayAmount(value, language)
+  const total = BigInt(row.amountMinor)
+  const [editing, setEditing] = useState(false)
+  const manual = row.command.kind === 'bill' ? row.command : undefined
+  const blocked = row.paid > 0n ? 'billEditPaid' : !manual ? 'billEditRecurring' : !edit ? 'billEditUpgrade' : undefined
+  const payAction = pay && row.paid < total && <button type="button" className="daily-primary" onClick={pay}>{t('billPay')}</button>
+  return <section className="r3-budget-single-bill">
+    {!editing && back && <button type="button" onClick={back}>{t(row.billType === 'emi' ? 'emi' : 'monthlyBills')}</button>}
+    <h3>{plannedBillName(row, language)}</h3>
+    <dl className="r3-budget-dues">
+      <div><dt>{t('planned')}</dt><dd>{amount(total)}</dd></div>
+      {row.billType === 'emi' && <div><dt>{t('paid')}</dt><dd>{amount(row.paid)}</dd></div>}
+      <div><dt>{t('outstanding')}</dt><dd>{amount(total - row.paid)}</dd></div>
+      <div><dt>{t('dueDate')}</dt><dd><time dateTime={row.dueDate}>{row.dueDate}</time></dd></div>
+    </dl>
+    {!editing && (allowEdit ? <div className="daily-actions r3-bill-action-row">
+      {payAction}
+      {!blocked && <button type="button" onClick={() => setEditing(true)}>{t('billEdit')}</button>}
+    </div> : payAction)}
+    {!editing && allowEdit && blocked && <p className="r3-bill-edit-warning">{t(blocked)}</p>}
+    {editing && manual && edit && <R3BillEditForm bill={manual} language={language} save={edit}
+      close={() => setEditing(false)} done={onEdited}/>}
+    {!editing && <R3BudgetStatement name={plannedBillName(row, language)} from={row.command.date} to={day}
+      language={language} rows={budgetBillTransactions(entries, row.command.id, day).map(item => ({
+        ...item, description: item.command.note || t(item.command.kind === 'reversal' ? 'reversal' : 'billPay'),
+      }))}
+      totals={[t('planned') + ': ' + amount(total), t('paid') + ': ' + amount(row.paid),
+        t('outstanding') + ': ' + amount(total - row.paid), t('dueDate') + ': ' + row.dueDate]} allowEmpty/>}
+  </section>
+}
+
+function R3BudgetBillLinks({ entries, day, language, filter, plan, actual, pay, add, editPlan, statement, editBill, allowBillEdit }: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; filter: BillFilter; plan?: bigint; actual?: bigint;
+  pay?: (id: string) => void; add?: () => void; editPlan?: () => void; statement?: ReactNode; editBill?: SaveBillEdit; allowBillEdit?: boolean
+}>) {
+  const t = text(language)
+  const [selection, select] = useState<string>()
+  const [edited, setEdited] = useState(false)
+  const visible = plannedBudgetBills(entries, day, filter)
+  const total = visible.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n)
+  const selected = visible.find(row => row.command.id === selection)
+  const updatedNotice = edited && <p role="status">{t('billEditNotice')}</p>
+  if (selected) return <>{updatedNotice}<R3SingleBill key={selected.command.id} row={selected} entries={entries} day={day} language={language}
+    back={() => { select(undefined); setEdited(false) }} pay={pay && (() => pay(selected.command.id))}
+    allowEdit={allowBillEdit} edit={editBill} onEdited={(_, next) => { select(next.id); setEdited(true) }}/></>
+  const remaining = plan === undefined ? undefined : plan - total
+  const emi = filter === 'emi'
+  const schedule = emi ? sumEmiSchedule(visible) : undefined
+  return <div className="r3-budget-bill-links">
+    {updatedNotice}
+    {(filter === 'bills' || emi) && <div className="r3-budget-allocation">
+      <dl className="r3-budget-dues">
+        {!emi && <div><dt>{t('budgetPlanHeading')}</dt><dd>{plan === undefined ? t('budgetNoRemaining') : displayAmount(plan, language)}</dd></div>}
+        <div><dt>{t(emi ? 'emiTotal' : 'budgetPlannedBills')}</dt><dd>{displayAmount(total, language)}</dd></div>
+        {schedule && <>
+          <div><dt>{t('paid')}</dt><dd>{displayAmount(schedule.paid, language)}</dd></div>
+          <div><dt>{t('outstanding')}</dt><dd>{displayAmount(total - schedule.paid, language)}</dd></div>
+        </>}
+        {!emi && actual !== undefined && <div><dt>{t('spent')}</dt><dd>{displayAmount(actual, language)}</dd></div>}
+      </dl>
+      {remaining !== undefined && remaining < 0n && editPlan
+        ? <button type="button" className="daily-bill-review-notice" onClick={editPlan}>
+          {t('budgetNeedMore')} · {displayAmount(-remaining, language)} · {t('billReviewAdjustPlan')}
+        </button>
+        : remaining !== undefined && <strong data-shortfall={remaining < 0n}>{t(remaining < 0n ? 'budgetNeedMore' : 'budgetUnassigned')} · {displayAmount(remaining < 0n ? -remaining : remaining, language)}</strong>}
+      {editPlan && !(remaining !== undefined && remaining < 0n) && <button type="button" onClick={editPlan}>{t('budgetSetPlan')}</button>}
+      {add && <button type="button" onClick={add}><Plus size={14} aria-hidden="true"/>{t(emi ? 'emiAdd' : 'budgetAddBill')}</button>}
+    </div>}
+    {visible.length > 0 ? <TransactionPages key={day + filter} rows={visible} language={language}>{shown => <ul className="daily-breakdown">{shown.map(row => <li key={row.command.id}>
+      <button type="button" onClick={() => select(row.command.id)}>
+        {emi ? <span className="r3-emi-bill-name"><strong>{plannedBillName(row, language)}</strong>
+          <small>{t('dueDate')} · <time dateTime={row.dueDate}>{row.dueDate}</time></small></span> : plannedBillName(row, language)}
+        <span>{displayAmount(BigInt(row.amountMinor), language)}</span><ChevronRight size={16} aria-hidden="true"/></button>
+    </li>)}</ul>}</TransactionPages> : <p>{t('noBills')}</p>}
+    {schedule ? <R3EmiStatement day={day} rows={visible} schedule={schedule} language={language}/> : statement}
+  </div>
+}
+
+function R3EmiStatement({ day, rows, schedule, language }: Readonly<{
+  day: string; rows: readonly PlannedBill[]; schedule: EmiSchedule; language: Language
+}>) {
+  const t = text(language)
+  const amount = (value: bigint) => displayAmount(value, language, 'document')
+  const month = day.slice(0, 7)
+  return <R3BudgetStatement name={t('emi')} from={month + '-01'} to={recurringDueDate(month, 31)}
+    language={language} exportOnly headings={[t('dueDate'), t('entryDescription'), t('amount')]}
+    rows={rows.map(row => ({
+      command:{id:row.command.id,date:row.dueDate}, description:plannedBillName(row, language), amount:BigInt(row.amountMinor),
+    }))}
+    totals={[t('emiTotal') + ': ' + amount(schedule.total), t('paid') + ': ' + amount(schedule.paid),
+      t('outstanding') + ': ' + amount(schedule.total - schedule.paid)]}/>
+}
+
+function R3BudgetSpend({ panelId, mode, rows, bills, language, pay, expense, view }: Readonly<{
+  panelId: string; mode: BudgetPanelMode; rows: BudgetRow[]; bills: PlannedBill[]; language: Language;
+  pay: (id: string) => void; expense: (row: BudgetRow) => void; view: (row: BudgetRow) => void
+}>) {
+  const t = text(language)
+  const heading = mode === 'unused' ? 'unusedBudget' : mode === 'detail' ? 'budgetSpendDetail' : 'budgetRecordSpend'
+  const visible = rows.filter(row => {
+    if (mode === 'unused') return row.limit !== undefined
+    if (mode === 'detail') return row.actual !== 0n
+    return (row.limit !== undefined || row.actual !== 0n) && row.category !== 'monthlyBillBudget'
+  })
+  return <section id={panelId} className="r3-budget-spend-panel" aria-label={t(heading)}>
+    <h2>{t(heading)}</h2>
+    {mode === 'record' && <><h3>{t('budgetSavedPayments')}</h3>
+      {bills.length === 0 ? <p>{t('noBillsToPay')}</p> : <ul>{bills.map(row => <li key={row.command.id}>
+        <button type="button" onClick={() => pay(row.command.id)}>{plannedBillName(row, language)}
+          <span>{displayAmount(BigInt(row.amountMinor) - row.paid, language)}</span></button>
+      </li>)}</ul>}
+      <h3>{t('budgetChooseExpense')}</h3></>}
+    {visible.length === 0 ? <p>{t('empty')}</p> : <ul>{visible.map(row => <li key={row.key}>
+      <button type="button" onClick={() => mode === 'record' ? expense(row) : view(row)}>
+        {row.key === 'emi' ? t('emi') : row.name || t(row.category)}
+        {mode === 'detail' && <span>{displayAmount(row.actual, language)}</span>}
+        {mode === 'unused' && <span>{(row.remaining ?? 0n) < 0n && t('over') + ' · '}
+          {displayAmount((row.remaining ?? 0n) < 0n ? -(row.remaining ?? 0n) : row.remaining ?? 0n, language)}</span>}
+      </button>
+    </li>)}</ul>}
+  </section>
+}
+
+function R3BudgetGroups({ rows, entries, day, emiSchedule, language, group, onGroup, onCategory, onPlan, openDues, setSavings }: Readonly<{
+  rows: BudgetRow[]; entries: readonly Entry[]; day: string; emiSchedule?: EmiSchedule; language: Language; group?: LedgerKey;
+  onGroup: (key?: LedgerKey) => void; onCategory: (key: string) => void; onPlan?: (row: BudgetRow) => void;
+  openDues: () => void; setSavings?: () => void
+}>) {
+  const t = text(language)
+  const detailId = useId()
+  const rowByKey = new Map(rows.map(row => [row.key,row]))
+  function renderRow(row: BudgetRow) {
+    return <R3BudgetRow key={row.key} row={row} language={language} open={() => onCategory(row.key)} schedule={row.key === 'emi' ? emiSchedule : undefined}
+      edit={onPlan && group !== 'budgetHousehold' ? () => onPlan(row) : undefined}/>
+  }
+  function renderGroup() {
+    if (group === 'savingsTitle') return <BankSavings entries={entries} day={day} language={language} onSet={setSavings}/>
+    if (group === 'budgetDues') return <R3BudgetDues entries={entries} day={day} language={language} open={openDues}/>
+    if (group === 'other') return <ul>{rows.filter(row => !row.householdId && !householdBudgetKeys.some(key => key === row.key)).map(renderRow)}</ul>
+    return <ul>{householdBudgetKeys.flatMap(key => {
+      const row = rowByKey.get(key)
+      return row ? [renderRow(row)] : []
+    })}{rows.filter(row => row.householdId).map(renderRow)}</ul>
+  }
+  if (group === 'budgetHousehold') return <div className="r3-budget-groups r3-household-only">{renderGroup()}</div>
+  return <div className="r3-budget-groups"><ul>{budgetGroups.map(([key, Icon]) =>
+    <li key={key}><button type="button" className="r3-budget-group" aria-expanded={group === key}
+      aria-controls={group === key ? detailId : undefined} onClick={() => onGroup(group === key ? undefined : key)}>
+      <Icon size={20} aria-hidden="true"/><strong>{t(key)}</strong><ChevronRight size={16} aria-hidden="true"/>
+    </button>{group === key && <div className="r3-budget-group-detail" id={detailId}>{renderGroup()}</div>}</li>)}</ul></div>
+}
+
+function R3BudgetDues({entries, day, language, open}: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; open: () => void
+}>) {
+  const t = text(language)
+  const totals = { lend: 0n, borrow: 0n }
+  for (const { command, paid, reversed } of householdView(entries, day).loans) {
+    if (!reversed) totals[loanDirection(command.kind)] += BigInt(command.amountMinor) - paid
+  }
+  return <><dl className="r3-budget-dues"><div><dt>{t('iReceive')}</dt><dd>{displayAmount(totals.lend, language)}</dd></div>
+    <div><dt>{t('iPay')}</dt><dd>{displayAmount(totals.borrow, language)}</dd></div></dl>
+    <p>{t('budgetDuesNote')}</p><button type="button" onClick={open}>{t('budgetOpenDues')}</button></>
+}
+
+type BudgetNavigation = Readonly<{
+  openDues: () => void; payBill: (id: string) => void; addBill: (kind: 'monthlyBillBudget' | 'emi') => void; editBill?: SaveBillEdit; foodSpend: (kind: FoodEntryKind) => void; setSavings?: () => void;
+  household: boolean; setHousehold: (value: boolean) => void; budgetScope: BudgetCategoryScope; categorySaved: (row: CategoryRecord) => void
+}>
+
+type BudgetPeriod = 'month' | 'date' | 'range' | 'year'
+type BudgetRange = Readonly<{ from: string; to: string }>
+
+function validBudgetRange(range: BudgetRange, day: string) {
+  return validDate(range.from) && validDate(range.to) && range.from <= range.to && range.to <= day
+}
+
+function RangeDates({ range, day, language, change }: Readonly<{
+  range: BudgetRange; day: string; language: Language; change: (range: BudgetRange) => void
+}>) {
+  const t = text(language)
+  return <>
+    <label className="r3-range-field">{t('budgetRangeStart')}<input type="date" value={range.from} max={day}
+      onChange={event => change({ ...range, from: event.currentTarget.value })}/></label>
+    <label className="r3-range-field">{t('budgetRangeEnd')}<input type="date" value={range.to} max={day}
+      onChange={event => change({ ...range, to: event.currentTarget.value })}/></label>
+  </>
+}
+
+function RangeStatement({ entries, range, language, budgetScope, report, initialOpen }: Readonly<{
+  entries: readonly Entry[]; range: BudgetRange; language: Language; budgetScope: BudgetCategoryScope; report?: boolean; initialOpen?: boolean
+}>) {
+  const t = text(language)
+  const [open, setOpen] = useState(() => initialOpen ?? globalThis.matchMedia?.('(min-width:760px)').matches ?? false)
+  const rows = rangeExpenses(entries, range.from, range.to, budgetScope, report)
+  const summary = new Map<string, { name: string; amount: bigint }>()
+  const categoryLabel = (row: typeof rows[number]) => row.categoryName || t(row.category === 'emi' || row.category === 'businessCash' || isCategory(row.category) ? row.category : 'other')
+  const subcategoryLabel = (row: typeof rows[number]) => {
+    if (row.billType && row.billType !== row.category) return t(row.billType)
+    const foodKind = foodSpendingKind(row.subcategory)
+    return foodKind ? t(foodKind) : row.subcategory || '—'
+  }
+  for (const row of rows) {
+    const prior = summary.get(row.category)
+    summary.set(row.category, {name:categoryLabel(row), amount:(prior?.amount ?? 0n) + row.amount})
+  }
+  const total = rows.reduce((sum, row) => sum + row.amount, 0n)
+  const amount = (value: bigint) => displayAmount(value, language, 'document')
+  const headings = [t('date'), t('category'), t('budgetRangeSubcategory'), t('entryDescription'), t('expense')]
+  const name = t('budgetRangeStatement')
+  const rowValues = (row: typeof rows[number]) =>
+    [row.command.date, categoryLabel(row), subcategoryLabel(row), row.command.note || '—', amount(row.amount)]
+  return <section className="r3-range-statement" aria-label={name}>
+    <h2>{name}</h2>
+    <p>{t('budgetRangeNote')}</p>
+    <dl className="r3-range-totals">
+      <div><dt>{t('spent')}</dt><dd>{displayAmount(total, language)}</dd></div>
+      {[...summary].map(([key, row]) => <div key={key}><dt>{row.name}</dt><dd>{displayAmount(row.amount, language)}</dd></div>)}
+    </dl>
+    {rows.length === 0 ? <p>{t('empty')}</p> : <details className="daily-range-details" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>{t('transactionDetails')}</summary>
+      <TransactionPages key={range.from + ':' + range.to} rows={rows.toReversed()} language={language}>{shown =>
+        <table className="r3-range-wide daily-period-transaction-table" aria-label={name}>
+          <thead><tr>{headings.map(value => <th scope="col" key={value}>{value}</th>)}</tr></thead>
+          <tbody>{shown.map(row => <tr key={row.command.id}>{rowValues(row).map((cell, i) =>
+            <td key={i}>{i === 3 ? <span className="daily-single-line-description">{cell}</span> : cell}</td>)}</tr>)}</tbody>
+        </table>}
+      </TransactionPages>
+    </details>}
+    <LedgerDocumentActions key={range.from + range.to} language={language} format="pdf" empty={!rows.length} document={() => ({
+      name, ...range, headings, rows: rows.map(rowValues), totals:[t('spent') + ': ' + amount(total)],
+      layout:'range-statement',
+    })}/>
+  </section>
+}
+
+function R3BudgetControls({ language, month, year, date, range, period, today: currentDay, years, onPeriod, onMonth, onYear, onDate, onRange, onSet }: Readonly<{
+  language: Language; month: string; year: string; date: string; range: BudgetRange; period: BudgetPeriod; today: string; years: string[];
+  onPeriod: (value: BudgetPeriod) => void; onMonth: (value: string) => void; onYear: (value: string) => void;
+  onDate: (value: string) => void; onRange: (value: BudgetRange) => void; onSet?: () => void
+}>) {
+  const t = text(language)
+  return <div className={period === 'range' ? "r3-budget-controls r3-range-controls" : "r3-budget-controls"}>
+    <select aria-label={t('budgetPeriod')} value={period} onChange={event => {
+      const value = event.currentTarget.value
+      if (value === 'month' || value === 'date' || value === 'range' || value === 'year') onPeriod(value)
+    }}><option value="month">{t('budgetMonth')}</option><option value="date">{t('budgetDate')}</option>
+      <option value="range">{t('budgetDateRange')}</option><option value="year">{t('budgetYear')}</option></select>
+    {period === 'year' && <select aria-label={t('budgetYear')} value={year} onChange={event => onYear(event.currentTarget.value)}>
+      {years.map(value => <option key={value}>{value}</option>)}
+    </select>}
+    {period === 'month' && <input type="month" aria-label={t('budgetMonth')} value={month} max={currentDay.slice(0, 7)}
+      onChange={event => onMonth(event.currentTarget.value)}/>}
+    {period === 'date' && <input type="date" aria-label={t('budgetDate')} value={date} max={currentDay}
+      onChange={event => onDate(event.currentTarget.value)}/>}
+    {period === 'range' && <RangeDates range={range} day={currentDay} language={language} change={onRange}/>}
+    {onSet && <button type="button" onClick={onSet}><Pencil size={14} aria-hidden="true"/>{t('budgetSetPlan')}</button>}
+  </div>
+}
+
+function BudgetPanel({ initialMonth, entries, language, category, onCategory, onPlan, onAdd, onSpend, categoryMaster, onCategoryUpdated, r3 }: Readonly<{
   initialMonth?: string; entries: readonly Entry[]; language: Language; category?: string; onCategory: (category?: string) => void;
   onPlan: (row: BudgetRow) => void; onAdd: () => void; onSpend: (row: BudgetRow) => void;
-  categoryMaster?: CategoryStore; onCategoryUpdated: () => void
+  categoryMaster?: CategoryStore; onCategoryUpdated: () => void; r3?: BudgetNavigation
 }>) {
   const t = text(language)
   const currentDay = today()
@@ -939,17 +1783,72 @@ function BudgetPanel({ initialMonth, entries, language, category, onCategory, on
   const [month, setMonth] = useState(initialMonth ?? currentMonth)
   const [year, setYear] = useState(currentMonth.slice(0, 4))
   const [yearly, setYearly] = useState(false)
-  const day = month === currentMonth ? currentDay : recurringDueDate(month, 31)
-  const months = yearly ? budgetYearMonths(entries, year, currentDay) : []
-  const rows = yearly ? yearlyBudgets(months) : budgets(entries, day)
-  const selected = rows.find(row => row.key === category)
+  const [date, setDate] = useState(currentDay)
+  const [daily, setDaily] = useState(false)
+  const [rangeMode, setRangeMode] = useState(false)
+  const [range, setRange] = useState<BudgetRange>(() => ({ from: (initialMonth ?? currentMonth) + '-01',
+    to: initialMonth && initialMonth < currentMonth ? recurringDueDate(initialMonth, 31) : currentDay }))
+  const [group, setGroup] = useState<LedgerKey>()
+  const [addingHousehold, setAddingHousehold] = useState(false)
+  const [newHouseholdId, setNewHouseholdId] = useState<string>()
+  useEffect(() => {
+    if (!newHouseholdId) return
+    const card = document.getElementById('household-budget-card-' + newHouseholdId)
+    card?.focus({preventScroll:true})
+    card?.closest('li')?.scrollIntoView?.({block:'nearest'})
+  }, [newHouseholdId])
+  const [spendMode, setSpendMode] = useState<BudgetPanelMode>()
+  const spendPanelId = useId()
+  function toggleSpend(mode: BudgetPanelMode) {
+    setSpendMode(current => current === mode ? undefined : mode)
+  }
+  const house = r3?.household === true
+  function chooseGroup(value?: LedgerKey) {
+    if (value === 'budgetHousehold') { r3?.setHousehold(true); setSpendMode(undefined) }
+    else setGroup(value)
+  }
+  const categoryHeading = useRef<HTMLHeadingElement>(null)
+  const rangeValid = validBudgetRange(range, currentDay)
+  const day = rangeMode && rangeValid ? range.to : daily ? date : month === currentMonth ? currentDay : recurringDueDate(month, 31)
+  const span: BudgetSpan = rangeMode && rangeValid ? range.from : daily
+  const spendingOnly = daily || rangeMode
+  const months = yearly ? budgetYearMonths(entries, year, currentDay, r3?.budgetScope) : []
+  const periodRows = yearly ? yearlyBudgets(months) : budgets(entries, day, span, r3?.budgetScope)
+  const rows = spendingOnly ? periodRows.map(row => ({ ...row, limit: undefined, remaining: undefined })) : periodRows
+  const foodDetail = r3 ? foodSpendingKinds.find(kind => kind === category) : undefined
+  const selected = rows.find(row => row.key === (foodDetail ? 'food' : category))
   const total = rows.reduce((sum, row) => sum + (row.limit ?? 0n), 0n)
   const spent = rows.reduce((sum, row) => sum + row.actual, 0n)
-  const editable = !yearly && month === currentMonth
+  const editable = !spendingOnly && !yearly && month === currentMonth
+  function payBudgetBill(id: string) {
+    if (!editable) return
+    onCategory(undefined)
+    setSpendMode(undefined)
+    r3?.payBill(id)
+  }
+  function addBudgetBill(kind: 'monthlyBillBudget' | 'emi') {
+    onCategory(undefined)
+    r3?.addBill(kind)
+  }
+  function editBudgetPlan(row: BudgetRow) {
+    onCategory(undefined)
+    onPlan(row)
+  }
   const years = [...new Set([currentMonth.slice(0, 4), ...entries.map(row => row.command.date.slice(0, 4))])].sort((a, b) => b.localeCompare(a))
   return <section className="daily-budget-dashboard">
-    <h1>{t('budget')}</h1>
-    <div className="daily-budget-controls">
+    {house ? <div className="daily-budget-category-heading"><h1>{t('budgetHousehold')}</h1>
+      {editable && categoryMaster && <button type="button" onClick={() => setAddingHousehold(true)}><Plus size={20} aria-hidden="true"/>{t('addCategory')}</button>}</div>
+      : <h1>{t(rangeMode ? 'budgetDateRange' : daily ? 'budgetDaily' : r3 && !yearly ? 'budgetMonthly' : 'budget')}</h1>}
+    {house && addingHousehold && categoryMaster && r3 && <QuickCategoryCreate master={categoryMaster}
+      parentId={householdCategoryRoot} household language={language} onCancel={() => setAddingHousehold(false)}
+      onSaved={row => { r3.categorySaved(row); setAddingHousehold(false); setNewHouseholdId(row.id) }}/>}
+    {house ? <p className="r3-budget-current-period">{rangeMode ? range.from + ' – ' + range.to : daily ? date : yearly ? year : new Intl.DateTimeFormat(locale[language],
+      {month:'long', year:'numeric', timeZone:'UTC'}).format(new Date(month + '-01'))}</p> : r3 ? <R3BudgetControls language={language} month={month} year={year} date={date} range={range} today={currentDay}
+      years={years} period={yearly ? 'year' : rangeMode ? 'range' : daily ? 'date' : 'month'}
+      onPeriod={value => { setDaily(value === 'date'); setRangeMode(value === 'range'); setYearly(value === 'year'); onCategory(undefined); setSpendMode(undefined) }}
+      onMonth={value => { if (validDate(value + '-01') && value <= currentMonth) { setMonth(value); setSpendMode(undefined) } }}
+      onYear={setYear} onRange={value => { setRange(value); onCategory(undefined); setSpendMode(undefined) }} onDate={value => { if (validDate(value) && value <= currentDay) setDate(value) }}
+      onSet={editable ? () => chooseGroup('budgetHousehold') : undefined}/> : <div className="daily-budget-controls">
       <div className="daily-period-toggle">
         <button type="button" aria-pressed={!yearly} onClick={() => { setYearly(false); onCategory(undefined) }}><CalendarDays size={18} aria-hidden="true"/>{t('budgetMonth')}</button>
         <button type="button" aria-pressed={yearly} onClick={() => { setYearly(true); onCategory(undefined) }}><CalendarRange size={18} aria-hidden="true"/>{t('budgetYear')}</button>
@@ -960,38 +1859,152 @@ function BudgetPanel({ initialMonth, entries, language, category, onCategory, on
         const value = event.currentTarget.value
         if (validDate(value + '-01') && value <= currentMonth) setMonth(value)
       }}/>}
-    </div>
-    <BudgetHero limit={total} actual={spent} language={language} yearly={yearly && year === currentMonth.slice(0, 4)}/>
-    <div className="daily-budget-category-heading">
-      <h2>{t('budgetCategories')}</h2>
+    </div>}
+    {rangeMode && r3 ? rangeValid
+      ? <RangeStatement entries={entries} range={range} language={language} budgetScope={r3.budgetScope}/>
+      : <p role="alert">{t('budgetRangeInvalid')}</p> : <>
+    {!house && <BudgetHero r3={Boolean(r3)} daily={spendingOnly} range={rangeMode} limit={total} actual={spent} language={language}
+      yearly={yearly && year === currentMonth.slice(0, 4)}
+      spendDetail={r3 ? {open: spendMode === 'detail', panelId: spendPanelId, toggle: () => toggleSpend('detail')} : undefined}
+      remainingDetail={r3 ? {open: spendMode === 'unused', panelId: spendPanelId, toggle: () => toggleSpend('unused')} : undefined}
+      spendActions={r3 && editable && <button type="button" className="r3-budget-record"
+        aria-expanded={spendMode === 'record'} aria-controls={spendMode === 'record' ? spendPanelId : undefined}
+        onClick={() => toggleSpend('record')}><WalletCards size={19} aria-hidden="true"/>
+        <span>{t('budgetRecordSpend')}</span><ChevronRight size={17} aria-hidden="true"/></button>}/>}
+    {!house && spendMode && <R3BudgetSpend panelId={spendPanelId} mode={spendMode} rows={rows} language={language}
+      bills={editable ? plannedBudgetBills(entries, currentDay).filter(row => row.paid < BigInt(row.amountMinor)) : []}
+      pay={payBudgetBill} expense={row => {
+        setSpendMode(undefined)
+        if (r3 && (row.key === 'food' || row.key === 'emi')) onCategory(row.key)
+        else onSpend(row)
+      }} view={row => onCategory(row.key)}/>}
+    {!house && <div className="daily-budget-category-heading">
+      <h2 ref={categoryHeading} tabIndex={r3 ? -1 : undefined}>{t('budgetCategories')}</h2>
       {editable && <button type="button" onClick={onAdd}><Plus size={21} aria-hidden="true"/>{t('addCategory')}</button>}
-    </div>
-    <div className="daily-budget-list">{rows.map(row =>
-      <BudgetCategoryButton key={row.key} row={row} language={language} onSelect={onCategory}/>)}</div>
-    <LedgerDocumentActions language={language} empty={!rows.length} document={() => {
-      const from = yearly ? year + '-01-01' : month + '-01'
+    </div>}
+    {r3 ? <R3BudgetGroups rows={rows} entries={entries} day={day} emiSchedule={spendingOnly || yearly ? undefined : sumEmiSchedule(plannedBudgetBills(entries, day, 'emi'))} language={language} group={house ? 'budgetHousehold' : group} onGroup={chooseGroup}
+      onCategory={onCategory} onPlan={editable ? onPlan : undefined} openDues={r3.openDues}
+      setSavings={editable ? r3.setSavings : undefined}/> : <div className="daily-budget-list">{rows.map(row =>
+      <BudgetCategoryButton key={row.key} row={row} language={language} onSelect={onCategory}/>)}</div>}
+    {!house && <LedgerDocumentActions language={language} format={r3 ? 'pdf' : 'xlsx'} empty={!rows.length} document={() => {
+      const from = yearly ? year + '-01-01' : budgetStart(day, span)
       const yearEnd = year === currentMonth.slice(0, 4) ? currentDay : year + '-12-31'
       const to = yearly ? yearEnd : day
       const amount = (value: bigint) => displayAmount(value, language)
       return {
         name: t('budget'), from, to,
+        ...(r3 && {layout: 'budget-summary' as const}),
         headings: [t('category'), t('budget'), t('expense'), t('remaining')],
-        rows: rows.map(row => [row.name || t(row.category), row.limit === undefined ? '—' : amount(row.limit),
+        rows: rows.map(row => [row.key === 'emi' ? t('emi') : row.name || t(row.category), row.limit === undefined ? '—' : amount(row.limit),
           amount(row.actual), row.limit === undefined ? '—' : amount(row.limit - row.actual)]),
-        totals: [t('budget'), amount(total), t('expense'), amount(spent), t('remaining'), amount(total - spent)],
+        totals: spendingOnly ? [t('expense'), amount(spent)] : [t('budget'), amount(total), t('expense'), amount(spent), t('remaining'), amount(total - spent)],
       }
-    }}/>
-    <BudgetDetails row={selected} day={day} entries={entries} language={language}
-      months={months} editable={editable} onClose={() => onCategory(undefined)} onPlan={onPlan} onSpend={onSpend}
+    }}/>}
+    <BudgetDetails row={selected} foodDetail={foodDetail} onFoodDetail={onCategory} day={day} entries={entries} language={language}
+      months={months} exactDate={span} budgetScope={r3?.budgetScope} r3={Boolean(r3)} payBill={editable && r3 ? payBudgetBill : undefined}
+      addBill={editable && r3 ? addBudgetBill : undefined} editBill={editable ? r3?.editBill : undefined}
+      onFoodSpend={editable && r3 ? kind => { onCategory(undefined); r3.foodSpend(kind) } : undefined} editable={editable} onClose={() => onCategory(undefined)} onPlan={editBudgetPlan} onSpend={row => { onCategory(undefined); onSpend(row) }}
       onMonth={period => { setMonth(period); setYearly(false) }}/>
-    {editable && categoryMaster && <CategoryMasterPanel master={categoryMaster} language={language}
+    {!house && editable && categoryMaster && <CategoryMasterPanel master={categoryMaster} language={language}
       onUpdated={onCategoryUpdated}/>}
+    </>}
   </section>
 }
 
-function BudgetDetails({ row, day, entries, language, months, editable, onClose, onPlan, onMonth, onSpend }: Readonly<{
-  row?: BudgetRow; day: string; entries: readonly Entry[]; language: Language; months: ReturnType<typeof budgetYearMonths>
-  editable: boolean; onClose: () => void; onPlan: (row: BudgetRow) => void; onMonth: (month: string) => void; onSpend: (row: BudgetRow) => void
+function R3FoodSpending({ entries, day, language, exactDate, open }: Readonly<{
+  entries: readonly Entry[]; day: string; language: Language; exactDate: BudgetSpan; open: (kind: FoodSpendingKind) => void
+}>) {
+  const t = text(language)
+  const { amounts, plain } = foodSpending(entries, day, exactDate)
+  return <section className="r3-food-spending" aria-label={t('foodSpendTypes')}>
+    <h3>{t('foodSpendTypes')}</h3>
+    <ul>{foodSpendingKinds.map(kind => <li key={kind}>
+      <button type="button" onClick={() => open(kind)}>
+        <strong>{t(kind)}</strong><span>{displayAmount(amounts[kind], language)}</span><ChevronRight size={15} aria-hidden="true"/>
+      </button>
+    </li>)}</ul>
+    {plain !== 0n && <p>{t('foodPlain')} · {displayAmount(plain, language)}</p>}
+  </section>
+}
+
+function R3FoodDetail({ kind, entries, day, exactDate, language, record }: Readonly<{
+  kind: FoodSpendingKind; entries: readonly Entry[]; day: string; exactDate: BudgetSpan;
+  language: Language; record?: () => void
+}>) {
+  const t = text(language)
+  const name = t('food') + ' / ' + t(kind)
+  const from = budgetStart(day, exactDate)
+  const rows = foodCategoryTransactions(entries, day, exactDate, kind)
+  const total = rows.reduce((sum, item) => sum + item.amount, 0n)
+  return <section className="r3-food-detail" aria-label={name}>
+    <p><time dateTime={from}>{from}</time>{day !== from && <> · <time dateTime={day}>{day}</time></>}</p>
+    <p className="r3-food-detail-total">{t('spent')} <strong>{displayAmount(total, language)}</strong></p>
+    <R3BudgetStatement name={name} from={from} to={day} language={language}
+      rows={rows.map(item => ({...item, description: item.command.note || '—'}))}
+      totals={[t('spent') + ': ' + displayAmount(total, language, 'document')]}
+      action={record && <button type="button" className="daily-primary" onClick={record}>{t('expense')} · {t(kind)}</button>}/>
+  </section>
+}
+
+type BudgetStatementRow = { command: Pick<Command, 'id' | 'date'>; amount: bigint; description: string }
+
+function R3BudgetStatement({ name, from, to, language, rows, totals, action, allowEmpty, heading, exportOnly, headings: customHeadings }: Readonly<{
+  name: string; from: string; to: string; language: Language; rows: readonly BudgetStatementRow[];
+  totals: string[]; action?: ReactNode; allowEmpty?: boolean; heading?: boolean; exportOnly?: boolean; headings?: string[]
+}>) {
+  const t = text(language)
+  const headings = customHeadings ?? [t('date'), t('entryDescription'), t('expense')]
+  return <>
+    {heading && <h3>{name}</h3>}
+    {!exportOnly && (rows.length === 0 ? <p>{t('empty')}</p> : <TransactionPages key={name + from + to} rows={rows.toSorted((a,b) => b.command.date.localeCompare(a.command.date))} language={language}>{shown => <table className="r3-budget-statement-table" aria-label={name}>
+      <thead><tr>{headings.map((label, index) => <th key={label} scope="col" className={index === 1 ? 'r3-food-description' : undefined}>{label}</th>)}</tr></thead>
+      <tbody>{shown.map(item => <tr key={item.command.id}>
+        <td><time dateTime={item.command.date}>{item.command.date}</time></td>
+        <td className="r3-food-description"><span className="daily-single-line-description">{item.description}</span></td>
+        <td>{displayAmount(item.amount, language)}</td>
+      </tr>)}</tbody>
+    </table>}</TransactionPages>)}
+    {action}
+    <LedgerDocumentActions key={name} language={language} format="pdf" empty={!allowEmpty && rows.length === 0} document={() => ({
+      name, from, to, headings, layout: 'budget-statement',
+      rows: rows.map(item => [item.command.date, item.description, displayAmount(item.amount, language, 'document')]),
+      totals,
+    })}/>
+  </>
+}
+
+function R3CategoryStatement({ entries, day, category, title, language, exactDate, plan, action, budgetScope }: Readonly<{
+  entries: readonly Entry[]; day: string; category: string; title: string; language: Language; exactDate: BudgetSpan;
+  plan?: bigint; action?: ReactNode; budgetScope?: BudgetCategoryScope
+}>) {
+  const t = text(language)
+  const [selection, select] = useState<string>()
+  const transactions = budgetTransactions(entries, day, category, exactDate, budgetScope)
+  const nameOf = (row: (typeof transactions)[number]) => row.billType ? t(row.billType) : row.name || title
+  const groups = new Map<string, { name: string; amount: bigint }>()
+  for (const row of transactions) if (row.billType || row.name)
+    groups.set(row.key, {name:nameOf(row), amount:(groups.get(row.key)?.amount ?? 0n) + row.amount})
+  const active = selection === undefined ? undefined : groups.get(selection)
+  const rows = active ? transactions.filter(row => row.key === selection) : transactions
+  const total = rows.reduce((sum, row) => sum + row.amount, 0n)
+  const amount = (value: bigint) => displayAmount(value, language, 'document')
+  const totals = [t('spent') + ': ' + amount(total)]
+  if (!active && !exactDate && plan !== undefined) totals.push(t('planned') + ': ' + amount(plan), t('remaining') + ': ' + amount(plan - total))
+  const name = active ? title + ' / ' + active.name : title
+  return <section className="r3-budget-statement" aria-label={name + ' · ' + t('spent')}>
+    {active ? <button type="button" onClick={() => select(undefined)}>{shellText(language, 'back')} · {title}</button> :
+      groups.size > 0 && <ul className="daily-breakdown">{[...groups].map(([key, group]) =>
+        <li key={key}><button type="button" onClick={() => select(key)}>{group.name}<span>{displayAmount(group.amount, language)}</span></button></li>)}</ul>}
+    {active && <p>{t('spent')} · {displayAmount(total, language)}</p>}
+    <R3BudgetStatement name={name} from={budgetStart(day, exactDate)} to={day}
+      language={language} heading={!!active} totals={totals} allowEmpty={!active && plan !== undefined} action={active ? undefined : action}
+      rows={rows.map(item => ({...item, description:item.command.note || nameOf(item)}))}/>
+  </section>
+}
+
+function BudgetDetails({ row, foodDetail, onFoodDetail, day, entries, language, months, exactDate, budgetScope, r3, payBill, addBill, editBill, onFoodSpend, editable, onClose, onPlan, onMonth, onSpend }: Readonly<{
+  row?: BudgetRow; foodDetail?: FoodSpendingKind; onFoodDetail: (kind?: string) => void; day: string; entries: readonly Entry[]; language: Language; months: ReturnType<typeof budgetYearMonths>
+  exactDate: BudgetSpan; budgetScope?: BudgetCategoryScope; r3: boolean; payBill?: (id: string) => void; addBill?: (kind: 'monthlyBillBudget' | 'emi') => void; editBill?: SaveBillEdit; onFoodSpend?: (kind: FoodEntryKind) => void; editable: boolean; onClose: () => void; onPlan: (row: BudgetRow) => void; onMonth: (month: string) => void; onSpend: (row: BudgetRow) => void
 }>) {
   const t = text(language)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -1003,54 +2016,79 @@ function BudgetDetails({ row, day, entries, language, months, editable, onClose,
     if (open && !element.open) element.showModal?.()
     if (!open && element.open) element.close?.()
   }, [open])
-  const title = row ? row.name || t(row.category) : t('budget')
+  const title = foodDetail ? t('food') + ' / ' + t(foodDetail) : row ? row.key === 'emi' ? t('emi') : row.name || t(row.category) : t('budget')
+  const billKind = row?.key === 'emi' ? 'emi' : 'monthlyBillBudget'
+  const billList = r3 && (row?.key === 'monthlyBillBudget' || row?.key === 'emi') && months.length === 0 && !exactDate
+  const foodList = r3 && row?.key === 'food' && months.length === 0
+  const record = row && editable && !billList && !foodList
+    ? <button type="button" onClick={() => onSpend(row)}>{t('expense')} · {title}</button> : undefined
   return <dialog className="daily-detail-dialog" ref={dialog} aria-labelledby={titleId} onClose={onClose}
+    onCancel={event => { if (pendingLedgerEntry()) event.preventDefault(); else if (foodDetail) { event.preventDefault(); onFoodDetail('food') } }}
     open={open && typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal ? true : undefined}>
     <div className="daily-section-heading">
       <h2 id={titleId}>{title}</h2>
-      <button type="button" onClick={onClose}>{t('cancel')}</button>
+      <button type="button" onClick={() => { if (!pendingLedgerEntry()) { if (foodDetail) onFoodDetail('food'); else onClose() } }}>{foodDetail ? shellText(language, 'back') : t('cancel')}</button>
     </div>
-    {row && <>
-      <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>
-      {months.length > 0 ? <BudgetMonthBreakdown months={months} category={row.key} language={language} onSelect={onMonth}/>
-        : <BudgetEntries entries={entries} day={day} row={row} language={language}/>}
-      <LedgerDocumentActions language={language} document={() => {
+    {foodDetail ? <R3FoodDetail key={foodDetail} kind={foodDetail} entries={entries} day={day} exactDate={exactDate} language={language}
+      record={onFoodSpend ? () => onFoodSpend(foodDetail) : undefined}/> : row && <>
+      {!billList && (exactDate ? <p>{t(typeof exactDate === 'string' ? 'spent' : 'dayExpense')} · {displayAmount(row.actual, language)}</p>
+        : r3 && row.limit === undefined ? <p>{t('budgetNoRemaining')} · {t('spent')} {displayAmount(row.actual, language)}</p>
+        : <BudgetChartAmounts limit={row.limit ?? 0n} actual={row.actual} language={language}/>)}
+      {foodList && <R3FoodSpending entries={entries} day={day} language={language} exactDate={exactDate} open={onFoodDetail}/>}
+      {!billList && !foodList && (months.length > 0 ? <BudgetMonthBreakdown months={months} category={row.key} language={language} onSelect={onMonth}/>
+        : r3 ? <R3CategoryStatement key={row.key + day + exactDate} category={row.key} title={title} entries={entries} day={day} language={language}
+          exactDate={exactDate} budgetScope={budgetScope} plan={row.limit} action={record}/>
+        : <BudgetEntries entries={entries} day={day} row={row} language={language} exactDate={exactDate}/>)}
+      {billList && <R3BudgetBillLinks entries={entries} key={day + billKind} day={day} language={language} filter={billKind === 'emi' ? 'emi' : 'bills'}
+        plan={row.limit} actual={row.actual} pay={payBill} editBill={editBill} allowBillEdit={editable && billKind === 'monthlyBillBudget'} add={addBill && (() => addBill(billKind))} editPlan={editable && billKind !== 'emi' ? () => onPlan(row) : undefined}
+        statement={<R3CategoryStatement key={day} category={row.key} title={title} entries={entries} day={day} language={language} exactDate={false} budgetScope={budgetScope} plan={row.limit}/>}/>}
+      {r3 && row.key === 'education' && months.length === 0 && !exactDate &&
+        <R3BudgetBillLinks entries={entries} day={day} language={language} filter="school" pay={payBill}/>}
+      {!billList && (!r3 || foodList || months.length > 0) && <LedgerDocumentActions key={foodList ? 'food-root' : 'budget-category'} language={language}
+        format={r3 ? 'pdf' : 'xlsx'} document={() => {
         const amount = (value: bigint) => displayAmount(value, language)
         const yearly = months.length > 0
         const year = months[0]?.month.slice(0, 4)
         const yearEnd = year === today().slice(0, 4) ? today() : year + '-12-31'
         return {
-          name: t('budget') + ' · ' + title,
-          from: yearly ? months[0].month + '-01' : day.slice(0, 7) + '-01',
+          name: foodList ? title : t('budget') + ' · ' + title,
+          from: yearly ? months[0].month + '-01' : budgetStart(day, exactDate),
           to: yearly ? yearEnd : day,
           headings: yearly ? [t('date'), t('budget'), t('expense')] : [t('date'), t('descriptionColumn'), t('expense')],
           rows: yearly ? months.map(({ month, rows }) => {
             const selected = rows.find(item => item.key === row.key)
             return [month, selected?.limit === undefined ? '—' : amount(selected.limit), selected ? amount(selected.actual) : '—']
-          }) : budgetTransactions(entries, day, row.key).map(item => [item.command.date,
+          }) : budgetTransactions(entries, day, row.key, exactDate, budgetScope).map(item => [item.command.date,
             item.command.note || (item.billType ? t(item.billType) : item.name || title), amount(item.amount)]),
-          totals: [t('budget'), row.limit === undefined ? '—' : amount(row.limit), t('expense'), amount(row.actual)],
+          totals: exactDate ? [t('expense'), amount(row.actual)] : [t('budget'), row.limit === undefined ? '—' : amount(row.limit), t('expense'), amount(row.actual)],
+          ...(foodList && {layout: 'budget-statement' as const}),
+          ...(r3 && yearly && {layout: 'budget-summary' as const}),
         }
-      }}/>
-      {editable && <button type="button" className="daily-primary" onClick={() => onPlan(row)}>{t('plan')} · {title}</button>}
-      {editable && <button type="button" onClick={() => onSpend(row)}>{t('expense')} · {title}</button>}
+      }}/>}
+      {editable && !billList && <button type="button" className="daily-primary" onClick={() => onPlan(row)}>{t('plan')} · {title}</button>}
+      {!r3 && record}
     </>}
   </dialog>
 }
 
-function BudgetEntries({ entries, day, row, language }: Readonly<{
-  entries: readonly Entry[]; day: string; row: BudgetRow; language: Language
+function BudgetEntries({ entries, day, row, language, exactDate }: Readonly<{
+  entries: readonly Entry[]; day: string; row: BudgetRow; language: Language; exactDate: BudgetSpan
 }>) {
   const t = text(language)
   const title = row.name || t(row.category)
+  function entryName(name: string) {
+    const kind = row.key === 'food' && foodSpendingKind(name)
+    return kind ? t(kind) : name || title
+  }
   return <>
-    <ul className="daily-breakdown">{budgetBreakdown(entries, day, row.key).map(([key, item]) =>
-      <li key={key}><span>{item.billType ? t(item.billType) : item.name || title}</span><strong>{displayAmount(item.amount, language)}</strong></li>)}</ul>
-    <ul className="daily-breakdown">{budgetTransactions(entries, day, row.key).map(item =>
+    {!exactDate && <ul className="daily-breakdown">{budgetBreakdown(entries, day, row.key).map(([key, item]) =>
+      <li key={key}><span>{item.billType ? t(item.billType) : entryName(item.name)}</span><strong>{displayAmount(item.amount, language)}</strong></li>)}</ul>}
+    <TransactionPages key={day + row.key + exactDate} rows={budgetTransactions(entries, day, row.key, exactDate)} language={language}>{shown =>
+    <ul className="daily-breakdown">{shown.map(item =>
       <li key={item.command.id}>
-        <span><time dateTime={item.command.date}>{item.command.date}</time> · {item.command.note || (item.billType ? t(item.billType) : item.name || title)}</span>
+        <span><time dateTime={item.command.date}>{item.command.date}</time> · <span className="daily-single-line-description">{item.command.note || (item.billType ? t(item.billType) : entryName(item.name))}</span></span>
         <strong>{displayAmount(item.amount, language)}</strong>
-      </li>)}</ul>
+      </li>)}</ul>}</TransactionPages>
   </>
 }
 
@@ -1136,7 +2174,7 @@ function HomeBalances({ entries, day, historical, language }: Readonly<{
   entries: readonly Entry[]; day: string; historical: boolean; language: Language
 }>) {
   const t = text(language)
-  const { balance, month, day: daily } = summarize(entries, day)
+  const { balance, month, day: daily } = summarizeDailyIncome(entries, day)
   const previous = new Date(day)
   previous.setUTCDate(previous.getUTCDate() - 1)
   const opening = historical ? summarize(entries, previous.toISOString().slice(0, 10)).balance : undefined
@@ -1253,19 +2291,22 @@ function BudgetChartAmounts({ limit, actual, language }: Readonly<{ limit: bigin
   </>
 }
 
-function LedgerReports({ entries, language, day, categoryRecords, categoryAssignments }: Readonly<{
+function LedgerReports({ entries, language, day, categoryRecords, categoryAssignments, monthlyShare }: Readonly<{
   entries: readonly Entry[]; language: Language; day: string;
-  categoryRecords: readonly CategoryRecord[]; categoryAssignments: readonly CategoryAssignment[]
+  categoryRecords: readonly CategoryRecord[]; categoryAssignments: readonly CategoryAssignment[]; monthlyShare?: ReactNode
 }>) {
   const t = text(language)
   const [period, setPeriod] = useState(day.slice(0, 7))
-  const [yearly, setYearly] = useState(false)
+  const [mode, setMode] = useState<'month' | 'range' | 'year'>('month')
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const yearly = mode === 'year'
+  const [range, setRange] = useState(() => ({from: day.slice(0, 7) + '-01', to: day}))
   const [year, setYear] = useState(day.slice(0, 4))
   const end = recurringDueDate(period, 31)
   const cutoff = period === day.slice(0, 7) ? day : end
-  const categoryRows = budgets(entries, cutoff).filter(row => row.actual !== 0n)
+  const categoryRows = budgets(entries, cutoff, false, undefined, true).filter(row => row.actual !== 0n)
   const stableRows = categoryTotals(entries, period, categoryRecords, categoryAssignments)
-  const { month } = summarize(entries, cutoff)
+  const { month } = summarizeDailyIncome(entries, cutoff)
   const weeks = [1, 8, 15, 22, 29].map(startDay => ({ startDay, amount: 0n }))
   for (const { command, postings } of entries) {
     if (!command.date.startsWith(period) || command.date > cutoff) continue
@@ -1276,18 +2317,18 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
     const magnitude = amount < 0n ? -amount : amount
     return magnitude > max ? magnitude : max
   }, 1n)
-  const yearRows = yearly ? yearlyBudgets(budgetYearMonths(entries, year, day)) : []
-  const money = (amount: bigint) => displayAmount(amount, language)
+  const yearRows = yearly ? yearlyBudgets(budgetYearMonths(entries, year, day, undefined, true)) : []
+  const money = (amount: bigint) => displayAmount(amount, language, 'document')
   const report = () => yearly ? {
     name: t('reportsTab'), from: year + '-01-01', to: year === day.slice(0, 4) ? day : year + '-12-31',
     headings: [t('budgetCategories'), t('monthOut'), t('budget')],
-    rows: yearRows.map(row => [row.name || t(row.category), money(row.actual), money(row.limit ?? 0n)]),
+    rows: yearRows.map(row => [row.key === 'emi' ? t('emi') : row.name || t(row.category), money(row.actual), row.key === 'emi' ? '—' : money(row.limit ?? 0n)]),
     totals: [money(yearRows.reduce((total, row) => total + row.actual, 0n))],
   } : {
     name: t('reportsTab'), from: period + '-01', to: cutoff,
     headings: [t('descriptionColumn'), t('amount')],
     rows: [
-      ...categoryRows.map(row => [row.name || t(row.category), money(row.actual)]),
+      ...categoryRows.map(row => [row.key === 'emi' ? t('emi') : row.name || t(row.category), money(row.actual)]),
       ...stableRows.map(row => [row.parent ? row.parent + ' › ' + row.name : row.name, money(row.amount)]),
       ...weeks.map(({ amount }, index) => [t('week') + ' ' + (index + 1), money(amount)]),
     ],
@@ -1296,17 +2337,26 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
   return <section className="daily-panel daily-report-page">
     <h1>{t('reportsTab')}</h1>
     <div className="daily-period-toggle">
-      <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>{t('budgetMonth')}</button>
-      <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)}>{t('budgetYear')}</button>
+      <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')}>{t('budgetMonth')}</button>
+      {mode !== 'range' && <button type="button" onClick={() => setMode('range')}>{t('budgetDateRange')}</button>}
+      <button type="button" aria-pressed={yearly} onClick={() => setMode('year')}>{t('budgetYear')}</button>
     </div>
-    {yearly ? <>
+    {mode === 'range' ? <>
+      <div className="r3-range-controls r3-range-report-controls">
+        <span className="r3-range-current">{t('budgetDateRange')}</span>
+        <RangeDates range={range} day={day} language={language} change={setRange}/>
+      </div>
+      {validBudgetRange(range, day)
+        ? <RangeStatement entries={entries} range={range} language={language} budgetScope={budgetCategoryScope(categoryRecords, categoryAssignments)} report/>
+        : <p role="alert">{t('budgetRangeInvalid')}</p>}
+    </> : yearly ? <>
       <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
         {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a)).map(value => <option key={value}>{value}</option>)}
       </select>
       <h2>{t('budgetCategories')}</h2>
       <ul className="daily-history">{yearRows.map(row =>
-        <li key={row.key}><span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)} / {displayAmount(row.limit ?? 0n, language)}</strong>
-          <BudgetMeter actual={row.actual} limit={row.limit ?? 0n} language={language}/></li>)}</ul>
+        <li key={row.key}><span>{row.key === 'emi' ? t('emi') : row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}{row.key !== 'emi' && ' / ' + displayAmount(row.limit ?? 0n, language)}</strong>
+          {row.key !== 'emi' && <BudgetMeter actual={row.actual} limit={row.limit ?? 0n} language={language}/>}</li>)}</ul>
     </> : <>
     <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
       onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>
@@ -1322,7 +2372,7 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
       </li>)}</ul>
     </section>}
     {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
-      <li key={row.key}><span>{row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
+      <li key={row.key}><span>{row.key === 'emi' ? t('emi') : row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
     <ol className="daily-report-weeks">{weeks.map(({ startDay, amount }, index) => {
       const weekLabel = t('week') + ' ' + (index + 1)
       return <li key={startDay}>
@@ -1331,12 +2381,25 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
       </li>
     })}</ol>
     </>}
-    <LedgerDocumentActions document={report} language={language}/>
+    {mode !== 'range' && <>
+      <LedgerDocumentActions document={report} language={language}/>
+      <details className="daily-period-report-details" open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)}>
+        <summary>{t('transactionStatement')}</summary>
+        {detailsOpen && <RangeStatement key={mode + period + year} entries={entries}
+          range={yearly ? {from: year + '-01-01', to: year === day.slice(0, 4) ? day : year + '-12-31'} : {from: period + '-01', to: cutoff}}
+          language={language} budgetScope={budgetCategoryScope(categoryRecords, categoryAssignments)} report initialOpen/>}
+      </details>
+    </>}
+    {mode === 'month' && monthlyShare}
   </section>
 }
 
 function opensEntryModal(flow: Flow | undefined) {
   return flow?.kind === 'income' || flow?.kind === 'expense' || (flow?.kind === 'reversal' && Boolean(flow.confirmDelete))
+}
+
+function isR3QuickEntry(shell:LedgerShellLinks | undefined, flow:Flow | undefined) {
+  return Boolean(shell && flow && 'shellContext' in flow && flow.shellContext==='quick')
 }
 
 const ledgerPages = ['home','budget','bills','people','reports','history','business','savings','categories','balances'] as const satisfies readonly LedgerPage[]
@@ -1369,6 +2432,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
   const [attempt, setAttempt] = useState(0)
   const [flow, setFlow] = useState<Flow>()
+  const [entrySequence,setEntrySequence] = useState(0)
   const [businessDraft, setBusinessDraft] = useState<BusinessDraft>()
   const [businessDeleteId, setBusinessDeleteId] = useState<string>()
   const {location,open:openLedger} = useLedgerNavigation(Boolean(shell))
@@ -1382,6 +2446,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     setFlow(undefined)
     setBusinessDraft(undefined)
     setBudgetCategory(undefined)
+    if (target !== 'budget') setBudgetHousehold(false)
     setBillGroup(undefined)
     setHistoryPersonId(undefined)
     setPersonSelection(undefined)
@@ -1394,6 +2459,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   }
   const [homeDate, setHomeDate] = useState<string>()
   const [budgetCategory, setBudgetCategory] = useState<string>()
+  const [budgetHousehold, setBudgetHousehold] = useState(false)
   const [billGroup, setBillGroup] = useState<BillGroup>()
   const [historyPersonId, setHistoryPersonId] = useState<string>()
   useEffect(() => {
@@ -1417,7 +2483,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       else if (!closeLedgerDetail({personSelection, historyPersonId, billGroup, budgetCategory, page}, {
         person: setPersonSelection, history: setHistoryPersonId, bills: setBillGroup, budget: setBudgetCategory,
       })) {
-        if (onShellHome) window.history.back()
+        if (page === 'budget' && budgetHousehold) setBudgetHousehold(false)
+        else if (onShellHome) window.history.back()
         else if (page !== 'home') openLedger('home')
         else return
       }
@@ -1443,7 +2510,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       window.removeEventListener('orbis-daily-back', back)
       window.removeEventListener('orbis-native-back', back)
     }
-  }, [flow, businessDraft, businessDeleteId, page, billGroup, budgetCategory, historyPersonId, personSelection, layer, onShellHome, openLedger])
+  }, [flow, businessDraft, businessDeleteId, page, billGroup, budgetCategory, budgetHousehold, historyPersonId, personSelection, layer, onShellHome, openLedger])
   useEffect(() => { document.scrollingElement?.scroll?.({ top: 0 }) }, [page, flow, businessDraft?.original?.id, historyPersonId])
   const [saved, setSaved] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -1498,11 +2565,12 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     }
     setFlow({kind:direction==='receive'?'income':'expense',shellContext:context})
   }
+  const quickEntry = isR3QuickEntry(shell,flow)
   function renderShell(content:ReactNode, journal?:readonly Entry[]) {
     if (!shell || !Shell) return content
     const editable = Boolean(store.businessAccounts && journal && !refreshFailed)
     const lookup = (id:string) => journal && businessHistory(journal).find(command => command.id === id)
-    return <Shell page={page} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
+    return <Shell page={page} section={section} quickEntry={quickEntry} entries={journal} language={language} links={shell} layer={layer} setLayer={setLayer}
       businessRows={store.businessAccounts && journal && !refreshFailed ? projectBusinessRows(journal) : undefined}
       businessEntry={businessDraft?.direction} businessWritable={editable && !flow}
       onBusinessEdit={editable ? id => {
@@ -1517,6 +2585,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
         onContinue={()=>{setFlow({kind:'reversal',originalId:businessDeleteId,confirmDelete:true});setBusinessDeleteId(undefined)}}/>}
     </Shell>
   }
+  const billIssues = useMemo(() => Array.isArray(entries)
+    ? billReviewIssues(effectiveLedgerEntries(entries), today()) : [], [entries])
   if (!entries || entries==='failed') return renderShell(loadNotice)
 
   if (businessDraft) return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language} intents={store.businessIntents}
@@ -1537,7 +2607,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   const openingBalances = !web || store.openingBalances === true
   const billRows = householdView(entries, today()).billRows
   const start = (next: Flow) => { setSaved(false); setFlow(next) }
-  const modalEntry = opensEntryModal(flow)
+  const modalEntry = !quickEntry && opensEntryModal(flow)
   const editEntry = (command: Command) => {
     const next = historyCorrection(command, store.atomicTransactionCorrection === true)
     if (next && store.savePartyCorrection) start({ ...next, atomicEdit: true })
@@ -1546,27 +2616,50 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     start({ kind: 'reversal', originalId: command.id, confirmDelete: true })
   }
   function renderEntrySurface(flow: Flow, journal: readonly Entry[]) {
-    return <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind} store={store} web={web} flow={flow} language={language} entries={journal}
+    return <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind+'-'+entrySequence} store={store} web={web} flow={flow} language={language} entries={journal}
+    onDirection={(kind,initialPartyId)=>start({kind,initialPartyId,shellContext:'quick'})}
+    onCategoryAdded={row=>setCategoryRecords(prior=>[...prior.filter(item=>item.id!==row.id),row])}
     categoryRecords={store.saveCategorized ? categoryRecords : []}
     defaultCategoryId={'correctionOf' in flow ? categoryAssignments.find(link => link.operationId === flow.correctionOf)?.categoryId : undefined}
     billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
     categoryLabels={[...new Set([...journal.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(journal, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
-    onRelatedSaved={entry => setEntries(prior => Array.isArray(prior)
-      ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)}
-    onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory) => {
+    onRelatedSaved={(entry, refresh) => {
+      setEntries(prior => Array.isArray(prior) ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)
+      if (refresh) setAttempt(value => value + 1)
+    }}
+    onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory, again) => {
       const next = [entry, ...journal.filter(row => row.command.id !== entry.command.id)]
       next.sort((a, b) => b.command.date.localeCompare(a.command.date))
       if (!flow.atomicEdit) setEntries(next)
       if (web || refreshStoredHistory || flow.atomicEdit) setAttempt(value => value + 1)
-      setFlow(undefined)
+      if (again && (flow.kind === 'income' || flow.kind === 'expense')) {
+        setFlow({kind:flow.kind,shellContext:'quick',initialPartyId:again.partyId})
+        setEntrySequence(value=> value+1)
+      } else setFlow(undefined)
       setSaved(true)
     }} /></EntrySurface>
   }
-  const entrySurface = flow && renderEntrySurface(flow, entries)
-  if (flow && !modalEntry && !shell) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
-
   const localSavedLabel = preview ? 'sampleSaved' : 'saved'
   const savedLabel = web ? 'webSaved' : localSavedLabel
+  const editBill: SaveBillEdit | undefined = store.atomicBillCorrection && store.savePartyCorrection ? async (correction, retry) => {
+    const result = await saveEntryInput(store, {command:correction.replacement,correction}, retry)
+    if (result.receipt) {
+      const receipt = result.receipt
+      setEntries(prior => Array.isArray(prior) ? [
+        receipt, {command:correction.reversal,postings:[]},
+        ...prior.filter(row => row.command.id !== receipt.command.id && row.command.id !== correction.reversal.id),
+      ].sort((a,b) => b.command.date.localeCompare(a.command.date)) : prior)
+      setAttempt(value => value + 1)
+    }
+    return result
+  } : undefined
+  const entrySurface = flow && renderEntrySurface(flow, entries)
+  if (quickEntry) return renderShell(<div className="daily-ledger daily-v3 daily-shell-inner dl-r3-entry" lang={language}>
+    {saved && <output role="status">{t(savedLabel)}</output>}
+    {entrySurface}
+  </div>,entries)
+  if (flow && !modalEntry && !shell) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
+
   const asOf = today()
   const homeDay = homeDate ?? asOf
   async function shareReport(entriesToReport: readonly Entry[]) {
@@ -1613,26 +2706,29 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       </>
   }
   function renderHistory(journal: readonly Entry[]) {
+    if (section === 'today') return <TodayStatement entries={journal} day={asOf} language={language}
+      categoryScope={budgetCategoryScope(categoryRecords, categoryAssignments)}
+      onReceive={() => start({ kind: 'income' })} onPay={() => start({ kind: 'expense' })} onHistory={() => setPage('history')}/>
     const selectedJournal = section==='duesHistory' ? journal.filter(({command})=>['person','lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(command.kind) || (command.kind==='reversal' && journal.some(row=>row.command.id===command.originalId && ['lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(row.command.kind)))) : journal
     return historyPersonId ?
-        <HouseholdPanel screen="people" entries={journal} day={asOf} language={language} onAction={start}
+        <HouseholdPanel screen="people" readStatementIssuer={shell?.readStatementIssuer} entries={journal} day={asOf} language={language} onAction={start}
           onGroup={setBillGroup} onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry} historyPersonId={historyPersonId} onBackToHistory={() => setHistoryPersonId(undefined)}/> :
-        <History entries={selectedJournal} language={language} atomicTransactionCorrection={store.atomicTransactionCorrection === true}
+        <History key={section ?? 'all'} entries={selectedJournal} language={language} atomicTransactionCorrection={store.atomicTransactionCorrection === true}
           onPerson={setHistoryPersonId} onDelete={deleteEntry} onEdit={store.savePartyCorrection ? editEntry : undefined}/>
   }
   function renderReports() {
       return <>
         <LedgerReports entries={effectiveEntries} language={language} day={asOf}
-          categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}/>
-        <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>
-        {shareMonthlyReport && <section className="daily-panel">
+          categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}
+          monthlyShare={shareMonthlyReport && <section className="daily-panel">
           <h2>{t('monthlyReport')}</h2>
           <p>{t('reportHelp')}</p>
           <button type="button" disabled={shareStatus === 'pending'} onClick={() => { void shareReport(effectiveEntries) }}>
             {t('shareReport')}
           </button>
           {shareStatus === 'failed' && <p role="alert">{t('shareFailed')}</p>}
-        </section>}
+        </section>}/>
+        <button type="button" onClick={() => setPage('history')}>{t('allHistory')}</button>
       </>
   }
   const direction = section === 'receivable' ? 'lend' : undefined
@@ -1640,10 +2736,17 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   function renderPanels(journal:readonly Entry[]) {
     return <>
       {page === 'home' && !shell && renderHome(journal)}
-      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined })}
+      {page === 'budget' && <BudgetPanel initialMonth={homeDate?.slice(0, 7)} onSpend={row => start({ kind: 'expense', budgetCategory: row.category, budgetLabel: row.name || undefined, householdId: row.householdId })} entries={effectiveEntries} language={language} category={budgetCategory} onCategory={setBudgetCategory} onPlan={row => start({ kind: 'budget', category: row.category, budgetName: row.name || undefined, householdId: row.householdId })}
+        r3={shell && {openDues: () => setPage('people'), household: budgetHousehold, setHousehold: setBudgetHousehold,
+          addBill: kind => start({kind:'bill', budgetCategory:'monthlyBillBudget', budgetBillType:kind === 'emi' ? 'emi' : undefined}),
+          foodSpend: foodEntry => start({kind:'expense', budgetCategory:'food', foodEntry}), editBill,
+          payBill: obligationId => start({kind:'billPay', obligationId}),
+          budgetScope: budgetCategoryScope(categoryRecords, categoryAssignments),
+          categorySaved: row => { setCategoryRecords(prior => [...prior.filter(item => item.id !== row.id), row]); setCategoryRevision(value => value + 1) },
+          setSavings: openingBalances ? () => start({kind:'bankSavings'}) : undefined}}
         onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
         categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>}
-      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page+section} initialDirection={peopleDirection}
+      {(page === 'people' || page === 'bills') && <HouseholdPanel key={page+section} initialDirection={peopleDirection} readStatementIssuer={shell?.readStatementIssuer}
         onPersonSelect={shell ? setPersonSelection : undefined} personSelection={personSelection} onBackToHistory={personSelection ? ()=>setPersonSelection(undefined) : undefined} screen={page} group={billGroup} onGroup={setBillGroup} entries={journal} day={asOf} language={language} onAction={start}
         onPersonEdit={store.savePartyCorrection ? editEntry : undefined} onPersonDelete={deleteEntry}/>}
       {page==='people' && shell && !personSelection && <div className="daily-actions">
@@ -1654,7 +2757,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       {page === 'savings' && <BankSavings entries={effectiveEntries} day={asOf} language={language} onSet={openingBalances ? ()=>start({kind:'bankSavings'}) : undefined}/>}
       {page === 'categories' && (store.categoryMaster ? <CategoryMasterPanel master={store.categoryMaster} language={language}
         onUpdated={()=>setCategoryRevision(value=>value+1)}/> : <button type="button" onClick={()=>setPage('budget')}>{t('budgetCategories')}</button>)}
-      {page === 'balances' && <><HomeBalances entries={effectiveEntries} day={asOf} historical={false} language={language}/>
+      {page === 'balances' && section !== 'balanceDetails' && <><HomeBalances entries={effectiveEntries} day={asOf} historical={false} language={language}/>
         <button type="button" onClick={()=>start({kind:'transfer'})}>{t('transfer')}</button>
         {openingBalances && (['cash','bank'] as const).map(wallet=>{
           const original=journal.find(({command})=>command.kind==='opening' && command.wallet===wallet)
@@ -1672,6 +2775,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       {refreshFailed && <div role="alert">{t('refreshFailed')}
         <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('retryRefresh')}</button>
       </div>}
+      {!refreshFailed && section !== 'balanceDetails' && <BillReviewNotice issues={billIssues} language={language}/>}
       {renderPanels(entries)}
     </div>
     {!shell && <LedgerNavigation page={page} language={language} onSelect={setPage} inactive={modalEntry}/>}
@@ -1701,11 +2805,11 @@ function pendingLedgerEntry() {
 }
 
 function closeLedgerDetail(state: Readonly<{page: LedgerPage; personSelection?: string; historyPersonId?: string; billGroup?: BillGroup; budgetCategory?: string}>,
-  clear: Readonly<Record<'person' | 'history' | 'bills' | 'budget', (value: undefined) => void>>) {
+  clear: Readonly<Record<'person' | 'history' | 'bills', (value: undefined) => void> & { budget: (value?: string) => void }>) {
   if (state.personSelection) clear.person(undefined)
   else if (state.historyPersonId && state.page === 'history') clear.history(undefined)
   else if (state.billGroup && state.page === 'bills') clear.bills(undefined)
-  else if (state.budgetCategory && state.page === 'budget') clear.budget(undefined)
+  else if (state.budgetCategory && state.page === 'budget') clear.budget(foodSpendingKinds.some(kind => kind === state.budgetCategory) ? 'food' : undefined)
   else return false
   return true
 }

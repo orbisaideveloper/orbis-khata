@@ -891,6 +891,192 @@
       "dependency": "Physical font scaling and TalkBack require a device"
     },
     {
+      "id": "central-daily-budget-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 budget: grouped review and exact period totals",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "R3 overview with independent spent details and payment picker, isolated household cards and Back, bill amounts and exact month, same selected obligation via two routes, full recharge leaves eligible list, single minor-unit payment updates one expense, add named bill with no posting, exact unallocated/shortfall, the shortfall review opens the existing allocation form without a write and can be cancelled, date does not create allocations, dues/savings isolated and no overflow. Full-width payment card between plan and summary; spending and unused allocation open separately below unchanged summary. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android native input/IME, historical category relabeling and independent daily allocation are not certified."
+    },
+    {
+      "id": "central-daily-range-and-emi-reports",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger filters exact budget dates and reports EMI separately",
+      "preconditions": "Authenticated synthetic owner journal containing entries immediately before, at and after cross-month date bounds, plus named EMI and electricity posted against previous-month bills.",
+      "expected": "Budget and Reports date ranges default back to their original month flows. In range, controls align, category totals match the five-column PDF, phone hides line details, desktop shows line details, and no entry can be recorded. Invalid dates suppress totals and PDF. Report view and monthly/yearly workbooks show EMI separately, with equal expense total and no writes.",
+      "profiles": ["central-mobile", "central-desktop"],
+      "evidence": "central.json",
+      "dependency": "Synthetic browser history; physical Android date picker/share and hosted CI are separate."
+    },
+    {
+      "id": "central-daily-bill-review-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger shows a verified bill discrepancy without writing",
+      "preconditions": "Authenticated synthetic owner journal with a bill payment missing its postings",
+      "expected": "A clickable notice explains the exact mismatch and protective lock. Notice is visible across home and budget and creates no writes. Component tests exercise all three languages and no-warning state.",
+      "profiles": ["central-mobile", "central-desktop"],
+      "evidence": "central.json",
+      "dependency": "Uses synthetic history; cannot repair missing records or certify real Android display."
+    },
+    {
+      "id": "central-daily-bill-edit-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger Monthly bill edit validates values and updates only its A4 statement",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Edit is immediately right of Pay on eligible manual unpaid Monthly bills. Only amount and due date differ, identical values create no correction, invalid values highlight the fields, paid bill retains its payment. After one atomic correction the selected A4 only shows the revised amount and due date.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Production gateway must advertise bill correction; physical Android input and print rendering remain separate."
+    },
+    {
+      "id": "central-daily-emi-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 EMI card opens monthly instalments and isolated statements",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Full-size EMI card shows selected-month scheduled due total, paid and outstanding. Multiple named instalments have individual due dates and amounts; selected bill shows its own payment and matching download. Month and individual A4 files exclude other bills/months, with wide description and right-aligned amount. One canonical payment and a separate non-posting EMI bill add update totals. EMI cash expense is shown exactly once, not under Monthly bills.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical device keyboard, print renderer and hosted certification are separate."
+    },
+    {
+      "id": "central-daily-household-category-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 Household creates and keeps a category card without posting money",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Household Plus opens the name dialog. Cancel writes nothing; Save creates the stable owner-scoped metadata and immediate category card only in Household without an allocation or money posting. Plan and expense use the same category ID. Reload preserves the card and amount. Mobile and desktop screenshots cover entry, dialog, and saved card.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Native device keyboard and physical-device acceptance remain separate from browser evidence."
+    },
+    {
+      "id": "central-daily-food-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 food: four categories and optional description",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Four localized food-expense labels with one parent monthly limit; canonical Expense writer with optional description; dedicated category cards and budget payment picker converge on Food; signed actual and ordinary earlier expense reconciled, no bill, quantity, stock, or migration. Independent selected Food detail, responsive first-line Description, exact selected or all-Food PDF download and explicit PDF Share; excludes sibling rows and unshown lines, without editing stored notes. Food detail at tablet and desktop gives the entire available center column to the first authored line and pins amount to the right edge; mobile remains description-free and PDF clipping is unchanged. Food PDF and print use full page width: first authored note line in a 66% center column, clipped only at the edge; Amount at the right. Food scope, totals, and mobile display stay unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Device keyboard and review of the exact Android UI remain separate."
+    },
+    {
+      "id": "central-daily-party-statement-01",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger party statement: compact preview and selected-party PDF",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "Selected party opens with exact closing, compact cash rows and authorized edit/delete controls, no row balance column or mobile overflow, real named PDF download fallback, and no write.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Native viewer, Android share and TalkBack require device acceptance"
+    },
+    {
+      "id": "central-daily-numbered-a4",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger A4 fills available row space and numbers every page",
+      "preconditions": "128 synthetic transactions with short descriptions and selected wrapped long descriptions.",
+      "expected": "The visible list remains 15. Each nonfinal A4 is filled to its available height; moving the next complete row is justified by measured row height. All 128 notes occur exactly once, verified in order. Downloaded PDF has one vector x / N footer per page.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android PDF viewer, system Print and TalkBack require device acceptance"
+    },
+    {
+      "id": "central-daily-transaction-pagination",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger transaction pages and complete multi-page statements",
+      "preconditions": "Authenticated synthetic journal with 34 same-day expense records, more than two full screen pages.",
+      "expected": "History month sets inclusive dates, custom dates clear the month, and audit-only hides ordinary entries. Today, filtered monthly History, Budget date range and monthly report share 15-row page navigation. Previous/Next replace rows without overlap; totals and full PDFs remain unpaged. Genuine multi-page PDF includes every witness exactly once.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android PDF viewer and TalkBack require device acceptance"
+    },
+    {
+      "id": "central-daily-today-statement-r3",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 Today: responsive statement and scoped A4",
+      "preconditions": "Synthetic signed-in journal with opening cash, a named receipt and an unnamed expense",
+      "expected": "Today receive and pay open the proper forms; cancelling leaves the statement and creates no write. Today opens a dedicated single-day statement with day/month/year, separate money in/out and real linked party name. Phone uses four columns and puts the linked name under a single ellipsized Description line even for long notes; row heights do not grow with the description. Desktop uses five columns and shows the complete note. Opening, credit, debit, closing, income and expense reconcile independently, including loan receipts that are not income. On-screen day totals and closing remain, and today-only A4 has a flat top summary above date/description/name/category/received/paid, with no duplicate footer. Today fills the tablet/desktop content area; mobile remains compact. All-history remains available, unfiltered and width-unchanged. No writes.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android PDF viewer/share and TalkBack require device acceptance"
+    },
+    {
+      "id": "central-daily-r3-home-modules",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger R3 Home shows three module entrances and retains quick payment",
+      "preconditions": "Synthetic authenticated fixture with the existing business capability and exact journal balances.",
+      "expected": "R3 Home shows Budget, Debts & Dues and Simple Business Accounts together. Each opens the existing route and Back returns to Home. Quick payment still opens the same ordinary expense form. Home Info opens read-only wide balance details matching the headline; the preview alone writes nothing. Creating a person with a backdated prior due through Money received creates exactly two existing atomic commands; outstanding receivable updates and the wallet stays unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android and language-specific device acceptance remain separate."
+    },
+    {
       "id": "central-daily-shell-01",
       "suite": "central",
       "module": "daily-ledger",
@@ -898,7 +1084,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger approved shell: real routes, period and safe shortcuts",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "White framed-free shell with three cards and four shortcuts, monthly/range figures, actual page history, keyboard drawer, account context before existing receipt/payment, exact synthetic posting count and old record/category retention.",
+      "expected": "R3 frozen texture chrome, white body, four icon-only-active shortcuts, period and account totals, actual history and modal keyboard focus, canonical quick and linked party entry, single searchable stable-ID party row below the exact R3 arrow tabs, exact directional dues and receipt tabs, dedicated dues and ordinary entry routes, one live preview, exactly one Add another write, single category plus conditional child, Add at the top of existing authorized dropdowns, action-row visibility and focused captures, exact synthetic write count and retained records.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -946,7 +1132,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger Business V1: Receive and Payment use one entry with verified layout, edit and delete",
       "preconditions": "Synthetic Central + Daily Ledger fixtures, no live account writes",
-      "expected": "Shared form, stable masters, lost acknowledgement and reload recover the same receipt without a second write, date-wise balances, atomic zero edit, reversal, unchanged budget history, geometry and Android-shaped Back. Cancelling the first deletion dialog preserves the exact payment and writes nothing; Continue remains write-free until the second confirmation.",
+      "expected": "Shared form, stable masters, lost acknowledgement and reload recover the same receipt without a second write, date-wise balances, atomic zero edit, reversal, unchanged budget history, geometry and Android-shaped Back. Cancelling the first deletion dialog preserves the exact payment and writes nothing; Continue remains write-free until the second confirmation. Home and its balance explanation both include business movement. Separate Home and Reports Income exclude it, Budget spending stays separate and opening the explanation writes nothing.",
       "profiles": [
         "central-mobile",
         "central-desktop"

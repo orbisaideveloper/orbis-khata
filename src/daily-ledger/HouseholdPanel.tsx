@@ -1,3 +1,4 @@
+import { TransactionPages } from './TransactionPages'
 import { LedgerDocumentActions } from './LedgerDocumentActions'
 import { PersonStatementActions } from './PersonStatementActions'
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight } from 'lucide-react'
@@ -18,7 +19,7 @@ export type HouseholdFlow =
   | { kind: 'billOccurrence'; seriesId: string }
 
 type Action = HouseholdFlow | { kind: 'reversal'; originalId: string; offWallet?: boolean }
-type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void; onPersonEdit?: (command: Command) => void; onPersonDelete?: (command: Command) => void; personSelection?: string; initialDirection?: LoanDirection; onPersonSelect?: (id:string) => void; historyPersonId?: string; onBackToHistory?: () => void }>
+type Props = Readonly<{ entries: readonly Entry[]; day: string; language: Language; onAction(flow: Action): void; screen: 'people' | 'bills'; group?: BillGroup; onGroup: (group?: BillGroup) => void; onPersonEdit?: (command: Command) => void; onPersonDelete?: (command: Command) => void; personSelection?: string; initialDirection?: LoanDirection; onPersonSelect?: (id:string) => void; historyPersonId?: string; onBackToHistory?: () => void; readStatementIssuer?: (signal: AbortSignal) => Promise<string | undefined> }>
 
 const hasCorrection = (history: readonly Command[], id: string) =>
   history.some(row => 'correctionOf' in row && row.correctionOf === id)
@@ -61,18 +62,19 @@ function PaymentHistory({ history, id, mayCorrect, language, onAction }: Readonl
       totals: [t('filteredTotals') + ': ' + displayAmount(filtered.reduce((sum, row) => sum + row.amount, 0n), language)],
     })}/>
     {!visible.length && <p>{label(language, 'empty')}</p>}
-    <ul className="daily-history">{visible.map(row =>
+    <TransactionPages key={JSON.stringify([id,query,from,through])} rows={visible} language={language}>{shown =>
+    <ul className="daily-history">{shown.map(row =>
     <li key={row.id}>
       <span>{label(language, row.kind === 'reversal' ? 'reversed' : row.kind)} · <time dateTime={row.date}>{row.date}</time>
         {'amountMinor' in row && <> · {displayAmount(BigInt(row.amountMinor), language)}</>}
-        {row.note && <small className="daily-home-recent-note">{row.note}</small>}
+        {row.note && <small className="daily-home-recent-note daily-single-line-description">{row.note}</small>}
       </span>
       {row.kind !== 'reversal' && !reversed.has(row.id) &&
         <button type="button" onClick={() => onAction({ kind: 'reversal', originalId: row.id })}>{label(language, 'reversal')}</button>}
       {mayCorrect && (row.kind === 'loanRepay' || row.kind === 'billPay') && reversed.has(row.id) &&
         !hasCorrection(history, row.id) && <button type="button" onClick={() =>
           onAction({ kind: row.kind, obligationId: id, correctionOf: row.id })}>{label(language, 'correctEntry')}</button>}
-    </li>)}</ul>
+    </li>)}</ul>}</TransactionPages>
   </>
 }
 
@@ -159,7 +161,7 @@ function PeopleRows({ persons, loans, language, onSelect, onAdd, direction, onDi
   </div>
 }
 
-export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, onPersonEdit, onPersonDelete, personSelection, initialDirection, onPersonSelect, historyPersonId, onBackToHistory }: Props) {
+export function HouseholdPanel({ entries, day, language, onAction, screen, group, onGroup, onPersonEdit, onPersonDelete, personSelection, initialDirection, onPersonSelect, historyPersonId, onBackToHistory, readStatementIssuer }: Props) {
   const t = (key: Parameters<typeof label>[1]) => label(language, key)
   const amount = (value: bigint) => displayAmount(value, language)
   const [month, setMonth] = useState(day.slice(0, 7))
@@ -193,7 +195,7 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
         {person.phone && <p>{t('personPhone')} · {person.phone}</p>}
         {person.address && <p>{t('personAddress')} · {person.address}</p>}
         {person.note && <p>{person.note}</p>}
-        <PersonStatementActions language={language} name={person.name} through={day} entries={entries}
+        <PersonStatementActions key={person.id} readStatementIssuer={readStatementIssuer} language={language} name={person.name} through={day} entries={entries}
           onEdit={onPersonEdit} onDelete={onPersonDelete}
           loanIds={loans.filter(row => row.command.personId === person.id).map(row => row.command.id)}/>
       </div>
@@ -265,12 +267,12 @@ export function HouseholdPanel({ entries, day, language, onAction, screen, group
             totals: [t('amount') + ': ' + amount(total), t('paid') + ': ' + amount(paid),
               t('outstanding') + ': ' + amount(total - paid)],
           })}/>}
-          {printable && <table className="daily-bill-print-payments" aria-label={t('billPayments')}>
+          {printable && <TransactionPages key={command.id} rows={activePayments} language={language}>{shown => <table className="daily-bill-print-payments" aria-label={t('billPayments')}>
             <thead><tr><th>{t('showDate')}</th><th>{t('paid')}</th></tr></thead>
-            <tbody>{activePayments.map(payment => <tr key={payment.id}>
+            <tbody>{shown.map(payment => <tr key={payment.id}>
               <td>{payment.date}</td><td>{displayAmount(BigInt(payment.amountMinor), language)}</td>
             </tr>)}</tbody>
-          </table>}
+          </table>}</TransactionPages>}
           {!reversed && <div className="daily-actions">
             {paid < total && <button type="button" onClick={() => onAction({ kind: 'billPay', obligationId: command.id })}>{t('billPay')}</button>}
             {paid === 0n && <button type="button" onClick={() => onAction({ kind: 'reversal', originalId: command.id, offWallet: true })}>{t('reversal')}</button>}

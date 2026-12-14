@@ -25,7 +25,7 @@ function checkPage(page: Page, cursor: string, prior: string | undefined) {
 
 type WebRequest = <T>(input: unknown) => Promise<T>
 
-type Features = { atomic: boolean; correction: boolean; transactionCorrection: boolean; category: boolean; business: boolean }
+type Features = { atomic: boolean; correction: boolean; transactionCorrection: boolean; billCorrection: boolean; category: boolean; business: boolean }
 async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, mode: 'business' | 'opening' | 'old',
   features: Features, assignments: Map<string, string>, through?: string): Promise<boolean> {
   const page = await request<Page>({ action: 'list', after: cursor, through, ...(mode !== 'old' && { openingBalances: true }),
@@ -33,6 +33,7 @@ async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: strin
   checkPage(page, cursor, through)
   features.correction &&= page.atomicPartyCorrection === true
   features.transactionCorrection &&= page.atomicTransactionCorrection === true
+  features.billCorrection &&= page.atomicBillCorrection === true
   features.atomic &&= page.atomicPersonOpening === true
   features.business &&= page.businessAccounts === true
   features.category &&= page.categoryMaster === true
@@ -61,7 +62,7 @@ async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], fea
       catch (error_) { if (!requestError(error_, 'DAILY_WEB_INPUT_INVALID', entries)) throw error_ }
     } else if (!requestError(error, 'DAILY_WEB_INPUT_INVALID', entries)) throw error
     await load('old')
-    Object.assign(features, { transactionCorrection: false, correction: false, atomic: false, category: false })
+    Object.assign(features, { transactionCorrection: false, billCorrection: false, correction: false, atomic: false, category: false })
     return { opening: false, linked: false }
   }
 }
@@ -69,7 +70,7 @@ async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], fea
 export function webLedgerStore(request: WebRequest): LedgerStore {
   let openingBalances = false
   let linkedCashCorrections = false
-  const features = { atomic: false, correction: false, transactionCorrection: false, category: false, business: false }
+  const features = { atomic: false, correction: false, transactionCorrection: false, billCorrection: false, category: false, business: false }
   const assignments = new Map<string, string>()
   const categoryMaster = {
     async list(): Promise<readonly CategoryRecord[]> {
@@ -92,6 +93,7 @@ export function webLedgerStore(request: WebRequest): LedgerStore {
   return {
     get businessAccounts() { return features.business && features.correction && features.transactionCorrection },
     get openingBalances() { return openingBalances },
+    get atomicBillCorrection() { return features.correction && features.billCorrection },
     get atomicTransactionCorrection() { return features.correction && features.transactionCorrection },
     get linkedCashCorrections() { return linkedCashCorrections },
     get atomicPersonOpening() { return features.atomic },
@@ -110,6 +112,7 @@ export function webLedgerStore(request: WebRequest): LedgerStore {
       openingBalances = false
       linkedCashCorrections = false
       features.transactionCorrection = true
+      features.billCorrection = true
       features.correction = true
       features.atomic = true
       features.category = true
@@ -127,6 +130,7 @@ export function webLedgerStore(request: WebRequest): LedgerStore {
     get savePartyCorrection() {
       if (!features.correction) return undefined
       return async (input: PartyCorrection) => {
+        if (input.replacement.kind === 'bill' && !features.billCorrection) throw new Error('DAILY_WEB_UPGRADE_REQUIRED')
         const receipt = await request<Receipt>({ action: 'savePartyCorrection', ...input })
         const entry = readReceipt(receipt, input.replacement.id)
         if (input.categoryId) {

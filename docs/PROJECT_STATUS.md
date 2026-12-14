@@ -1,4 +1,78 @@
+## 14 Dec 2026 IST — owner confirmed shared main balance for Daily Ledger R3
+Ajay confirmed business receipts and payments belong in main Cash/Bank; Simple Business Accounts retains its own detail and Budget remains a separate allocation/spending view. Separate Income totals do not count business receipts, including everyday views and monthly CSV. Budget payments use the selected main wallet once. The prior audit's combined wallet discrepancy is superseded; the Income display and explanation are corrected. The ledger writers, postings, stored data, history and Sync v2 are unchanged. The unrelated push gates and real-Android acceptance remain open; no push authorized.
+
+## Daily Ledger R3 balance details and historical dues
+The blue Home has a small, accessible Info action beside Current balance. It opens a full-page, read-only breakdown of the selected period/account and signed wallet movements using existing effective journal postings. The existing balance card still opens account management. Payable continues to include unpaid bills as well as debts. Opening party dues support an optional historical balance date; both records use the existing atomic command and effective date, not a cash posting. Actual lending, borrowing and settlement affect only the chosen Cash/Bank account once and do not become income or budget spends. Money received remains the real income input. Historical note, superseded 14 Dec 2026 IST: the separate Simple Business Accounts balance was described as excluded. The section above records the authoritative shared-wallet rule. No schema, migration, no Sync v2 activation and no remote release.
+
+## Daily Ledger R3 blue Home with three module entrances — owner review
+Keep the current blue R3 shell, balance, existing quick Receive/Payment, Today and Reports. Group Monthly Budget, Debts & Dues and Simple Business Accounts visibly on Home and route to the existing panels. Phone stacks them; tablet/desktop use available width. Existing capabilities, financial rules, PDF and transaction pagination unchanged.
+
+## Daily Ledger R3 numbered A4 PDF — 14 Dec 2026 IST
+The user finalized the 15-row screen rule. Download/share statements instead fit whole wrapped rows against the actual A4 body, repeat headers, and number every page at the foot outside the image area. Screen pagination, amounts, and prior data remain unchanged. Existing non-ledger invoice output is not altered. Next: physical Android PDF open/share/system print and upgrade acceptance before a separate publication decision.
+
+## Daily Ledger R3 transaction pagination — 14 Dec 2026 IST
+Transaction screens use discrete 15-row pages, with previous/next and no duplicate rows. Today, History filters (month and range), Budget statements and report drilldown keep their selected-period totals. PDF contains every matching row, wrapping full descriptions onto as many A4 pages as needed; the screen page is not used as the export source. Existing summaries and workbook/CSV exports stay separate. No writer, data, release or Sync v2 change.
+
+## Daily Ledger R3 Today statement review — 14 Dec 2026 IST
+Today opens a one-day statement with local day/month/year, optional linked names and separate amounts received/paid. Phone uses a four-column table with a single ellipsized description line and a stable slot for the name underneath; wide view adds a Name column and displays the full description. A4 still contains the original complete description. Restore opening, credit, debit, closing, income and expense, using the existing journal projections. The on-screen statement ends in daily totals and closing. The Today-only A4 shows a flat opening/received/paid/net/closing line above the detailed category table and no duplicate footer. Today uses the available content area on wider screens, with the approved phone view unchanged. All-history remains unchanged.
+
+Owner design rule for future work: keep each phone view compact; tablet and desktop should use the available width with responsive layouts, not a centered phone-width column. This change applies the rule to Today only. No new accounting authority, writes, release or Sync v2 change.
+
+## Daily Ledger R3 final range statement review — 14 Dec 2026 IST
+Budget and Reports stay monthly by default; current-month Budget retains existing recording. Date range aligns both dates, is read-only, shows category totals on phone and detailed rows on wide displays, and downloads a shared scoped A4 PDF with date/category/sub-category/description/amount. Budget range does not show Household/Dues/Savings groups. Reports month and year and native monthly CSV remain distinct. No journal, storage, deploy, push or Sync v2 change.
+
+## Daily Ledger R3 budget date range and EMI reports — 14 Dec 2026 IST
+Budget date range is inclusive, works across months, filters summaries and statements to posted expenses, and never creates an allocation. Month/day/year behavior is retained. Monthly/yearly on-screen Reports and workbook export separate EMI from ordinary bills without changing persisted categories, expense totals, cash or accounting. No push or Sync v2 change.
+
+## Daily Ledger R3 localized bill review — 14 Dec 2026 IST
+Verified active bill-link or posting mismatches get a shared read-only notice in Bangla, Hindi or English. Matching data adds no notice. A monthly bill allocation shortfall opens the existing budget form, without writing until explicit Save. No underlying accounting, persisted contract or Sync V2 change. Physical Android acceptance is separate.
+
+## Daily Ledger R3 inline Monthly bill correction — 14 Dec 2026 IST
+Verified web/Android capability boundaries allow an unpaid manual Monthly bill amount or due date to be corrected with the existing atomic reversal/replacement. Changed fields shown before save; protected bills kept intact, A4 shows revised values after receipt. Local only, no production or Sync V2 change.
+
+## Daily Ledger R3 EMI card and statement — 14 Dec 2026 IST
+EMI uses the full Household card, shows monthly scheduled, paid and outstanding amounts, and opens named due items with scoped PDF and existing bill payment. No write/schema change or push.
+
+## Daily Ledger R3 Household category cards — 14 Dec 2026 IST
+Household + Add category now saves a category name in existing owner-scoped category metadata and shows its own card. Category save does not book a budget or cash entry. No push, migrations or Sync V2.
+
+## Daily Ledger R3 shared Home Budget statements — 14 Dec 2026 IST
+Food-style detailed views and scoped PDF/Share/Print extended to Home Budget categories, existing grouped subcategories and selected named bills. Overview/year summaries keep their fields; no writer, storage, publication or Sync V2 changes.
+
+## Daily Ledger R3 Food full-width PDF — 14 Dec 2026 IST
+Owner accepted the tablet view and requested the same full-width allocation in the exported Food statement. Only the Food total and selected-category PDF/print layouts were refined. Mobile, stored notes and accounting unchanged. No push.
+
+## Daily Ledger R3 Food wide screen polish — 14 Dec 2026 IST
+Owner approved the Food mobile detail and asked only for a wider tablet/desktop description area with the amount at the far right. PDF scope, mobile and ledger rules unaffected. No push.
+
+## Daily Ledger R3 Food selected statement review — 14 Dec 2026 IST
+Selected Food detail and PDF share exact matching entries; responsive first-line Description only, with full saved notes preserved. Whole Food PDF and existing entry remain distinct. Owner review of the new selected detail pending. No push.
+
+## Daily Ledger R3 Food scope — 14 Dec 2026 IST
+Four optional Food expense labels, one monthly Food budget, and optional Description. Existing writer and formats unchanged; itemized amounts, quantities and stock remain deferred. No push.
+
+## Daily Ledger R3 Budget first-page polish — 14 Dec 2026 IST
+Owner accepted the previous Budget drilldown contents and requested only the overview action-card change. Full-width payment action follows Plan Budget; existing totals stay in place and switch one inline detail panel. Owner review pending; not pushed.
+
+## Daily Ledger R3 Budget detailed review — 14 Dec 2026 IST
+Show actual spending separately from payment navigation and monthly itemized planned bills. No new accounting writer or persistence format. Owner visual review pending; not pushed.
+
+## Daily Ledger R3 Budget visual review — 14 Dec 2026 IST
+Only Daily Ledger Budget now uses grouped Household, Debts & dues, Other and Savings with compact R3 rows and period selection. Exact-day actual spending is separate from monthly allocation. No rewrite of historical category IDs, no accounting writers or schemas changed, and no push/Sync V2. Owner screenshot approval pending. See [Daily Ledger R3](architecture/DAILY-LEDGER-R3.md).
+
+## Daily Ledger R3 account-first PDF — 14 Dec 2026 IST
+Owner accepted the compact phone statement. Only its PDF/Share/Print heading moves the active authenticated account name above the selected party and date range. Existing offline export remains available without inventing a name; no accounting or unrelated book changes. Final heading review pending. No push or Sync V2.
+
+## Daily Ledger R3 selected-party statement review — 14 Dec 2026 IST
+The owner accepted the quick-payment form and requested only the next statement view. The amount in the existing party row still opens that exact person. A compact dated account/received/paid table keeps closing balance up top and calls the existing guarded actions; the selected-party A4 uses the complete source projection. Owner visual review pending; no push or release. See [R3 evidence and scope](architecture/DAILY-LEDGER-R3.md).
+
+## Daily Ledger R3 sequential payment-entry review — 14 Dec 2026 IST
+Owner scope is the payment-entry page only, before any next-screen decision. Quick Receive/Paid now has one Category and only an applicable Sub-category, with Add first inside each authorized dropdown and within the widened Party field. Existing posting and context rules remain unchanged. No further redesign, writer, data, publication, release or Sync V2 change. See [R3 payment-entry scope and controls](architecture/DAILY-LEDGER-R3.md).
+
 ## 12 December 2026 IST — Full Web E2E #86 logout test correction
+
+## Daily Ledger High-Gloss R3 audit corrections — 13 Dec 2026
+The owner withdrew KC-01 and retained the hamburger and Back arrow. This isolated candidate clarifies historical balances, wallet and dues scope, income/expense and unallocated budgets; it aligns form, menu and detail presentation, adds preview and exposes the existing conditional category hierarchy. Accounting and persistent contracts remain unchanged. See [R3 architecture and limitations](architecture/DAILY-LEDGER-R3.md). No release or Sync V2 activation is authorized.
 
 At published base `aef7cdea6320642b9db49ba2ae6a1e0fd04141a5`, Central mobile
 `central-account-02` confirmed local logout but failed before its mock
@@ -2806,3 +2880,6 @@ See [SONAR-CORRECTIONS-20261017.md](SONAR-CORRECTIONS-20261017.md) for every rep
 - Base ed87f44: current LSRE report-only lane belongs to the existing workflow, separate from source export. The owner enabled the optional push route after that commit's push. Manual pilot and first automatic push evidence are not interchangeable.
 - Add a strict consumer for exact-run push artifacts and the existing revision-guarded private report planner. Extend the existing foundation register with named recovery, parity, export, mapping, diagnostics and dormant synchronization boundaries.
 - Audit the sealed candidate before any normal push. The next genuine approved main push is the hosted/Drive proof. No product runtime, mandatory CI gate, deployment or Sync V2 activation.
+
+### Daily Ledger High-Gloss R3
+The frozen design textures and scoped Daily Ledger presentation are integrated for local review. See [R3 scope and control dispositions](architecture/DAILY-LEDGER-R3.md). Other modules, financial writers, persistent formats, Sync V2 and Basic Business rollout policy are unchanged. Screenshots are comparison evidence, not a claim of pixel-exact parity or physical Android acceptance. No publication or release is implied.

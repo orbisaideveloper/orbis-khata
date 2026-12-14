@@ -39,3 +39,14 @@ it('honors the selected as-of date and excludes earlier months, future rows and 
   expect(await csv(monthlyReport([previous, visible, future], '2026-12-03')))
     .toBe('date,cash_change_paise,bank_change_paise,income_paise,expense_paise\r\n')
 })
+
+
+it('exports shared cash but not business receipts or reversals as Income', async()=>{
+  const date='2026-12-04'
+  const receipt=post({...header(date),kind:'businessCash',direction:'receive',amountMinor:'5500',
+    partyId:crypto.randomUUID(),categoryId:crypto.randomUUID()})
+  const undo=post({...header('2026-12-05'),kind:'reversal',originalId:receipt.command.id},receipt)
+  const income=post({...header(date),kind:'income',wallet:'bank',amountMinor:'100'})
+  expect(await csv(monthlyReport([receipt,undo,income],'2026-12-05')))
+    .toBe('date,cash_change_paise,bank_change_paise,income_paise,expense_paise\r\n2026-12-04,5500,100,100,0\r\n2026-12-05,-5500,0,0,0\r\n')
+})

@@ -349,6 +349,7 @@ function evidenceFindings(graph, blobs, changed, findings) {
  */
 export function drift(graph, files, registries, changes = [], readText) {
   const findings = [];
+  const filesByPath = new Map(files.map(f => [f.path, f]));
   const blobs = new Map(files.map(f => [f.path, f.oid]));
   const changed = new Set(changes.flatMap(c => typeof c === 'string' ? [c] :
     [c?.path, c?.beforePath, c?.oldPath]).filter(isPath));
@@ -373,6 +374,7 @@ export function drift(graph, files, registries, changes = [], readText) {
         scenarios: new Set(list(registries[SCENARIOS[0]]?.scenarios).map(row => row.id)),
         changeEvidence: registries[EVIDENCE]?.files, controlIds: new Set(controls),
         controlFeatures: registries[OWNERSHIP],
+        readTrackedBlob: path => /^100(?:644|755)$/u.test(filesByPath.get(path)?.mode??'') ? blobs.get(path) : null,
       });
     } catch (error) {
       findings.push({ code: 'OMAIR_REGISTRY_INVALID', detail: error.message });

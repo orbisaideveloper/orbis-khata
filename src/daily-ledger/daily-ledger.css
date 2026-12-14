@@ -886,7 +886,7 @@
   .daily-recent-compact .daily-recent-amount { grid-column: 2; justify-self: end; }
 }
 
-/* The same statement table is used on screen and on paper. */
+/* Screen preview is concise; full statements use the dedicated export. */
 .daily-ledger .daily-person-page { background: Canvas; border: 0; box-shadow: none; }
 .daily-person-table-wrap { overflow-x: auto; min-inline-size: 0; }
 .daily-person-balance-hint { font-size: .8rem; color: var(--kh-muted, currentColor); }
@@ -1108,3 +1108,80 @@ body .phone[data-view="daily"] > .daily-shell-scene { flex: 1; min-height: 0; pa
 .ms-business-note { line-height: 1.6; color: #666; }
 
 .daily-shell-inner .daily-entry-popup { max-height: calc(var(--ms-viewport, 100dvh) - 32px); }
+
+.daily-party-row-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.daily-party-row-controls { display: inline-flex; gap: .15rem; }
+.daily-ledger .daily-party-row-controls button {
+  display: grid; place-items: center; min-inline-size: 32px; min-block-size: 36px;
+  padding: 0; color: inherit; background: transparent; border-color: transparent;
+}
+.daily-ledger .daily-party-row-controls button:disabled { opacity: .45; }
+
+.daily-ledger .daily-bill-review-notice {
+  margin-block: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-inline-start: 0.25rem solid #b45309;
+  color: #78350f;
+  background: #fff8e6;
+  text-align: start;
+}
+
+.daily-ledger .daily-bill-review-notice > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.daily-report-page .r3-range-report-controls {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  align-items:end;
+}
+.daily-report-page .r3-range-field input {box-sizing:border-box;width:100%;min-width:0;min-height:44px;}
+
+/* Keep Today independent from the full ledger history and its filterable table. */
+.daily-today-statement {min-width:0}
+.daily-today-statement header,.daily-today-actions,.daily-today-footer {display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.daily-today-statement header h2 {margin:0}
+.daily-today-statement time,.daily-today-totals dd {font-variant-numeric:tabular-nums}
+.daily-today-actions {margin:.85rem 0;justify-content:flex-start}
+.daily-today-statement table {width:100%;border-collapse:collapse;table-layout:fixed}
+.daily-today-statement :is(th,td) {text-align:start;padding:.7rem .55rem;border-bottom:1px solid #d5dfec;overflow-wrap:anywhere}
+.daily-today-statement th:nth-child(1) {width:15%}
+.daily-today-statement th:nth-child(3) {width:17%}
+.daily-today-statement :is(th,td):nth-child(n+4) {text-align:end;font-variant-numeric:tabular-nums}
+.daily-today-statement th:nth-child(n+4) {width:15%}
+.daily-today-statement .daily-today-name-narrow {display:none}
+.daily-today-statement tfoot {background:#f1f6fc;color:#173e77;font-weight:700}
+.daily-today-statement tfoot td {text-align:end;font-variant-numeric:tabular-nums}
+.daily-today-statement tfoot tr:first-child th {border-top:2px solid #bfcfe3}
+.daily-today-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin:1rem 0}
+.daily-today-totals div {min-width:0;padding:.65rem;color:#173e77;background:#f1f6fc;border-radius:.5rem;overflow-wrap:anywhere}
+.daily-today-totals dd {margin:.25rem 0 0;font-weight:700}
+@media screen and (max-width:680px) {
+  .daily-today-statement :is(th,td) {padding:.55rem .18rem;font-size:.76rem}
+  .daily-today-statement th:nth-child(1) {width:23%}
+  .daily-today-statement th:nth-child(n+4) {width:20%}
+  .daily-today-statement .daily-today-name-wide {display:none}
+  .daily-today-statement :is(.daily-today-description,.daily-today-name-narrow) {
+    display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  }
+  .daily-today-statement .daily-today-name-narrow {
+    margin-top:.2rem;min-height:1.25em;line-height:1.25;color:#596a83;font-size:.74rem;
+  }
+  .daily-today-totals div {padding:.45rem;font-size:.78rem}
+}
+
+.daily-transaction-pages {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-block:.75rem}
+.daily-transaction-pages output {margin-inline-end:auto;padding:.2rem;font-variant-numeric:tabular-nums}
+.daily-period-transaction-table {width:100%;table-layout:fixed;border-collapse:collapse}
+.daily-period-transaction-table :is(th,td) {padding:.5rem .35rem;text-align:start;border-bottom:1px solid #d5dfec;overflow-wrap:anywhere}
+.daily-period-transaction-table :is(th,td):last-child {text-align:end}
+@media screen and (max-width:680px) {
+  .daily-single-line-description {display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .daily-period-transaction-table :is(th,td) {font-size:.76rem}
+  .daily-period-transaction-table :is(th,td):nth-child(3) {display:none}
+}
+@media print {
+  .daily-transaction-pages {display:none}
+}

@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { readNativeCategoryMaster, readNativeDailyLedger, saveNativeDailyLedger, saveNativePartyCorrection, saveNativePersonOpening, saveNativeCategorizedLedger, readNativeCategoryAssignments } from '../native-local/runtime'
 import { resolveKhataView } from '../navigation-policy'
 import DailyLedger from './AndroidDailyLedger'
+import Ledger from './DailyLedger'
+import type { DailyLedgerShellProps } from './DailyLedgerShell'
+import type { CategoryRecord } from './category-master'
 import { displayAmount } from './copy'
 import { post, type Entry } from './journal'
 import { postHousehold } from './household'
@@ -31,6 +34,25 @@ it('requires a signed-in owner and a locally enabled Android feature', () => {
   expect(resolveKhataView('daily', true, false, false, true)).toBe('daily')
 })
 
+it('shows a verified bill mismatch across journal pages without writing', async () => {
+  const entry = {
+    command: { version: 1, id: crypto.randomUUID(), kind: 'billPay', date: today(),
+      obligationId: crypto.randomUUID(), note: '', wallet: 'cash', amountMinor: '1250' },
+    postings: [],
+  } satisfies Entry
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([entry])
+  render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByText(/Bill discrepancies/))
+  expect(screen.getByText(/linked to this payment could not be verified/)).toBeInTheDocument()
+  const navigation = screen.getByRole('navigation', { name: 'Daily Ledger navigation' })
+  for (const name of ['Budget', 'Reports', 'Bills']) {
+    fireEvent.click(within(navigation).getByRole('button', { name }))
+    expect(screen.getByText(/Bill discrepancies/)).toBeInTheDocument()
+  }
+  expect(saveNativeDailyLedger).not.toHaveBeenCalled()
+  expect(saveNativePartyCorrection).not.toHaveBeenCalled()
+})
+
 it('sorts saved custom categories by the selected language', async () => {
   const entries = ['Zebra', 'Åland', 'Zebra'].map(categoryLabel => post({
     version: 1, id: crypto.randomUUID(), date: today(), note: '',
@@ -57,7 +79,8 @@ it('saves a localized amount and retains the draft while changing languages', as
   expect(await screen.findByText('इस फ़ोन पर सहेजा गया')).toBeVisible()
   expect(saveNativeDailyLedger).toHaveBeenCalledWith(owner, expect.objectContaining({ amountMinor: '12015', kind: 'income' }))
   expect(displayAmount(12015n, 'en')).toBe('₹120.15')
-  expect(displayAmount(12015n, 'bn')).toBe('₹120.15')
+  expect(displayAmount(12015n, 'bn')).toBe('₹১২০.১৫')
+  expect(displayAmount(12015n, 'bn', 'document')).toBe('₹120.15')
   expect(displayAmount(12015n, 'hi')).toBe('₹120.15')
 })
 
@@ -246,7 +269,7 @@ it('opens a budget card with its saved custom categories and the exact amounts s
   fireEvent.click(within(nav).getByRole('button', { name: 'Budget' }))
   fireEvent.click(screen.getByRole('button', { name: 'Food' }))
   const details = screen.getByRole('dialog', { name: 'Food' })
-  expect(within(details).getByText('Groceries')).toBeVisible()
+  expect(within(details).getAllByText('Groceries')[0]).toBeVisible()
   expect(within(details).getAllByText('₹72.50', { exact: true })).toHaveLength(2)
   fireEvent.click(within(details).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -682,11 +705,15 @@ it('refreshes the Android ledger to show both entries of an atomic opening immed
   fireEvent.change(screen.getByRole('textbox', { name: /Person’s name/i }), { target: { value: 'Asha' } })
   fireEvent.change(screen.getByLabelText('Opening due (optional)'), { target: { value: '42.05' } })
   fireEvent.change(screen.getByLabelText('Enter the source of the opening balance'), { target: { value: 'openingReceivable' } })
+  const oldDate = '2020-03-17'
+  fireEvent.change(screen.getByLabelText('Prior balance date (optional)'), { target: { value: oldDate } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Saved on this phone')).toBeVisible()
   fireEvent.click(await screen.findByRole('button', { name: /To receive.*42[.]05/, pressed: false }))
   expect(within(await screen.findByRole('button', { name: /Asha/ })).getByText('₹42.05')).toBeVisible()
   expect(stored).toHaveLength(2)
+  expect(stored.map(row=>row.command.date)).toEqual([oldDate, oldDate])
+  expect(stored.flatMap(row=>row.postings).some(row=>row.account==='cash'||row.account==='bank')).toBe(false)
   expect(readNativeDailyLedger).toHaveBeenCalledTimes(2)
 })
 
@@ -950,18 +977,19 @@ it('pages a dated bank and cash history; exports a filtered total without replac
     fireEvent.click(await screen.findByRole('button',{name:/All transactions/u}))
     const history = () => [...view.container.querySelectorAll('.daily-history-scroll tbody tr')]
     const pageRows = history().map(tr => tr.textContent)
-    expect(pageRows).toHaveLength(20)
+    expect(pageRows).toHaveLength(15)
     for (let cycle = 0; cycle < 2; cycle++) {
       fireEvent(window, new Event('beforeprint'))
       expect(history()).toHaveLength(21)
-      expect(history().slice(0, 20).map(tr => tr.textContent)).toEqual(pageRows)
-      expect(history().filter(tr => tr.classList.contains('daily-print-only'))).toHaveLength(1)
+      expect(history().slice(-15).reverse().map(tr => tr.textContent)).toEqual(pageRows)
       fireEvent(window, new Event('afterprint'))
       expect(history().map(tr => tr.textContent)).toEqual(pageRows)
     }
     fireEvent.click(screen.getByRole('button',{name:'Show more'}))
-    expect(history()).toHaveLength(21)
-    expect(view.container.querySelectorAll('tr.daily-print-only')).toHaveLength(0)
+    expect(history()).toHaveLength(6)
+    expect(screen.getByRole('button',{name:'Next page'})).toBeDisabled()
+    fireEvent.click(screen.getByRole('button',{name:'Previous page'}))
+    expect(history().map(tr => tr.textContent)).toEqual(pageRows)
     fireEvent.change(screen.getByLabelText('From date'),{target:{value:'2026-11-25'}})
     fireEvent.change(screen.getByLabelText('Through date'),{target:{value:'2026-11-28'}})
     fireEvent.change(screen.getByRole('searchbox'),{target:{value:'settled receipt'}})
@@ -1222,4 +1250,241 @@ it('R7 toggles an optional custom category and posts only the confirmed replacem
  fireEvent.click(screen.getByRole('button',{name:'Save'}))
  await screen.findByText('Saved on this phone')
  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner,expect.objectContaining({kind:'expense',categoryLabel:'Approved fixture label',amountMinor:'1876'}))
+})
+
+it('searches exact party IDs with identical names and refreshes the real remaining dues above the entry', async () => {
+  const day = today()
+  const common = { version: 1 as const, date: day, note: '' }
+  const one = post({...common,id:crypto.randomUUID(),kind:'person',name:'Asha',phone:'111'})
+  const two = post({...common,id:crypto.randomUUID(),kind:'person',name:'Asha',phone:'222'})
+  const loan = post({...common,id:crypto.randomUUID(),kind:'lend',wallet:'cash',amountMinor:'50000',personId:one.command.id})
+  const repayment = post({...common,id:crypto.randomUUID(),kind:'loanRepay',wallet:'cash',amountMinor:'20000',obligationId:loan.command.id},loan)
+  const borrowing = post({...common,id:crypto.randomUUID(),kind:'borrow',wallet:'bank',amountMinor:'7000',personId:two.command.id})
+  vi.mocked(readNativeDailyLedger).mockResolvedValue([repayment,loan,borrowing,two,one])
+  vi.mocked(saveNativeDailyLedger).mockImplementation(async (_owner, command) => post(command))
+  const {container} = render(<DailyLedger owner={owner} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', {name:'Money received'}))
+  fireEvent.change(screen.getByLabelText('Payment category'), {target:{value:'loans'}})
+  const search = screen.getByRole('searchbox',{name:'Search by name or phone'})
+  const picker = screen.getByLabelText('Person’s name')
+  fireEvent.change(search,{target:{value:'111'}})
+  expect(within(picker).queryByRole('option',{name:/222/})).toBeNull()
+  fireEvent.change(picker,{target:{value:one.command.id}})
+  const summary = container.querySelector('.daily-loan-party-summary')
+  expect(summary).toHaveTextContent('Receivable · ₹300.00')
+  expect(summary).toHaveTextContent('Payable · ₹0.00')
+  fireEvent.change(search,{target:{value:'222'}})
+  expect(picker).toHaveValue(one.command.id)
+  fireEvent.change(picker,{target:{value:two.command.id}})
+  expect(summary).toHaveTextContent('Receivable · ₹0.00')
+  expect(summary).toHaveTextContent('Payable · ₹70.00')
+  fireEvent.change(screen.getByLabelText('Amount'),{target:{value:'15'}})
+  fireEvent.click(screen.getByRole('button',{name:'Save'}))
+  await screen.findByText('Saved on this phone')
+  expect(saveNativeDailyLedger).toHaveBeenCalledExactlyOnceWith(owner,
+    expect.objectContaining({kind:'borrow',personId:two.command.id,amountMinor:'1500'}))
+})
+
+
+it('shows a single-day statement without dropping opening cash and exports only today', async () => {
+  const day = today()
+  const yesterday = new Date(new Date(day+'T12:00:00Z').valueOf()-86_400_000).toISOString().slice(0,10)
+  const common = { version: 1 as const, kind:'income' as const, wallet:'cash' as const }
+  const party = post({version:1,id:crypto.randomUUID(),date:yesterday,note:'',kind:'person',name:'Test party'})
+  const entries = [
+    post({...common,id:crypto.randomUUID(),date:day,note:'Today paid',kind:'lend',personId:party.command.id,amountMinor:'3000'}),
+    post({...common,id:crypto.randomUUID(),date:'2099-12-31',note:'Future cash',amountMinor:'100000'}),
+    party,
+    post({...common,id:crypto.randomUUID(),date:day,note:'Today activity',amountMinor:'20000'}),
+    post({...common,id:crypto.randomUUID(),date:yesterday,note:'Prior cash',amountMinor:'50000'}),
+  ]
+  function TestShell({open,children}:DailyLedgerShellProps) {
+    return <><button type="button" onClick={()=>open('history','today')}>Open today</button>
+      <button type="button" onClick={()=>open('history')}>Open all</button>{children}</>
+  }
+  const categoryId = crypto.randomUUID()
+  const incomeId = entries.find(({command}) => command.note === 'Today activity')!.command.id
+  const store = {list:async()=>entries,save:vi.fn(),
+    categoryMaster:{list:async()=>[{id:categoryId,name:'Saved receipts',parentId:null,revision:1,retired:false}],save:vi.fn()},
+    categoryAssignments:async()=>[{operationId:incomeId,categoryId}],
+  }
+  const links = {onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
+  window.history.replaceState({khataView:'daily'},'')
+  render(<Ledger store={store} language="en" shell={links} shellView={TestShell}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Open today'}))
+  expect(await screen.findByText('Today activity')).toBeVisible()
+  expect(screen.queryByText('Prior cash')).not.toBeInTheDocument()
+  expect(screen.queryByText('Future cash')).not.toBeInTheDocument()
+  const row = screen.getByRole('row', { name: /Today paid/u })
+  expect(row.querySelector('.daily-today-name-narrow')).toHaveTextContent('Test party')
+  expect(row.querySelector('.daily-today-name-wide')).toHaveTextContent('Test party')
+  expect(within(row).getAllByRole('cell').at(-1)).toHaveTextContent('₹30.00')
+  const summary = screen.getByText('Opening balance',{selector:'dt'}).closest('dl')!
+  expect([...summary.querySelectorAll('dd')].map(dd => dd.textContent)).toEqual([
+    '₹500.00', '₹200.00', '₹30.00', '₹670.00', '₹200.00', '₹0.00',
+  ])
+  expect(screen.getByRole('row',{name:/Day total/u})).toHaveTextContent('Day total₹200.00₹30.00')
+  expect(screen.getByRole('row',{name:/Closing balance/u})).toHaveTextContent('₹670.00')
+  await act(async()=>{})
+  const exported = vi.spyOn(await import('../accounting/ledger-export'), 'exportLedger').mockResolvedValue(undefined)
+  try {
+    fireEvent.click(screen.getByRole('button',{name:'Share statement'}))
+    await act(async () => {})
+    expect(exported).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      layout: 'today-statement',
+      rows: expect.arrayContaining([
+        [day.split('-').reverse().join('/'), 'Today paid','Test party','','—','₹30.00'],
+        [day.split('-').reverse().join('/'), 'Today activity','','Saved receipts','₹200.00','—'],
+      ]),
+      headings: ['Date','Description','Name','Category','Money received','Money paid'],
+      statementSummary: [
+        { label:'Opening balance', amount:'₹500.00' },
+        { label:'Total received', amount:'₹200.00' },
+        { label:'Total paid', amount:'₹30.00' },
+        { label:'Day total (net)', amount:'₹170.00' },
+        { label:'Closing balance', amount:'₹670.00' },
+      ],
+    }), 'share', undefined, expect.any(AbortSignal))
+    expect(exported.mock.calls[0][0].rows).toHaveLength(2)
+    expect(store.save).not.toHaveBeenCalled()
+  } finally { exported.mockRestore() }
+  fireEvent.click(screen.getByRole('button',{name:'Open all'}))
+  expect(screen.getByText('Prior cash')).toBeVisible()
+  expect(within(screen.getByText('Opening balance',{selector:'dt'}).closest('dl')!)
+    .getByText('Opening balance').nextElementSibling).toHaveTextContent('₹0.00')
+  window.history.replaceState(null,'')
+})
+
+it('keeps daily quick-entry party lookup read-only and never changes the payment context', async () => {
+  const date=today()
+  const id=crypto.randomUUID()
+  const person=post({version:1,id,date,note:'',kind:'person',name:'Fixture shop',phone:'111'})
+  const other=post({version:1,id:crypto.randomUUID(),date,note:'',kind:'person',name:'Fixture shop',phone:'222'})
+  const loan=post({version:1,id:crypto.randomUUID(),date,note:'',kind:'lend',personId:id,wallet:'cash',amountMinor:'30000'})
+  const entries=[person,other,loan]
+  const save=vi.fn(async (command:Parameters<typeof post>[0])=>post(command))
+  const shell={onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
+  function TestShell({onTransaction,children,entries:loaded}:DailyLedgerShellProps) {
+    return <>{loaded && <button type="button" onClick={()=>onTransaction('receive','quick')}>Open quick entry</button>}{children}</>
+  }
+  render(<Ledger store={{list:async()=>entries,save}} language="en" shell={shell} shellView={TestShell}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Open quick entry'}))
+  const form=await screen.findByRole('form',{name:'Money received'})
+  const picker=within(form).getByRole('combobox',{name:'Party name'})
+  fireEvent.change(picker,{target:{value:'111'}})
+  expect(within(form).queryByRole('option',{name:/222/})).not.toBeInTheDocument()
+  fireEvent.keyDown(picker,{key:'ArrowDown'})
+  fireEvent.keyDown(picker,{key:'ArrowDown'})
+  fireEvent.keyDown(picker,{key:'Enter'})
+  expect(within(form).getByText('Outstanding:').nextElementSibling).toHaveTextContent('₹300.00')
+  expect(save).not.toHaveBeenCalled()
+  expect(within(form).queryByLabelText('Payment category')).not.toBeInTheDocument()
+  expect(within(form).queryByText(/Party balance only/)).not.toBeInTheDocument()
+  fireEvent.change(within(form).getByLabelText('Amount'),{target:{value:'15'}})
+  const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false)
+  fireEvent.click(within(form).getByRole('button',{name:'Money paid'}))
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(within(form).getByLabelText('Amount')).toHaveValue('15')
+  expect(picker).toHaveValue('Fixture shop')
+  confirm.mockRestore()
+  fireEvent.click(within(form).getByRole('button',{name:'Save'}))
+  await act(async()=>{})
+  expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'income',amountMinor:'1500'}))
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('personId')
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('initialPartyId')
+})
+
+it('Add another waits for the same receipt, then resets the amount without a duplicate write', async () => {
+  const date=today()
+  const person=post({version:1,id:crypto.randomUUID(),date,note:'',kind:'person',name:'Dues fixture'})
+  let stored:Entry | undefined
+  let visible=false
+  const save=vi.fn(async (command:Parameters<typeof post>[0])=>{
+    stored=post(command)
+    throw Error('Lost acknowledgement')
+  })
+  const store={list:async ()=>visible && stored ? [stored,person] : [person],save}
+  const shell={onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
+  function TestShell({onTransaction,children,entries:loaded}:DailyLedgerShellProps) {
+    return <>{loaded && <button type="button" onClick={()=>onTransaction('payment','quick')}>Open payment</button>}{children}</>
+  }
+  render(<Ledger store={store} language="en" shell={shell} shellView={TestShell}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Open payment'}))
+  const form=within(screen.getByRole('form',{name:'Money paid'}))
+  fireEvent.change(form.getByRole('combobox',{name:'Party name'}),{target:{value:'Dues'}})
+  fireEvent.click(form.getByRole('option',{name:'Dues fixture'}))
+  fireEvent.change(form.getByLabelText('Amount'),{target:{value:'15.25'}})
+  fireEvent.change(form.getByLabelText('Description'),{target:{value:'Exact ordinary payment'}})
+  expect(form.getByText('Money paid ₹15.25')).toBeVisible()
+  fireEvent.click(form.getByRole('button',{name:'Add another'}))
+  expect(await form.findByRole('alert')).toHaveTextContent('Save could not be confirmed')
+  expect(form.getByLabelText('Amount')).toHaveValue('15.25')
+  expect(form.queryByRole('button',{name:'Add another'})).not.toBeInTheDocument()
+  expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'expense',amountMinor:'1525',note:'Exact ordinary payment'}))
+  expect(save.mock.calls[0]?.[0]).not.toHaveProperty('personId')
+  visible=true
+  fireEvent.click(form.getByRole('button',{name:'Try again'}))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  const fresh=within(screen.getByRole('form',{name:'Money paid'}))
+  expect(fresh.getByLabelText('Amount')).toHaveValue('')
+  expect(fresh.getByLabelText('Description')).toHaveValue('')
+  expect(fresh.getByRole('combobox',{name:'Party name'})).toHaveValue('Dues fixture')
+  expect(save).toHaveBeenCalledTimes(1)
+})
+
+it('uses one quick category and an optional child without reclassifying the existing writer', async () => {
+  const root=crypto.randomUUID(),child=crypto.randomUUID(),other=crypto.randomUUID()
+  const records:CategoryRecord[]=[
+    {id:root,name:'Groceries',parentId:null,revision:1,retired:false},
+    {id:child,name:'Produce',parentId:root,revision:1,retired:false},
+    {id:other,name:'Transport',parentId:null,revision:1,retired:false},
+  ]
+  const save=vi.fn(async (command:Parameters<typeof post>[0])=>post(command))
+  const saveCategorized=vi.fn(async (command:Parameters<typeof post>[0])=>post(command))
+  const saveCategory=vi.fn(async (change:{id:string;name:string;parentId:string|null})=>{
+    const row={...change,revision:1,retired:false}
+    records.push(row)
+    return row
+  })
+  const store={list:async()=>[],save,saveCategorized,categoryMaster:{list:async()=>records,save:saveCategory}}
+  const shell={onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
+  function TestShell({onTransaction,children}:DailyLedgerShellProps) {
+    return <><button type="button" onClick={()=>onTransaction('payment','quick')}>Open payment</button>{children}</>
+  }
+  render(<Ledger store={store} language="en" shell={shell} shellView={TestShell}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Open payment'}))
+  const form=within(screen.getByRole('form',{name:'Money paid'}))
+  const category=form.getByLabelText('Category')
+  expect(form.queryByLabelText('Sub-category')).not.toBeInTheDocument()
+  expect(form.queryByRole('button',{name:'Add category'})).not.toBeInTheDocument()
+  expect(within(category).getAllByRole('option')[0]).toHaveTextContent('Add category')
+  fireEvent.change(category,{target:{value:'add-root'}})
+  const addRoot=within(screen.getByRole('dialog',{name:'Add category'}))
+  fireEvent.change(addRoot.getByLabelText('Category name'),{target:{value:'New fixture'}})
+  fireEvent.click(addRoot.getByRole('button',{name:'Save'}))
+  await act(async()=>{})
+  expect(saveCategory).toHaveBeenCalledWith(expect.objectContaining({name:'New fixture',parentId:null,expectedRevision:0}))
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.change(category,{target:{value:'master:'+root}})
+  const sub=form.getByLabelText('Sub-category')
+  expect(within(sub).getAllByRole('option')[0]).toHaveTextContent('Add sub-category')
+  fireEvent.change(sub,{target:{value:'add-child'}})
+  const addChild=within(screen.getByRole('dialog',{name:'Add sub-category'}))
+  fireEvent.change(addChild.getByLabelText('Category name'),{target:{value:'Herbs'}})
+  fireEvent.click(addChild.getByRole('button',{name:'Save'}))
+  await act(async()=>{})
+  expect(saveCategory).toHaveBeenLastCalledWith(expect.objectContaining({name:'Herbs',parentId:root,expectedRevision:0}))
+  fireEvent.change(sub,{target:{value:child}})
+  fireEvent.change(category,{target:{value:'master:'+other}})
+  expect(form.queryByLabelText('Sub-category')).not.toBeInTheDocument()
+  fireEvent.change(category,{target:{value:'master:'+root}})
+  expect(form.getByLabelText('Sub-category')).toHaveValue('')
+  fireEvent.change(form.getByLabelText('Sub-category'),{target:{value:child}})
+  fireEvent.change(form.getByLabelText('Amount'),{target:{value:'55.20'}})
+  fireEvent.click(form.getByRole('button',{name:/^Save$/}))
+  expect(await screen.findByText('Saved on this phone')).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+  expect(saveCategorized).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    kind:'expense',amountMinor:'5520',category:'other',categoryLabel:'Produce',
+  }),child)
 })

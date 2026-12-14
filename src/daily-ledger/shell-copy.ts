@@ -6,11 +6,29 @@ const copy = {
   modules:['Modules','মডিউল','मॉड्यूल'],
   month:['Monthly','মাসিক','मासिक'],
   range:['Date range','তারিখের সীমা','तारीख़ की अवधि'],
+  dateMode:['By date','তারিখ অনুযায়ী','तारीख़ के अनुसार'],
+  periodStart:['Start date','শুরুর তারিখ','शुरू की तारीख़'],
+  periodEnd:['End date','শেষের তারিখ','अंत की तारीख़'],
   selectMonth:['Select month','মাস বাছুন','महीना चुनें'],
   previous:['Previous month','আগের মাস','पिछला महीना'],
   next:['Next month','পরের মাস','अगला महीना'],
   today:['Today','আজ','आज'],
   cash:['Current cash','হাতে নগদ','हाथ में नकद'],
+  balanceDetails:['How this balance is calculated','ব্যালেন্সের হিসাব','बैलेंस का हिसाब'],
+  balanceBefore:['Balance before this period','এই সময়ের শুরুর ব্যালেন্স','इस अवधि का शुरुआती बैलेंस'],
+  balanceSetup:['Starting cash or bank amounts added','শুরুর নগদ বা ব্যাংক ব্যালেন্স যোগ','शुरुआती नकद या बैंक बैलेंस जोड़ा गया'],
+  balanceOpeningDueHelp:['A past debt added for a person changes only what you owe or are owed. It does not change cash or bank.',
+    'কারও আগের দেনা বা পাওনা লিখলে শুধু বকেয়া বদলায়। নগদ বা ব্যাংকের টাকা বদলায় না।',
+    'किसी का पुराना बकाया दर्ज करने से सिर्फ़ लेना या देना बदलता है। नकद या बैंक की रकम नहीं बदलती।'],
+  balancePaymentHelp:['New loans and actual repayments change cash or bank. They are not income or budget expenses.',
+    'নতুন ধার নিলে বা দিলে, কিংবা বকেয়ার টাকা সত্যিই মেটালে নগদ বা ব্যাংকের হিসাব বদলায়। এগুলো আয় বা বাজেটের খরচ নয়।',
+    'नया उधार लेने या देने और बकाया चुकाने पर नकद या बैंक की रकम बदलती है। ये आमदनी या बजट का खर्च नहीं हैं।'],
+  balanceIncomeHelp:['Record income using Money received. Business receipts and payments change the main balance, but do not count as Income or budget spending.',
+    'আয় লিখতে ‘টাকা পেয়েছি’ চাপুন। ব্যবসার টাকা আসা বা যাওয়া মেইন ব্যালেন্সে ধরা হয়, কিন্তু আয় বা বাজেটের খরচে ধরা হয় না।',
+    'आमदनी दर्ज करने के लिए ‘पैसे मिले’ दबाएँ। कारोबार में आए या गए पैसे मुख्य बैलेंस में जुड़ते या घटते हैं, लेकिन आमदनी या बजट के खर्च में नहीं गिने जाते।'],
+  balanceBillsHelp:['The Home payable total includes unpaid bills as well as debts.',
+    'মেইন পেজের মোট দেনায় ধার ছাড়াও যেসব বিল এখনও দেওয়া হয়নি, সেগুলো ধরা হয়।',
+    'मुख्य पेज पर देने की कुल रकम में उधार के साथ बकाया बिल भी शामिल हैं।'],
   in:['Money in','টাকা এসেছে','पैसे आए'],
   receivable:['Receivable','পাওনা','लेना है'],
   payable:['Payable','দেনা','देना है'],
@@ -27,6 +45,8 @@ const copy = {
   overview:['Budget overview','বাজেটের সারাংশ','बजट का सार'],
   dues:['Debts & Dues','ধার–দেনা','लेना–देना'],
   business:['Simple Business Accounts','সাধারণ ব্যবসার হিসাব','सरल कारोबार का हिसाब'],
+  homeDuesHint:['Who owes what','কাকে কত দেব, কার কাছে কত পাব','किससे कितना लेना या देना है'],
+  homeBusinessHint:['Money in and out, without bills','বিল ছাড়া ব্যবসার টাকা আসা–যাওয়া','बिना बिल के कारोबार की आमद और खर्च'],
   businessOverview:['Business overview','ব্যবসার সারাংশ','कारोबार का सार'],
   collections:['Collections','আদায়','वसूली'],
   income:['Income','আয়','आमदनी'],
@@ -58,7 +78,30 @@ const copy = {
   apply:['Apply','প্রয়োগ করুন','लागू करें'],
   invalid:['Choose a valid date range.','সঠিক তারিখের সীমা বাছুন।','सही तारीख़ की अवधि चुनें।'],
   balance:['Balance','অবশিষ্ট','बाकी'],
+  noBudget:['No budget set','বাজেট ঠিক করা হয়নি','बजट तय नहीं है'],
+  allDues:['Dues include all accounts.','দেনা-পাওনায় সব হিসাব ধরা হয়েছে।','देनदारी और लेनदारी में सभी खाते शामिल हैं।'],
+  closing:['Closing balance','সময় শেষে জমা','अवधि के अंत की शेष राशि'],
+  preview:['Entry preview','এন্ট্রি দেখে নিন','एंट्री का पूर्वावलोकन'],
   shortcuts:['Daily Ledger shortcuts','দৈনিক হিসাবের শর্টকাট','दैनिक हिसाब के शॉर्टकट'],
 } as const
 const languageIndex = {en: 0, bn: 1, hi: 2} as const satisfies Record<Language, number>
 export const shellText = (language: Language, key: keyof typeof copy) => copy[key][languageIndex[language]]
+
+const r3Words = {
+  bn: ['দৈনিক হিসাব','বাজেট','দেনা-পাওনা','টাকা পেয়েছি','টাকা দিয়েছি','আজকের হিসাব','আয়, পাওনা আদায়, জমা','খরচ, দেনা পরিশোধ, ব্যয়','আজকের সব লেনদেন','খাতা, মাসিক ও সারাংশ','এখন মোট টাকা আছে','বিস্তারিত'],
+  en: ['Daily Ledger','Budget','Debts & Dues','Money received','Money paid',"Today's transactions",'Record income','Record an expense',"View today's entries",'View account summaries','Current balance','Details'],
+  hi: ['दैनिक हिसाब','बजट','लेना-देना','पैसे मिले','पैसे दिए','आज के लेन-देन','आमदनी दर्ज करें','खर्च दर्ज करें','आज की एंट्री देखें','हिसाब का सार देखें','मौजूदा शेष','विवरण'],
+} as const
+export const r3Text = (language: Language) => r3Words[language]
+
+export function r3Greeting(language: Language, hour: number) {
+  const text = {
+    bn: ['শুভ সকাল','শুভ অপরাহ্ণ','শুভ সন্ধ্যা','স্বাগতম'],
+    en: ['Good morning','Good afternoon','Good evening','Welcome'],
+    hi: ['सुप्रभात','शुभ दोपहर','शुभ संध्या','स्वागत है'],
+  }
+  if (hour>=5 && hour<12) return text[language][0]
+  if (hour>=12 && hour<17) return text[language][1]
+  if (hour>=17 && hour<22) return text[language][2]
+  return text[language][3]
+}

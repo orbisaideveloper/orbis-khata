@@ -21,6 +21,7 @@ export default function AndroidDailyLedger({ owner, language, shell }: Readonly<
   const store = useMemo<LedgerStore>(() => ({
     atomicPersonOpening: true,
     atomicTransactionCorrection: true,
+    atomicBillCorrection: true,
     categoryAssignments: () => readNativeCategoryAssignments(owner),
     saveCategorized: (command, categoryId) => saveNativeCategorizedLedger(owner, command, categoryId),
     businessAccounts: true,

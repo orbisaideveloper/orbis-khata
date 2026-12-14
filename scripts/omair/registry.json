@@ -4095,7 +4095,7 @@
             },
             {
               "path": "src/billing/bill-pdf.ts",
-              "anchor": "export async function createBillPdf(sheets: HTMLElement[], name: string): Promise<File> {"
+              "anchor": "export async function createBillPdf(sheets: HTMLElement[], name: string, numbered = false): Promise<File> {"
             },
             {
               "path": "src/demo/InvoicePage.tsx",
@@ -4315,6 +4315,7 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "DL",
       "scenarioCandidates": [
+        "central-daily-r3-home-modules",
         "central-account-01",
         "central-account-02",
         "central-account-03",
@@ -4394,8 +4395,8 @@
           "note": "Shell derives integer cash, income/expense, receivable and payable from effective journal, not independent writes. Incorrect projection could misstate summaries; atomic posting remains owned by ledger feature. Source evidence only.",
           "refs": [
             {
-              "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "function ShellOverview"
+              "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+              "anchor": "function R3HomeOverview"
             },
             {
               "path": "src/daily-ledger/shell-summary.ts",
@@ -4404,6 +4405,10 @@
             {
               "path": "src/daily-ledger/shell-summary.ts",
               "anchor": "return {cash:balance.cash"
+            },
+            {
+              "path": "src/daily-ledger/journal.ts",
+              "anchor": "export function summarizeDailyIncome"
             }
           ]
         },
@@ -4435,7 +4440,7 @@
           "refs": [
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "transaction(direction,'business')"
+              "anchor": "transaction('receive','business')"
             },
             {
               "path": "src/daily-ledger/DailyLedger.tsx",
@@ -4572,6 +4577,26 @@
           "note": "Daily Ledger shell reuses shared module system.",
           "refs": [
             {
+              "path": "src/daily-ledger/assets/r3-balance.png",
+              "blob": "ea2ee266e15380b5eff175542e3cf1ae3d8fe627"
+            },
+            {
+              "path": "src/daily-ledger/assets/r3-footer.png",
+              "blob": "92f333d3a67b401cd1bb6b0558ae03db494982ca"
+            },
+            {
+              "path": "src/daily-ledger/assets/r3-header.png",
+              "blob": "40b82d55efc75ffa141e4ee19ed72c6126d7056f"
+            },
+            {
+              "path": "src/daily-ledger/daily-ledger-r3.css",
+              "anchor": ".dl-r3-header"
+            },
+            {
+              "path": "src/daily-ledger/shell-copy.ts",
+              "anchor": "function r3Greeting"
+            },
+            {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
               "anchor": "ApplicationShell"
             },
@@ -4661,7 +4686,7 @@
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
-              "anchor": "rejects a future month and keeps business cash separate from personal budget across a custom period"
+              "anchor": "rejects a future month and keeps business cash in the main balance but outside Income across a custom period"
             }
           ]
         }
@@ -4679,7 +4704,9 @@
         "ledger-accounting-04",
         "ledger-accounting-05",
         "ledger-accounting-06",
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-daily-today-statement-r3",
+        "central-daily-transaction-pagination"
       ],
       "domains": {
         "routesAndControls": {
@@ -4689,6 +4716,14 @@
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
               "anchor": "onTransaction(direction,context)"
+            },
+            {
+              "path": "src/daily-ledger/TodayStatement.tsx",
+              "anchor": "function TodayStatement"
+            },
+            {
+              "path": "src/daily-ledger/TransactionPages.tsx",
+              "anchor": "function TransactionPages"
             }
           ]
         },
@@ -4980,7 +5015,14 @@
         "ledger-accounting-04",
         "ledger-accounting-05",
         "ledger-accounting-06",
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-daily-budget-r3",
+        "central-daily-food-r3",
+        "central-daily-household-category-r3",
+        "central-daily-emi-r3",
+        "central-daily-bill-edit-r3",
+        "central-daily-bill-review-r3",
+        "central-daily-range-and-emi-reports"
       ],
       "domains": {
         "routesAndControls": {
@@ -4988,8 +5030,16 @@
           "note": "Cited Daily Ledger shell/form/action binds this route to the existing feature; runtime traceability is reviewed separately.",
           "refs": [
             {
-              "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onOpen={()=>open('budget')}"
+              "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+              "anchor": "['budget',budget,PieChart]"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "function R3BudgetGroups"
+            },
+            {
+              "path": "src/daily-ledger/BillReviewNotice.tsx",
+              "anchor": "function BillReviewNotice"
             }
           ]
         },
@@ -5038,6 +5088,14 @@
             {
               "path": "src/daily-ledger/budget.ts",
               "anchor": "export function budgetBreakdown"
+            },
+            {
+              "path": "src/daily-ledger/budget.ts",
+              "anchor": "if (span ? command.date < from : period !== month && period !== priorMonth) continue"
+            },
+            {
+              "path": "src/daily-ledger/budget.ts",
+              "anchor": "export function foodSpending("
             }
           ]
         },
@@ -5182,8 +5240,8 @@
               "anchor": "customBudgetNote"
             },
             {
-              "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onOpen={()=>open('budget')}"
+              "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+              "anchor": "['budget',budget,PieChart]"
             },
             {
               "path": "src/daily-ledger/server-service.ts",
@@ -5206,6 +5264,10 @@
             {
               "path": "src/daily-ledger/ledger-rows.ts",
               "anchor": "effectiveLedgerEntries"
+            },
+            {
+              "path": "src/daily-ledger/bill-review.ts",
+              "anchor": "function billReviewIssues"
             }
           ]
         },
@@ -5232,6 +5294,22 @@
             {
               "path": "src/daily-ledger/budget-coverage.test.ts",
               "anchor": "separates prior-month spending, current spending and later dated transactions"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger R3 budget: grouped review and exact period totals"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger R3 food: four categories and optional description"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger shows a verified bill discrepancy without writing"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger filters exact budget dates and reports EMI separately"
             }
           ]
         }
@@ -5242,15 +5320,21 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "PARTIAL",
       "contractProfile": "DL",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-daily-party-statement-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
           "note": "Daily Ledger home opens People from the Debts and Dues card and routes the opening-balance shortcut.",
           "refs": [
             {
-              "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onOpen={()=>open('people')}"
+              "path": "src/daily-ledger/daily-ledger.css",
+              "anchor": ".daily-party-row-controls"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+              "anchor": "['people',dues,Users]"
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
@@ -5447,8 +5531,8 @@
               "anchor": "PersonOpening"
             },
             {
-              "path": "src/daily-ledger/DailyLedgerShell.tsx",
-              "anchor": "onOpen={()=>open('people')}"
+              "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+              "anchor": "['people',dues,Users]"
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.tsx",
@@ -7724,13 +7808,16 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "DOC",
       "scenarioCandidates": [
+        "central-daily-numbered-a4",
         "ledger-accounting-01",
         "ledger-accounting-02",
         "ledger-accounting-03",
         "ledger-accounting-04",
         "ledger-accounting-05",
         "ledger-accounting-06",
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-daily-food-r3",
+        "central-daily-today-statement-r3"
       ],
       "domains": {
         "routesAndControls": {
@@ -7740,6 +7827,10 @@
             {
               "path": "src/daily-ledger/PersonStatementActions.tsx",
               "anchor": "PersonStatementActions"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger R3 Today: responsive statement and scoped A4"
             }
           ]
         },
@@ -7748,12 +7839,28 @@
           "note": "XLSX/PDF/HTML isolated output from selected projection",
           "refs": [
             {
+              "path": "src/profile/common-profile.ts",
+              "anchor": "export async function requestStatementIssuer"
+            },
+            {
+              "path": "src/daily-ledger/HouseholdPanel.tsx",
+              "anchor": "readStatementIssuer={readStatementIssuer}"
+            },
+            {
+              "path": "src/App.tsx",
+              "anchor": "function readStatementAccount"
+            },
+            {
               "path": "src/daily-ledger/LedgerDocumentActions.tsx",
               "anchor": "LedgerDocumentActions"
             },
             {
               "path": "src/daily-ledger/PersonStatementActions.tsx",
               "anchor": "PersonStatementActions"
+            },
+            {
+              "path": "src/daily-ledger/copy.ts",
+              "anchor": "export function displayAmount"
             },
             {
               "path": "src/daily-ledger/settlement-export.ts",
@@ -7765,11 +7872,15 @@
             },
             {
               "path": "src/daily-ledger/PersonStatementActions.tsx",
-              "anchor": "import { Download, Printer, Share2 } from 'lucide-react'"
+              "anchor": "function statementDocument"
             },
             {
               "path": "src/daily-ledger/settlement-export.ts",
               "anchor": "import type { Command } from './journal'"
+            },
+            {
+              "path": "src/daily-ledger/monthly-report.ts",
+              "anchor": "export function monthlyReport"
             }
           ]
         },
@@ -7920,6 +8031,18 @@
             {
               "path": "src/daily-ledger/LedgerDocumentActions.tsx",
               "anchor": "LedgerDocumentActions"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "function R3FoodDetail"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedger.tsx",
+              "anchor": "function R3CategoryStatement"
+            },
+            {
+              "path": "src/daily-ledger/budget.ts",
+              "anchor": "function budgetBillTransactions"
             }
           ]
         },
@@ -7950,6 +8073,14 @@
             {
               "path": "src/daily-ledger/DailyLedger.test.tsx",
               "anchor": "pages a dated bank and cash history; exports a filtered total without replacing period balances"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Food-Vegetables-only.pdf"
+            },
+            {
+              "path": "src/daily-ledger/monthly-report.test.ts",
+              "anchor": "exports shared cash but not business receipts or reversals as Income"
             }
           ]
         }
@@ -13886,7 +14017,7 @@
             },
             {
               "path": "e2e-central/account.spec.ts",
-              "anchor": "import { writeFileSync } from 'node:fs';"
+              "anchor": "Daily Ledger approved shell: real routes, period and safe shortcuts"
             }
           ]
         },

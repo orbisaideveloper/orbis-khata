@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -40,7 +40,7 @@ function inspectControlAssociations(manifest, featureIds, controlIds, add) {
   return validCount;
 }
 
-export function inspect(registry, readTrackedText, changed = [], { scenarios, changeEvidence, controlIds, controlFeatures } = {}) {
+export function inspect(registry, readTrackedText, changed = [], { scenarios, changeEvidence, controlIds, controlFeatures, readTrackedBlob } = {}) {
   const domainDispositions = {};
   const findings = [], owners = new Map(), seen = new Set(), memo = new Map();
   const add = (code, feature, field, detail) => findings.push({code, feature, field, detail});
@@ -73,15 +73,17 @@ export function inspect(registry, readTrackedText, changed = [], { scenarios, ch
             (controlIds && !controlIds.has(ref.path+'#'+ref.control)))) {
           add('UNKNOWN_CONTROL',id,field,ref.path+'#'+ref.control);
         }
-        if (!safePath(ref.path) || typeof ref.anchor !== 'string' || !ref.anchor.trim()) {
+        const blobOnly = ref.blob !== undefined
+        if (!safePath(ref.path) || (blobOnly ? field !== 'dependencies' || ref.anchor !== undefined ||
+            !/^[a-f0-9]{40}$/.test(ref.blob) : typeof ref.anchor !== 'string' || !ref.anchor.trim())) {
           add('INVALID_REFERENCE',id,field, String(ref.path)); continue;
         }
         if (field === 'tests' && !/(?:^pwa\/worker-check\.mjs$|^scripts\/khata-native-symbols-test\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$|\/(?:__tests__|androidTest|test)\/|(?:^|\/)verify-[\w-]+\.mjs$)/.test(ref.path)) {
           add('INVALID_TEST_PATH',id,field,ref.path); continue;
         }
-        const source = read(ref.path);
-        if (source === null || !source.includes(ref.anchor)) {
-          add('STALE_REFERENCE',id,field,ref.path+' :: '+ref.anchor); continue;
+        const matched = blobOnly ? readTrackedBlob?.(ref.path) === ref.blob : read(ref.path)?.includes(ref.anchor);
+        if (!matched) {
+          add('STALE_REFERENCE',id,field,ref.path+' :: '+(ref.anchor??ref.blob)); continue;
         }
         if (!owners.has(ref.path)) owners.set(ref.path,new Set());
         owners.get(ref.path).add(id);
@@ -115,6 +117,15 @@ function run() {
     if (!tree && !files.has(p)) return null;
     try { return tree ? git('show',tree+':'+p) : readFileSync(p,'utf8'); } catch { return null; }
   };
+  const readTrackedBlob = p => {
+    try {
+      if (tree) {
+        const line = git('ls-tree',tree,'--',p);
+        return /^100(?:644|755) blob ([a-f0-9]{40})\t/.exec(line)?.[1] ?? null;
+      }
+      return files.has(p) && lstatSync(p).isFile() ? git('hash-object','--',p).trim() : null;
+    } catch { return null; }
+  };
   const changed = tree && !baseline ? [] : baseline ? git('diff','--name-only','--no-renames','-z',baseline,tree,'--').split('\0').filter(Boolean)
     : [...new Set([...git('diff','--name-only','--no-renames','-z','HEAD','--').split('\0'), ...git('ls-files','--others','--exclude-standard','-z').split('\0')])].filter(Boolean);
   const load = p => JSON.parse(read(p) ?? 'null');
@@ -123,7 +134,7 @@ function run() {
   const controlIds = new Set(load('scripts/web-e2e/controls.json').files
     .flatMap(file=>file.controls.map(control=>file.source+'#'+control.id)));
   const controlFeatures = load('scripts/omair/control-features.json');
-  const result = {...inspect(registry,read,changed,{scenarios,changeEvidence,controlIds,controlFeatures}),head:tree??git('rev-parse','HEAD').trim(),base:baseline,source:tree?'commit':'working-tree'};
+  const result = {...inspect(registry,read,changed,{scenarios,changeEvidence,controlIds,controlFeatures,readTrackedBlob}),head:tree??git('rev-parse','HEAD').trim(),base:baseline,source:tree?'commit':'working-tree'};
   mkdirSync(dirname(out),{recursive:true});
   writeFileSync(out, JSON.stringify(result,null,2)+'\n');
   console.log('OMAIR report-only: '+result.status+'; '+result.findings.length+' finding(s)');

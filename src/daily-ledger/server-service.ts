@@ -183,7 +183,7 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
   const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, businessAccounts: true as const, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const,
+  return { ...snapshot, businessAccounts: true as const, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const, atomicBillCorrection: true as const,
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 

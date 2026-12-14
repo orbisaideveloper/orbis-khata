@@ -83,5 +83,10 @@
     "id": "DB-17",
     "title": "replays household corrections and partial settlements identically across Web and recovered SQLite",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-18",
+    "title": "keeps bill edits atomic, gated, payment-safe and owner-scoped in PostgreSQL",
+    "evidence": "database-evidence.json"
   }
 ]

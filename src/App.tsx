@@ -51,6 +51,7 @@ import { AccountForm } from './auth/AccountForm';
 import { accountCopy } from './auth/copy';
 import { CompanyGate } from './auth/CompanyGate';
 import { CommonAccountProfile } from './profile/CommonAccountProfile';
+import { requestStatementIssuer } from './profile/common-profile';
 import type { HighlightView } from './highlight-steps';
 import { resolveKhataView, type View } from './navigation-policy';
 // Central customer login is required. The data gateway enforces authorization.
@@ -135,6 +136,14 @@ function canOpenDailyLedgerWeb(account: ReturnType<typeof useAccount>) {
     // The Central session controls the entry page. The data gateway owns financial authorization.
     return !account.loading && !account.unavailable && !account.recovery &&
       dailyLedgerWebEntry(account.session?.user.id ?? null);
+}
+
+function readStatementAccount() {
+    const active = authClient?.central.snapshot();
+    return Promise.resolve({ data: { session: active ? {
+        user: { id: active.customer.orbisIdentityId },
+        access_token: active.expiresAt > Date.now() ? active.accessToken : '',
+    } : null }, error: null });
 }
 
 function DailyLedgerContent({ owner, web, language, shell }: Readonly<{ owner: string; web: boolean; language: Language; shell: LedgerShellLinks }>) {
@@ -386,6 +395,9 @@ function App() {
       {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene owner={sessionId} web={dailyWebEntry} language={language}
         shell={{onHome:mainHome,onModule:navigate,onBackup:()=>openSettings('drive-backup'),onHelp:()=>openSettings('help'),
+          readStatementIssuer: signal => account.session?.access_token && authClient
+            ? requestStatementIssuer(readStatementAccount, sessionId, signal)
+            : Promise.resolve(undefined),
           modules:[{id:'daily',label:inLanguage(language,'দৈনিক হিসাব','दैनिक हिसाब','Daily Ledger')},
             {id:'khata',label:t('khata')},{id:'lottery',label:t('lot')},
             {id:'results',label:inLanguage(language,'লটারি রেজাল্ট','लॉटरी नतीजे','Lottery Results')},

@@ -5,6 +5,7 @@ import { LedgerDocumentActions } from './LedgerDocumentActions'
 const exported = vi.hoisted(() => vi.fn())
 vi.mock('../accounting/ledger-export', () => ({ exportLedger: exported }))
 const selected = { name: 'Selected statement', from: '2026-10-01', to: '2026-10-31', headings: ['Item', 'Amount'], rows: [['Selected payment', '₹25.00']], totals: ['₹25.00'] }
+const numbered = { ...selected, numberedA4: true }
 beforeEach(() => { exported.mockReset(); exported.mockResolvedValue(undefined) })
 afterEach(cleanup)
 
@@ -26,7 +27,7 @@ it('serializes output requests and retries the exact selected document after fai
   render(<LedgerDocumentActions language="en" document={build}/>)
   const print = screen.getByRole('button', { name: 'Print' })
   fireEvent.click(print)
-  await waitFor(() => expect(exported).toHaveBeenCalledExactlyOnceWith(selected, 'print'))
+  await waitFor(() => expect(exported).toHaveBeenCalledExactlyOnceWith(numbered, 'print'))
   for (const button of screen.getAllByRole('button')) {
     expect(button).toBeDisabled()
     fireEvent.click(button)
@@ -40,9 +41,9 @@ it('serializes output requests and retries the exact selected document after fai
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   const share = screen.getByRole('button', { name: 'Share statement' })
   fireEvent.click(share)
-  await waitFor(() => expect(exported).toHaveBeenLastCalledWith(selected, 'share'))
+  await waitFor(() => expect(exported).toHaveBeenLastCalledWith(numbered, 'share'))
   await waitFor(() => expect(share).toBeEnabled())
   const download = screen.getByRole('button', { name: 'Download statement' })
   fireEvent.click(download)
-  await waitFor(() => expect(exported).toHaveBeenLastCalledWith(selected, 'xlsx'))
+  await waitFor(() => expect(exported).toHaveBeenLastCalledWith(numbered, 'xlsx'))
 })

@@ -1144,3 +1144,31 @@ it('restores authenticated equivalent category key orders without losing lineage
     raw = undefined
   }
 })
+
+it('edits an unpaid manual bill atomically without cash and refuses any active payment or category change', async () => {
+  const ledger = await openDailyLedger(sqlite(), codec, owner, noop)
+  const bill = { ...base, id: crypto.randomUUID(), kind: 'bill', billType: 'electricity', category: 'monthlyBillBudget',
+    dueDate: '2099-12-30', note:'fixture electricity', amountMinor:'90000' } as const
+  const other = {...bill,id:crypto.randomUUID(),note:'fixture sibling'}
+  await ledger.save(bill)
+  await ledger.save(other)
+  const paid = { ...base, id:crypto.randomUUID(), kind:'billPay', obligationId:other.id, wallet:'cash',
+    note:'', amountMinor:'20000' } as const
+  await ledger.save(paid)
+  const before = await ledger.list()
+  const correction = { reversal:reversal(bill.id),
+    replacement:{...bill,id:crypto.randomUUID(),correctionOf:bill.id,amountMinor:'95000',dueDate:'2099-12-31'} }
+  await expect(ledger.savePartyCorrection({...correction,replacement:{...correction.replacement,category:'food'}}))
+    .rejects.toThrow('DAILY_CORRECTION_INVALID')
+  await expect(ledger.savePartyCorrection({reversal:reversal(other.id),replacement:{...other,id:crypto.randomUUID(),
+    correctionOf:other.id,amountMinor:'10000'}})).rejects.toThrow('DAILY_SETTLEMENT_EXISTS')
+  expect(await ledger.list()).toEqual(before)
+  const saved = await ledger.savePartyCorrection(correction)
+  expect(saved.postings).toEqual([])
+  expect(await ledger.savePartyCorrection(correction)).toEqual(saved)
+  const history = await ledger.list()
+  expect(history).toHaveLength(before.length+2)
+  expect(householdView(history,date).billRows.filter(row=>!row.reversed).map(row=>[row.amountMinor,row.paid]).sort())
+    .toEqual([['90000',20000n],['95000',0n]])
+  expect(history.find(row=>row.command.id===paid.id)).toEqual(before.find(row=>row.command.id===paid.id))
+})
