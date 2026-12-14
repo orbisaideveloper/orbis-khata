@@ -1,46 +1,45 @@
 {
   "schema": 1,
-  "base": "4bba1673a57eb9211ec73305552b17b02a329798",
+  "base": "c4c9ae006c7433521af4d840b8476cdaf0b16ab7",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "src/App.settings.test.tsx": "100644:1ebaa11c1a6d971d6fcb73c1ea1ddadecedeb386",
-    "src/daily-ledger/DailyLedger.test.tsx": "100644:8b66955f473c72fb07d024b0e97a62197bc468a1"
+    "src/accounting/ExpenseRecordDetail.test.tsx": "100644:c28ab9124223a1a421539b8e43d0bd296634513a",
+    "scripts/web-e2e/change-evidence.json": "100644:855ba836fb8ce8301ab0c85412e37b5466ad30c6"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
-        "src/App.settings.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx"
+        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Daily Ledger R3 hosted regression: Quality #392, Full Web #91, Android #261",
+      "problem": "Khata Quality #393 expense statement assertion timed out on stale payload",
       "features": [
-        "DL-SHELL",
-        "DL-BUDGET"
+        "KB-EXPENSES"
       ],
       "controls": [],
       "views": [
         "B03",
         "B05"
       ],
-      "intent": "Restore the typed heading query and remove a measured duplicate in the existing quick-payment test setup.",
-      "behavior": "Use an anchored accessible-name matcher and share only the quick-payment test fixture; preserve each test, timing condition, and assertion.",
-      "contract": "Production application, access boundaries, report, and backup contracts unchanged.",
-      "persistence": "No migration or data operation.",
-      "verification": "Reproduce TS2769 before correction; rerun typecheck, production build, the original Settings test and Central browser suite. Run the unchanged JSCPD gate before and after; expect zero clones.",
-      "reviewNotes": "Tests and exact-range intent only. Do not treat local receipts as hosted Android or release certification.",
+      "intent": "Preserve exact expense XLSX export assertions under the shared document options contract. Keep this existing consumer test mapped to both shared export dependency paths.",
+      "behavior": "Wait for the click-driven lazy exporter import and assert a single complete export call including numberedA4 metadata.",
+      "contract": "No application, financial model or export behavior changed.",
+      "persistence": "No data operation or migration.",
+      "verification": "Reproduce published test timeout; observe actual payload mismatch without polling; rerun exact and adjacent statement/expense cases.",
+      "reviewNotes": "Do not change the timer, workflow, coverage gates, or release state.",
       "tests": [
-        "src/App.settings.test.tsx",
-        "e2e-central/account.spec.ts",
-        "src/daily-ledger/DailyLedger.test.tsx"
+        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "src/daily-ledger/LedgerDocumentActions.test.tsx",
+        "e2e-central/optional-expenses.spec.ts"
       ],
       "evidence": [
-        "Quality run 49323116638; Full Web run 49323116276; Android run 49323116352; CI recovery package"
+        "Khata Quality run 49340766183; Q393 exact corrective Drive recovery package"
       ],
       "syncV2": "NONE",
-      "scopeReason": "Only test queries/fixtures and exact audit mapping; no product path.",
-      "testReason": "Preserve the exact-name, owner-scoped backup, retry/duplicate-write, and optional-category assertions. Original CI web bootstrap runs the same production build.",
-      "syncReason": "No change to sync code, settings, journal, or persistence."
+      "scopeReason": "Only tests, shared export test routing, and exact-range evidence.",
+      "testReason": "Retains exact amounts, reference fallback, format, date, and invariant that no correction was written.",
+      "syncReason": "No Sync V2, journal or persistence change."
     }
   ]
 }

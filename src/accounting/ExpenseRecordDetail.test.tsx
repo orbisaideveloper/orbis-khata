@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ExpenseRecordDetail } from './ExpenseRecordDetail';
 import { exportLedger } from './ledger-export';
@@ -29,13 +29,17 @@ it('exports exact old-rate and precise-rate lines, a canonical effective date, a
     mount();
     await screen.findByRole('button', { name: 'Power' });
     expect(screen.getByText(/Less \/ discount:/)).toHaveTextContent('₹0.01');
-    fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
-    await waitFor(() => expect(exportLedger).toHaveBeenCalledWith({
+    await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download statement' }));
+        await vi.dynamicImportSettled();
+    });
+    expect(exportLedger).toHaveBeenCalledExactlyOnceWith({
         name: 'Expense · '+id+' · Power', from: '2026-10-19', to: '2026-10-19',
         headings: ['Description', 'Quantity', 'Unit', 'Rate', 'Amount'],
         rows: [['Legacy units', '1.5', 'kg', '₹1.00', '₹1.50'], ['Precise units', '2', 'kg', '0.525', '₹1.05']],
         totals: ['Total', '₹2.54', 'bank'],
-    }, 'xlsx'));
+        numberedA4: true,
+    }, 'xlsx');
     expect(request.mock.calls.some(([, p]) => p.action === 'correct')).toBe(false);
 });
 
