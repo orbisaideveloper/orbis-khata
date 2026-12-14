@@ -48,7 +48,7 @@ it('places Android recovery under the authenticated backup destination and leave
     expect(useStatementRelay).toHaveBeenLastCalledWith(owner)
     expect(useForegroundDriveAutoBackup).toHaveBeenLastCalledWith(owner)
     fireEvent.click(screen.getByText(/Daily accounts|Daily Ledger/i))
-    await screen.findByRole('heading',{name:'Daily Ledger',exact:true})
+    await screen.findByRole('heading', { name: /^Daily Ledger$/ })
     expect(screen.getByText('ORBIS',{selector:'.dl-r3-orbis'})).toBeVisible()
     expect(screen.queryByRole('button', { name: /recovery for|daily drive for/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))

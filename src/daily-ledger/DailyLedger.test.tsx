@@ -6,6 +6,7 @@ import DailyLedger from './AndroidDailyLedger'
 import Ledger from './DailyLedger'
 import type { DailyLedgerShellProps } from './DailyLedgerShell'
 import type { CategoryRecord } from './category-master'
+import type { LedgerStore } from './ledger-store'
 import { displayAmount } from './copy'
 import { post, type Entry } from './journal'
 import { postHousehold } from './household'
@@ -1394,6 +1395,18 @@ it('keeps daily quick-entry party lookup read-only and never changes the payment
   expect(save.mock.calls[0]?.[0]).not.toHaveProperty('initialPartyId')
 })
 
+async function openQuickPayment(store: LedgerStore, { waitForEntries = false } = {}) {
+  const shell = { onHome: vi.fn(), onModule: vi.fn(), onBackup: vi.fn(), onHelp: vi.fn(), settings: null, modules: [] }
+  function TestShell({ onTransaction, children, entries }: DailyLedgerShellProps) {
+    return <>{(!waitForEntries || entries) && (
+      <button type="button" onClick={() => onTransaction('payment', 'quick')}>Open payment</button>
+    )}{children}</>
+  }
+  render(<Ledger store={store} language="en" shell={shell} shellView={TestShell}/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Open payment' }))
+  return within(screen.getByRole('form', { name: 'Money paid' }))
+}
+
 it('Add another waits for the same receipt, then resets the amount without a duplicate write', async () => {
   const date=today()
   const person=post({version:1,id:crypto.randomUUID(),date,note:'',kind:'person',name:'Dues fixture'})
@@ -1404,13 +1417,7 @@ it('Add another waits for the same receipt, then resets the amount without a dup
     throw Error('Lost acknowledgement')
   })
   const store={list:async ()=>visible && stored ? [stored,person] : [person],save}
-  const shell={onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
-  function TestShell({onTransaction,children,entries:loaded}:DailyLedgerShellProps) {
-    return <>{loaded && <button type="button" onClick={()=>onTransaction('payment','quick')}>Open payment</button>}{children}</>
-  }
-  render(<Ledger store={store} language="en" shell={shell} shellView={TestShell}/>)
-  fireEvent.click(await screen.findByRole('button',{name:'Open payment'}))
-  const form=within(screen.getByRole('form',{name:'Money paid'}))
+  const form = await openQuickPayment(store, { waitForEntries: true })
   fireEvent.change(form.getByRole('combobox',{name:'Party name'}),{target:{value:'Dues'}})
   fireEvent.click(form.getByRole('option',{name:'Dues fixture'}))
   fireEvent.change(form.getByLabelText('Amount'),{target:{value:'15.25'}})
@@ -1447,13 +1454,7 @@ it('uses one quick category and an optional child without reclassifying the exis
     return row
   })
   const store={list:async()=>[],save,saveCategorized,categoryMaster:{list:async()=>records,save:saveCategory}}
-  const shell={onHome:vi.fn(),onModule:vi.fn(),onBackup:vi.fn(),onHelp:vi.fn(),settings:null,modules:[]}
-  function TestShell({onTransaction,children}:DailyLedgerShellProps) {
-    return <><button type="button" onClick={()=>onTransaction('payment','quick')}>Open payment</button>{children}</>
-  }
-  render(<Ledger store={store} language="en" shell={shell} shellView={TestShell}/>)
-  fireEvent.click(await screen.findByRole('button',{name:'Open payment'}))
-  const form=within(screen.getByRole('form',{name:'Money paid'}))
+  const form = await openQuickPayment(store)
   const category=form.getByLabelText('Category')
   expect(form.queryByLabelText('Sub-category')).not.toBeInTheDocument()
   expect(form.queryByRole('button',{name:'Add category'})).not.toBeInTheDocument()
