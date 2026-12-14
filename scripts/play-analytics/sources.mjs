@@ -110,7 +110,7 @@ function bulkRows(bytes,spec,month,today) {
   if(!csv) throw Error('Missing CSV headers');
   const pkg = columnIndex(csv.headers,['Package Name']);
   const date=columnIndex(csv.headers,spec.review ? ['Review Submit Date and Time']:['Date']);
-  const dim=spec.dimension ? columnIndex(csv.headers,spec.dimension==='countryCode'?['Country','Country/region']:['App Version Code']) : -1;
+  const dim=spec.dimension ? columnIndex(csv.headers,spec.dimension==='countryCode'?['Country','Country/region','Country / region']:['App Version Code']) : -1;
   const cols=Object.entries(spec.columns).map(([label,key])=>[columnIndex(csv.headers,[label]),key]).filter(([i])=>i>=0);
   if(pkg<0||date<0||(spec.dimension&&dim<0)||!cols.length) throw Error('Missing CSV columns');
   const rows=new Map();

@@ -1,45 +1,161 @@
 {
   "schema": 1,
-  "base": "c4c9ae006c7433521af4d840b8476cdaf0b16ab7",
+  "base": "3bb517d8975ea8ab63dd17c98210581e4b8b9c46",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "src/accounting/ExpenseRecordDetail.test.tsx": "100644:c28ab9124223a1a421539b8e43d0bd296634513a",
-    "scripts/web-e2e/change-evidence.json": "100644:855ba836fb8ce8301ab0c85412e37b5466ad30c6"
+    "scripts/omair/control-features.json": "100644:6d9b071d82360d61c887c4ca877f98148f74a7f1",
+    "scripts/omair/registry.json": "100644:e53b0cebdf097b77be61d9e7c25e415e799af5bb",
+    "scripts/play-analytics/sources.mjs": "100644:ee21d8082786cdd54e7d780e09f8efa0721ca592",
+    "scripts/play-analytics/sources.test.mjs": "100644:c645474d4301e4b2a082f6e36cdcacd7d480137d",
+    "scripts/web-e2e/change-evidence.json": "100644:60929fe9f9a8e8562be834af1f49575d9c64c027",
+    "scripts/web-e2e/control-register.json": "100644:9e66a090a0891f9b3c7b3b93113fa3aa70976a1a",
+    "scripts/web-e2e/controls.json": "100644:8def507f8b6b58a900e917cf0a438230febbb15f",
+    "src/accounting/ledger-download.test.ts": "100644:0f9bc35aab0adc2a37d2c9e9c919fae1b89ff0b3",
+    "src/accounting/ledger-export.ts": "100644:cb3e802cd57f94a0d4e96ad1a4e2e3b22cc129e5",
+    "src/daily-ledger/bill-review.ts": "100644:51ec07cc0d87118348c50436790e4bea4ee14eab",
+    "src/daily-ledger/budget-coverage.test.ts": "100644:17ebf93facd3d3b38e7d7d16b1518ae97b5aca8e",
+    "src/daily-ledger/budget.ts": "100644:6995d9e02553a98d760b2c4532f47a76e321d92e",
+    "src/daily-ledger/DailyLedger.tsx": "100644:1b4509254cdbd1e077e4579a41e401401dfb0405",
+    "src/daily-ledger/PersonStatementActions.tsx": "100644:fb16de907b55306be831be90ede942da71913eb8",
+    "src/daily-ledger/shell-summary.ts": "100644:d2c7d45c804cf83b47f0ded7c2006979e3e2b236",
+    "src/daily-ledger/TodayStatement.tsx": "100644:0c02650d9172f4bc39baeb6c5aaaf7bda02f51a9"
   },
   "groups": [
     {
       "paths": [
-        "docs/architecture/change-intent.json",
-        "src/accounting/ExpenseRecordDetail.test.tsx",
-        "scripts/web-e2e/change-evidence.json"
+        "scripts/play-analytics/sources.mjs",
+        "scripts/play-analytics/sources.test.mjs"
       ],
-      "problem": "Khata Quality #393 expense statement assertion timed out on stale payload",
+      "problem": "Google Play Store Performance country CSV uses whitespace around slash",
       "features": [
+        "KB-REPORTS"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B10"
+      ],
+      "intent": "Accept the exact alternate spelling of the country field observed in Google Play reporting exports.",
+      "behavior": "Country-dimension CSV parsing accepts Country / region, retaining the older aliases and rejecting unsupported region columns.",
+      "contract": "Provider bytes are validated as before; reporting data stays dimensional, with no fabricated aggregate.",
+      "persistence": "No destination, application storage, or API access change.",
+      "verification": "Red-green UTF-16 header fixture and existing analytics tests, plus private read-only replay of owner CSV.",
+      "reviewNotes": "No change to CI thresholds, workflow, authorization, public release, or SQL.",
+      "tests": [
+        "scripts/play-analytics/sources.test.mjs",
+        "scripts/play-analytics/sheets.test.mjs"
+      ],
+      "evidence": [
+        "OPA-001 original Country CSV header audit (private Drive KPI register)."
+      ],
+      "syncV2": "NONE",
+      "scopeReason": "Only report parser, targeted fixture and owner review mapping; no product UI exercised.",
+      "testReason": "Check accepted names, unknown header rejection, explicit zero, counts and rate.",
+      "syncReason": "No app accounting, journal or synchronization path touched."
+    },
+    {
+      "paths": [
+        "docs/architecture/change-intent.json",
+        "scripts/omair/registry.json",
+        "scripts/web-e2e/change-evidence.json",
+        "src/accounting/ledger-download.test.ts",
+        "src/accounting/ledger-export.ts",
+        "src/daily-ledger/DailyLedger.tsx",
+        "src/daily-ledger/PersonStatementActions.tsx",
+        "src/daily-ledger/TodayStatement.tsx",
+        "src/daily-ledger/bill-review.ts",
+        "src/daily-ledger/budget-coverage.test.ts",
+        "src/daily-ledger/budget.ts",
+        "src/daily-ledger/shell-summary.ts"
+      ],
+      "problem": "Khata Quality #394 reported open Sonar issues in Daily Ledger and ledger paper exports",
+      "features": [
+        "DL-SHELL",
+        "DL-BUDGET",
+        "DL-DUES",
+        "DL-EXPORT",
         "KB-EXPENSES"
       ],
       "controls": [],
       "views": [
+        "B01",
         "B03",
-        "B05"
+        "B05",
+        "B10"
       ],
-      "intent": "Preserve exact expense XLSX export assertions under the shared document options contract. Keep this existing consumer test mapped to both shared export dependency paths.",
-      "behavior": "Wait for the click-driven lazy exporter import and assert a single complete export call including numberedA4 metadata.",
-      "contract": "No application, financial model or export behavior changed.",
-      "persistence": "No data operation or migration.",
-      "verification": "Reproduce published test timeout; observe actual payload mismatch without polling; rerun exact and adjacent statement/expense cases.",
-      "reviewNotes": "Do not change the timer, workflow, coverage gates, or release state.",
+      "intent": "Remove reproduced strict Sonar findings by extracting cohesive operations and improving equivalent conditionals and accessibility.",
+      "behavior": "Existing R3 tabs, forms, read-only calculation, approved report rows, responsive views, and export output remain in scope with identical contracts.",
+      "contract": "No underlying ledger write or authority, API scope, financial formula, UI text, or paging business rules changed.",
+      "persistence": "No database, native journal, production setting, backup or migration change.",
+      "verification": "Exact hosted rule list, focused local static scan, mapped tests and original versus refactored print/PDF DOM parity; hosted Sonar remains separate.",
+      "reviewNotes": "No Sonar threshold, suppression, exclusion, workflow or deployment changes. Owner independently reviews and publishes.",
       "tests": [
-        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "src/accounting/ledger-export.test.ts",
+        "src/accounting/ledger-download.test.ts",
+        "src/accounting/PartyLedger.test.tsx",
+        "src/daily-ledger/HouseholdPanel.test.tsx",
+        "src/daily-ledger/budget-coverage.test.ts",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/TransactionPages.test.tsx",
+        "src/billing/bill-pdf.test.ts",
         "src/daily-ledger/LedgerDocumentActions.test.tsx",
-        "e2e-central/optional-expenses.spec.ts"
+        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts",
+        "tests/omair/financial-recovery-observation.test.ts",
+        "src/daily-ledger/browser-business-intents.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/web-store.test.tsx",
+        "src/daily-ledger/bill-review.test.tsx"
       ],
       "evidence": [
-        "Khata Quality run 49340766183; Q393 exact corrective Drive recovery package"
+        "Khata Quality #394 job 151871832439",
+        "Owner Drive combined Q394 and OPA-001 evidence package"
       ],
       "syncV2": "NONE",
-      "scopeReason": "Only tests, shared export test routing, and exact-range evidence.",
-      "testReason": "Retains exact amounts, reference fallback, format, date, and invariant that no correction was written.",
-      "syncReason": "No Sync V2, journal or persistence change."
+      "scopeReason": "Only approved UI/report and export helpers organized without contract or write changes.",
+      "testReason": "Exact mapped component coverage plus print/PDF parity and gate logs.",
+      "syncReason": "No change to event schema, source of money movements, storage or Sync v2."
+    },
+    {
+      "paths": [
+        "scripts/omair/control-features.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json"
+      ],
+      "problem": "Termux mandatory Web Control Inventory stopped: seven Daily Ledger JSX signatures changed while disposition IDs and generated inventory were stale.",
+      "features": [
+        "DL-SHELL",
+        "DL-BUDGET",
+        "DL-DUES",
+        "DL-EXPORT"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B10"
+      ],
+      "intent": "Rebind exactly seven changed control signatures to their existing executable scenario IDs and regenerate the pinned TypeScript JSX inventory.",
+      "behavior": "All 386 mapped scenario associations and 601 known gap records stay in force; no application behavior changed.",
+      "contract": "Do not relax the mandatory inventory or scenario validation gate.",
+      "persistence": "Only review metadata changes, not application or financial data.",
+      "verification": "Pinned TypeScript 6.0.3 inventory red on sealed predecessor and green after correction; registry and control-coverage checks plus exact cold architecture verification. Exact OMAIR and registry tests for five associated feature references.",
+      "reviewNotes": "07 exact one-for-one Daily Ledger rekeys. No unrelated inventory row, missing scenario or known gap was changed. Five linked OMAIR references rekeyed to the same audited controls with fresh JSX lines and unchanged feature arrays.",
+      "tests": [
+        "scripts/web-e2e/control-coverage.test.mjs",
+        "scripts/web-e2e/evidence.test.mjs",
+        "scripts/web-e2e/test-with-change.test.mjs",
+        "scripts/omair/architecture.test.mjs"
+      ],
+      "evidence": [
+        "Google Drive START HERE, 15 Dec 05:23 IST Termux failure and independent audit."
+      ],
+      "syncV2": "NONE",
+      "scopeReason": "Only static control registry and generated fixture updated.",
+      "testReason": "Run the exact pinned inventory and registry lane; reuse previous runtime results only for byte-identical product sources.",
+      "syncReason": "No application storage, data contract, writer or sync path changes."
     }
   ]
 }

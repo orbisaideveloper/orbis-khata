@@ -66,6 +66,119 @@ function statementSummary(data: LedgerExport) {
     return summary;
 }
 
+function pdfHeading(sheet: HTMLElement, data: LedgerExport, first: boolean) {
+    const heading = document.createElement('h1');
+    const party = data.statementHeading;
+    heading.textContent = party?.issuer ?? data.name;
+    sheet.append(heading);
+    if (party) {
+        const subject = document.createElement('h2');
+        subject.textContent = party.partyLabel + ': ' + data.name;
+        subject.style.cssText = 'font-size:17px;margin:0 0 12px;overflow-wrap:anywhere;';
+        heading.style.overflowWrap = 'anywhere';
+        sheet.append(subject);
+    }
+    const dates = document.createElement('p');
+    if (data.layout === 'party-statement') {
+        sheet.style.color = '#12324d';
+        heading.style.cssText = 'font-size:26px;margin:0 0 12px;overflow-wrap:anywhere;';
+        dates.style.cssText = 'display:inline-block;background:#ecf6ff;border:1px solid #cce5f8;border-radius:20px;padding:5px 12px;margin:0 0 16px;';
+    }
+    dates.textContent = ledgerDateLabel(data) + (data.opening === undefined ? '' : ' · Opening ' + data.opening);
+    sheet.append(dates);
+    if (first && data.statementSummary) sheet.append(statementSummary(data));
+}
+
+function alignPdfCell(cell: HTMLTableCellElement, data: LedgerExport, index: number, header: boolean) {
+    switch (data.layout) {
+    case 'budget-statement':
+        cell.style.cssText += budgetPdfCellStyle(index, header);
+        break;
+    case 'range-statement':
+        if (header) cell.style.width = rangeWidths[index] + '%';
+        if (index === 4) {
+            cell.style.textAlign = 'right';
+            cell.style.whiteSpace = 'nowrap';
+        }
+        break;
+    case 'today-statement':
+        if (header) cell.style.width = todayWidths[index] + '%';
+        if (index >= data.headings.length - 2) cell.style.textAlign = 'right';
+        break;
+    case 'budget-summary':
+        if (index > 0) cell.style.textAlign = 'right';
+        break;
+    }
+}
+
+function pdfRow(row: string[], data: LedgerExport, header: boolean) {
+    const tr = document.createElement('tr');
+    for (const [index, value] of row.entries()) {
+        const cell = document.createElement(header ? 'th' : 'td');
+        cell.textContent = value;
+        cell.style.cssText = 'border-bottom:1px solid #d6e7dc;padding:8px 3px;overflow-wrap:anywhere;font-size:11px;text-align:left;';
+        alignPdfCell(cell, data, index, header);
+        if (!header && data.singleLineColumns?.includes(index)) cell.style.cssText += 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        tr.append(cell);
+    }
+    return tr;
+}
+
+function pdfBodyBottom(sheet: HTMLElement, child: HTMLElement) {
+    return child.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top;
+}
+
+function fillPdfTable(sheet: HTMLElement, table: HTMLTableElement, data: LedgerExport, offset: number, limit: number, bodyBottom?: number) {
+    table.append(pdfRow(data.headings, data, true));
+    let consumed = 0;
+    while (consumed < limit) {
+        const tr = pdfRow(data.rows[offset + consumed], data, false);
+        table.append(tr);
+        const used = pdfBodyBottom(sheet, table);
+        // Keep the next whole wrapped row for the next sheet; always make progress.
+        if (bodyBottom !== undefined && consumed > 0 && used > bodyBottom) {
+            tr.remove();
+            break;
+        }
+        consumed++;
+    }
+    return consumed;
+}
+
+function finishPdfSheet(sheet: HTMLElement, table: HTMLTableElement, data: LedgerExport, offset: number, consumed: number, bodyBottom: number) {
+    if (offset + consumed < data.rows.length || data.statementSummary) return consumed;
+    const total = document.createElement('p');
+    total.textContent = data.totals.join(' · ');
+    if (data.layout === 'party-statement') total.style.cssText = 'background:#ecf6ff;border-top:2px solid #8bbde5;line-height:1.6;padding:10px;';
+    sheet.append(total);
+    if (data.numberedA4 === true && consumed > 1 && pdfBodyBottom(sheet, total) > bodyBottom) {
+        // Keep the final complete row with the totals on the next page.
+        table.lastElementChild?.remove();
+        total.remove();
+        return consumed - 1;
+    }
+    return consumed;
+}
+
+function buildPdfSheet(wrapper: HTMLElement, data: LedgerExport, offset: number) {
+    const numbered = data.numberedA4 === true;
+    const sheetHeight = numbered ? numberedA4SheetHeight : 960;
+    const bodyBottom = numbered ? sheetHeight - 30 : 910;
+    const sheet = document.createElement('section');
+    sheet.style.cssText = 'width:720px;min-height:' + sheetHeight + 'px;padding:30px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
+    pdfHeading(sheet, data, offset === 0);
+    const table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;table-layout:fixed;';
+    sheet.append(table);
+    wrapper.append(sheet);
+    const remaining = data.rows.length - offset;
+    const legacyRowLimit = data.layout === 'today-statement' ? 12 : 26;
+    const limit = numbered ? remaining : Math.min(legacyRowLimit, remaining);
+    const fitRows = numbered || data.fullRows || data.layout === 'today-statement' || data.layout === 'range-statement' || data.layout === 'budget-statement';
+    const consumed = fillPdfTable(sheet, table, data, offset, limit, fitRows ? bodyBottom : undefined);
+    return { sheet, consumed: finishPdfSheet(sheet, table, data, offset, consumed, bodyBottom) };
+}
+
 async function ledgerPdf(data: LedgerExport) {
     const wrapper = document.createElement('div');
     wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:white;';
@@ -73,98 +186,34 @@ async function ledgerPdf(data: LedgerExport) {
     try {
         await document.fonts?.ready;
         const sheets: HTMLElement[] = [];
-        const today = data.layout === 'today-statement';
-        const numbered = data.numberedA4 === true;
-        const legacyRowLimit = today ? 12 : 26;
-        const sheetHeight = numbered ? numberedA4SheetHeight : 960;
-        const bodyBottom = numbered ? sheetHeight - 30 : 910;
-        const fitRows = numbered || data.fullRows || today || data.layout === 'range-statement' || data.layout === 'budget-statement';
         for (let offset = 0; offset < Math.max(1, data.rows.length);) {
-            const sheet = document.createElement('section');
-            sheet.style.cssText = 'width:720px;min-height:' + sheetHeight + 'px;padding:30px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
-            const heading = document.createElement('h1');
-            const party = data.statementHeading;
-            heading.textContent = party?.issuer ?? data.name;
-            sheet.append(heading);
-            if (party) {
-                const subject = document.createElement('h2');
-                subject.textContent = party.partyLabel + ': ' + data.name;
-                subject.style.cssText = 'font-size:17px;margin:0 0 12px;overflow-wrap:anywhere;';
-                heading.style.overflowWrap = 'anywhere';
-                sheet.append(subject);
-            }
-            const dates = document.createElement('p');
-            if (data.layout === 'party-statement') {
-                sheet.style.color = '#12324d';
-                heading.style.cssText = 'font-size:26px;margin:0 0 12px;overflow-wrap:anywhere;';
-                dates.style.cssText = 'display:inline-block;background:#ecf6ff;border:1px solid #cce5f8;border-radius:20px;padding:5px 12px;margin:0 0 16px;';
-            }
-            dates.textContent = ledgerDateLabel(data) + (data.opening === undefined ? '' : ' · Opening ' + data.opening);
-            sheet.append(dates);
-            if (offset === 0 && data.statementSummary) sheet.append(statementSummary(data));
-            const table = document.createElement('table');
-            table.style.cssText = 'width:100%;border-collapse:collapse;table-layout:fixed;';
-            sheet.append(table);
-            wrapper.append(sheet);
-            let consumed = 0;
-            const remaining = data.rows.length - offset;
-            const limit = numbered ? remaining : Math.min(legacyRowLimit, remaining);
-            for (let i = 0; i <= limit; i++) {
-                const row = i === 0 ? data.headings : data.rows[offset + i - 1];
-                const tr = document.createElement('tr');
-                for (const [index, value] of row.entries()) {
-                    const cell = document.createElement(i ? 'td' : 'th');
-                    cell.textContent = value;
-                    cell.style.cssText = 'border-bottom:1px solid #d6e7dc;padding:8px 3px;overflow-wrap:anywhere;font-size:11px;text-align:left;';
-                    if (data.layout === 'budget-statement') cell.style.cssText += budgetPdfCellStyle(index, !i);
-                    if (data.layout === 'range-statement') {
-                        if (!i) cell.style.width = rangeWidths[index] + '%';
-                        if (index === 4) {
-                            cell.style.textAlign = 'right';
-                            cell.style.whiteSpace = 'nowrap';
-                        }
-                    }
-                    if (today) {
-                        if (!i) cell.style.width = todayWidths[index] + '%';
-                        if (index >= data.headings.length - 2) cell.style.textAlign = 'right';
-                    }
-                    if (data.layout === 'budget-summary' && index > 0) cell.style.textAlign = 'right';
-                    if (i && data.singleLineColumns?.includes(index)) cell.style.cssText += 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
-                    tr.append(cell);
-                }
-                table.append(tr);
-                if (i > 0) {
-                    // Keep the next whole wrapped row for the next A4 sheet rather than shrinking this one.
-                    const used = table.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top;
-                    if (fitRows && consumed > 0 && used > bodyBottom) {
-                        tr.remove();
-                        break;
-                    }
-                    consumed++;
-                }
-            }
-            if (offset + consumed >= data.rows.length && !data.statementSummary) {
-                const total = document.createElement('p');
-                total.textContent = data.totals.join(' · ');
-                if (data.layout === 'party-statement') total.style.cssText = 'background:#ecf6ff;border-top:2px solid #8bbde5;line-height:1.6;padding:10px;';
-                sheet.append(total);
-                if (numbered && consumed > 1 &&
-                    total.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top > bodyBottom) {
-                    // Keep the final complete row with the totals on the next page.
-                    table.lastElementChild?.remove();
-                    total.remove();
-                    consumed--;
-                }
-            }
+            const { sheet, consumed } = buildPdfSheet(wrapper, data, offset);
             offset += Math.max(1, consumed);
             sheets.push(sheet);
         }
-        return await createBillPdf(sheets, data.name + '-ledger', numbered);
+        return await createBillPdf(sheets, data.name + '-ledger', data.numberedA4 === true);
     }
     finally {
         wrapper.remove();
     }
 }
+
+function printLayout(layout: LedgerExport['layout']) {
+    const fixedStyle = 'table{table-layout:fixed}.one-line{max-width:none}th:last-child,td:last-child{text-align:right;white-space:nowrap}';
+    switch (layout) {
+    case 'today-statement':
+        return { styles: 'table{table-layout:fixed}td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}', columns: todayColumns };
+    case 'budget-statement':
+        return { styles: fixedStyle, columns: budgetColumns };
+    case 'range-statement':
+        return { styles: fixedStyle, columns: rangeColumns };
+    case 'budget-summary':
+        return { styles: 'th:not(:first-child),td:not(:first-child){text-align:right}', columns: '' };
+    default:
+        return { styles: '', columns: '' };
+    }
+}
+
 async function printLedger(data: LedgerExport, signal?: AbortSignal) {
     const { printLedgerHtml } = await import('../native/ledger-print')
     const opening = data.opening === undefined ? '' : ' · Opening ' + xml(data.opening)
@@ -174,17 +223,13 @@ async function printLedger(data: LedgerExport, signal?: AbortSignal) {
     }).join('') + '</tr>'
     const party = data.statementHeading;
     const heading = party ? xml(party.issuer) + '</h1><h2>' + xml(party.partyLabel + ': ' + data.name) + '</h2>' : xml(data.name) + '</h1>';
-    const budget = data.layout === 'budget-statement';
-    const range = data.layout === 'range-statement';
-    const today = data.layout === 'today-statement';
-    const summaryStyles = 'th:not(:first-child),td:not(:first-child){text-align:right}';
-    const budgetStyles = 'table{table-layout:fixed}.one-line{max-width:none}th:last-child,td:last-child{text-align:right;white-space:nowrap}';
+    const { styles, columns } = printLayout(data.layout);
     const pageStyle = data.numberedA4
         ? '@page{size:A4;margin:10mm 10mm 16mm;@bottom-right{content:counter(page) " / " counter(pages);font:9pt sans-serif}}' : '';
     const html = '<!doctype html><html><head><meta charset="utf-8"><title>' + xml(data.name) +
-        '</title><style>' + pageStyle + 'body{font:14px sans-serif}table{border-collapse:collapse;width:100%}thead{display:table-header-group}tr{break-inside:avoid}td,th{padding:6px;border-bottom:1px solid #bbb;text-align:start;overflow-wrap:anywhere}.one-line{white-space:nowrap;max-width:28em;overflow:hidden;text-overflow:ellipsis}' + (today ? 'table{table-layout:fixed}td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}' : budget || range ? budgetStyles : data.layout === 'budget-summary' ? summaryStyles : '') + '</style></head><body><h1>' +
+        '</title><style>' + pageStyle + 'body{font:14px sans-serif}table{border-collapse:collapse;width:100%}thead{display:table-header-group}tr{break-inside:avoid}td,th{padding:6px;border-bottom:1px solid #bbb;text-align:start;overflow-wrap:anywhere}.one-line{white-space:nowrap;max-width:28em;overflow:hidden;text-overflow:ellipsis}' + styles + '</style></head><body><h1>' +
         heading + '<p>' + xml(ledgerDateLabel(data)) + opening +
-        '</p>' + (data.statementSummary ? statementSummary(data).outerHTML : '') + '<table>' + (budget ? budgetColumns : range ? rangeColumns : today ? todayColumns : '') + '<thead>' + row(data.headings, 'th') + '</thead><tbody>' + data.rows.map(cells => row(cells, 'td')).join('') +
+        '</p>' + (data.statementSummary ? statementSummary(data).outerHTML : '') + '<table>' + columns + '<thead>' + row(data.headings, 'th') + '</thead><tbody>' + data.rows.map(cells => row(cells, 'td')).join('') +
         '</tbody></table>' + (data.statementSummary ? '' : '<p>' + xml(data.totals.join(' · ')) + '</p>') + '</body></html>'
     signal?.throwIfAborted();
     await printLedgerHtml(data.name, html)

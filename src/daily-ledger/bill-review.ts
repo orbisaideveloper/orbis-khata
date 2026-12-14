@@ -16,7 +16,8 @@ export function billReviewIssues(entries: readonly Entry[], asOf: string): BillR
     if (command.kind !== 'billPay') continue
     const bill = commands.get(command.obligationId)
     const series = bill?.kind === 'billOccurrence' ? commands.get(bill.seriesId) : undefined
-    const details = bill?.kind === 'bill' ? bill : series?.kind === 'billSeries' ? series : undefined
+    const recurringBill = series?.kind === 'billSeries' ? series : undefined
+    const details = bill?.kind === 'bill' ? bill : recurringBill
     const reference = { id: command.id, date: command.date, billType: details?.billType }
     if (!details || !bill || bill.date > command.date) {
       issues.push({ ...reference, kind: 'billReviewLink' })

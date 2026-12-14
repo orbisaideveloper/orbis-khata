@@ -217,3 +217,20 @@ it('builds one statement row per posted expense, retaining named subcategories a
   expect(rows.map(row=>[row.category,row.subcategory,row.amount])).toEqual([['food','Groceries',325n],['emi','',600n]])
   expect(rows.reduce((sum,row)=>sum+row.amount,0n)).toBe(925n)
 })
+
+it('keeps period-specific custom budget labels when a range crosses a new plan', () => {
+  const older = entry({ kind: 'expense', date: '2026-01-29', note: '', wallet: 'cash', category: 'other',
+    categoryLabel: 'Market extras', amountMinor: '400' })
+  const later = entry({ kind: 'expense', date: '2026-02-04', note: '', wallet: 'cash', category: 'other',
+    categoryLabel: 'Market extras', amountMinor: '600' })
+  const plan = entry({ kind: 'budget', date: '2026-02-01', note: customBudgetNote('Market extras'),
+    category: 'other', amountMinor: '1500' })
+  const journal = [later, plan, older]
+  const category = 'budget-category:market extras'
+  const ranged = budgets(journal, '2026-02-04', '2026-01-29')
+  expect(ranged.find(row => row.key === category)).toMatchObject({ name: 'Market extras', actual: 600n, previous: 0n, limit: undefined })
+  expect(ranged.find(row => row.key === 'other')).toMatchObject({ actual: 400n, previous: 0n })
+  const monthly = budgets(journal, '2026-02-04')
+  expect(monthly.find(row => row.key === category)).toMatchObject({ actual: 600n, limit: 1500n, remaining: 900n })
+  expect(monthly.find(row => row.key === 'other')).toMatchObject({ actual: 0n, previous: 400n })
+})

@@ -5091,7 +5091,7 @@
             },
             {
               "path": "src/daily-ledger/budget.ts",
-              "anchor": "if (span ? command.date < from : period !== month && period !== priorMonth) continue"
+              "anchor": "return span ? date < from : period !== month && period !== priorMonth"
             },
             {
               "path": "src/daily-ledger/budget.ts",

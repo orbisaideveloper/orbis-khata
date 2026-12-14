@@ -42,9 +42,10 @@ export function explainWalletBalance(entries: readonly Entry[], from: string, th
   const result = {opening:0n, cashSetup:0n, received:0n, paid:0n}
   for (const {command, postings} of effectiveLedgerEntries(entries)) {
     if (command.date > through) continue
-    const movement = postings.reduce((sum, row) =>
-      (wallet ? row.account === wallet : row.account === 'cash' || row.account === 'bank')
-        ? sum + BigInt(row.delta) : sum, 0n)
+    const movement = postings.reduce((sum, row) => {
+      const inWallet = wallet ? row.account === wallet : row.account === 'cash' || row.account === 'bank'
+      return inWallet ? sum + BigInt(row.delta) : sum
+    }, 0n)
     if (command.date < from) result.opening += movement
     else if (command.kind === 'opening') result.cashSetup += movement
     else if (movement > 0n) result.received += movement

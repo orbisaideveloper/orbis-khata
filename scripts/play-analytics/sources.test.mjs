@@ -74,6 +74,23 @@ test('modern store acquisition, ratings, posting lag and permission statuses are
   assert.equal(pick(report,'reviewStarCounts','2026-12').status,'DENIED');
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE-Y/u);
 });
+test('Store Performance accepts the spaced country header without accepting an unknown dimension',async()=>{
+  for (const header of ['Country / region','Country/region','Country','Region']) {
+    const report=await collect(url=>resource(url).endsWith('store_performance_com.orbisaideveloper.khata_202611_country.csv')?
+      ok(csv(`Date,Package name,${header},Store listing acquisitions,Store listing visitors,Store listing conversion rate\r\n2026-11-04,com.orbisaideveloper.khata,Other,0,2,0.0\r\n2026-11-05,com.orbisaideveloper.khata,Other,3,8,0.375\r\n`,true)):no());
+    const result=pick(report,'storeAcquisitionByCountry','2026-11');
+    if (header==='Region') {
+      assert.equal(result.status,'INVALID_RESPONSE');
+      assert.deepEqual(result.rows,[]);
+    } else {
+      assert.equal(result.status,'OK',header);
+      assert.deepEqual(result.rows,[
+        {date:'2026-11-04',countryCode:'Other',metrics:{storeListingAcquisitions:0,storeListingVisitors:2,storeListingConversionRate:0}},
+        {date:'2026-11-05',countryCode:'Other',metrics:{storeListingAcquisitions:3,storeListingVisitors:8,storeListingConversionRate:0.375}},
+      ]);
+    }
+  }
+});
 test('Vitals uses freshness exclusive calendar bound, compatible targeted dimensions and native rollup values',async()=>{
   const requests=[];
   const report=await collect((url,o)=>{

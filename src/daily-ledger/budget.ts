@@ -70,7 +70,8 @@ function expenseBudgetKey(command: Command, originals: ReadonlyMap<string, Comma
 export type BudgetSpan = boolean | string
 
 export function budgetStart(day: string, span: BudgetSpan) {
-  return typeof span === 'string' ? span : span ? day : day.slice(0, 7) + '-01'
+  if (typeof span === 'string') return span
+  return span ? day : day.slice(0, 7) + '-01'
 }
 
 function periodBudgetPlans(entries: readonly Entry[], end: string) {
@@ -82,6 +83,47 @@ function periodBudgetPlans(entries: readonly Entry[], end: string) {
     cache.set(month, plans)
     return plans
   }
+}
+
+type BudgetPostingOptions = Readonly<{
+  from: string
+  span: BudgetSpan
+  range: boolean
+  month: string
+  priorMonth: string
+  originals: ReadonlyMap<string, Command>
+  plans: ReturnType<typeof budgetPlans>
+  priorPlans: ReturnType<typeof budgetPlans>
+  bucketPlans: ReturnType<typeof periodBudgetPlans>
+  scope?: BudgetCategoryScope
+  separateEmi: boolean
+}>
+
+function outsideBudgetPeriods(date: string, period: string, today: string, { span, from, month, priorMonth }: BudgetPostingOptions) {
+  if (date > today) return true
+  return span ? date < from : period !== month && period !== priorMonth
+}
+
+function trackBudgetPostings(entries: readonly Entry[], today: string, options: BudgetPostingOptions) {
+  const { range, month, originals, plans, priorPlans, bucketPlans, scope, separateEmi } = options
+  const rangedNames = new Map<string, string>()
+  const spent = new Map<string, bigint>()
+  const priorSpent = new Map<string, bigint>()
+  for (const { command, postings } of entries) {
+    const period = command.date.slice(0, 7)
+    if (outsideBudgetPeriods(command.date, period, today, options)) continue
+    const isCurrent = range || period === month
+    const monthPlans = isCurrent ? plans : priorPlans
+    const chosenPlans = range ? bucketPlans(period) : monthPlans
+    const key = expenseBudgetKey(command, originals, chosenPlans, scope, separateEmi)
+    const effect = postings.find(row => row.account === 'expense')
+    if (!key || !effect) continue
+    const name = chosenPlans.get(key)?.name
+    if (range && name) rangedNames.set(key, name)
+    const totals = isCurrent ? spent : priorSpent
+    totals.set(key, (totals.get(key) ?? 0n) + BigInt(effect.delta))
+  }
+  return { rangedNames, spent, priorSpent }
 }
 
 /** Journal entries arrive newest-first within each day. Latest plan through the selected month wins. */
@@ -101,22 +143,9 @@ export function budgets(entries: readonly Entry[], today: string, span: BudgetSp
   const originals = new Map(entries.map(entry => [entry.command.id, entry.command]))
   const plans = budgetPlans(entries, today)
   const priorPlans = budgetPlans(entries, lastDay)
-  const rangedNames = new Map<string, string>()
-  const spent = new Map<string, bigint>()
-  const priorSpent = new Map<string, bigint>()
-  for (const { command, postings } of entries) {
-    const period = command.date.slice(0, 7)
-    if (command.date > today) continue
-    if (span ? command.date < from : period !== month && period !== priorMonth) continue
-    const isCurrent = range || period === month
-    const chosenPlans = range ? bucketPlans(period) : isCurrent ? plans : priorPlans
-    const key = expenseBudgetKey(command, originals, chosenPlans, scope, separateEmi)
-    const effect = postings.find(row => row.account === 'expense')
-    if (!key || !effect) continue
-    if (range && chosenPlans.get(key)?.name) rangedNames.set(key, chosenPlans.get(key)!.name)
-    const totals = isCurrent ? spent : priorSpent
-    totals.set(key, (totals.get(key) ?? 0n) + BigInt(effect.delta))
-  }
+  const { rangedNames, spent, priorSpent } = trackBudgetPostings(entries, today, {
+    from, span, range, month, priorMonth, originals, plans, priorPlans, bucketPlans, scope, separateEmi,
+  })
   const household = [...(scope?.children.values() ?? [])].filter(row => !row.retired || plans.has(householdBudgetNote(row.id)) || spent.has(householdBudgetNote(row.id)))
   const keys = [...categories, ...(separateEmi ? ['emi'] : []), ...[...new Set([...plans.keys(), ...rangedNames.keys()])].filter(key => key.startsWith(customPrefix) && (!scope || !key.startsWith(householdPrefix))),
     ...household.map(row => householdBudgetNote(row.id))]
@@ -197,8 +226,8 @@ export function rangeExpenses(entries: readonly Entry[], from: string, to: strin
     if (!amount) return []
     const monthPlans = plans(command.date.slice(0, 7))
     const source = command.kind === 'reversal' ? originals.get(command.originalId) : command
-    const category = expenseBudgetKey(command, originals, monthPlans, scope)
-      ?? (includeBusiness ? source?.kind === 'businessCash' ? 'businessCash' : 'other' : undefined)
+    const businessCategory = source?.kind === 'businessCash' ? 'businessCash' : 'other'
+    const category = expenseBudgetKey(command, originals, monthPlans, scope) ?? (includeBusiness ? businessCategory : undefined)
     if (!category) return []
     const group = breakdownGroup(command, originals)
     const master = category.startsWith(householdPrefix) ? scope.children.get(category.slice(householdPrefix.length)) : undefined

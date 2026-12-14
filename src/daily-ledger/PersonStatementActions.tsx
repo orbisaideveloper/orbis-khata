@@ -27,7 +27,7 @@ function statementRows(entries: readonly Entry[], through: string, loanIds: read
 
 function shortDate(date: string, language: Language) {
   const value = date.slice(8, 10) + '/' + date.slice(5, 7) + '/' + date.slice(2, 4)
-  return language === 'bn' ? value.replace(/[0-9]/gu, digit => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : value
+  return language === 'bn' ? value.replace(/\d/gu, digit => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : value
 }
 
 function movement(value: bigint, amount: (value: bigint) => string) {
@@ -95,12 +95,13 @@ export function PersonStatementActions({ language, name, through, entries, loanI
       const data = { ...statementDocument(name, through, language, rows), numberedA4: true }
       const issuer = await readStatementIssuer?.(operation.signal)
       operation.signal.throwIfAborted()
+      const pdfTarget = kind === 'pdf' ? [target] as const : [] as const
       const status = readStatementIssuer
         ? await exportLedger({ ...data, statementHeading: {
             issuer: issuer || inLanguage(language, 'অ্যাকাউন্টের নাম পাওয়া যায়নি', 'अकाउंट का नाम उपलब्ध नहीं', 'Account name unavailable'),
             partyLabel: inLanguage(language, 'পার্টির স্টেটমেন্ট', 'पार्टी का विवरण', 'Party statement'),
           } }, kind, target, operation.signal)
-        : await exportLedger(data, kind, ...(kind === 'pdf' ? [target] as const : [] as const))
+        : await exportLedger(data, kind, ...pdfTarget)
       setNoViewer(status === 'no-viewer')
     } catch {
       target?.close()

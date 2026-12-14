@@ -52,8 +52,8 @@ export function TodayStatement({ entries, day, language, onReceive, onPay, onHis
     const parent = assigned?.parentId ? categoryScope.catalog.get(assigned.parentId) : undefined
     const legacy = 'categoryLabel' in row.command ? row.command.categoryLabel : undefined
     const base = reference.billType ?? reference.category
-    const category = assigned ? [parent?.name, assigned.name].filter(Boolean).join(' / ')
-      : legacy || (base ? label(language, base) : '')
+    const baseLabel = base ? label(language, base) : ''
+    const category = assigned ? [parent?.name, assigned.name].filter(Boolean).join(' / ') : legacy || baseLabel
     return { ...row, description, person: reference.person ?? '', category }
   })
   const statement = () => {
