@@ -1,3 +1,4 @@
+import { validRemovalRequest } from './household-removal.ts'
 import type { Entry } from './journal.ts'
 import type { CategoryRecord } from './category-master.ts'
 
@@ -5,13 +6,13 @@ export const dailyWebMaxEntries = 5000
 export const dailyWebPageSize = 100
 
 export type AuditEvent = Readonly<{ revision: string; operationId: string; date: string;
-  kind: 'reversal' | 'correction'; references: readonly string[] }>
+  kind: 'reversal' | 'correction' | 'householdRemoval'; references: readonly string[] }>
 export type AuditPage = Readonly<{ records: readonly AuditEvent[]; nextCursor: string | null; through: string }>
 
 export type CategoryPage = Readonly<{ version: 1; records: readonly CategoryRecord[] }>
 
 export type Receipt = Readonly<{ revision: string; digest: string; entry: Entry; categoryId?: string }>
-export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; atomicBillCorrection?: true; categoryMaster?: true; categorySchemaAvailable?: boolean; businessAccounts?: true }>
+export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; atomicBillCorrection?: true; atomicHouseholdRemoval?: true; categoryMaster?: true; categorySchemaAvailable?: boolean; businessAccounts?: true }>
 
 export function validRevision(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,18})$/u.test(value) &&
@@ -37,6 +38,8 @@ function pageInput(input: Record<string, unknown>, keys: readonly string[]) {
 
 export function dailyWebInput(input: Record<string, unknown>) {
   switch (input.action) {
+    case 'removeHouseholdCategory':
+      return Object.keys(input).length===2 && validRemovalRequest(input.request)
     case 'savePartyCorrection':
       return Object.keys(input).every(key => ['action', 'reversal', 'replacement', 'categoryId'].includes(key)) &&
         (input.categoryId === undefined || typeof input.categoryId === 'string') && objectInput(input.reversal) && objectInput(input.replacement)
@@ -57,7 +60,8 @@ export function dailyWebInput(input: Record<string, unknown>) {
     case 'list':
       return (input.openingBalances === undefined || input.openingBalances === true) &&
         (input.businessAccounts === undefined || input.businessAccounts === true) &&
-        pageInput(input, ['action', 'after', 'through', 'openingBalances', 'businessAccounts'])
+        (input.householdRemoval === undefined || input.householdRemoval === true) &&
+        pageInput(input, ['action', 'after', 'through', 'openingBalances', 'businessAccounts', 'householdRemoval'])
     default:
       return false
   }

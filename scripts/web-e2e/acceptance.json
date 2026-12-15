@@ -217,7 +217,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "expense previews, report drill-down and shared module navigation (en)",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -233,7 +233,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "expense previews, report drill-down and shared module navigation (bn)",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -249,7 +249,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "expense previews, report drill-down and shared module navigation (hi)",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -265,7 +265,7 @@
       "spec": "e2e-central/lottery-results.spec.ts",
       "title": "compact PDF links and ticket checks stay isolated from accounts",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "compact PDF links and ticket checks stay isolated from accounts. Reopening and stopping releases both synthetic camera streams.",
+      "expected": "compact PDF links and ticket checks stay isolated from accounts. Reopening and stopping releases both synthetic camera streams. Only a match has a green heading and a semibold prize amount at body size.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -693,7 +693,7 @@
       "spec": "e2e/smoke.spec.ts",
       "title": "mobile approved UI shell: Bengali welcome through Khata and back",
       "preconditions": "Local sample app with no customer accounts",
-      "expected": "mobile approved UI shell: Bengali welcome through Khata and back",
+      "expected": "Guest Home has no Farming card, keeps Khata openable and the signed-out Lottery placeholder visible, and returns to the Bengali Welcome page.",
       "profiles": [
         "chromium-mobile"
       ],
@@ -898,7 +898,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger R3 budget: grouped review and exact period totals",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "R3 overview with independent spent details and payment picker, isolated household cards and Back, bill amounts and exact month, same selected obligation via two routes, full recharge leaves eligible list, single minor-unit payment updates one expense, add named bill with no posting, exact unallocated/shortfall, the shortfall review opens the existing allocation form without a write and can be cancelled, date does not create allocations, dues/savings isolated and no overflow. Full-width payment card between plan and summary; spending and unused allocation open separately below unchanged summary. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged.",
+      "expected": "R3 overview with independent spent details and payment picker, isolated household cards and Back, bill amounts and exact month, same selected obligation via two routes, full recharge leaves eligible list, single minor-unit payment updates one expense, add named bill with no posting, automatic monthly allocation consumes an existing envelope before raising it, no second budget writer, paid bill identified with text and a tick, a separate input is not needed within Monthly Bills, date does not create allocations, dues removed from budget categories while its direct route and savings remain and no overflow. Full-width payment card between plan and summary; spending and unused allocation open separately below unchanged summary. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -915,7 +915,10 @@
       "title": "Daily Ledger filters exact budget dates and reports EMI separately",
       "preconditions": "Authenticated synthetic owner journal containing entries immediately before, at and after cross-month date bounds, plus named EMI and electricity posted against previous-month bills.",
       "expected": "Budget and Reports date ranges default back to their original month flows. In range, controls align, category totals match the five-column PDF, phone hides line details, desktop shows line details, and no entry can be recorded. Invalid dates suppress totals and PDF. Report view and monthly/yearly workbooks show EMI separately, with equal expense total and no writes.",
-      "profiles": ["central-mobile", "central-desktop"],
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
       "evidence": "central.json",
       "dependency": "Synthetic browser history; physical Android date picker/share and hosted CI are separate."
     },
@@ -928,7 +931,10 @@
       "title": "Daily Ledger shows a verified bill discrepancy without writing",
       "preconditions": "Authenticated synthetic owner journal with a bill payment missing its postings",
       "expected": "A clickable notice explains the exact mismatch and protective lock. Notice is visible across home and budget and creates no writes. Component tests exercise all three languages and no-warning state.",
-      "profiles": ["central-mobile", "central-desktop"],
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
       "evidence": "central.json",
       "dependency": "Uses synthetic history; cannot repair missing records or certify real Android display."
     },
@@ -947,6 +953,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Production gateway must advertise bill correction; physical Android input and print rendering remain separate."
+    },
+    {
+      "id": "central-daily-v23-owner-review",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger V23 phone approval screenshots preserve the reviewed budget route",
+      "preconditions": "Synthetic Central and Daily Ledger saved owner journal in Bengali, phone-width with exact assigned amounts.",
+      "expected": "Monthly Bills and EMI show automatic disjoint allocations, full green paid rows, no separate monthly bills budget-setting control, scoped dated payment tables. Qualification of school and tuition bills and books expense stays in Education. Additional fee saves one non-posting bill and grows only Education; extra expense saves one existing expense and does not increase plan.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Local synthetic phone browser, not physical Android acceptance or hosted qualification."
     },
     {
       "id": "central-daily-emi-r3",
@@ -1068,7 +1090,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger R3 Home shows three module entrances and retains quick payment",
       "preconditions": "Synthetic authenticated fixture with the existing business capability and exact journal balances.",
-      "expected": "R3 Home shows Budget, Debts & Dues and Simple Business Accounts together. Each opens the existing route and Back returns to Home. Quick payment still opens the same ordinary expense form. Home Info opens read-only wide balance details matching the headline; the preview alone writes nothing. Creating a person with a backdated prior due through Money received creates exactly two existing atomic commands; outstanding receivable updates and the wallet stays unchanged.",
+      "expected": "R3 Home shows Budget, Debts & Dues and Simple Business Accounts together. Each opens the existing route and Back returns to Home. Quick payment still opens the same ordinary expense form. Home Info opens read-only wide balance details matching the headline; the preview alone writes nothing. Creating a person with a backdated prior due through Money received creates exactly two existing atomic commands; outstanding receivable updates and the wallet stays unchanged. The entire Monthly Budget card navigates once via click or keyboard; Farming is absent from the root workspace, not removed from underlying module registries.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1139,6 +1161,70 @@
       ],
       "evidence": "central.json",
       "dependency": "DB-13 verifies actual gateway/PostgreSQL; physical Android and font scaling are separate."
+    },
+    {
+      "id": "central-daily-household-card-guard",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger household card opens anywhere and guards unsupported live removal",
+      "preconditions": "Synthetic journal or full app synthetic Central account; no live destructive transport.",
+      "expected": "Hold for menu. Whole-card tap opens the category. Unsupported real stores cannot remove records. Isolated success and forced failure verify paired before/after figures, dismissal, name and safety prompts.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Memory-only seeded review, not a production or physical-device delete."
+    },
+    {
+      "id": "central-daily-household-removal-commit",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger reopens with removed household accounting and keeps unrelated entries",
+      "preconditions": "Synthetic owner journal and a capability-enabled isolated transport.",
+      "expected": "Second confirmation shows affected rows; one marker removes their effects. Affected rows stay removed after reload; unrelated categories and audit rows remain.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser fixture verifies real application wiring; DB-17 separately exercises PostgreSQL and SQLite."
+    },
+    {
+      "id": "central-daily-household-removal-sample",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "household-removal-preview.spec.ts",
+      "spec": "e2e-central/household-removal-preview.spec.ts",
+      "title": "synthetic household bulk removal restores cash and dues together after two confirmations",
+      "preconditions": "Synthetic journal or full app synthetic Central account; no live destructive transport.",
+      "expected": "Hold for menu. Whole-card tap opens the category. Unsupported real stores cannot remove records. Isolated success and forced failure verify paired before/after figures, dismissal, name and safety prompts.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Memory-only seeded review, not a production or physical-device delete."
+    },
+    {
+      "id": "central-daily-household-removal-sample-failure",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "household-removal-preview.spec.ts",
+      "spec": "e2e-central/household-removal-preview.spec.ts",
+      "title": "synthetic failed whole-category removal leaves original rows and balance unchanged",
+      "preconditions": "Synthetic journal or full app synthetic Central account; no live destructive transport.",
+      "expected": "Hold for menu. Whole-card tap opens the category. Unsupported real stores cannot remove records. Isolated success and forced failure verify paired before/after figures, dismissal, name and safety prompts.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Memory-only seeded review, not a production or physical-device delete."
     }
   ]
 }

@@ -1,11 +1,12 @@
+import { assertHouseholdRemovalWrite, householdRemovalCategoryId, prepareHouseholdRemoval, replayHouseholdRemoval, type HouseholdRemovalRequest } from './household-removal.ts'
 import { assertBusinessReferences } from './business-accounts.ts'
 import { applyPartyCorrection, partyCorrectionCommands } from './party-correction.ts'
 import { personOpeningCommands, type PersonOpening } from './person-opening.ts'
-import { type CategoryChange, type CategoryRecord } from './category-master.ts'
+import { householdCategoryRoot, type CategoryAssignment, type CategoryChange, type CategoryRecord } from './category-master.ts'
 import { GatewayRejection } from '../accounting/gateway-admission.ts'
 import { needsHouseholdHistory, postHousehold } from './household.ts'
 import { matchesRemoteLedgerGrant } from './integration-contracts.ts'
-import { isBusinessCommand, isOpeningDue, normalize, post, validDate, validId, type Command, type Entry } from './journal.ts'
+import { isBusinessCommand, isOpeningDue, normalize, post, validDate, validId, type Command, type Entry, type HouseholdRemoval } from './journal.ts'
 import { dailyWebInput, type AuditEvent, type AuditPage, type Page, type Receipt } from './web-contract.ts'
 
 type LedgerGrant = NonNullable<Parameters<typeof matchesRemoteLedgerGrant>[0]>
@@ -20,6 +21,8 @@ interface LockedJournal {
   find(operationId: string): Promise<Receipt | undefined>
   history(): Promise<readonly Entry[]>
   append(entry: Entry, digest: string): Promise<Receipt>
+  removalMarkers?(): Promise<readonly HouseholdRemoval[]>
+  householdAssignments?(): Promise<readonly CategoryAssignment[]>
   category?(id: string): Promise<CategoryRecord | undefined>
   findCategoryAssignment?(operationId: string): Promise<string | undefined>
   tagCategory?(operationId: string, categoryId: string): Promise<void>
@@ -27,6 +30,7 @@ interface LockedJournal {
 export interface DailyLedgerDatabase {
   write<T>(owner: string, work: (journal: LockedJournal) => Promise<T>): Promise<T>
   page(owner: string, after: string, through?: string): Promise<Page>
+  readonly atomicHouseholdRemoval?: boolean
   categoryList?(owner: string): Promise<readonly CategoryRecord[]>
   categorySave?(owner: string, change: CategoryChange): Promise<CategoryRecord>
 }
@@ -34,6 +38,8 @@ export interface DailyLedgerDatabase {
 const commandErrors = new Set([
   'DAILY_COMMAND_INVALID', 'DAILY_CORRECTION_INVALID', 'DAILY_OCCURRENCE_EXISTS', 'DAILY_OCCURRENCE_MONTH',
   'DAILY_OPENING_EXISTS', 'DAILY_OPENING_SOURCE_REQUIRED', 'DAILY_REFERENCE_INVALID', 'DAILY_REVERSAL_INVALID',
+  'DAILY_CATEGORY_REMOVAL_INVALID', 'DAILY_CATEGORY_ALREADY_REMOVED', 'DAILY_CATEGORY_REMOVAL_LIMIT',
+  'DAILY_CATEGORY_REMOVAL_DEPENDENCY', 'DAILY_CATEGORY_REMOVAL_STALE', 'DAILY_CATEGORY_REMOVAL_REFERENCE',
   'DAILY_SAVINGS_EXCEEDS_BANK', 'DAILY_AMOUNT_INVALID', 'DAILY_BUSINESS_DUPLICATE', 'DAILY_RECURRING_DATE_INVALID', 'DAILY_SETTLEMENT_EXISTS', 'DAILY_SETTLEMENT_LIMIT',
 ])
 
@@ -63,7 +69,7 @@ async function digestCommand(command: Command) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function appendCommand(journal: LockedJournal, command: Command, currentDay: string, atomicCorrection = false) {
+async function appendCommand(journal: LockedJournal, command: Command, currentDay: string, atomicCorrection = false, householdAssignment?: string) {
   const digest = await digestCommand(command)
   const existing = await journal.find(command.id)
   if (existing) {
@@ -71,6 +77,8 @@ async function appendCommand(journal: LockedJournal, command: Command, currentDa
     return existing
   }
   if (!validDate(currentDay) || command.date > currentDay) throw new GatewayRejection(422, 'DAILY_DATE_INVALID')
+  const markers = await journal.removalMarkers?.()
+  validate(() => assertHouseholdRemovalWrite(command, markers ?? [], householdAssignment))
   const original = command.kind === 'reversal' ? (await journal.find(command.originalId))?.entry : undefined
   const needsHistory = needsHouseholdHistory(command) || Boolean(original && needsHouseholdHistory(original.command))
   const history = needsHistory || isBusinessCommand(command) ? await journal.history() : []
@@ -88,6 +96,7 @@ async function validateAsyncCorrection<T>(result: Promise<T>): Promise<T> {
 
 async function save(db: DailyLedgerDatabase, owner: string, input: unknown, currentDay: string) {
   const command = commandFromJson(input)
+  if (command.kind === 'householdRemoval') throw new GatewayRejection(422, 'DAILY_CATEGORY_REMOVAL_INVALID')
   return db.write(owner, journal => appendCommand(journal, command, currentDay))
 }
 
@@ -109,6 +118,8 @@ function protectedAuditProjection(page: Page): AuditPage {
   return {
     through: page.through, nextCursor: page.nextCursor,
     records: page.records.flatMap(({ revision, entry: { command } }): AuditEvent[] => {
+      if (command.kind === 'householdRemoval') return [{ revision, operationId: command.id,
+        date:command.date,kind:'householdRemoval' as const,references:command.operationIds }]
       if (command.kind === 'reversal') return [{ revision, operationId: command.id,
         date: command.date, kind: 'reversal' as const, references: [command.originalId] }]
       if ('correctionOf' in command && command.correctionOf) return [{ revision,
@@ -158,7 +169,7 @@ async function appendCategorized(journal: LockedJournal, command: Command, categ
   if (!category || (category.retired && !preservedRetired) || command.categoryLabel !== category.name) {
     throw new GatewayRejection(422, 'DAILY_CATEGORY_REFERENCE_INVALID')
   }
-  const receipt = await appendCommand(journal, command, day)
+  const receipt = await appendCommand(journal, command, day, false, category.parentId===householdCategoryRoot ? categoryId : undefined)
   await journal.tagCategory(command.id, categoryId)
   return { ...receipt, categoryId }
 }
@@ -182,8 +193,11 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
   if (input.businessAccounts !== true && page.records.some(({ entry }) => isBusinessCommand(entry.command))) {
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
+  if (input.householdRemoval !== true && page.records.some(({entry})=>entry.command.kind==='householdRemoval'))
+    throw new GatewayRejection(409,'DAILY_WEB_UPGRADE_REQUIRED')
   const { categorySchemaAvailable, ...snapshot } = page
   return { ...snapshot, businessAccounts: true as const, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const, atomicBillCorrection: true as const,
+    ...(db.atomicHouseholdRemoval && input.householdRemoval === true && {atomicHouseholdRemoval:true as const}),
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }
 
@@ -196,6 +210,24 @@ function saveCorrection(db: DailyLedgerDatabase, owner: string, input: Record<st
   return validateAsyncCorrection(db.write(owner, journal => applyPartyCorrection(pair,
     async id => (await journal.find(id))?.entry, command => categoryId && command.kind !== 'reversal'
       ? appendCategorized(journal, command, categoryId, day) : appendCommand(journal, command, day, true))))
+}
+
+function removeHouseholdCategory(db:DailyLedgerDatabase, owner:string, request:HouseholdRemovalRequest, day:string) {
+  if (!db.atomicHouseholdRemoval) throw new GatewayRejection(409,'DAILY_WEB_UPGRADE_REQUIRED')
+  return validateAsyncCorrection(db.write(owner, async journal=>{
+    const prior=await journal.find(request.id)
+    if (prior) {
+      if(prior.entry.command.kind!=='householdRemoval') throw new GatewayRejection(409,'DAILY_OPERATION_CONFLICT')
+      await replayHouseholdRemoval(prior.entry.command,request)
+      return prior
+    }
+    const custom=householdRemovalCategoryId(request.key)
+    if (custom && (await journal.category?.(custom))?.parentId!==householdCategoryRoot)
+      throw new GatewayRejection(422,'DAILY_CATEGORY_REMOVAL_INVALID')
+    if (!journal.householdAssignments) throw new GatewayRejection(409,'DAILY_WEB_UPGRADE_REQUIRED')
+    const command=await prepareHouseholdRemoval(await journal.history(),await journal.householdAssignments(),request,day)
+    return appendCommand(journal,command,day)
+  }))
 }
 
 export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined, principal: DailyLedgerPrincipal,
@@ -211,6 +243,8 @@ export async function executeDailyLedgerWeb(db: DailyLedgerDatabase | undefined,
   }
   if (!dailyWebInput(input)) throw new GatewayRejection(400, 'DAILY_WEB_INPUT_INVALID')
   switch (input.action) {
+    case 'removeHouseholdCategory':
+      return removeHouseholdCategory(db,owner,input.request as HouseholdRemovalRequest,businessDay())
     case 'categoryList':
       if (!db.categoryList) throw new GatewayRejection(503, 'DAILY_WEB_UPGRADE_REQUIRED')
       return { version: 1 as const, records: await db.categoryList(owner) }

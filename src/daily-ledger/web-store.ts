@@ -1,3 +1,4 @@
+import type { HouseholdRemovalRequest } from './household-removal'
 import type { PartyCorrection } from './party-correction'
 import type { PersonOpening } from './person-opening'
 import type { CategoryAssignment, CategoryChange, CategoryRecord } from './category-master'
@@ -25,11 +26,12 @@ function checkPage(page: Page, cursor: string, prior: string | undefined) {
 
 type WebRequest = <T>(input: unknown) => Promise<T>
 
-type Features = { atomic: boolean; correction: boolean; transactionCorrection: boolean; billCorrection: boolean; category: boolean; business: boolean }
-async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, mode: 'business' | 'opening' | 'old',
+type Features = { atomic: boolean; correction: boolean; transactionCorrection: boolean; billCorrection: boolean; category: boolean; business: boolean; removal: boolean }
+async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: string, mode: 'removal' | 'business' | 'opening' | 'old',
   features: Features, assignments: Map<string, string>, through?: string): Promise<boolean> {
   const page = await request<Page>({ action: 'list', after: cursor, through, ...(mode !== 'old' && { openingBalances: true }),
-    ...(mode === 'business' && { businessAccounts: true }) })
+    ...((mode === 'business' || mode==='removal') && { businessAccounts: true }),
+    ...(mode === 'removal' && {householdRemoval:true}) })
   checkPage(page, cursor, through)
   features.correction &&= page.atomicPartyCorrection === true
   features.transactionCorrection &&= page.atomicTransactionCorrection === true
@@ -37,6 +39,7 @@ async function loadSnapshot(request: WebRequest, entries: Entry[], cursor: strin
   features.atomic &&= page.atomicPersonOpening === true
   features.business &&= page.businessAccounts === true
   features.category &&= page.categoryMaster === true
+  features.removal &&= page.atomicHouseholdRemoval === true
   for (const record of page.records) {
     entries.push(record.entry)
     if (record.categoryId) assignments.set(record.entry.command.id, record.categoryId)
@@ -52,8 +55,15 @@ function requestError(error: unknown, code: string, entries: readonly Entry[]) {
   return entries.length === 0 && error instanceof Error && error.message === code
 }
 
-async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], features: Features, assignments: Map<string, string>) {
-  const load = (mode: 'business' | 'opening' | 'old') => loadSnapshot(request, entries, '0', mode, features, assignments)
+async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], features: Features, assignments: Map<string, string>, supportRemoval: boolean) {
+  const load = (mode: 'removal' | 'business' | 'opening' | 'old') => loadSnapshot(request, entries, '0', mode, features, assignments)
+  if (supportRemoval) {
+    try { return {opening:true,linked:await load('removal')} }
+    catch (error) {
+      if (!requestError(error,'KHATA_INPUT_INVALID',entries) && !requestError(error,'DAILY_WEB_INPUT_INVALID',entries)) throw error
+    }
+  }
+  features.removal=false
   try { return { opening: true, linked: await load('business') } }
   catch (error) {
     features.business = false
@@ -67,10 +77,10 @@ async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], fea
   }
 }
 
-export function webLedgerStore(request: WebRequest): LedgerStore {
+export function webLedgerStore(request: WebRequest, supportRemoval = false): LedgerStore {
   let openingBalances = false
   let linkedCashCorrections = false
-  const features = { atomic: false, correction: false, transactionCorrection: false, billCorrection: false, category: false, business: false }
+  const features = { atomic: false, correction: false, transactionCorrection: false, billCorrection: false, category: false, business: false, removal:false }
   const assignments = new Map<string, string>()
   const categoryMaster = {
     async list(): Promise<readonly CategoryRecord[]> {
@@ -117,15 +127,24 @@ export function webLedgerStore(request: WebRequest): LedgerStore {
       features.atomic = true
       features.category = true
       features.business = true
+      features.removal = supportRemoval
       const entries: Entry[] = []
       assignments.clear()
-      const snapshot = await loadCompatibleSnapshot(request, entries, features, assignments)
+      const snapshot = await loadCompatibleSnapshot(request, entries, features, assignments, supportRemoval)
       openingBalances = snapshot.opening
       linkedCashCorrections = snapshot.linked
       // Same-day records must be newest-first before the stable date sort.
       entries.reverse()
       entries.sort((a, b) => b.command.date.localeCompare(a.command.date))
       return entries
+    },
+    get removeHouseholdCategory() {
+      if (!features.removal) return undefined
+      return async (input:HouseholdRemovalRequest)=>{
+        const result=readReceipt(await request<Receipt>({action:'removeHouseholdCategory',request:input}),input.id)
+        if(result.command.kind!=='householdRemoval' || result.command.key!==input.key) throw Error('DAILY_WEB_RESPONSE_INVALID')
+        return result
+      }
     },
     get savePartyCorrection() {
       if (!features.correction) return undefined

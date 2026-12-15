@@ -1,3 +1,4 @@
+import { householdRemovalPlan, visibleHouseholdLedger } from '../../src/daily-ledger/household-removal'
 // @vitest-environment node
 import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -1171,4 +1172,61 @@ it('edits an unpaid manual bill atomically without cash and refuses any active p
   expect(householdView(history,date).billRows.filter(row=>!row.reversed).map(row=>[row.amountMinor,row.paid]).sort())
     .toEqual([['90000',20000n],['95000',0n]])
   expect(history.find(row=>row.command.id===paid.id)).toEqual(before.find(row=>row.command.id===paid.id))
+})
+
+it('removes a whole household category atomically, restores all financial effects, and archives that decision', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-11-28T08:00:00Z'))
+  let fail=false
+  directory=mkdtempSync(join(tmpdir(),'atomic-household-'))
+  const file=join(directory,'fixture.db')
+  const db=sqlite(file,statement=>{
+    if(fail && statement.startsWith('INSERT INTO daily_household_removal_index_v1')) throw Error('SYNTHETIC_INDEX_FAILURE')
+  })
+  const ledger=await openDailyLedger(db,codec,owner,noop)
+  await ledger.save({...cash,amountMinor:'100000'})
+  const power={...bill(),category:'monthlyBillBudget',amountMinor:'80000'} as const
+  const emi={...bill(),billType:'emi',category:'monthlyBillBudget',amountMinor:'20000'} as const
+  const school={...bill(),billType:'school',category:'education',amountMinor:'30000'} as const
+  const paid={...base,id:crypto.randomUUID(),kind:'billPay',wallet:'cash',amountMinor:'30000',obligationId:power.id} as const
+  const food={...base,id:crypto.randomUUID(),kind:'expense',wallet:'cash',category:'food',amountMinor:'15000'} as const
+  const allocation={...base,id:crypto.randomUUID(),kind:'budget',category:'monthlyBillBudget',date:'2026-11-01',amountMinor:'90000'} as const
+  for (const command of [power,emi,school,paid,food,allocation]) await ledger.save(command)
+  const before=await ledger.list()
+  const backupKey=generateFinancialBackupKey()
+  const previousArchive=await ledger.exportBackup(backupKey)
+  const plan=await householdRemovalPlan(before,[],'monthlyBillBudget')
+  expect(plan.operationIds).toEqual([power.id,paid.id,allocation.id].sort())
+  const request={id:crypto.randomUUID(),key:'monthlyBillBudget',expected:plan.expected}
+  await expect(ledger.removeHouseholdCategory({...request,expected:'0'.repeat(64)})).rejects.toThrow('DAILY_CATEGORY_REMOVAL_STALE')
+  fail=true
+  await expect(ledger.removeHouseholdCategory(request)).rejects.toThrow('SYNTHETIC_INDEX_FAILURE')
+  fail=false
+  expect(await ledger.list()).toEqual(before)
+  expect(await db.get('SELECT count(*) AS count FROM daily_household_removal_index_v1')).toMatchObject({count:0})
+  const saved=await ledger.removeHouseholdCategory(request)
+  expect(await ledger.removeHouseholdCategory(request)).toEqual(saved)
+  await expect(ledger.removeHouseholdCategory({...request,id:crypto.randomUUID()})).rejects.toThrow('DAILY_CATEGORY_ALREADY_REMOVED')
+  await expect(ledger.save({...paid,id:crypto.randomUUID(),amountMinor:'1'})).rejects.toThrow('DAILY_CATEGORY_ALREADY_REMOVED')
+  const state=visibleHouseholdLedger(await ledger.list())
+  expect(summarize(state,'2026-11-25').balance.cash).toBe(0n)
+  expect(summarize(state,date)).toMatchObject({balance:{cash:85000n},month:{expense:15000n}})
+  expect(householdView(state,date).billRows.map(row=>row.command.id).sort()).toEqual([emi.id,school.id].sort())
+  expect(budgets(state,date,false,undefined,true).reduce((sum,row)=>sum+(row.limit??0n),0n)).toBe(50000n)
+  const finalArchive=await ledger.exportBackup(backupKey)
+  const archived=await openDailyLedgerArchive(owner,finalArchive,backupKey)
+  expect(archived.rows.some(row=>row.entry.command.kind==='householdRemoval')).toBe(true)
+  await ledger.restoreBackup(previousArchive,backupKey)
+  expect(visibleHouseholdLedger(await ledger.list())).toEqual(state)
+  raw?.close()
+  const reopened=await openDailyLedger(sqlite(file),codec,owner,noop)
+  expect(visibleHouseholdLedger(await reopened.list())).toEqual(state)
+  expect(await reopened.removeHouseholdCategory(request)).toEqual(saved)
+  raw?.close()
+  const clean=await openDailyLedger(sqlite(join(directory,'restored.db')),codec,owner,noop)
+  await clean.restoreBackup(finalArchive,backupKey)
+  expect(visibleHouseholdLedger(await clean.list())).toEqual(state)
+  const other=await openDailyLedger(sqlite(join(directory,'other.db')),codec,crypto.randomUUID(),noop)
+  await expect(other.removeHouseholdCategory(request)).rejects.toThrow('DAILY_CATEGORY_REMOVAL_STALE')
+  expect(await other.list()).toEqual([])
 })

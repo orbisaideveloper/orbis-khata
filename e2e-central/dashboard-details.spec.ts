@@ -41,14 +41,13 @@ for(const language of ['en','bn','hi'] as const){
   });
   await page.goto('/');
   const cards = page.locator('[data-workspace-card]');
-  await expect(cards).toHaveCount(6);
-  await expect(cards.nth(4)).toHaveAttribute('data-workspace-card', 'daily');
-  await expect(cards.nth(5)).toHaveAttribute('data-workspace-card', 'results');
+  const readCardOrder = () => cards.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-workspace-card')));
+  await expect.poll(readCardOrder).toEqual(['khata', 'customer', 'lottery', 'daily', 'results']);
   const reorderCustomer = page.locator('[data-workspace-card="customer"] .workspace-card-grip');
   await reorderCustomer.press('ArrowUp');
-  await expect(cards.nth(1)).toHaveAttribute('data-workspace-card', 'customer');
+  await expect(cards.first()).toHaveAttribute('data-workspace-card', 'customer');
   await page.reload();
-  await expect(cards.nth(1)).toHaveAttribute('data-workspace-card', 'customer');
+  await expect(cards.first()).toHaveAttribute('data-workspace-card', 'customer');
   await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();
   const preview=page.locator('.kh-recent-expenses');await expect(preview).toContainText('Payee 4');await expect(preview).toContainText('Payee 3');await expect(preview).toContainText('Payee 2');await expect(preview).not.toContainText('Payee 1');
   await page.screenshot({path:test.info().outputPath('expense-preview.png'),fullPage:true});

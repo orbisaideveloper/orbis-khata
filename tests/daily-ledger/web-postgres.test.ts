@@ -1,3 +1,6 @@
+import { householdRemovalPlan, visibleHouseholdLedger } from '../../src/daily-ledger/household-removal'
+import { householdView } from '../../src/daily-ledger/household'
+import { budgets } from '../../src/daily-ledger/budget'
 // @vitest-environment node
 import { appendFile, readFile } from 'node:fs/promises'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -13,6 +16,7 @@ import { checkHouseholdAdapterParity, checkRecoveredSqliteParity, type ParityWri
 import type { Page } from '../../src/daily-ledger/web-contract'
 
 const fixtureUrl = process.env.KHATA_DAILY_LEDGER_TEST_URL
+const removalOwner = '018d0000-0000-7000-8000-000000000118'
 const owner = '018d0000-0000-7000-8000-000000000101'
 const browserOwner = '018d0000-0000-7000-8000-000000000103'
 const browserOther = '018d0000-0000-7000-8000-000000000104'
@@ -62,7 +66,7 @@ beforeAll(async () => {
       if (!String(url).endsWith('/api/v1/service/customer/session?product=orbis-khata')) return new Response(null, { status: 404 })
       const token = new Headers(init?.headers).get('authorization')
       if (token === 'Bearer signed-out') return new Response(null, { status: 401 })
-      const fixtureActors = { other, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner, 'parity-owner': parityOwner, 'bill-edit-owner':'018d0000-0000-7000-8000-000000000111', 'bill-edit-other':'018d0000-0000-7000-8000-000000000112' }
+      const fixtureActors = { other, 'category-removal-owner': removalOwner, 'browser-owner': browserOwner, 'browser-other': browserOther, randomized: randomizedOwner, 'business-owner': '018d0000-0000-7000-8000-000000000106', 'reconciliation-owner': reconciliationOwner, 'parity-owner': parityOwner, 'bill-edit-owner':'018d0000-0000-7000-8000-000000000111', 'bill-edit-other':'018d0000-0000-7000-8000-000000000112' }
       const actor = fixtureActors[token?.slice(7) as keyof typeof fixtureActors] ?? owner
       const dailyLedger = token === 'Bearer no-grant' ? undefined : { ...grant, ownerId: actor }
       return Response.json({ version: 'orbis.customer.v1', customer: {
@@ -88,13 +92,13 @@ function call(token: string, input: unknown, gateway = handler) {
   }))
 }
 
-function session(token: string, gateway = handler) {
+function session(token: string, gateway = handler, removal=false) {
   return webLedgerStore(async <T>(input: unknown) => {
     const response = await call(token, input, gateway)
     const body = await response.json()
     if (!response.ok) throw new Error(body.code)
     return body.data as T
-  })
+  },removal)
 }
 
 it.skipIf(!fixtureUrl)('persists and reopens across sessions, isolates owners, and handles concurrent retries without duplicating postings', async () => {
@@ -629,4 +633,48 @@ it.skipIf(!fixtureUrl)('keeps bill edits atomic, gated, payment-safe and owner-s
     web.save({...payment,id:crypto.randomUUID(),obligationId:racing.id})])
   expect(race.filter(row=>row.status==='fulfilled')).toHaveLength(1)
   expect(race.filter(row=>row.status==='rejected')).toHaveLength(1)
+})
+
+it.skipIf(!fixtureUrl)('commits the selected household removal once across Web and checks tenant, stale confirmation and transaction rollback',async()=>{
+  const actor='category-removal-owner'
+  const writer=session(actor,handler,true)
+  await writer.list()
+  const common={version:1 as const,date:when,note:''}
+  const id=()=>crypto.randomUUID()
+  const regular={...common,id:id(),kind:'bill',billType:'electricity',category:'monthlyBillBudget',dueDate:when,amountMinor:'80000'} as const
+  const paid={...common,id:id(),kind:'billPay',wallet:'cash',obligationId:regular.id,amountMinor:'30000'} as const
+  const emi={...regular,id:id(),billType:'emi',amountMinor:'20000'} as const
+  const school={...regular,id:id(),billType:'school',category:'education',amountMinor:'30000'} as const
+  const food={...common,id:id(),kind:'expense',wallet:'cash',category:'food',amountMinor:'15000'} as const
+  const plan={...common,id:id(),kind:'budget',category:'monthlyBillBudget',date:'2026-11-01',amountMinor:'90000'} as const
+  for(const row of [command(4118,'100000'),regular,paid,emi,school,food,plan]) await writer.save(row)
+  const before=await writer.list()
+  const snapshot=await householdRemovalPlan(before,[],'monthlyBillBudget')
+  const request={id:id(),key:'monthlyBillBudget',expected:snapshot.expected}
+  await expect(writer.removeHouseholdCategory!({...request,expected:'0'.repeat(64)})).rejects.toThrow('DAILY_CATEGORY_REMOVAL_STALE')
+  const unrelated=session('other',handler,true)
+  await unrelated.list()
+  await expect(unrelated.removeHouseholdCategory!(request)).rejects.toThrow('DAILY_CATEGORY_REMOVAL_STALE')
+  await admin!.unsafe(`CREATE FUNCTION orbis_daily_ledger.fixture_deny_removal() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN IF NEW.command_body->>'kind'='householdRemoval' THEN RAISE EXCEPTION 'fixture failure after marker insert'; END IF; RETURN NEW; END $$`)
+  await admin!.unsafe(`CREATE TRIGGER test_fixture_deny_removal AFTER INSERT ON orbis_daily_ledger.commands
+    FOR EACH ROW EXECUTE FUNCTION orbis_daily_ledger.fixture_deny_removal()`)
+  try {
+    await expect(writer.removeHouseholdCategory!(request)).rejects.toThrow()
+    expect(await writer.list()).toEqual(before)
+  } finally {
+    await admin!.unsafe('DROP TRIGGER test_fixture_deny_removal ON orbis_daily_ledger.commands; DROP FUNCTION orbis_daily_ledger.fixture_deny_removal()')
+  }
+  const [first,replayed]=await Promise.all([writer.removeHouseholdCategory!(request),writer.removeHouseholdCategory!(request)])
+  expect(first).toEqual(replayed)
+  const reopened=session(actor,handler,true)
+  const after=await reopened.list()
+  expect(after.filter(row=>row.command.kind==='householdRemoval')).toHaveLength(1)
+  const visible=visibleHouseholdLedger(after)
+  expect(summarizeDailyIncome(visible,when)).toMatchObject({balance:{cash:85000n},month:{expense:15000n}})
+  expect(householdView(visible,when).billRows.map(row=>row.command.id).sort()).toEqual([emi.id,school.id].sort())
+  expect(budgets(visible,when,false,undefined,true).reduce((sum,row)=>sum+(row.limit??0n),0n)).toBe(50000n)
+  await expect(reopened.save({...paid,id:id(),amountMinor:'100'})).rejects.toThrow('DAILY_CATEGORY_ALREADY_REMOVED')
+  await expect(session(actor).list()).rejects.toThrow('DAILY_WEB_UPGRADE_REQUIRED')
+  await expect(reopened.save(first.command)).rejects.toThrow('DAILY_CATEGORY_REMOVAL_INVALID')
 })

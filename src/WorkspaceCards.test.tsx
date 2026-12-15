@@ -15,7 +15,7 @@ const order = () => Array.from(document.querySelectorAll<HTMLElement>('[data-wor
 it('uses the existing default order, appends new cards and restores an owner-specific reordering', () => {
   const open = vi.fn()
   const first = render(<WorkspaceCards owner={owner} language="en" onOpen={open}/>)
-  expect(order()).toEqual(['khata', 'farm', 'customer', 'lottery', 'daily', 'results'])
+  expect(order()).toEqual(['khata', 'customer', 'lottery', 'daily', 'results'])
   expect(screen.getByText('Daily accounts')).toBeVisible()
   expect(screen.getByText('Lottery results')).toBeVisible()
   expect(screen.getAllByRole('button', { name: /Lottery.*Open/ })).toHaveLength(2)
@@ -24,15 +24,15 @@ it('uses the existing default order, appends new cards and restores an owner-spe
   fireEvent.click(screen.getByRole('button', { name: /^Lottery results\s*Check/ }))
   expect(open).toHaveBeenCalledWith('results')
   fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder card', description: 'Customer view' }), { key: 'ArrowUp' })
-  expect(order()).toEqual(['khata', 'customer', 'farm', 'lottery', 'daily', 'results'])
+  expect(order()).toEqual(['customer', 'khata', 'lottery', 'daily', 'results'])
   fireEvent.click(screen.getByRole('button', { name: /^Customer view\s*Linked/ }))
   expect(open).toHaveBeenCalledWith('customer')
   first.unmount()
   const second = render(<WorkspaceCards owner={owner} language="en" onOpen={open}/>)
-  expect(order()[1]).toBe('customer')
+  expect(order()[0]).toBe('customer')
   second.unmount()
   render(<WorkspaceCards owner="another-owner" language="en" onOpen={open}/>)
-  expect(order()[1]).toBe('farm')
+  expect(order()[0]).toBe('khata')
 })
 
 it('moves a held card and suppresses the release click', () => {
@@ -48,9 +48,17 @@ it('moves a held card and suppresses the release click', () => {
     fireEvent.touchMove(source, { touches: [{ clientX: 100, clientY: 90 }] })
     fireEvent.touchEnd(source)
     fireEvent.click(source, { detail: 1 })
-    expect(order().slice(0, 3)).toEqual(['customer', 'khata', 'farm'])
+    expect(order().slice(0, 3)).toEqual(['customer', 'khata', 'lottery'])
     expect(open).not.toHaveBeenCalled()
   } finally {
     Reflect.deleteProperty(document, 'elementFromPoint')
   }
+})
+
+it('hides Farming from the owner and guest launcher without discarding its saved order', () => {
+  const key = 'orbis.khata.workspace.cards.v1:guest'
+  localStorage.setItem(key, JSON.stringify(['farm', 'lottery', 'khata']))
+  render(<WorkspaceCards owner={null} language="en" onOpen={vi.fn()}/>)
+  expect(order()).toEqual(['lottery', 'khata'])
+  expect(JSON.parse(localStorage.getItem(key)!)[0]).toBe('farm')
 })

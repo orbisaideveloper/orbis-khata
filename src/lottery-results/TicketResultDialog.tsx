@@ -44,7 +44,10 @@ export function TicketResultDialog({ outcome, language, opener, onClose }: Reado
     <div id={detailId}>
       <p className="ticket-result-number">{outcome.series} {outcome.number}</p>
       <p>{outcome.date} · {outcome.slot.toUpperCase()} IST</p>
-      {outcome.prize && <p>{copy('পুরস্কার', 'पुरस्कार', 'Prize')} · {outcome.prize.tier} · ₹{outcome.prize.amount.toLocaleString('en-IN')}</p>}
+      {outcome.prize && <p className="ticket-result-prize">
+        <strong>{copy('পুরস্কার', 'पुरस्कार', 'Prize')} · {outcome.prize.tier}</strong>
+        <span className="ticket-result-amount">₹{outcome.prize.amount.toLocaleString('en-IN')}</span>
+      </p>}
       {!resolved && <p>{copy('ফল নিশ্চিত হয়নি। এর অর্থ পুরস্কার নেই, তা নয়।', 'नतीजे की पुष्टि नहीं हुई। इसका मतलब यह नहीं कि कोई इनाम नहीं है।', 'The result is unconfirmed. This does not mean no prize.')}</p>}
     </div>
     <button type="button" onClick={onClose}>{copy('বন্ধ করুন', 'बंद करें', 'Close')}</button>

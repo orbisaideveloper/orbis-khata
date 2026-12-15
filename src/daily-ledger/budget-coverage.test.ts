@@ -181,7 +181,7 @@ it('keeps EMI separate in monthly and yearly reports without moving expense tota
   const year = yearlyBudgets(budgetYearMonths(rows, '2026', '2026-12-31', undefined, true))
   expect(old.find(row => row.key === 'monthlyBillBudget')?.actual).toBe(10900n)
   for (const report of [month, year]) {
-    expect(report.find(row => row.key === 'emi')).toMatchObject({ actual: 10000n, limit: undefined })
+    expect(report.find(row => row.key === 'emi')).toMatchObject({ actual: 10000n, limit: 10000n })
     expect(report.find(row => row.key === 'monthlyBillBudget')?.actual).toBe(900n)
     expect(report.reduce((sum, row) => sum + row.actual, 0n)).toBe(10900n)
   }

@@ -36,7 +36,10 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
     if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return }
     const input = route.request().postDataJSON()
     if (input.action === 'document') { await route.fulfill({ headers, json: { date: input.date, slot: input.slot, sambadUrl: null } }); return }
-    await route.fulfill({ headers, json: { ...input, status: 'win', prize: { tier: '5th', amount: 120 } } })
+    const result = input.number === '00001'
+      ? { status: 'no_prize', prize: null }
+      : { status: 'win', prize: { tier: '5th', amount: 120 } }
+    await route.fulfill({ headers, json: { ...input, ...result } })
   })
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ json: route.request().url().endsWith('/documents.json') ? documents : { schema: 1, results: [sample] } }))
   await page.goto('/')
@@ -56,7 +59,12 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await expect(verdict).toBeVisible()
   await expect(verdict).toContainText('2026-11-20 · 8PM IST')
   await expect(verdict).toContainText('35B 00220')
-  await expect(verdict).toContainText('₹120')
+  const tier = verdict.getByText('Prize · 5th', { exact: true })
+  const amount = verdict.getByText('₹120', { exact: true })
+  await expect(tier).toHaveCSS('font-size', await verdict.locator('.ticket-result-number').evaluate(node => getComputedStyle(node).fontSize))
+  await expect(amount).toHaveCSS('font-size', await verdict.locator('.ticket-result-prize').evaluate(node => getComputedStyle(node).fontSize))
+  await expect(amount).toHaveCSS('font-weight', '600')
+  await expect(verdict.getByRole('heading')).toHaveCSS('color', 'rgb(23, 100, 61)')
   const verdictBounds = await verdict.boundingBox()
   const resultViewport = page.viewportSize()!
   expect(Math.abs(verdictBounds!.x + verdictBounds!.width / 2 - resultViewport.width / 2)).toBeLessThan(3)
@@ -70,6 +78,12 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await expect(verdict).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Ticket series' })).toHaveValue('35B')
   expect(await page.locator('.results-page').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await page.getByRole('textbox', { name: 'Ticket number' }).fill('00001')
+  await page.getByRole('button', { name: 'Check number', exact: true }).click()
+  const noPrize = page.getByRole('dialog', { name: 'No prize match in this draw' })
+  await expect(noPrize.getByRole('heading')).toHaveCSS('color', 'rgb(24, 51, 84)')
+  await expect(noPrize.locator('.ticket-result-amount')).toHaveCount(0)
+  await noPrize.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByLabel('Draw time (IST)').selectOption('6pm')
   await expect(page.getByRole('link')).toHaveCount(0)
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
@@ -127,6 +141,21 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await menu.getByLabel('Choose language').selectOption('hi')
   await expect(page.locator('.results-disclaimer')).toContainText('मूल सरकारी गज़ट')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await menu.locator('select').selectOption('bn')
+  if (await menu.getAttribute('open') !== null) await menu.locator(':scope > summary').click()
+  await expect(page.locator('.results-disclaimer')).toContainText('মূল সরকারি গ্যাজেট')
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.locator(".results-controls select").selectOption("1pm")
+  await page.getByRole('textbox', { name: 'টিকিট সিরিজ' }).fill('79G')
+  await page.getByRole('textbox', { name: 'টিকিট নম্বর' }).fill('37740')
+  await page.getByRole('button', { name: 'নম্বর যাচাই', exact: true }).click()
+  const bengali = page.getByRole('dialog', { name: 'পুরস্কারের মিল পাওয়া গেছে' })
+  await expect(bengali.getByText('পুরস্কার · 5th', { exact: true })).toBeVisible()
+  await expect(bengali.getByText('₹120', { exact: true })).toBeVisible()
+  expect(await bengali.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: test.info().outputPath('lottery-prize-bn.png'), scale: 'css', animations: 'disabled' })
 })
 
 test('Android bridge opens exact draw PDFs without a browser while keeping the selected draw', async ({ page }) => {

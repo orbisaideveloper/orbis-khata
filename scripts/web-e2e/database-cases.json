@@ -88,5 +88,10 @@
     "id": "DB-18",
     "title": "keeps bill edits atomic, gated, payment-safe and owner-scoped in PostgreSQL",
     "evidence": "database-evidence.json"
+  },
+  {
+    "id": "DB-19",
+    "title": "commits the selected household removal once across Web and checks tenant, stale confirmation and transaction rollback",
+    "evidence": "database-evidence.json"
   }
 ]

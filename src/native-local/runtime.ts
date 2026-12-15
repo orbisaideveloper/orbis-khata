@@ -283,6 +283,8 @@ export const clearNativeBusinessIntent = (owner: string, id: string) =>
   withPersonalLedger(owner, ledger => ledger.businessIntents.clear(id))
 export const readNativeDailyLedger = (owner: string) => withPersonalLedger(owner, ledger => ledger.list())
 export const saveNativeDailyLedger = (owner: string, input: Command) => withPersonalLedger(owner, ledger => ledger.save(input))
+export const removeNativeHouseholdCategory = (owner: string, input: import('../daily-ledger/household-removal').HouseholdRemovalRequest) =>
+  withPersonalLedger(owner, ledger => ledger.removeHouseholdCategory(input))
 export const saveNativePartyCorrection = (owner: string, input: PartyCorrection) =>
   withPersonalLedger(owner, ledger => ledger.savePartyCorrection(input))
 export const saveNativePersonOpening = (owner: string, input: PersonOpening) =>

@@ -1,7 +1,7 @@
 import type { Sql, TransactionSql } from 'npm:postgres@3.4.7'
 import { GatewayRejection } from '../../../src/accounting/gateway-admission.ts'
-import type { Command, Entry } from '../../../src/daily-ledger/journal.ts'
-import { applyCategoryChange, type CategoryChange, type CategoryRecord } from '../../../src/daily-ledger/category-master.ts'
+import type { Command, Entry, HouseholdRemoval } from '../../../src/daily-ledger/journal.ts'
+import { applyCategoryChange, householdCategoryRoot, type CategoryChange, type CategoryRecord } from '../../../src/daily-ledger/category-master.ts'
 import type { DailyLedgerDatabase } from '../../../src/daily-ledger/server-service.ts'
 import { dailyWebMaxEntries, dailyWebPageSize, type Receipt } from '../../../src/daily-ledger/web-contract.ts'
 
@@ -72,6 +72,7 @@ export function createDailyLedgerDatabase(connection: Sql): DailyLedgerDatabase 
   }
 
   return {
+    atomicHouseholdRemoval: true,
     write: (owner, work) => withOwner(owner, async tx => {
       await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'orbis.daily-ledger:' + owner}, 0))`
       const categorized = await categorySchemaReady(tx)
@@ -89,6 +90,17 @@ export function createDailyLedgerDatabase(connection: Sql): DailyLedgerDatabase 
           return rows.map(row => receipt(row).entry)
         },
         append: (entry, digest) => append(tx, owner, entry, digest),
+        removalMarkers: async () => {
+          const rows = await tx<{command:HouseholdRemoval}[]>`SELECT command_body AS command FROM orbis_daily_ledger.commands
+            WHERE owner_id=${owner}::uuid AND command_body->>'kind'='householdRemoval'`
+          return rows.map(row=>row.command)
+        },
+        householdAssignments: async () => !categorized ? [] : tx<{operationId:string;categoryId:string}[]>`
+          SELECT a.operation_id::text AS "operationId", a.category_id::text AS "categoryId"
+          FROM orbis_daily_ledger.category_assignments a JOIN orbis_daily_ledger.categories c
+          ON c.owner_id=a.owner_id AND c.category_id=a.category_id
+          WHERE a.owner_id=${owner}::uuid AND c.parent_id=${householdCategoryRoot}::uuid`,
+
         ...(categorized && {
           category: async (categoryId: string) => {
             const [row] = await tx<CategoryRow[]>`SELECT category_id::text AS id,

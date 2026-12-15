@@ -71,18 +71,18 @@ type Account = 'all'|'cash'|'bank'
 function BudgetCard({entries,through,language,open}:Readonly<{
   entries:readonly Entry[];through:string;language:Language;open:()=>void
 }>) {
-  const rows = budgets(effectiveLedgerEntries(entries),through)
+  const rows = budgets(effectiveLedgerEntries(entries),through,false,undefined,true)
   const {limit,actual} = rows.reduce((totals,row)=>({limit:totals.limit+(row.limit??0n),actual:totals.actual+row.actual}),{limit:0n,actual:0n})
   const percentage = budgetSpentPercent(limit,actual)
   const amount = (minor:bigint) => displayAmount(minor,language)
-  return <section className="dl-r3-card">
-    <div className="dl-r3-sectionbar"><Target aria-hidden="true"/>{shellText(language,'budget')}
-      <button type="button" onClick={open}>{r3Text(language)[11]}<ChevronRight aria-hidden="true"/></button></div>
-    <div className="dl-r3-budgetbody">
-      <div className="dl-r3-spread"><b>{limit > 0n ? amount(limit) + ' ' + {en:'budgeted',bn:'এর মধ্যে খরচ',hi:'के बजट में खर्च'}[language] : shellText(language,'noBudget')}</b><b>{amount(actual)}</b></div>
-      {limit > 0n && <div className="dl-r3-progress"><progress aria-label={shellText(language,'budget')} max={100} value={Number(percentage>100n?100n:percentage)}/><b>{new Intl.NumberFormat(locale[language]).format(percentage)}%</b></div>}
-    </div>
-  </section>
+  return <button type="button" className="dl-r3-card dl-r3-budget-card" onClick={open}>
+    <span className="dl-r3-sectionbar"><Target aria-hidden="true"/>{shellText(language,'budget')}
+      <span className="dl-r3-card-details">{r3Text(language)[11]}<ChevronRight aria-hidden="true"/></span></span>
+    <span className="dl-r3-budgetbody">
+      <span className="dl-r3-spread"><b>{limit > 0n ? amount(limit) + ' ' + {en:'budgeted',bn:'এর মধ্যে খরচ',hi:'के बजट में खर्च'}[language] : shellText(language,'noBudget')}</b><b>{amount(actual)}</b></span>
+      {limit > 0n && <span className="dl-r3-progress"><progress aria-label={shellText(language,'budget')} max={100} value={Number(percentage>100n?100n:percentage)}/><b>{new Intl.NumberFormat(locale[language]).format(percentage)}%</b></span>}
+    </span>
+  </button>
 }
 
 export function R3HomeOverview({entries,language,from,through,currentDay,account,open,onBusiness,onReceive,onPayment,today}: Readonly<{

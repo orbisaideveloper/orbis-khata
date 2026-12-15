@@ -5,6 +5,7 @@
     "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts",
     "public/legal.css",
     "preview/daily-ledger/service-worker.js",
+    "preview/daily-ledger/household-removal-review.tsx",
     "tests/local-db/pwa-vault-browser-test.cjs",
     "tests/daily-ledger/browser-fixture/main.tsx",
     "tests/offline-integration/pwa-atomic-browser-test.cjs",

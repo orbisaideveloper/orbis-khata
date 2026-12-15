@@ -5060,6 +5060,10 @@
             {
               "path": "src/daily-ledger/BillReviewNotice.tsx",
               "anchor": "function BillReviewNotice"
+            },
+            {
+              "path": "src/daily-ledger/HouseholdCardActions.tsx",
+              "anchor": "function HouseholdCardActions"
             }
           ]
         },
@@ -5116,6 +5120,10 @@
             {
               "path": "src/daily-ledger/budget.ts",
               "anchor": "export function foodSpending("
+            },
+            {
+              "path": "src/daily-ledger/household-removal.ts",
+              "anchor": "export async function householdRemovalPlan"
             }
           ]
         },
@@ -5330,6 +5338,14 @@
             {
               "path": "e2e-central/account.spec.ts",
               "anchor": "Daily Ledger filters exact budget dates and reports EMI separately"
+            },
+            {
+              "path": "tests/daily-ledger/web-postgres.test.ts",
+              "anchor": "commits the selected household removal once across Web"
+            },
+            {
+              "path": "tests/daily-ledger/repository.test.ts",
+              "anchor": "DAILY_CATEGORY_REMOVAL_STALE"
             }
           ]
         }
@@ -5743,7 +5759,7 @@
             },
             {
               "path": "src/daily-ledger/backup.ts",
-              "anchor": "schemaVersion: 2, protocolVersion: 1, rows, categories, assignments"
+              "anchor": "schemaVersion: hasRemoval ? 3 : 2, protocolVersion: 1, rows, categories, assignments"
             }
           ]
         },

@@ -1,3 +1,4 @@
+import { assertHouseholdRemovalWrite, householdAssignments, householdRemovalPlan, removalMarkers } from './household-removal'
 import { assertBusinessReferences } from './business-accounts'
 import { type CategoryAssignment, type CategoryRecord } from './category-master'
 import { financialBackupCodec } from '../sync/financial-backup'
@@ -14,7 +15,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 export type BackupRow = Readonly<{ entry: Entry; wire: string; digest: string }>
 type SnapshotV1 = Readonly<{ schemaVersion: 1; protocolVersion: 1; rows: readonly BackupRow[] }>
-type SnapshotV2 = Readonly<{ schemaVersion: 2; protocolVersion: 1; rows: readonly BackupRow[];
+type SnapshotV2 = Readonly<{ schemaVersion: 2 | 3; protocolVersion: 1; rows: readonly BackupRow[];
   categories: readonly CategoryRecord[]; assignments?: readonly CategoryAssignment[] }>
 type Snapshot = SnapshotV1 | SnapshotV2
 type Manifest = Parameters<typeof matchDailyLedgerManifest>[0]
@@ -50,13 +51,23 @@ function restoreEntry(row: BackupRow, accepted: ReadonlyMap<string, Entry>, reve
   return postHousehold(command, history, command.date, original)
 }
 
-async function verifyRows(rows: readonly BackupRow[], owner: string) {
+async function verifyRows(rows: readonly BackupRow[], owner: string, schemaVersion:1|2|3,
+  categoryLinks:readonly CategoryAssignment[] = []) {
   // Each replay depends on preceding rows in the archive's commit order.
   const accepted = new Map<string, Entry>()
   const reversed = new Set<string>()
+  const targetByOperation=new Map(categoryLinks.map(link=>[link.operationId,link.categoryId]))
+  let markers=removalMarkers([])
   await rows.reduce(async (previous, row) => {
     await previous
     const expected = restoreEntry(row, accepted, reversed)
+    if(expected.command.kind==='householdRemoval') {
+      if (schemaVersion!==3) throw Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
+      const plan=await householdRemovalPlan([...accepted.values()],categoryLinks,expected.command.key)
+      if(JSON.stringify(plan.operationIds)!==JSON.stringify(expected.command.operationIds))
+        throw Error('DAILY_BACKUP_ROW_INVALID')
+      markers=[...markers,expected.command]
+    } else assertHouseholdRemovalWrite(expected.command,markers,targetByOperation.get(expected.command.id))
     const wire = JSON.stringify(envelope(owner, expected.command, expected.postings.length))
     if (JSON.stringify(expected) !== JSON.stringify(row.entry) || wire !== row.wire ||
         await sha256(wire) !== row.digest) throw new Error('DAILY_BACKUP_ROW_INVALID')
@@ -115,13 +126,14 @@ function verifyCategoryAssignments(assignments: readonly CategoryAssignment[],
 export async function exportDailyLedgerArchive(owner: string, rows: readonly BackupRow[], key: Uint8Array<ArrayBuffer>,
   categories: readonly CategoryRecord[] = [], assignments: readonly CategoryAssignment[] = []) {
   if (!validId(owner)) throw new Error('DAILY_SCOPE_INVALID')
-  await verifyRows(rows, owner)
   verifyCategorySnapshot(categories)
   verifyCategoryAssignments(assignments, categories, rows)
+  const hasRemoval=rows.some(row=>row?.entry?.command?.kind==='householdRemoval')
   // Keep empty-catalog archives byte-compatible with the original v1 schema.
-  const snapshot: Snapshot = categories.length
-    ? { schemaVersion: 2, protocolVersion: 1, rows, categories, assignments }
+  const snapshot: Snapshot = categories.length || hasRemoval
+    ? { schemaVersion: hasRemoval ? 3 : 2, protocolVersion: 1, rows, categories, assignments }
     : { schemaVersion: 1, protocolVersion: 1, rows }
+  await verifyRows(rows,owner,snapshot.schemaVersion,householdAssignments(assignments,categories))
   const manifest: Manifest = { version: 1, scope: scopeFor(owner), snapshot: await facts(snapshot) }
   return codec.encrypt(owner, { manifest, snapshot }, key)
 }
@@ -132,12 +144,14 @@ export async function openDailyLedgerArchive(owner: string, archive: Uint8Array<
   if (!isObject(body) || !isObject(body.manifest) || !isObject(body.manifest.scope) ||
       !isObject(body.manifest.snapshot) || !isObject(body.snapshot)) throw new Error('DAILY_BACKUP_MANIFEST_INVALID')
   const snapshot = body.snapshot
-  if ((snapshot.schemaVersion !== 1 && snapshot.schemaVersion !== 2) || snapshot.protocolVersion !== 1 || body.manifest.version !== 1) {
+  if ((snapshot.schemaVersion !== 1 && snapshot.schemaVersion !== 2 && snapshot.schemaVersion !== 3) || snapshot.protocolVersion !== 1 || body.manifest.version !== 1) {
     throw new Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
   }
   if (!Array.isArray(snapshot.rows)) throw new Error('DAILY_BACKUP_MANIFEST_INVALID')
+  if (snapshot.schemaVersion===3 && !snapshot.rows.some((row:BackupRow)=>row?.entry?.command?.kind==='householdRemoval'))
+    throw new Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
   const manifest = body.manifest as Manifest
-  if (snapshot.schemaVersion === 2) {
+  if (snapshot.schemaVersion !== 1) {
     if (!Array.isArray(snapshot.categories)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
     verifyCategorySnapshot(snapshot.categories as CategoryRecord[])
     if (snapshot.assignments !== undefined && !Array.isArray(snapshot.assignments)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
@@ -148,7 +162,8 @@ export async function openDailyLedgerArchive(owner: string, archive: Uint8Array<
   if (!matchDailyLedgerManifest(manifest, scopeFor(owner), await facts(checked))) {
     throw new Error('DAILY_BACKUP_MANIFEST_INVALID')
   }
-  await verifyRows(checked.rows, owner)
-  return { manifest, rows: checked.rows, categories: checked.schemaVersion === 2 ? checked.categories : [],
-    assignments: checked.schemaVersion === 2 ? checked.assignments ?? [] : [] }
+  const categories=checked.schemaVersion!==1 ? checked.categories : []
+  const assignments=checked.schemaVersion!==1 ? checked.assignments ?? [] : []
+  await verifyRows(checked.rows,owner,checked.schemaVersion,householdAssignments(assignments,categories))
+  return { manifest,rows:checked.rows,categories,assignments }
 }

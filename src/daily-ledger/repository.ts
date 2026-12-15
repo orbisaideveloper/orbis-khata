@@ -1,8 +1,10 @@
+import { assertHouseholdRemovalWrite, householdAssignments, householdRemovalCategoryId, prepareHouseholdRemoval,
+  removalMarkers, replayHouseholdRemoval, type HouseholdRemovalRequest } from './household-removal'
 import { validateBusinessIntent, type BusinessIntent, type BusinessIntents } from './business-intent'
 import { assertBusinessReferences } from './business-accounts'
 import { applyPartyCorrection, partyCorrectionCommands, type PartyCorrection } from './party-correction'
 import { categoryAssignmentSchema, categoryMasterSchema } from './native-category-master'
-import { type CategoryAssignment, type CategoryRecord } from './category-master'
+import { householdCategoryRoot, type CategoryAssignment, type CategoryRecord } from './category-master'
 import { personOpeningCommands, type PersonOpening } from './person-opening'
 import { today } from '../accounting/model'
 import type { SqlitePort } from '../local-db/sqlite-repository'
@@ -26,6 +28,10 @@ const outbox = `CREATE TABLE IF NOT EXISTS personal_ledger_outbox_v1 (
   owner TEXT NOT NULL, operation TEXT NOT NULL, digest TEXT NOT NULL, sealed BLOB NOT NULL,
   PRIMARY KEY(owner,operation), FOREIGN KEY(owner,operation) REFERENCES personal_ledger_journal_v1(owner,operation)
 )`
+const removalIndex = `CREATE TABLE IF NOT EXISTS daily_household_removal_index_v1 (
+  owner TEXT NOT NULL, operation TEXT NOT NULL, PRIMARY KEY(owner,operation),
+  FOREIGN KEY(owner,operation) REFERENCES personal_ledger_journal_v1(owner,operation)
+)`
 function sameCategory(left: CategoryRecord, right: CategoryRecord) {
   return Object.keys(left).length === Object.keys(right).length &&
     left.id === right.id && left.parentId === right.parentId && left.name === right.name &&
@@ -42,6 +48,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     guard()
     await db.run(journal)
     await db.run(outbox)
+    await db.run(removalIndex)
     await db.run(businessIntentSchema)
     await db.run(categoryMasterSchema)
     await db.run(categoryAssignmentSchema)
@@ -63,6 +70,16 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     }, Promise.resolve())
     guard()
     return entries
+  }
+  async function existingRemovalMarkers() {
+    const rows=await db.all<Row>(`SELECT j.operation,hex(j.sealed) AS sealed_hex
+      FROM daily_household_removal_index_v1 r JOIN personal_ledger_journal_v1 j
+      ON j.owner=r.owner AND j.operation=r.operation WHERE r.owner=?`,[owner])
+    const records=await Promise.all(rows.map(read))
+    guard()
+    const markers=removalMarkers(records)
+    if (markers.length!==rows.length) throw Error('DAILY_RECORD_DAMAGED')
+    return markers
   }
   async function readCategoryRows(): Promise<CategoryRecord[]> {
     guard()
@@ -119,6 +136,10 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     const queued = await db.run(`INSERT INTO personal_ledger_outbox_v1(owner,operation,digest,sealed)
       VALUES(?,?,?,?)`, [owner, command.id, digest, pending])
     if (inserted.changes !== 1 || queued.changes !== 1) throw new Error('DAILY_SAVE_NOT_DURABLE')
+    if (command.kind==='householdRemoval') {
+      const indexed=await db.run('INSERT INTO daily_household_removal_index_v1(owner,operation) VALUES(?,?)',[owner,command.id])
+      if(indexed.changes!==1) throw Error('DAILY_SAVE_NOT_DURABLE')
+    }
     guard()
   }
 
@@ -159,7 +180,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     return source.filter(link => !destination.some(row => row.operationId === link.operationId))
   }
 
-  async function saveLocked(command: Command, atomicCorrection = false) {
+  async function saveLocked(command: Command, atomicCorrection = false, householdAssignment?:string) {
     guard()
     const prior = await db.get<{ digest: string }>('SELECT digest FROM personal_ledger_outbox_v1 WHERE owner=? AND operation=?', [owner, command.id])
     if (prior) {
@@ -171,6 +192,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
       guard()
       return result
     }
+    assertHouseholdRemovalWrite(command,await existingRemovalMarkers(),householdAssignment)
     const reverses = command.kind === 'reversal' ? command.originalId : null
     const originalRow = reverses ? await find(reverses) : undefined
     const original = originalRow ? await read(originalRow) : undefined
@@ -203,7 +225,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     if (!category || (category.retired && !preservedRetired) || command.categoryLabel !== category.name) {
       throw new Error('DAILY_CATEGORY_REFERENCE_INVALID')
     }
-    const entry = await saveLocked(command)
+    const entry = await saveLocked(command,false,category.parentId===householdCategoryRoot ? categoryId : undefined)
     const tagged = await db.run(`INSERT INTO daily_category_assignment_v1(owner,operationId,categoryId)
       VALUES (?,?,?)`, [owner, command.id, categoryId])
     if (tagged.changes !== 1) throw new Error('DAILY_CATEGORY_REFERENCE_NOT_DURABLE')
@@ -322,7 +344,28 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     },
     save(input: Command) {
       guard()
+      if(input.kind==='householdRemoval') throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
       return db.transaction(() => saveLocked(normalize(input)))
+    },
+    removeHouseholdCategory(request:HouseholdRemovalRequest) {
+      guard()
+      return db.transaction(async()=>{
+        const existing=await find(request.id)
+        if(existing) {
+          const entry=await read(existing)
+          if (entry.command.kind!=='householdRemoval') throw Error('DAILY_ID_CONFLICT')
+          await replayHouseholdRemoval(entry.command,request)
+          guard()
+          return entry
+        }
+        const categories=await readCategoryRows()
+        const custom=householdRemovalCategoryId(request.key)
+        if(custom && !categories.some(category=>category.id===custom && category.parentId===householdCategoryRoot))
+          throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
+        const assignments=householdAssignments(await readCategoryAssignments(),categories)
+        const command=await prepareHouseholdRemoval(await list(),assignments,request,today())
+        return saveLocked(command)
+      })
     },
     savePartyCorrection(input: PartyCorrection) {
       guard()

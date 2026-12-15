@@ -15,8 +15,21 @@
 
 .ticket-result-dialog::backdrop { background: #122b4b85; }
 .ticket-result-dialog h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.25rem; }
+.ticket-result-dialog[data-state="win"] h2 { color: #17643d; }
 .ticket-result-dialog p { margin: .65rem 0; }
 .ticket-result-dialog .ticket-result-number { font-size: 1.15rem; font-weight: 700; }
+.ticket-result-dialog .ticket-result-prize {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  padding: .55rem .7rem;
+  border-radius: 8px;
+  background: #edf5ff;
+}
+.ticket-result-prize strong { font-size: 1.15rem; font-weight: 700; }
+.ticket-result-prize .ticket-result-amount { color: #173b70; font-size: inherit; font-weight: 600; white-space: nowrap; }
 .ticket-result-dialog button { min-height: 44px; width: 100%; padding: .55rem; color: #173b70; background: #fff; border: 1px solid #567bae; border-radius: 9px; font: inherit; }
 .ticket-result-dialog :focus-visible { outline: 3px solid #315eac; outline-offset: 3px; }
 @media print { .ticket-result-dialog, .ticket-result-dialog::backdrop { display: none; } }

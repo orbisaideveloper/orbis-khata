@@ -1,3 +1,4 @@
+import type { HouseholdRemovalRequest } from './household-removal'
 import type { BusinessIntentRecovery } from './business-intent'
 import type { PartyCorrection } from './party-correction'
 import type { PersonOpening } from './person-opening'
@@ -20,6 +21,7 @@ export interface LedgerStore {
   readonly atomicPersonOpening?: boolean
   readonly categoryMaster?: CategoryStore
   readonly categoryAssignments?: () => Promise<readonly CategoryAssignment[]>
+  removeHouseholdCategory?(request: HouseholdRemovalRequest): Promise<Entry>
   saveCategorized?(command: Command, categoryId: string): Promise<Entry>
   savePartyCorrection?(input: PartyCorrection): Promise<Entry>
   savePersonOpening?(input: PersonOpening): Promise<Entry>

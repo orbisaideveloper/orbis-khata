@@ -24,8 +24,11 @@ export type BusinessCategory = Header & Readonly<{ kind: 'businessCategory'; dir
 export type BusinessCash = Header & Readonly<{ kind: 'businessCash'; direction: BusinessDirection; amountMinor: string;
   partyId: string; categoryId: string; subcategoryId?: string; reference?: string; correctionOf?: string }>
 export type BusinessCommand = BusinessParty | BusinessCategory | BusinessCash
+const removableHouseholdCategories = ['food','monthlyBillBudget','emi','education','travel','home'] as const
+export type HouseholdRemoval = Header & Readonly<{kind:'householdRemoval'; key:string; operationIds:readonly string[]}>
 
-export type Command = BusinessCommand | (Header & (
+
+export type Command = BusinessCommand | HouseholdRemoval | (Header & (
   | Readonly<{ kind: 'opening'; wallet: Wallet; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: OpeningDueKind; personId: string; amountMinor: string; correctionOf?: string }>
   | Readonly<{ kind: 'bankSavings'; amountMinor: string }>
@@ -198,6 +201,14 @@ export function normalize(input: Command): Command {
       typeof input.note !== 'string' || input.note.length > 240) throw new Error('DAILY_COMMAND_INVALID')
   const header = { version: 1 as const, id: input.id, date: input.date, note: input.note.trim() }
   const { kind } = input
+  if (kind === 'householdRemoval') {
+    const ids = input.operationIds
+    if (!validHouseholdRemovalKey(input.key) || !Array.isArray(ids) || ids.length > 5000 ||
+        ids.some((id,index) => !validId(id) || id === input.id || (index > 0 && ids[index-1] >= id))) {
+      throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
+    }
+    return { ...header, kind, key:input.key, operationIds:[...ids] }
+  }
   if (kind === 'reversal') {
     if (!validId(input.originalId) || input.originalId === input.id) throw new Error('DAILY_REVERSAL_INVALID')
     return { ...header, kind, originalId: input.originalId }
@@ -221,11 +232,18 @@ export function normalize(input: Command): Command {
   }
 }
 
+export function validHouseholdRemovalKey(key: unknown): key is string {
+  if (typeof key !== 'string') return false
+  const prefix = 'budget-category:household/'
+  return (removableHouseholdCategories as readonly string[]).includes(key) ||
+    (key.startsWith(prefix) && validId(key.slice(prefix.length)))
+}
+
 const child = (id: string, slot: number) => id + ':' + slot
 function postCount(command: Command) {
   if (command.kind === 'businessParty' || command.kind === 'businessCategory' ||
       (command.kind === 'businessCash' && command.amountMinor === '0')) return 0
-  return command.kind === 'budget' || command.kind === 'person' || command.kind === 'bill' ||
+  return command.kind === 'householdRemoval' || command.kind === 'budget' || command.kind === 'person' || command.kind === 'bill' ||
     command.kind === 'billSeries' || command.kind === 'billOccurrence' || command.kind === 'bankSavings' ? 0 : 2
 }
 
@@ -255,6 +273,7 @@ export function post(command: Command, original?: Entry): Entry {
       if (command.amountMinor === '0') return { command, postings: [] }
       return command.direction === 'receive' ? pair(command, 'cash', 'income', command.amountMinor)
         : pair(command, 'expense', 'cash', command.amountMinor)
+    case 'householdRemoval':
     case 'budget':
     case 'person':
     case 'bill':

@@ -5,7 +5,7 @@ import type { Language } from '../i18n'
 import {
   clearNativeBusinessIntent, readNativeBusinessIntent, readNativeCategoryAssignments,
   readNativeCategoryMaster, readNativeDailyLedger, saveNativeCategorizedLedger,
-  saveNativeCategoryMaster, saveNativeDailyLedger, saveNativePartyCorrection,
+  removeNativeHouseholdCategory, saveNativeCategoryMaster, saveNativeDailyLedger, saveNativePartyCorrection,
   saveNativePersonOpening, stageNativeBusinessIntent,
 } from '../native-local/runtime'
 import { dailyLedgerEnabled } from './availability'
@@ -32,12 +32,13 @@ export default function AndroidDailyLedger({ owner, language, shell }: Readonly<
     }),
     categoryMaster: { list: () => readNativeCategoryMaster(owner),
       save: change => saveNativeCategoryMaster(owner, change) },
+    removeHouseholdCategory: input => removeNativeHouseholdCategory(owner,input),
     savePartyCorrection: input => saveNativePartyCorrection(owner, input),
     savePersonOpening: input => saveNativePersonOpening(owner, input),
     list: () => readNativeDailyLedger(owner),
     save: command => saveNativeDailyLedger(owner, command),
   }), [owner])
-  return <DailyLedger key={owner} store={store} language={language} shell={shell} shellView={DailyLedgerShell} separateBackup={backup}
+  return <DailyLedger key={owner} store={store} householdCardOwner={owner} language={language} shell={shell} shellView={DailyLedgerShell} separateBackup={backup}
       shareMonthlyReport={async (entries, day) => {
         try { await shareFile(monthlyReport(entries, day), label(language, 'monthlyReport')) }
         catch (error) { if (!shareCancelled(error)) throw error }

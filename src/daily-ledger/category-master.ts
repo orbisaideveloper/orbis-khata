@@ -1,3 +1,4 @@
+export const householdCategoryRoot = '6ec5e858-88cb-4779-8c4f-01183314b3f3'
 import { validId } from './journal.ts'
 
 export type CategoryAssignment = Readonly<{ operationId: string; categoryId: string }>

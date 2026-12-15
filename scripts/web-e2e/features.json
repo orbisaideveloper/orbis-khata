@@ -279,19 +279,24 @@
         "central-daily-budget-r3",
         "central-daily-household-category-r3",
         "central-daily-emi-r3",
-        "central-daily-bill-edit-r3"
+        "central-daily-v23-owner-review",
+        "central-daily-bill-edit-r3",
+        "central-daily-household-removal-commit",
+        "DB-19"
       ],
       "negative": [
         "ledger-accounting-08",
         "DB-02",
         "DB-08",
         "DB-10",
-        "DB-18"
+        "DB-18",
+        "DB-19"
       ],
       "boundary": [
         "ledger-accounting-07",
         "ledger-accounting-08",
-        "DB-03"
+        "DB-03",
+        "DB-19"
       ],
       "status": "PARTIAL",
       "blocker": "Scoped synthetic month/day, bills, savings and dues now covered; broader category/device/provider acceptance remains separate."

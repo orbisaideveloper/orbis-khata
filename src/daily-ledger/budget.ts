@@ -1,6 +1,7 @@
 import { recurringDueDate } from './calendar'
-import type { CategoryAssignment, CategoryRecord } from './category-master'
-import { billDetails } from './household'
+import { householdCategoryRoot, type CategoryAssignment, type CategoryRecord } from './category-master'
+export { householdCategoryRoot } from './category-master'
+import { billDetails, householdView } from './household'
 import { categories, type BillType, type Category, type Command, type Entry } from './journal'
 
 function expenseCategory(command: Command, originals: ReadonlyMap<string, Command>, separateEmi: boolean): Category | 'emi' | undefined {
@@ -16,7 +17,6 @@ function expenseCategory(command: Command, originals: ReadonlyMap<string, Comman
 // can still validate, store and back up these commands without a schema change.
 const customPrefix = 'budget-category:'
 const householdPrefix = customPrefix + 'household/'
-export const householdCategoryRoot = '6ec5e858-88cb-4779-8c4f-01183314b3f3'
 export const householdCategoryName = 'Household budget'
 export const householdBudgetNote = (id: string) => householdPrefix + id
 export type BudgetCategoryScope = Readonly<{ children: ReadonlyMap<string, CategoryRecord>; catalog: ReadonlyMap<string, CategoryRecord>; assignments: ReadonlyMap<string, string> }>
@@ -131,7 +131,21 @@ export function budgetSpentPercent(limit:bigint,actual:bigint) {
   return limit>0n && actual>0n ? (actual*100n + limit/2n)/limit : 0n
 }
 
-export function budgets(entries: readonly Entry[], today: string, span: BudgetSpan = false, scope?: BudgetCategoryScope, separateEmi = scope !== undefined) {
+type ScheduledBudgetKey = 'monthlyBillBudget' | 'emi' | 'education'
+function monthlyBillAllocations(entries: readonly Entry[], day: string) {
+  const totals = new Map<ScheduledBudgetKey, bigint>()
+  const month = day.slice(0, 7)
+  for (const row of householdView(entries, day).billRows) {
+    if (row.reversed || !row.dueDate.startsWith(month)) continue
+    const key = row.billType === 'emi' ? 'emi' : row.billType === 'school'
+      ? row.category === 'education' && 'education'
+      : row.category === 'monthlyBillBudget' && 'monthlyBillBudget'
+    if (key) totals.set(key, (totals.get(key) ?? 0n) + BigInt(row.amountMinor))
+  }
+  return totals
+}
+
+export function budgets(entries: readonly Entry[], today: string, span: BudgetSpan = false, scope?: BudgetCategoryScope, separateEmi = scope !== undefined, autoBillPlan = separateEmi) {
   const from = budgetStart(today, span)
   const range = typeof span === 'string'
   const bucketPlans = periodBudgetPlans(entries, today)
@@ -140,6 +154,7 @@ export function budgets(entries: readonly Entry[], today: string, span: BudgetSp
   previous.setUTCDate(0)
   const lastDay = previous.toISOString().slice(0, 10)
   const priorMonth = lastDay.slice(0, 7)
+  const scheduled = autoBillPlan && span === false ? monthlyBillAllocations(entries, today) : undefined
   const originals = new Map(entries.map(entry => [entry.command.id, entry.command]))
   const plans = budgetPlans(entries, today)
   const priorPlans = budgetPlans(entries, lastDay)
@@ -152,10 +167,13 @@ export function budgets(entries: readonly Entry[], today: string, span: BudgetSp
   return keys.map(key => {
     const plan = plans.get(key)
     const actual = spent.get(key) ?? 0n
+    // Scheduled bills consume an existing envelope first, never add a second plan posting.
+    const scheduledAmount = scheduled?.get(key as ScheduledBudgetKey) ?? 0n
+    const limit = scheduledAmount > (plan?.limit ?? 0n) ? scheduledAmount : plan?.limit
     const record = key.startsWith(householdPrefix) ? scope?.children.get(key.slice(householdPrefix.length)) : undefined
     return { key, householdId: record?.id, category: key === 'emi' ? 'monthlyBillBudget' as const : categories.find(category => category === key) ?? 'other',
-      name: record?.name ?? plan?.name ?? rangedNames.get(key) ?? '', limit: range ? undefined : plan?.limit, actual, previous: priorSpent.get(key) ?? 0n,
-      remaining: !range && plan ? plan.limit - actual : undefined }
+      name: record?.name ?? plan?.name ?? rangedNames.get(key) ?? '', limit: range ? undefined : limit, actual, previous: priorSpent.get(key) ?? 0n,
+      remaining: !range && limit !== undefined ? limit - actual : undefined }
   })
 }
 
@@ -163,9 +181,9 @@ export function budgetYearMonths(entries: readonly Entry[], year: string, today:
   return Array.from({ length: 12 }, (_, index) => {
     const end = recurringDueDate(year + '-' + String(index + 1).padStart(2, '0'), 31)
     const cutoff = end > today ? today : end
-    const rows = budgets(entries, cutoff, false, scope, separateEmi)
     const month = end.slice(0, 7)
     const forecast = month > today.slice(0, 7)
+    const rows = budgets(entries, cutoff, false, scope, separateEmi, separateEmi && !forecast)
     return { month, forecast, rows: forecast ? rows.map(row => ({ ...row, actual: 0n })) : rows }
   })
 }
@@ -177,7 +195,8 @@ export function yearlyBudgets(months: ReturnType<typeof budgetYearMonths>) {
       const prior = total.get(row.key)
       const limit = (prior?.limit ?? 0n) + (row.limit ?? 0n)
       const actual = (prior?.actual ?? 0n) + row.actual
-      total.set(row.key, { ...row, limit: row.key === 'emi' ? undefined : limit, actual, previous: 0n, remaining: row.key === 'emi' ? undefined : limit - actual })
+      const hasAllocation = row.key !== 'emi' || prior?.limit !== undefined || row.limit !== undefined
+      total.set(row.key, { ...row, limit: hasAllocation ? limit : undefined, actual, previous: 0n, remaining: hasAllocation ? limit - actual : undefined })
     }
   }
   return [...total.values()]

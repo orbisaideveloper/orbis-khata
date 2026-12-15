@@ -157,7 +157,7 @@ export function WorkspaceCards({ owner, language, onOpen, dailyWebEntry = false 
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(order)) } catch { /* Keep the order for this session. */ }
   }, [key, order])
-  const visible = order.filter(id => owner || id === 'khata' || id === 'farm' || id === 'lottery')
+  const visible = order.filter(id => id !== 'farm' && (owner || id === 'khata' || id === 'lottery'))
   const t = translations[language]
   return <div className="modules" ref={root}>
     {visible.map((id, index) => {

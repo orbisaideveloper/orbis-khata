@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TicketSearch } from './TicketSearch'
 import { LotteryResults } from './LotteryResults'
@@ -280,7 +280,8 @@ it('checks a scanned exact historical draw once and shows its winning receipt in
   const dialog = await screen.findByRole('dialog', { name: 'Prize match found' })
   expect(dialog).toHaveTextContent('2026-11-20 · 6PM IST')
   expect(dialog).toHaveTextContent('94B 00340')
-  expect(dialog).toHaveTextContent('₹120')
+  expect(within(dialog).getByText('Prize · 5th', { exact: true }).tagName).toBe('STRONG')
+  expect(within(dialog).getByText('₹120', { exact: true })).toHaveClass('ticket-result-amount')
   expect(checkTicket).toHaveBeenCalledExactlyOnceWith(historical, expect.any(AbortSignal))
   const back = new Event('orbis-native-back', { cancelable: true })
   act(() => { expect(window.dispatchEvent(back)).toBe(false) })

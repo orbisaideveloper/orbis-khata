@@ -6,6 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { applyCategoryChange, type CategoryChange, type CategoryRecord } from '../src/daily-ledger/category-master';
 import { householdBudgetNote, householdCategoryRoot } from '../src/daily-ledger/budget';
 import { assertBusinessReferences } from '../src/daily-ledger/business-accounts';
+import { prepareHouseholdRemoval, type HouseholdRemovalRequest } from '../src/daily-ledger/household-removal';
 import { postHousehold } from '../src/daily-ledger/household';
 import { partyCorrectionCommands, type PartyCorrection } from '../src/daily-ledger/party-correction';
 import { personOpeningCommands, type PersonOpening } from '../src/daily-ledger/person-opening';
@@ -81,7 +82,7 @@ async function backend(page: Page, securityFixture?: { passwordSet: boolean }, b
         expect(body.version).toBe('orbis.khata.data.v1');
         const input = body.input as Record<string, unknown>;
         if (body.operation === 'daily-ledger' && daily) {
-            const data = daily.answer(input);
+            const data = await daily.answer(input);
             if (daily.dropReceipt(input)) await route.abort('failed');
             else await route.fulfill({status:200,headers,json:{data}});
             return;
@@ -898,7 +899,7 @@ test('flat profile and security fit Bengali and Hindi at enlarged tablet text', 
 });
 
 type ReceiptFixture = {revision:string;entry:Entry;categoryId?:string};
-function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomicPersonOpening=false) {
+function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomicPersonOpening=false, atomicHouseholdRemoval=false) {
     const personId='4e7fa555-3457-4cb6-b362-df8dbee4bf95', categoryId='ee915555-3457-4cb6-b362-df8dbee4bf95';
     const command=(id:string,date:string)=>({version:1 as const,id,date,note:''});
     const source:Command[]=[
@@ -932,7 +933,11 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
             const end=Math.min(after+dailyWebPageSize,through);
             return {records:records.slice(after,end),through:String(through),nextCursor:end<through?String(end):null,
                 categoryMaster:true,atomicTransactionCorrection:true,atomicPartyCorrection:true,
-                ...(atomicBillCorrection && {atomicBillCorrection:true}),...(atomicPersonOpening && {atomicPersonOpening:true}),businessAccounts};
+                ...(atomicHouseholdRemoval && {atomicHouseholdRemoval:true}),...(atomicBillCorrection && {atomicBillCorrection:true}),...(atomicPersonOpening && {atomicPersonOpening:true}),businessAccounts};
+        }
+        if (atomicHouseholdRemoval && input.action==='removeHouseholdCategory') {
+            return prepareHouseholdRemoval(records.map(row=>row.entry), [], input.request as HouseholdRemovalRequest, '2026-12-08')
+                .then(marker=>append(marker,true));
         }
         if (input.action==='categoryList') return {version:1,records:categories};
         if (input.action==='categorySave') {
@@ -992,6 +997,7 @@ async function openDailyShell(page:Page,business=false,instant='2026-12-08T06:30
         contentType:'text/javascript',body:'export const dailyLedgerEnabled=()=>false; export const dailyLedgerWebEntry=owner=>Boolean(owner);',
     }));
     await login(page);
+    await expect(page.locator('[data-workspace-card="farm"]')).toHaveCount(0);
     await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
     const tour=page.getByRole('complementary',{name:'Daily Ledger guide'});
     await expect(tour).toHaveCount(0);
@@ -1044,9 +1050,12 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     await nav.getByRole('button',{name:'Budget',exact:true}).click();
     const budget = shell.locator('.daily-budget-dashboard');
     const total = budget.locator('.daily-budget-totals');
+    const toolbar = budget.locator('.r3-budget-controls');
+    const toolbarRows = await toolbar.locator('select,input,button').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)));
+    expect(new Set(toolbarRows).size).toBe(1);
     const group = (name: string) => budget.getByRole('button',{name,exact:true});
-    await expect(total.locator('dd')).toHaveText(['₹20,000.00','₹2,200.00','₹17,800.00']);
-    await expect(budget.locator('.r3-budget-group')).toHaveText(['Household','Debts & dues','Other','Savings']);
+    await expect(total.locator('dd')).toHaveText(['₹22,400.00','₹2,200.00','₹20,200.00']);
+    await expect(budget.locator('.r3-budget-group')).toHaveText(['Household','Other','Savings']);
     const capture = async (name: string) => {
         await page.evaluate(()=>document.fonts.ready);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -1133,7 +1142,7 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     await expect(unused.getByRole('button',{name:'Home ₹3,200.00'})).toBeVisible();
     await expect(unused.getByRole('button',{name:'Monthly bills ₹5,000.00'})).toBeVisible();
     await expect(breakdown).toHaveCount(0);
-    await expect(total.locator('dd')).toHaveText(['₹20,000.00','₹2,200.00','₹17,800.00']);
+    await expect(total.locator('dd')).toHaveText(['₹22,400.00','₹2,200.00','₹20,200.00']);
     await capture('02b-unused-budget');
     await record();
     await expect(unused).toHaveCount(0);
@@ -1151,7 +1160,8 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     await capture('04-household');
     await group('Monthly bills ₹0.00 / ₹5,000.00').click();
     await expect(detail.locator('dl > div').filter({hasText:'Allocated to bills'}).getByText('₹4,000.00',{exact:true})).toBeVisible();
-    await expect(detail.getByText('Not yet allocated · ₹1,000.00',{exact:true})).toBeVisible();
+    await expect(detail.getByText(/Not yet allocated|More needed/u)).toHaveCount(0);
+    await expect(detail.getByRole('button',{name:'Set budget',exact:true})).toHaveCount(0);
     await expect(detail.getByRole('button',{name:/Home EMI|School fees/})).toHaveCount(0);
     await expect(detail.getByRole('button',{name:'Pay bill',exact:true})).toHaveCount(0);
     await capture('05-monthly-bills');
@@ -1170,13 +1180,15 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     expect(seed.writes[0]).toMatchObject({kind:'billPay',amountMinor:'10000',obligationId:id(17)});
     await back();
     await expect(budget.getByRole('heading',{name:'Monthly budget'})).toBeVisible();
-    await expect(total.locator('dd')).toHaveText(['₹20,000.00','₹2,300.00','₹17,700.00']);
+    await expect(total.locator('dd')).toHaveText(['₹22,400.00','₹2,300.00','₹20,100.00']);
     await record();
     await expect(recordPanel.getByRole('button',{name:/Home mobile.*1234/})).toHaveCount(0);
     await expect(recordPanel.getByRole('button',{name:/Work mobile.*5678/})).toBeVisible();
     await record();
-    await group('Debts & dues').click();
-    await expect(budget.locator('.r3-budget-dues dd')).toHaveText(['₹1,200.00','₹800.00']);
+    await expect(group('Debts & dues')).toHaveCount(0);
+    await nav.getByRole('button',{name:'Debts & Dues',exact:true}).click();
+    await expect(shell).toHaveAttribute('data-page','people');
+    await nav.getByRole('button',{name:'Budget',exact:true}).click();
     await group('Savings').click();
     await expect(budget.getByText(/Savings within bank.*₹2,000.00/)).toBeVisible();
     await budget.getByRole('combobox',{name:'Budget period'}).selectOption('date');
@@ -1189,7 +1201,8 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     await group('Monthly bills ₹100.00 / ₹5,000.00').click();
     await detail.getByRole('button',{name:'Add bill',exact:true}).click();
     const billForm=shell.locator('form[data-flow=bill]');
-    await expect(billForm.locator('select[name=category]')).toHaveValue('monthlyBillBudget');
+    await expect(billForm.locator('input[name=category]')).toHaveValue('monthlyBillBudget');
+    await expect(billForm.locator('select[name=billType] option[value=emi], select[name=billType] option[value=school]')).toHaveCount(0);
     await billForm.locator('select[name=billType]').selectOption('other');
     await billForm.locator('input[name=amount]').fill('1500');
     await billForm.locator('input[name=dueDate]').fill('2026-12-23');
@@ -1199,17 +1212,14 @@ test('Daily Ledger R3 budget: grouped review and exact period totals', async ({p
     expect(seed.writes).toHaveLength(2);
     expect(seed.writes[1]).toMatchObject({kind:'bill',category:'monthlyBillBudget',amountMinor:'150000',dueDate:'2026-12-23'});
     expect(seed.records.at(-1)?.entry.postings).toEqual([]);
-    await group('Monthly bills ₹100.00 / ₹5,000.00').click();
+    await group('Monthly bills ₹100.00 / ₹5,500.00').click();
     await expect(detail.locator('dl > div').filter({hasText:'Allocated to bills'}).getByText('₹5,500.00',{exact:true})).toBeVisible();
-    await expect(detail.getByText('More needed · ₹500.00')).toBeVisible();
-    await capture('07-allocation-shortfall');
-    await detail.getByRole('button',{name:/More needed.*Adjust allocation/}).click();
-    const planForm=shell.locator('form[data-flow=budget]');
-    await expect(planForm).toBeVisible();
+    await expect(detail.getByText(/Not yet allocated|More needed/u)).toHaveCount(0);
+    await expect(detail.getByRole('button',{name:/Home mobile.*1234/}).getByRole('img',{name:'Paid',exact:true})).toBeVisible();
+    await expect(detail.getByRole('button',{name:/Maintenance/}).getByRole('img',{name:'Paid',exact:true})).toHaveCount(0);
+    await capture('07-automatic-allocation-and-paid');
+    await expect(detail.getByRole('button',{name:'Set budget',exact:true})).toHaveCount(0);
     expect(seed.writes).toHaveLength(2);
-    await planForm.getByRole('button',{name:'Cancel',exact:true}).click();
-    await expect(planForm).not.toBeVisible();
-    await group('Monthly bills ₹100.00 / ₹5,000.00').click();
     const billsReport = await downloadReport(detail,'Monthly-bills');
     expect(billsReport.text).toMatch(/Monthly bills.*₹100\.00/);
     expect(billsReport.text).not.toMatch(/₹800\.00|₹1,400\.00/);
@@ -1447,6 +1457,9 @@ test('Daily Ledger R3 EMI card opens monthly instalments and isolated statements
     await expect(detail.getByRole('button',{name:/Appliance EMI.*2026-12-19.*₹500/})).toBeVisible();
     await expect(detail.getByRole('button',{name:/Scooter EMI.*2026-12-25.*₹750/})).toBeVisible();
     await expect(detail.getByText(/January only|Power Bill/)).toHaveCount(0);
+    await expect(detail.locator('.r3-budget-statement-table')).toContainText('First instalment payment');
+    await expect(detail.getByRole('button',{name:/Appliance EMI/})).not.toHaveAttribute('data-paid','true');
+    await expect(detail.getByRole('button',{name:'Set budget',exact:true})).toHaveCount(0);
     await snapshot('02-emi-month-details');
 
     await page.evaluate(() => {
@@ -1505,6 +1518,18 @@ test('Daily Ledger R3 EMI card opens monthly instalments and isolated statements
     await expect.poll(()=>seed.writes.length).toBe(2);
     expect(seed.records.at(-1)?.entry.postings).toEqual([]);
     await expect(budget.getByRole('button',{name:/^EMI\s*₹1,500\.00$/})).toBeVisible();
+    await budget.getByRole('button',{name:/^EMI\s*₹1,500\.00$/}).click();
+    await detail.getByRole('button',{name:/Phone instalment/}).click();
+    await detail.getByRole('button',{name:'Pay bill',exact:true}).click();
+    await pay.locator('[name=amount]').fill('250');
+    await pay.getByRole('button',{name:'Save',exact:true}).click();
+    await expect.poll(()=>seed.writes.length).toBe(3);
+    await budget.getByRole('button',{name:/^EMI\s*₹1,500\.00$/}).click();
+    await expect(detail.getByRole('button',{name:/Phone instalment/})).toHaveAttribute('data-paid','true');
+    await expect(detail.getByRole('button',{name:/Phone instalment/}).getByRole('img',{name:'Paid'})).toBeVisible();
+    await snapshot('04-emi-paid');
+    await detail.getByRole('button',{name:'Cancel',exact:true}).click();
+
     await budget.getByRole('button',{name:/^Monthly bills/}).click();
     await expect(detail.getByRole('button',{name:/Power Bill/})).toBeVisible();
     await expect(detail.getByText(/Appliance EMI|Scooter EMI|Phone instalment/)).toHaveCount(0);
@@ -2069,7 +2094,12 @@ test('Daily Ledger R3 Home shows three module entrances and retains quick paymen
     await back.click();
     await expect(shell.locator('.ms-cash')).toHaveText('₹1,080.00');
     await expect(shell.getByRole('button',{name:/Receivable.*142[.]05/u})).toBeVisible();
-    await cards.getByRole('button',{name:'Details',exact:true}).click();
+    const budgetCard=cards.getByRole('button',{name:/Monthly Budget.*Details/u});
+    await budgetCard.locator('.dl-r3-budgetbody').click();
+    await expect(shell).toHaveAttribute('data-page','budget');
+    await back.click();
+    await budgetCard.focus();
+    await page.keyboard.press('Enter');
     await expect(shell).toHaveAttribute('data-page','budget');
     await back.click();
     await cards.getByRole('button',{name:/Debts & Dues/u}).click();
@@ -2662,4 +2692,178 @@ test('Daily Ledger Business V1: Receive and Payment use one entry with verified 
     expect(daily.records.filter(({entry})=>entry.command.kind==='income').map(({entry})=>entry)).toEqual(
         daily.before.filter(({entry})=>entry.command.kind==='income').map(({entry})=>entry));
     expect(daily.records.slice(0,daily.before.length)).toEqual(daily.before);
+});
+
+test('Daily Ledger V23 phone approval screenshots preserve the reviewed budget route', async ({page}, info) => {
+    const daily=dailyFixture();
+    const base=(id:number)=>({version:1 as const,id:'01234567-1234-4567-8910-'+String(id).padStart(12,'0'),date:'2026-12-15',note:''});
+    const opening=post({...base(100),kind:'opening',wallet:'cash',amountMinor:'221000'});
+    const food=post({...base(101),kind:'budget',category:'food',amountMinor:'500000'});
+    const paid=post({...base(102),kind:'bill',billType:'mobileRecharge',category:'monthlyBillBudget',dueDate:'2026-12-15',amountMinor:'34900',note:'Mobile recharge · •••• 3490'});
+    const unpaid=post({...base(103),kind:'bill',billType:'internet',category:'monthlyBillBudget',dueDate:'2026-12-23',amountMinor:'79900',note:'Internet'});
+    const payment=post({...base(104),kind:'billPay',wallet:'cash',obligationId:paid.command.id,amountMinor:'34900'},paid);
+    const emi=post({...base(105),kind:'bill',billType:'emi',category:'monthlyBillBudget',dueDate:'2026-12-15',amountMinor:'50000',note:'ফোনের কিস্তি'});
+    const emiDue=post({...base(106),kind:'bill',billType:'emi',category:'monthlyBillBudget',dueDate:'2026-12-25',amountMinor:'75000',note:'স্কুটারের কিস্তি'});
+    const fee=post({...base(107),kind:'bill',billType:'school',category:'education',dueDate:'2026-12-15',amountMinor:'90000',note:'স্কুল ফি'});
+    const tuition=post({...base(108),kind:'bill',billType:'school',category:'education',dueDate:'2026-12-23',amountMinor:'60000',note:'টিউশন ফি'});
+    const emiPay=post({...base(109),kind:'billPay',wallet:'cash',obligationId:emi.command.id,amountMinor:'50000'},emi);
+    const feePay=post({...base(110),kind:'billPay',wallet:'cash',obligationId:fee.command.id,amountMinor:'90000'},fee);
+    const extra=post({...base(111),kind:'expense',wallet:'cash',category:'education',amountMinor:'30000',note:'বই-খাতা'});
+    daily.records.splice(0,daily.records.length,...[opening,food,paid,unpaid,payment,emi,emiDue,fee,tuition,emiPay,feePay,extra].map((entry,index)=>({revision:String(index+1),entry})));
+    await openDailyShell(page,false,'2026-12-15T06:00:00Z',daily,'₹161.00');
+    const shell=page.locator('.module-shell');
+    const shot=async (name:string) => {
+        await page.evaluate(()=>document.fonts.ready);
+        await fits(page);
+        await page.screenshot({path:info.outputPath(name+'.png'),scale:'css',animations:'disabled'});
+    };
+    await (await dailyMenu(page)).getByRole('button',{name:'Settings'}).click();
+    await page.getByRole('dialog').locator('select.lang').selectOption('bn');
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await expect(shell.locator('.ms-header h1')).toHaveText('দৈনিক হিসাব');
+    const card=shell.locator('.dl-r3-budget-card');
+    await card.scrollIntoViewIfNeeded();
+    await shot('02-Daily-Ledger-Home');
+    await card.locator('.dl-r3-budgetbody').click();
+    const budget=shell.locator('.daily-budget-dashboard');
+    const controls=budget.locator('.r3-budget-controls');
+    const row=async()=>controls.locator('select,input,button').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().top)));
+    expect(new Set(await row()).size).toBe(1);
+    await page.setViewportSize({width:320,height:720});
+    expect(new Set(await row()).size).toBe(1);
+    await page.setViewportSize({width:393,height:851});
+    await expect(budget.locator('.r3-budget-group')).toHaveText(['সংসার','অন্যান্য','সঞ্চয়']);
+    await expect(budget.locator('.daily-budget-totals dd')).toHaveText(['₹৮,৮৯৮.০০','₹২,০৪৯.০০','₹৬,৮৪৯.০০']);
+    await shot('03-Month-and-Budget');
+    await budget.locator('.r3-budget-groups').scrollIntoViewIfNeeded();
+    await shot('04-Budget-Categories');
+    await budget.getByRole('button',{name:'সংসার',exact:true}).click();
+    await budget.getByRole('button',{name:/^মাসিক বিল/}).click();
+    const dialog=shell.getByRole('dialog');
+    const paidRow=dialog.getByRole('button',{name:/Mobile recharge/});
+    await expect(paidRow).toHaveAttribute('data-paid','true');
+    await expect(paidRow).toHaveCSS('background-color','rgb(239, 250, 243)');
+    await expect(paidRow.getByRole('img',{name:'পরিশোধ হয়েছে'})).toBeVisible();
+    await expect(paidRow.getByText('পরিশোধ হয়েছে',{exact:true})).toHaveCount(0);
+    await expect(dialog.locator('.r3-budget-statement .daily-breakdown')).toHaveCount(0);
+    await expect(dialog.locator('.r3-budget-statement-table tbody tr')).toHaveCount(1);
+    await expect(dialog.getByRole('button',{name:'বাজেট সেট করুন',exact:true})).toHaveCount(0);
+    await expect(dialog.getByText(/এখনও ভাগ করা হয়নি/u)).toHaveCount(0);
+    await expect(dialog.getByRole('button',{name:/বিল যোগ করুন/u})).toBeVisible();
+
+    await expect(dialog.getByRole('button',{name:/Internet/}).locator('.r3-paid-bill')).toHaveCount(0);
+    await shot('05-Monthly-Bills');
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await budget.getByRole('button',{name:/^কিস্তি\s/}).click();
+    await expect(dialog.getByRole('button',{name:'কিস্তি যোগ করুন',exact:true})).toBeVisible();
+    await expect(dialog.getByRole('button',{name:/ফোনের কিস্তি/})).toHaveAttribute('data-paid','true');
+    await expect(dialog.getByRole('button',{name:/স্কুটারের কিস্তি/})).not.toHaveAttribute('data-paid','true');
+    await expect(dialog.locator('.r3-budget-statement-table tbody tr')).toHaveCount(1);
+    await shot('06-EMI');
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await budget.getByRole('button',{name:/^পড়াশোনা\s/}).click();
+    await expect(dialog.getByRole('button',{name:'ফি যোগ করুন',exact:true})).toBeVisible();
+    await expect(dialog.getByRole('button',{name:/স্কুল ফি/})).toHaveAttribute('data-paid','true');
+    await expect(dialog.getByRole('button',{name:/টিউশন ফি/})).not.toHaveAttribute('data-paid','true');
+    await expect(dialog.locator('.r3-budget-statement-table')).toContainText('বই-খাতা');
+    await expect(dialog.getByRole('button',{name:'বাড়তি খরচ লিখুন',exact:true})).toBeVisible();
+    await shot('07-Education');
+    await dialog.getByRole('button',{name:'ফি যোগ করুন',exact:true}).click();
+    const feeForm=shell.locator('form[data-flow=bill]');
+    await expect(feeForm.locator('[name=billType]')).toHaveValue('school');
+    await expect(feeForm.locator('[name=category]')).toHaveValue('education');
+    await feeForm.locator('[name=amount]').fill('300');
+    await feeForm.locator('[name=dueDate]').fill('2026-12-27');
+    await feeForm.locator('[name=note]').fill('অতিরিক্ত টিউশন ফি');
+    await feeForm.locator('button[type=submit]').click();
+    await expect.poll(()=>daily.writes.length).toBe(1);
+    expect(daily.writes[0]).toMatchObject({kind:'bill',billType:'school',category:'education',amountMinor:'30000'});
+    expect(daily.records.at(-1)?.entry.postings).toEqual([]);
+    await expect(budget.getByRole('button',{name:/পড়াশোনা.*১,৮০০/})).toBeVisible();
+    await budget.getByRole('button',{name:/পড়াশোনা.*১,৮০০/}).click();
+    await dialog.getByRole('button',{name:'বাড়তি খরচ লিখুন',exact:true}).click();
+    const extraForm=shell.locator('form[data-flow=expense]');
+    await extraForm.locator('[name=amount]').fill('25');
+    await extraForm.locator('[name=note]').fill('পেন্সিল');
+    await extraForm.locator('button[type=submit]').click();
+    await expect.poll(()=>daily.writes.length).toBe(2);
+    expect(daily.writes[1]).toMatchObject({kind:'expense',category:'education',amountMinor:'2500'});
+    await expect(budget.getByRole('button',{name:/পড়াশোনা.*১,২২৫.*১,৮০০/})).toBeVisible();
+
+
+    await shell.getByRole('navigation').getByRole('button',{name:'হোম',exact:true}).click();
+    await shell.getByRole('navigation').getByRole('button',{name:'হোম',exact:true}).click();
+    const modules=page.locator('[data-workspace-card]');
+    await expect(modules.first()).toBeVisible();
+    await expect(page.locator('[data-workspace-card="farm"]')).toHaveCount(0);
+    await shot('01-Main-Home');
+    expect(daily.writes).toHaveLength(2);
+});
+
+test('Daily Ledger household card opens anywhere and guards unsupported live removal', async ({page},info) => {
+    const seed=await openDailyShell(page);
+    const shell=page.locator('.module-shell');
+    const budget=shell.locator('.daily-budget-dashboard');
+    await shell.locator('.ms-bottom').getByRole('button',{name:'Budget',exact:true}).click();
+    await budget.getByRole('button',{name:'Household',exact:true}).click();
+    const card=(name:RegExp)=>budget.getByRole('button',{name});
+    await card(/^Food/).locator('small').click();
+    await expect(shell.getByRole('dialog')).toBeVisible();
+    await shell.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+    async function hold(name:RegExp) {
+        const box=await card(name).boundingBox();
+        if(!box) throw new Error('Missing household card');
+        const session=await page.context().newCDPSession(page);
+        try {
+            await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+30,y:box.y+22}]});
+            await expect(shell.locator('.r3-household-card-actions')).toBeVisible();
+            await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        } finally { await session.detach(); }
+    }
+    const actions=shell.locator('.r3-household-card-actions');
+    await hold(/^Food/);
+    await expect(actions.getByRole('button',{name:'Remove card',exact:true})).toHaveCount(0);
+    expect(seed.writes).toEqual([]);
+    await page.evaluate(()=>window.dispatchEvent(new Event('orbis-native-back',{cancelable:true})));
+    await expect(actions).toHaveCount(0);
+    await expect(card(/^Food/)).toBeVisible();
+    await card(/^Food/).press('Shift+F10');
+    await actions.getByRole('button',{name:'Edit name',exact:true}).click();
+    await actions.getByRole('textbox',{name:'Name'}).fill('Meals');
+    await actions.getByRole('button',{name:'Save',exact:true}).click();
+    await expect(card(/^Meals/)).toBeVisible();
+    expect(seed.writes).toEqual([]);
+    expect(seed.records.slice(0,seed.before.length)).toEqual(seed.before);
+});
+
+test('Daily Ledger reopens with removed household accounting and keeps unrelated entries', async ({page},info) => {
+    const seed=await openDailyShell(page,false,'2026-12-08T06:30:00Z',dailyFixture(false,false,false,true));
+    const shell=page.locator('.module-shell');
+    const budget=shell.locator('.daily-budget-dashboard');
+    const household=async()=>{
+        await shell.locator('.ms-bottom').getByRole('button',{name:'Budget',exact:true}).click();
+        await budget.getByRole('button',{name:'Household',exact:true}).click();
+    };
+    await household();
+    const food=budget.getByRole('button',{name:/^Food/});
+    await food.press('Shift+F10');
+    const actions=shell.locator('.r3-household-card-actions');
+    await actions.getByRole('button',{name:'Delete',exact:true}).click();
+    await expect(actions.getByText('Affected records: 1')).toBeVisible();
+    await expect(actions.getByRole('alert')).toContainText('Cash, expenses and dues will be recalculated.');
+    expect(seed.writes).toEqual([]);
+    await page.screenshot({path:info.outputPath('household-live-confirmation.png'),scale:'css'});
+    await actions.getByRole('button',{name:'Delete with its records',exact:true}).click();
+    await expect(food).toHaveCount(0);
+    await expect(budget.getByRole('button',{name:/^Monthly bills/i})).toBeVisible();
+    expect(seed.writes).toMatchObject([{kind:'householdRemoval',key:'food',operationIds:[seed.before[3].entry.command.id]}]);
+    expect(seed.records.slice(0,seed.before.length)).toEqual(seed.before);
+    await shell.getByRole('navigation').getByRole('button',{name:'Home',exact:true}).click();
+    await expect(shell.locator('.ms-cash')).toHaveText('₹1,730.00');
+    await page.reload();
+    await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
+    await expect(shell.locator('.ms-cash')).toHaveText('₹1,730.00');
+    await household();
+    await expect(food).toHaveCount(0);
+    await page.screenshot({path:info.outputPath('household-live-after-removal.png'),scale:'css'});
 });

@@ -38,7 +38,7 @@
 }
 .module-shell.dl-r3 .dl-r3-bottom button[aria-current="page"] { color:#a5e4ff; }
 .dl-r3 :is(.dl-r3-header,.dl-r3-bottom) button:focus-visible {outline:2px solid #fff;outline-offset:-3px;}
-.dl-r3-main :is(.dl-r3-metric,.dl-r3-hero,.dl-r3-sectionbar button,.dl-r3-tile) { cursor:pointer; font:inherit; }
+.dl-r3-main :is(.dl-r3-metric,.dl-r3-hero,.dl-r3-budget-card,.dl-r3-tile) { cursor:pointer; font:inherit; }
 .dl-r3-toolbar { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:5px;margin-bottom:10px; }
 .dl-r3-pill { border:1px solid var(--r3-line);background:#f0f4fc;border-radius:24px;display:flex;align-items:center;gap:6px;
   padding:5px 10px;min-height:35px;min-width:0;font-size:.75rem;font-weight:650;color:var(--r3-blue); }
@@ -83,7 +83,7 @@
 [data-tone=due] > .dl-r3-tileicon {color:#764597;background:#f0eafa;}
 .dl-r3-sectionbar {display:flex;align-items:center;gap:8px;padding:11px 13px;font-weight:750;background:linear-gradient(100deg,#f9fbff,#e7effd);}
 .dl-r3-sectionbar > svg {color:var(--r3-green);}
-.dl-r3-sectionbar button {display:flex;gap:3px;align-items:center;margin-inline-start:auto;min-height:32px;padding:0;font-size:.75rem;border:0;background:transparent;color:var(--r3-blue);}
+.dl-r3-sectionbar .dl-r3-card-details {display:flex;gap:3px;align-items:center;margin-inline-start:auto;min-height:32px;padding:0;font-size:.75rem;border:0;background:transparent;color:var(--r3-blue);}
 .dl-r3-budgetbody {padding:12px 13px;background:linear-gradient(145deg,#fff,#f2f6fd);}
 .dl-r3-spread,.dl-r3-progress {display:flex;align-items:center;justify-content:space-between;gap:9px;}
 .dl-r3-progress {margin-top:8px;}
@@ -397,9 +397,14 @@
 .dl-r3 .r3-budget-allocation strong[data-shortfall="true"] {color:var(--r3-red);}
 .dl-r3 .r3-household-only {padding:8px;display:grid;background:transparent;border:0;}
 .dl-r3 .r3-household-only li {margin-bottom:8px;}
-.dl-r3 .r3-household-only .r3-budget-card {position:relative;}
-.dl-r3 .r3-household-only .r3-budget-card button::after {content:"";position:absolute;inset:0;}
-.dl-r3 .r3-household-only .r3-budget-card button:focus-visible::after {outline:2px solid #2863a9;border-radius:11px;}
+.dl-r3 .r3-household-only .r3-budget-whole-row {
+  inline-size:100%;padding:10px;display:grid;gap:8px;text-align:start;
+  color:var(--r3-ink);background:#f7faff;border:1px solid var(--r3-line);border-radius:11px;
+  touch-action:pan-y;-webkit-touch-callout:none;
+}
+.dl-r3 .r3-budget-row-title {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.dl-r3 .r3-budget-row-title > span {font-size:.85rem;text-align:end;}
+.dl-r3 .r3-budget-whole-row:focus-visible {outline:2px solid #2863a9;outline-offset:2px;}
 .dl-r3 .r3-household-only .r3-budget-bill-shortcut > button {border:1px solid var(--r3-line);border-radius:11px;}
 
 .dl-r3 .r3-budget-allocation dl {flex-basis:100%;margin:0;}
@@ -472,6 +477,30 @@
 /* The home keeps R3 artwork and gives each existing module its own entrance. */
 .dl-r3-home-modules {display:grid;gap:7px;min-width:0}
 .dl-r3-home-modules .dl-r3-card {margin:0}
+.dl-r3-home-modules .dl-r3-budget-card {
+  display:block;width:100%;padding:0;text-align:start;color:inherit;
+}
+.dl-r3-budget-card .dl-r3-budgetbody {display:block}
+.dl-r3-budget-card:focus-visible {outline:2px solid var(--r3-blue);outline-offset:2px}
+.dl-r3 .r3-budget-controls[data-period="month"][data-set-plan="true"] {
+  display:grid;grid-template-columns:minmax(48px,.52fr) minmax(105px,1.13fr) minmax(86px,1fr);
+  gap:clamp(4px,1.4vw,7px);max-inline-size:32rem;
+}
+.dl-r3 .r3-budget-controls[data-period="month"][data-set-plan="true"] > :is(input,select,button) {
+  width:100%;padding-inline:clamp(4px,1.3vw,8px);font-size:clamp(.68rem,3.2vw,.93rem);
+}
+.dl-r3 .r3-budget-controls[data-period="month"] > button {justify-content:center}
+.dl-r3 .r3-budget-controls[data-period="month"] > button svg {flex:none}
+.dl-r3 .r3-budget-bill-links .r3-bill-list-row {
+  display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:8px;
+  text-align:start;
+}
+.dl-r3 .r3-bill-list-amount {white-space:nowrap;}
+.dl-r3 .r3-budget-bill-links .r3-bill-list-row[data-paid] {
+  background:#effaf3;border-color:#b9dec6;
+}
+.dl-r3 .r3-bill-list-row[data-paid] :is(.r3-bill-list-amount,.r3-paid-bill) {color:#145638;}
+.dl-r3 .r3-paid-bill {display:grid;place-items:center;}
 .dl-r3 .dl-r3-home-module {
   display:grid;align-items:center;grid-template-columns:30px minmax(0,1fr) 16px;gap:9px;
   min-width:0;padding:8px 12px;text-align:start;border:1px solid var(--r3-line);border-radius:12px;
