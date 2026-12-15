@@ -43,27 +43,40 @@ function setup(initial:readonly Entry[] = [], overrides:Partial<LedgerStore>={},
   return {links,store,list,save,journal,view}
 }
 
-it('routes the exact menu groups to existing panels, keeps business writes inactive, and hands off canonical settings, backup, and help',async()=>{
-  const {links,save,view}=setup([person()])
+const selectSection=(section:string,action:string)=>{
+  menu()
+  const heading=within(layers()).getByText(section,{selector:'summary',exact:true})
+  fireEvent.click(heading)
+  fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:action}))
+}
+
+it('opens Monthly Budget overview and returns Home before opening categories',async()=>{
+  const {save,view}=setup([person()])
   await screen.findByRole('region',{name:'Current balance'})
-  const selectSection=(section:string,action:string)=>{
-    menu()
-    const heading=within(layers()).getByText(section,{selector:'summary',exact:true})
-    fireEvent.click(heading)
-    fireEvent.click(within(heading.closest('details')!).getByRole('button',{name:action}))
-  }
   selectSection('Monthly Budget','Budget overview')
   expect(view.container.querySelector('.daily-budget-dashboard')).toBeVisible()
   fireEvent.click(nav().getByRole('button',{name:'Home'}))
   expect(screen.getByRole('region',{name:'Current balance'})).toBeVisible()
   selectSection('Monthly Budget','Categories')
   expect(screen.getByRole('button',{name:'Budget categories'})).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('opens Monthly Budget bills, savings and transaction history',async()=>{
+  const {save,view}=setup([person()])
+  await screen.findByRole('region',{name:'Current balance'})
   selectSection('Monthly Budget','Monthly bills')
   expect(view.container.querySelector('.daily-panel')).toBeVisible()
   selectSection('Monthly Budget','Savings')
   expect(screen.getByRole('button',{name:'Set savings amount'})).toBeVisible()
   selectSection('Monthly Budget','Transaction history')
   expect(view.container.querySelector('.daily-history-scroll')??view.container.querySelector('.daily-ledger-filters')).toBeInTheDocument()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('routes Debts & Dues filters, person details, native Back and transaction history',async()=>{
+  const {save,view}=setup([person()])
+  await screen.findByRole('region',{name:'Current balance'})
   selectSection('Debts & Dues','Receivables')
   expect(view.container.querySelector('button[data-direction="lend"]')).toHaveAttribute('aria-pressed','true')
   selectSection('Debts & Dues','Payables')
@@ -74,6 +87,12 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   act(()=>{expect(back()).toBe(false)})
   expect(view.container.querySelector('.daily-person-page')).toBeNull()
   selectSection('Debts & Dues','Transaction history')
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('routes Business overview and collections without enabling writes',async()=>{
+  const {save}=setup([person()])
+  await screen.findByRole('region',{name:'Current balance'})
   selectSection('Simple Business Accounts','Business overview')
   expect(screen.getByText(/Separate business records and statements/)).toBeVisible()
   menu()
@@ -87,6 +106,12 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   expect(screen.getByRole('button',{name:'+ Collection'})).toBeDisabled()
   expect(screen.getByRole('button',{name:'+ Expense'})).toBeDisabled()
   expect(screen.getByRole('region',{name:'Net cash profit'})).toHaveTextContent('—')
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('opens Reports and hands off backup, help and canonical settings',async()=>{
+  const {save,links}=setup([person()])
+  await screen.findByRole('region',{name:'Current balance'})
   menu()
   clickIn(/Reports/)
   expect(nav().getByRole('button',{name:'Daily Ledger'})).toHaveAttribute('aria-current','page')
@@ -100,6 +125,12 @@ it('routes the exact menu groups to existing panels, keeps business writes inact
   expect(screen.getByRole('button',{name:/Opening balance · Cash/})).toBeVisible()
   fireEvent.click(nav().getByRole('button',{name:'Home'}))
   expect(screen.getByRole('region',{name:'Current balance'})).toBeVisible()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('keeps the active module and hands off Khata and Main Home',async()=>{
+  const {save,links}=setup([person()])
+  await screen.findByRole('region',{name:'Current balance'})
   menu();clickIn(/^Modules/u);clickIn(/Daily Ledger/)
   expect(links.onModule).not.toHaveBeenCalled()
   menu();clickIn(/^Modules/u);clickIn('Khata Boi')

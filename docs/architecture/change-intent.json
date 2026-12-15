@@ -4,7 +4,9 @@
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
     "scripts/web-e2e/change-evidence.json": "100644:27d180890105a89aa01c72b3f25fb42a10131bd2",
-    "src/daily-ledger/DailyLedger.tsx": "100644:1e625298f4f7be52788bb27287af999c83b96da1"
+    "src/daily-ledger/DailyLedger.tsx": "100644:1e625298f4f7be52788bb27287af999c83b96da1",
+    "src/daily-ledger/DailyLedgerShell.test.tsx": "100644:9cdee9df3660310d352fee00216dbf81fe7f795b",
+    "scripts/omair/registry.json": "100644:c8fffd7bfb039fb2405e1db5bfb6b882f604e799"
   },
   "groups": [
     {
@@ -44,6 +46,41 @@
       "syncV2": "NONE",
       "scopeReason": "One production component and existing reviewed mapping only; retain original accounts, identifiers, ordering, exported data, CI and reporting.",
       "testReason": "Existing exact scenarios exercise posted receipt/order, corrections and lost responses, Household/category, forms and stable history/exports; red/green static rule analysis guards structural change.",
+      "syncReason": "No database, backup or sync transport changes."
+    },
+    {
+      "paths": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "scripts/omair/registry.json"
+      ],
+      "problem": "Combined shell navigation test exceeds default Termux deadline.",
+      "features": [
+        "DL-SHELL",
+        "DL-BUDGET",
+        "DL-PERSONAL"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B10"
+      ],
+      "intent": "Split navigation into independent focused cases with the default timeout.",
+      "behavior": "Retain all existing route transitions, handoffs and assertions; assert no save per case.",
+      "contract": "Test-only change.",
+      "persistence": "No changes to writers or storage.",
+      "verification": "Run the focused default-timeout test and all mapped regressions.",
+      "reviewNotes": "Retain fixture data and existing production behavior.",
+      "tests": [
+        "src/daily-ledger/DailyLedgerShell.test.tsx"
+      ],
+      "evidence": [
+        "Quality run 49426994106 job 152141843151 strict Sonar output, owner private #395 pre-push evidence."
+      ],
+      "syncV2": "NONE",
+      "scopeReason": "Test partition and exact OMAIR test-anchor maintenance only.",
+      "testReason": "Exercise each navigation group independently.",
       "syncReason": "No database, backup or sync transport changes."
     }
   ]

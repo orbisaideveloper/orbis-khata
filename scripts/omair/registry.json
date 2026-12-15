@@ -4678,7 +4678,27 @@
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
-              "anchor": "routes the exact menu groups to existing panels, keeps business writes inactive, and hands off canonical settings, backup, and help"
+              "anchor": "opens Monthly Budget overview and returns Home before opening categories"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "opens Monthly Budget bills, savings and transaction history"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "routes Debts & Dues filters, person details, native Back and transaction history"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "routes Business overview and collections without enabling writes"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "opens Reports and hands off backup, help and canonical settings"
+            },
+            {
+              "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
+              "anchor": "keeps the active module and hands off Khata and Main Home"
             },
             {
               "path": "src/accounting/server-gateway.test.ts",
@@ -14150,7 +14170,7 @@
             },
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
-              "anchor": "routes the exact menu groups to existing panels"
+              "anchor": "routes Business overview and collections without enabling writes"
             },
             {
               "path": "src/module-shell/ModuleShell.test.tsx",
