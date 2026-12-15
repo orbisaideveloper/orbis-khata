@@ -32,7 +32,7 @@ export function visibleHouseholdLedger(entries: readonly Entry[]) {
 function matchesBill(command: Command, originals: ReadonlyMap<string,Command>, key: string) {
   if (command.kind !== 'bill' && command.kind !== 'billSeries' && command.kind !== 'billOccurrence') return false
   const bill = billDetails(command, originals)
-  if (!bill) throw Error('DAILY_CATEGORY_REMOVAL_REFERENCE')
+  if (!bill) throw new Error('DAILY_CATEGORY_REMOVAL_REFERENCE')
   if (bill.billType === 'emi') return key === 'emi'
   if (bill.billType === 'school') return key === 'education' && bill.category === 'education'
   return key === bill.category
@@ -58,17 +58,17 @@ function extendAndVerify(entries: readonly Entry[], selected:Set<string>) {
   for (const {command} of entries) {
     if (command.kind==='reversal' && selected.has(command.originalId)) selected.add(command.id)
     if ('correctionOf' in command && command.correctionOf &&
-        selected.has(command.correctionOf)!==selected.has(command.id)) throw Error('DAILY_CATEGORY_REMOVAL_DEPENDENCY')
+        selected.has(command.correctionOf)!==selected.has(command.id)) throw new Error('DAILY_CATEGORY_REMOVAL_DEPENDENCY')
   }
 }
 
 /** Stable plan from the current owner snapshot, never a caller-supplied list of rows to delete. */
 export async function householdRemovalPlan(raw: readonly Entry[], assignments: readonly CategoryAssignment[], key:string) {
-  if (!validHouseholdRemovalKey(key)) throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
-  if (removalMarkers(raw).some(row=>row.key===key)) throw Error('DAILY_CATEGORY_ALREADY_REMOVED')
+  if (!validHouseholdRemovalKey(key)) throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
+  if (removalMarkers(raw).some(row=>row.key===key)) throw new Error('DAILY_CATEGORY_ALREADY_REMOVED')
   const entries=visibleHouseholdLedger(raw)
   const originals=new Map(entries.map(({command})=>[command.id,command]))
-  if (originals.size!==entries.length) throw Error('DAILY_CATEGORY_REMOVAL_REFERENCE')
+  if (originals.size!==entries.length) throw new Error('DAILY_CATEGORY_REMOVAL_REFERENCE')
   const links=new Map(assignments.map(row=>[row.operationId,row.categoryId]))
   const custom=householdRemovalCategoryId(key)
   const selected=new Set<string>()
@@ -76,8 +76,9 @@ export async function householdRemovalPlan(raw: readonly Entry[], assignments: r
     if (directMatch(command,key,custom,links.get(command.id),originals)) selected.add(command.id)
   }
   extendAndVerify(entries,selected)
-  if (selected.size>5000) throw Error('DAILY_CATEGORY_REMOVAL_LIMIT')
-  const operationIds=[...selected].sort()
+  if (selected.size>5000) throw new Error('DAILY_CATEGORY_REMOVAL_LIMIT')
+  // Keep the protocol order identical to the journal validator's code-unit order.
+  const operationIds=[...selected].sort((left,right)=>left < right ? -1 : Number(left > right))
   const bytes=new TextEncoder().encode(JSON.stringify({key,operationIds}))
   const expected=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), byte=>byte.toString(16).padStart(2,'0')).join('')
   return {operationIds,expected}
@@ -85,30 +86,35 @@ export async function householdRemovalPlan(raw: readonly Entry[], assignments: r
 
 export async function prepareHouseholdRemoval(raw:readonly Entry[], assignments:readonly CategoryAssignment[],
   request:HouseholdRemovalRequest, day:string):Promise<HouseholdRemoval> {
-  if(!validRemovalRequest(request) || !validDate(day)) throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
+  if(!validRemovalRequest(request) || !validDate(day)) throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
   const plan=await householdRemovalPlan(raw,assignments,request.key)
-  if(plan.expected!==request.expected) throw Error('DAILY_CATEGORY_REMOVAL_STALE')
+  if(plan.expected!==request.expected) throw new Error('DAILY_CATEGORY_REMOVAL_STALE')
   return {version:1,id:request.id,date:day,note:'',kind:'householdRemoval',key:request.key,operationIds:plan.operationIds}
+}
+
+function referencedOperations(command:Command): readonly (string|undefined)[] {
+  switch (command.kind) {
+    case 'reversal': return [command.originalId]
+    case 'billOccurrence': return [command.seriesId]
+    case 'billPay': return [command.obligationId,command.correctionOf]
+    default: return 'correctionOf' in command ? [command.correctionOf] : []
+  }
 }
 
 /** Gate ordinary writes: a disabled category or removed receipt cannot be referenced by a stale UI. */
 export function assertHouseholdRemovalWrite(command:Command, markers:readonly HouseholdRemoval[], assigned?:string) {
   if(markers.length===0) return
-  const refs =
-    command.kind==='reversal' ? [command.originalId] :
-    command.kind==='billOccurrence' ? [command.seriesId] :
-    command.kind==='billPay' ? [command.obligationId, command.correctionOf] :
-    'correctionOf' in command ? [command.correctionOf] : []
+  const refs = referencedOperations(command)
   for (const {key,operationIds} of markers) {
-    if (refs.some(id=>id && operationIds.includes(id))) throw Error('DAILY_CATEGORY_ALREADY_REMOVED')
+    if (refs.some(id=>id && operationIds.includes(id))) throw new Error('DAILY_CATEGORY_ALREADY_REMOVED')
     const custom=householdRemovalCategoryId(key)
     if (command.kind!=='billOccurrence' && directMatch(command,key,custom,assigned,new Map()))
-      throw Error('DAILY_CATEGORY_ALREADY_REMOVED')
+      throw new Error('DAILY_CATEGORY_ALREADY_REMOVED')
   }
 }
 
 export async function replayHouseholdRemoval(existing:HouseholdRemoval, request:HouseholdRemovalRequest) {
   const bytes=new TextEncoder().encode(JSON.stringify({key:existing.key,operationIds:existing.operationIds}))
   const expected=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), byte=>byte.toString(16).padStart(2,'0')).join('')
-  if(existing.key!==request.key || expected!==request.expected) throw Error('DAILY_CATEGORY_REMOVAL_STALE')
+  if(existing.key!==request.key || expected!==request.expected) throw new Error('DAILY_CATEGORY_REMOVAL_STALE')
 }

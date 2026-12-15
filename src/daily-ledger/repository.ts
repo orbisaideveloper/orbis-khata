@@ -78,7 +78,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     const records=await Promise.all(rows.map(read))
     guard()
     const markers=removalMarkers(records)
-    if (markers.length!==rows.length) throw Error('DAILY_RECORD_DAMAGED')
+    if (markers.length!==rows.length) throw new Error('DAILY_RECORD_DAMAGED')
     return markers
   }
   async function readCategoryRows(): Promise<CategoryRecord[]> {
@@ -138,7 +138,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     if (inserted.changes !== 1 || queued.changes !== 1) throw new Error('DAILY_SAVE_NOT_DURABLE')
     if (command.kind==='householdRemoval') {
       const indexed=await db.run('INSERT INTO daily_household_removal_index_v1(owner,operation) VALUES(?,?)',[owner,command.id])
-      if(indexed.changes!==1) throw Error('DAILY_SAVE_NOT_DURABLE')
+      if(indexed.changes!==1) throw new Error('DAILY_SAVE_NOT_DURABLE')
     }
     guard()
   }
@@ -344,7 +344,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
     },
     save(input: Command) {
       guard()
-      if(input.kind==='householdRemoval') throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
+      if(input.kind==='householdRemoval') throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
       return db.transaction(() => saveLocked(normalize(input)))
     },
     removeHouseholdCategory(request:HouseholdRemovalRequest) {
@@ -353,7 +353,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
         const existing=await find(request.id)
         if(existing) {
           const entry=await read(existing)
-          if (entry.command.kind!=='householdRemoval') throw Error('DAILY_ID_CONFLICT')
+          if (entry.command.kind!=='householdRemoval') throw new Error('DAILY_ID_CONFLICT')
           await replayHouseholdRemoval(entry.command,request)
           guard()
           return entry
@@ -361,7 +361,7 @@ export async function openDailyLedger(db: SqlitePort, codec: NativeRecordCodec, 
         const categories=await readCategoryRows()
         const custom=householdRemovalCategoryId(request.key)
         if(custom && !categories.some(category=>category.id===custom && category.parentId===householdCategoryRoot))
-          throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
+          throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
         const assignments=householdAssignments(await readCategoryAssignments(),categories)
         const command=await prepareHouseholdRemoval(await list(),assignments,request,today())
         return saveLocked(command)

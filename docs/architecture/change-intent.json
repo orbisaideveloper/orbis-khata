@@ -1,70 +1,22 @@
 {
   "schema": 1,
-  "base": "9298e6b0ed130488c6a41d7f333d89211e71d206",
+  "base": "00d7056fddcf512173d34616f0caf5a1348d5305",
   "reviewedObjects": {
+    ".github/workflows/full-web-e2e.yml": "100644:af30e90f039101d1cd8bb7b6c1eb0fb23943988b",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/account.spec.ts": "100644:e2ad999f8ef399eb82cb42afe2285e96cd58dc58",
-    "e2e-central/dashboard-details.spec.ts": "100644:8f6538b442acc322dc353e46a8198ec1e822c53e",
-    "e2e-central/household-removal-preview.spec.ts": "100644:924f8e04af8aaa80706fd5a777d4bbf21c6427f5",
-    "e2e-central/lottery-results.spec.ts": "100644:b87d9f109a2a55478b9011b2ba19768adc654f24",
-    "e2e/smoke.spec.ts": "100644:b6be43548d6cae8381df74641869e174800d4bcd",
-    "knip.json": "100644:d2dc12f6f9f8662e89e5eeafcbc7296cae94b27d",
-    "preview/daily-ledger/household-removal-review.html": "100644:89e4e4725d820dcee8b762ce179a7de8016f97fe",
-    "preview/daily-ledger/household-removal-review.tsx": "100644:41724f380e6717da211871a655ef9a5af50b506a",
-    "preview/daily-ledger/household-removal-sample.test.ts": "100644:b7da87c930040e5a7886f5bd3bd410821e678bef",
-    "preview/daily-ledger/household-removal-sample.ts": "100644:528e76f10c5ea69a40ba3c4d12ac252f8fa64901",
-    "scripts/omair/control-features.json": "100644:6e165ea2be79ea22ed130597b42a786d3a7467e6",
-    "scripts/omair/registry.json": "100644:790c9c632d58195b1f6ed89f0305820acbacf8bc",
-    "scripts/web-e2e/acceptance.json": "100644:f1edb0059401389ba0959fb7ec7079015cea28ea",
-    "scripts/web-e2e/change-evidence.json": "100644:f84a564cc0a5e41b36e983f190dcbdc486ad61a6",
-    "scripts/web-e2e/control-register.json": "100644:1a80d112d3f5409bb520b75db4cde71926759254",
-    "scripts/web-e2e/controls.json": "100644:9530970880af8fc79fbda19cf03f00a3463944f6",
-    "scripts/web-e2e/database-cases.json": "100644:2d00586eea6ba9117128e7db91820757147a53e3",
-    "scripts/web-e2e/features.json": "100644:5a4dae275a564458ed9767e6fe893c67c9b73d81",
-    "src/App.test.tsx": "100644:d5ed9623342c0c82e95640a4e51da01a14610a00",
-    "src/WorkspaceCards.test.tsx": "100644:b291416fe9fd7e494c2ead439556251a2cc48b2f",
-    "src/WorkspaceCards.tsx": "100644:7357841449177768027f4347c2507f3033c6fa74",
-    "src/daily-ledger/AndroidDailyLedger.tsx": "100644:e316aa3f9bbec6c2ad5ad5d4137c8b5b16ff7173",
-    "src/daily-ledger/DailyLedger.tsx": "100644:0586524018f19efb126c8de2e12e30d2f0f5e0a7",
-    "src/daily-ledger/DailyLedgerR3Chrome.tsx": "100644:78c440358e1fa12f7c2ca79e1e8a621247c664da",
-    "src/daily-ledger/HouseholdCardActions.test.tsx": "100644:c56a415b73642dcc751f9e1d9853505e5e8f9171",
-    "src/daily-ledger/HouseholdCardActions.tsx": "100644:a0c18f2b070f036cf6cf73f06d296b30650d77d7",
-    "src/daily-ledger/WebDailyLedger.tsx": "100644:2352cb928415c237bdfef86fd15e07527cb3008a",
-    "src/daily-ledger/backup.ts": "100644:d0be8d219c3160e80142dae5798759ebc6589455",
-    "src/daily-ledger/budget-coverage.test.ts": "100644:088a32daa793d342ffa7726334915f1d6aa7af9a",
-    "src/daily-ledger/budget.test.ts": "100644:06be5f062e46136bd9ed317fcc345de0ff45c99f",
-    "src/daily-ledger/budget.ts": "100644:7d253050c2ff9114cbb1d37945f39e8b8439bc08",
-    "src/daily-ledger/category-master.ts": "100644:1ff3d6086c03c5b34ff960f9c3bb190ef44d9d7c",
-    "src/daily-ledger/copy.ts": "100644:572cb092467aef1c55a620c84545fab49bf0eb9f",
-    "src/daily-ledger/daily-ledger-r3.css": "100644:e22145e6075804e28bb8e8614f87d9c637d2f6b0",
-    "src/daily-ledger/household-removal.ts": "100644:3214b7b4c911a894eb800a95acaab0687737bd7e",
-    "src/daily-ledger/journal.ts": "100644:bb4d74721e7cde1d0c1d98794c25921cf9d209e0",
-    "src/daily-ledger/ledger-store.ts": "100644:6a6c59da9f9f8024dc707613d0dba2894f3a29e1",
-    "src/daily-ledger/repository.ts": "100644:4796b0da9cd48f85b555d4989afe6a7e5366ee9f",
-    "src/daily-ledger/server-service.ts": "100644:a1195fa88d4c626e31b0b0ccad3bf7b072e89868",
-    "src/daily-ledger/web-contract.ts": "100644:80328e7f6412e885c48501842891f55e9038d514",
-    "src/daily-ledger/web-store.ts": "100644:b02a3cecb56b49062598593d7ee70046ffa6a44c",
-    "src/lottery-results/TicketResultDialog.tsx": "100644:d003245958d308167fcbd833a9a5f796d3a2e5d3",
-    "src/lottery-results/TicketSearch.test.tsx": "100644:4caa4ef5b036f750dcde48cde9ba7f7020355da0",
-    "src/lottery-results/ticket-result-dialog.css": "100644:0c6667f16f08f3a7c3a979ccc7ea43fbae8b952a",
-    "src/native-local/runtime.ts": "100644:f62c20468a26edfcaf763987be9c7e0a3ae90dab",
-    "supabase/functions/orbis-khata-data/daily-ledger-db.ts": "100644:44c5c41ca1dcea4f23e6dafba2486bc35dd679ea",
-    "tests/daily-ledger/repository.test.ts": "100644:30fdaa9a4332ded04c6d48d9448deac37bb09f06",
-    "tests/daily-ledger/web-postgres.test.ts": "100644:268bfb688f8553ce57b47795766c961396f74f16",
-    "vite.daily-ledger-preview.config.ts": "100644:f374ddb8334e784f3d3c3913d0dd0392efb0c17f"
+    "scripts/web-e2e/change-evidence.json": "100644:4cd96e3d44258563442c1b8d4419a52831b77505",
+    "scripts/web-e2e/test-with-change.test.mjs": "100644:4ab5f8dd9ed2ace77d1321ad9c1ac1e69c955938",
+    "src/daily-ledger/DailyLedger.tsx": "100644:f65870c3fa6bf6f8d2fd8bc390a653220b885285",
+    "src/daily-ledger/HouseholdCardActions.tsx": "100644:1cfeb07e527f4642feca751eafc461007bbb6657",
+    "src/daily-ledger/backup.ts": "100644:b43396257d352c570a2a5ae2644720b83766446d",
+    "src/daily-ledger/budget.ts": "100644:b9d033e0736a8da05602f699462e7ca36d492140",
+    "src/daily-ledger/household-removal.ts": "100644:aa34f6a40542ae3755f4c830fda150a32378bf57",
+    "src/daily-ledger/journal.ts": "100644:213bc23aab49be48aab7b1cc9c8f7964cb6ffb4a",
+    "src/daily-ledger/repository.ts": "100644:e19f66e93bfe0729e9bd5460aa392aca89a91b91",
+    "src/daily-ledger/web-store.ts": "100644:c85198d0454e3d7e78d72f6ea0e291b43cd75629"
   },
   "groups": [
     {
-      "paths": [
-        "src/WorkspaceCards.tsx",
-        "src/WorkspaceCards.test.tsx",
-        "src/App.test.tsx",
-        "e2e/smoke.spec.ts",
-        "e2e-central/dashboard-details.spec.ts"
-      ],
-      "features": [
-        "ROOT-ROUTES"
-      ],
       "controls": [],
       "views": [
         "B01",
@@ -72,168 +24,84 @@
         "B05",
         "B10"
       ],
-      "problem": "Farming card shown before availability.",
-      "intent": "Filter launcher visibility only.",
-      "behavior": "Hide Farming from the guest and authenticated main workspace while keeping module selectors and saved position intact.",
-      "contract": "Same entry IDs, effective journal, balances, category semantics and navigation authority; no product behavior outside preview scope.",
-      "persistence": "No new write, schema, payment path, cache or data sync. Bills use existing settlement writer.",
-      "verification": "Guest Home hides Farming in Bengali, Hindi and English; Bengali browser smoke keeps Khata openable and preserves the signed-out Lottery placeholder. Signed-in Home and persisted order remain covered. Signed-in Bengali, Hindi and English desktop/mobile assert exactly the five non-Farming cards and retained keyboard reordering.",
-      "reviewNotes": "Owner approved the Main Home preview; the Farming entry remains available in its module selector.",
-      "tests": [
-        "src/WorkspaceCards.test.tsx",
-        "central-daily-r3-home-modules",
-        "src/App.test.tsx",
-        "smoke-smoke-01",
-        "central-dashboard-details-01",
-        "central-dashboard-details-02",
-        "central-dashboard-details-03"
-      ],
-      "evidence": [
-        "Owner V23 call, 15 Dec IST; synthetic full-app mobile screenshot and repository-pinned local reports."
-      ],
       "syncV2": "NONE",
-      "scopeReason": "Only the five owner-reviewed preview requests.",
-      "testReason": "Mapped component, projection and browser journeys exercise the exact affected paths.",
-      "syncReason": "No protocol, storage, permissions, activation or command formats changed."
-    },
-    {
+      "syncReason": "No Sync V2 data, transport, contracts or switches change.",
       "paths": [
-        "docs/architecture/change-intent.json",
-        "e2e-central/account.spec.ts",
-        "e2e-central/household-removal-preview.spec.ts",
-        "knip.json",
-        "preview/daily-ledger/household-removal-review.html",
-        "preview/daily-ledger/household-removal-review.tsx",
-        "preview/daily-ledger/household-removal-sample.test.ts",
-        "preview/daily-ledger/household-removal-sample.ts",
-        "scripts/omair/control-features.json",
-        "scripts/omair/registry.json",
-        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/controls.json",
-        "scripts/web-e2e/features.json",
-        "src/daily-ledger/AndroidDailyLedger.tsx",
         "src/daily-ledger/DailyLedger.tsx",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx",
-        "src/daily-ledger/HouseholdCardActions.test.tsx",
         "src/daily-ledger/HouseholdCardActions.tsx",
-        "src/daily-ledger/WebDailyLedger.tsx",
         "src/daily-ledger/backup.ts",
-        "src/daily-ledger/budget-coverage.test.ts",
-        "src/daily-ledger/budget.test.ts",
         "src/daily-ledger/budget.ts",
-        "src/daily-ledger/category-master.ts",
-        "src/daily-ledger/copy.ts",
-        "src/daily-ledger/daily-ledger-r3.css",
         "src/daily-ledger/household-removal.ts",
         "src/daily-ledger/journal.ts",
-        "src/daily-ledger/ledger-store.ts",
         "src/daily-ledger/repository.ts",
-        "src/daily-ledger/server-service.ts",
-        "src/daily-ledger/web-contract.ts",
-        "src/daily-ledger/web-store.ts",
-        "src/native-local/runtime.ts",
-        "supabase/functions/orbis-khata-data/daily-ledger-db.ts",
-        "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts",
-        "vite.daily-ledger-preview.config.ts",
-        "scripts/web-e2e/database-cases.json"
+        "src/daily-ledger/web-store.ts"
       ],
       "features": [
         "DL-SHELL",
         "DL-BUDGET",
-        "DL-DUES",
         "DL-CATEGORIES",
-        "DL-PERSONAL"
+        "DL-DUES",
+        "DL-PERSONAL",
+        "BK-DAILY"
       ],
-      "controls": [
-        "src/daily-ledger/DailyLedger.tsx#098053b331b26e71",
-        "src/daily-ledger/DailyLedger.tsx#6db7a1be3a6bd7c6",
-        "src/daily-ledger/DailyLedger.tsx#ac6095a9418cc755",
-        "src/daily-ledger/DailyLedger.tsx#b08a974c9fea37e3",
-        "src/daily-ledger/DailyLedger.tsx#b0ddb79509077ba3",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx#67cb2becc95e9a8e",
-        "src/daily-ledger/HouseholdCardActions.tsx#367732b520fb026e",
-        "src/daily-ledger/HouseholdCardActions.tsx#c9a71e7a19688d12",
-        "src/daily-ledger/HouseholdCardActions.tsx#d44fad43ae50765c"
-      ],
-      "views": [
-        "B01",
-        "B03",
-        "B05",
-        "B10"
-      ],
-      "problem": "Approved V23 and Household design changes were staged as previews; no accounting-safe durable category removal existed.",
-      "intent": "Apply approved budget and Household screens, with localized long-press rename/deletion and one owner-scoped recalculation.",
-      "behavior": "Bills, EMI and Education get separate automatic allocations, and a fully paid row remains compact. Household cards tap across their surface, offer rename or delete, and confirm against a current impact count. Exact target entries drop out of effective statements, totals, cash, obligations and allocation; unaffected records keep their identities.",
-      "contract": "Dedicated capability-negotiated removal, duplicate request replay, stale snapshot rejection, strict ownership, fail closed for cross-category correction dependencies or old readers.",
-      "persistence": "Append one zero-posting audit marker under existing Web owner lock or one SQLite transaction (journal, outbox and marker index); retain protected originals outside active totals. Snapshot restore v3 only when needed; marker-free v1/v2 remain compatible.",
-      "verification": "Browser owner journeys, forced SQLite/PostgreSQL transactional failure and rollback, reopen, backup/restore, old reader protection and unrelated accounting regression. DB-19 checks exactly one Web removal plus stale confirmation, tenant denial and rollback against PostgreSQL.",
-      "reviewNotes": "Owner reviewed UI; backend tests use disposable data. Exact hosted Sonar and physical Android remain separate. No push, deploy, live data, Play release or Sync V2 activation.",
+      "problem": "Hosted #397 reported 36 quality findings in existing Daily Ledger code.",
+      "intent": "Resolve those findings structurally without changing approved behavior.",
+      "behavior": "Use named JSX and validation helpers while preserving control order, ledger loading fallback and mutation rules.",
+      "contract": "Same command IDs, serialization, error codes, scope checks and removal digest ordering.",
+      "persistence": "No migration or data-writing changes; SQLite, PostgreSQL and archive format unchanged.",
+      "verification": "Execute exact mapped regressions with disposable PostgreSQL and validate source, browser controls and archive contracts.",
+      "reviewNotes": "No change to Lottery or deployable configuration; hosted Sonar remains a distinct certification.",
       "tests": [
-        "src/daily-ledger/budget.test.ts",
         "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "central-daily-budget-r3",
-        "central-daily-r3-home-modules",
-        "DB-17",
-        "central-daily-v23-owner-review",
-        "central-daily-emi-r3",
-        "src/daily-ledger/budget-coverage.test.ts",
+        "src/daily-ledger/HouseholdCardActions.test.tsx",
+        "src/daily-ledger/budget.test.ts",
         "tests/daily-ledger/repository.test.ts",
         "tests/daily-ledger/web-postgres.test.ts",
-        "src/daily-ledger/HouseholdCardActions.test.tsx",
-        "central-daily-household-card-guard",
-        "central-daily-household-removal-commit",
-        "e2e-central/household-removal-preview.spec.ts",
         "DB-19"
       ],
       "evidence": [
-        "Owner V23 and Household feedback, 15 December IST. Browser screenshots and raw gate logs in the candidate recovery."
+        "Khata Quality #397, job 152385741429"
       ],
-      "syncV2": "COMPATIBLE",
-      "scopeReason": "The owner-approved Daily Ledger budget and Household surface only, plus the existing launcher visibility request.",
-      "testReason": "Executable checks cover all-or-none persisted changes and exact browser visibility; no gate bypass.",
-      "syncReason": "Uses Daily Ledger journal and backup compatibility only; no Sync V2 protocol, flag or activation changes."
+      "scopeReason": "Only the eight files reported by Sonar plus exact-source declarations.",
+      "testReason": "Existing assertions verify unchanged screen and data behavior, exact sorting, errors and rollback."
     },
     {
-      "paths": [
-        "e2e-central/lottery-results.spec.ts",
-        "src/lottery-results/TicketResultDialog.tsx",
-        "src/lottery-results/TicketSearch.test.tsx",
-        "src/lottery-results/ticket-result-dialog.css"
-      ],
-      "features": [
-        "LOT-RESULTS"
-      ],
-      "controls": [
-        "src/lottery-results/TicketResultDialog.tsx#aa81853193815f85",
-        "src/lottery-results/TicketResultDialog.tsx#d1f68b443596e130"
-      ],
+      "controls": [],
       "views": [
         "B01",
         "B03",
         "B05",
         "B10"
       ],
-      "problem": "In the owner’s Android screenshot, the prize tier blends into normal-size text.",
-      "intent": "Keep amount size unchanged, give it medium emphasis, retain a bold prize tier, and color only the match title dark green.",
-      "behavior": "Winning modal only: dark-green match title; the prize strip pairs its bold tier with a body-size semibold amount. Other result headings and controls stay unchanged.",
-      "contract": "No changes to scans, match authority, official draw notices, ticket data, dialog focus or dismissal.",
-      "persistence": "No new storage or write.",
-      "verification": "Browser checks the exact draw, unchanged amount size, semibold amount, green match heading, unchanged no-prize heading, and localized compact layout.",
-      "reviewNotes": "Screenshot review requested before owner publication. No hosted verification or physical device certification claimed.",
+      "syncV2": "NONE",
+      "syncReason": "No Sync V2 data, transport, contracts or switches change.",
+      "paths": [
+        ".github/workflows/full-web-e2e.yml",
+        "docs/architecture/change-intent.json",
+        "scripts/web-e2e/test-with-change.test.mjs"
+      ],
+      "features": [
+        "CI-REQUIRED-ENFORCEMENT",
+        "UI-CONTROL-ENFORCEMENT"
+      ],
+      "problem": "Hosted Full Web #96 required 18 mapped PostgreSQL tests in isolated-browser without a disposable database URL.",
+      "intent": "Make every mapped test executable on the actual hosted lane that enforces its assertions.",
+      "behavior": "Provide a health-checked disposable PostgreSQL service and URL only for the mapped-test step. Preserve the separate browser and DB jobs and fail-closed enforcement.",
+      "contract": "No gate bypass, skipped-test allowance, external service or production credential.",
+      "persistence": "The browser-job SQL service is ephemeral, loopback and separate from all live data.",
+      "verification": "Assert job wiring and execute the unchanged mapped runner against independent local PostgreSQL.",
+      "reviewNotes": "Hosted job is authoritative after push.",
       "tests": [
-        "central-lottery-results-01",
-        "src/lottery-results/TicketSearch.test.tsx"
+        "scripts/web-e2e/test-with-change.test.mjs",
+        "tests/daily-ledger/web-postgres.test.ts",
+        "DB-19"
       ],
       "evidence": [
-        "Owner screenshot and spoken correction, 15 December IST; code-rendered Bengali mobile fixture screenshot."
+        "Khata Full Web E2E #96, job 152385741931"
       ],
-      "syncV2": "NONE",
-      "scopeReason": "Read-only result dialog presentation and targeted tests only.",
-      "testReason": "The mapped component and browser journey verify exact outcomes and typography.",
-      "syncReason": "No financial, persistence or integration changes."
+      "scopeReason": "Test infrastructure only.",
+      "testReason": "Static workflow contract prevents missing fixture and real SQL checks catch any skip."
     }
   ]
 }

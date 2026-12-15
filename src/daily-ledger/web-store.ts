@@ -55,26 +55,30 @@ function requestError(error: unknown, code: string, entries: readonly Entry[]) {
   return entries.length === 0 && error instanceof Error && error.message === code
 }
 
+type SnapshotLoader = (mode: 'removal' | 'business' | 'opening' | 'old') => Promise<boolean>
+
+async function loadLegacySnapshot(load: SnapshotLoader, entries: Entry[], features: Features, error: unknown) {
+  features.business = false
+  if (requestError(error, 'KHATA_INPUT_INVALID', entries)) {
+    try { return { opening: true, linked: await load('opening') } }
+    catch (error_) { if (!requestError(error_, 'DAILY_WEB_INPUT_INVALID', entries)) throw error_ }
+  } else if (!requestError(error, 'DAILY_WEB_INPUT_INVALID', entries)) throw error
+  await load('old')
+  Object.assign(features, { transactionCorrection: false, billCorrection: false, correction: false, atomic: false, category: false })
+  return { opening: false, linked: false }
+}
+
 async function loadCompatibleSnapshot(request: WebRequest, entries: Entry[], features: Features, assignments: Map<string, string>, supportRemoval: boolean) {
-  const load = (mode: 'removal' | 'business' | 'opening' | 'old') => loadSnapshot(request, entries, '0', mode, features, assignments)
+  const load: SnapshotLoader = mode => loadSnapshot(request, entries, '0', mode, features, assignments)
   if (supportRemoval) {
-    try { return {opening:true,linked:await load('removal')} }
+    try { return { opening: true, linked: await load('removal') } }
     catch (error) {
-      if (!requestError(error,'KHATA_INPUT_INVALID',entries) && !requestError(error,'DAILY_WEB_INPUT_INVALID',entries)) throw error
+      if (!requestError(error, 'KHATA_INPUT_INVALID', entries) && !requestError(error, 'DAILY_WEB_INPUT_INVALID', entries)) throw error
     }
   }
-  features.removal=false
+  features.removal = false
   try { return { opening: true, linked: await load('business') } }
-  catch (error) {
-    features.business = false
-    if (requestError(error, 'KHATA_INPUT_INVALID', entries)) {
-      try { return { opening: true, linked: await load('opening') } }
-      catch (error_) { if (!requestError(error_, 'DAILY_WEB_INPUT_INVALID', entries)) throw error_ }
-    } else if (!requestError(error, 'DAILY_WEB_INPUT_INVALID', entries)) throw error
-    await load('old')
-    Object.assign(features, { transactionCorrection: false, billCorrection: false, correction: false, atomic: false, category: false })
-    return { opening: false, linked: false }
-  }
+  catch (error) { return loadLegacySnapshot(load, entries, features, error) }
 }
 
 export function webLedgerStore(request: WebRequest, supportRemoval = false): LedgerStore {
@@ -142,7 +146,7 @@ export function webLedgerStore(request: WebRequest, supportRemoval = false): Led
       if (!features.removal) return undefined
       return async (input:HouseholdRemovalRequest)=>{
         const result=readReceipt(await request<Receipt>({action:'removeHouseholdCategory',request:input}),input.id)
-        if(result.command.kind!=='householdRemoval' || result.command.key!==input.key) throw Error('DAILY_WEB_RESPONSE_INVALID')
+        if(result.command.kind!=='householdRemoval' || result.command.key!==input.key) throw new Error('DAILY_WEB_RESPONSE_INVALID')
         return result
       }
     },

@@ -25,6 +25,17 @@ jobs:
   isolated-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: khata_test
+          POSTGRES_PASSWORD: disposable-fixture-only
+          POSTGRES_DB: khata_daily_ledger_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U khata_test -d khata_daily_ledger_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       KHATA_LEDGER_INLINE_FIXTURE: '0'
     steps:
@@ -44,6 +55,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           KHATA_CHANGE_EVIDENCE_FILE: web-e2e-reports/change-scope.json
+          KHATA_DAILY_LEDGER_TEST_URL: postgres://khata_test:disposable-fixture-only@127.0.0.1:5432/khata_daily_ledger_test
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then

@@ -50,7 +50,7 @@ export function useHouseholdCardGesture(open: () => void, manage?: (card: HTMLBu
   }
   function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
     const start = origin.current
-    if (start && start.id === event.pointerId &&
+    if (start?.id === event.pointerId &&
         Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) cancel()
   }
   function onContextMenu(event: MouseEvent<HTMLButtonElement>) {

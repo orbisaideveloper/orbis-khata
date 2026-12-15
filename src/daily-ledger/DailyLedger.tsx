@@ -867,6 +867,7 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const defaults = correctionDefaults(entries, flow)
+  const isQuickEntry = isQuickPaymentEntry(flow)
   const [wallet, setWallet] = useState<Wallet>(defaults.wallet)
   const [pending, setPending] = useState<EntryInput>()
   const [saving, setSaving] = useState(false)
@@ -953,8 +954,6 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
     if (pending) return 'retry'
     return deleted ? 'confirmDeleteEntry' : saveLabel
   }
-
-  const isQuickEntry = isQuickPaymentEntry(flow)
 
   function chooseQuickParty(id: string) {
     setAddedPersonId(id)
@@ -1087,14 +1086,8 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
     ? entries.find(entry => entry.command.id === flow.originalId)?.command : undefined
   const deletedPerson = deletedCommand && ledgerHistoryReferences(entries)(deletedCommand).person
   const awaitingTarget = (pickBill && !activeBill) || (loanMode && !loanFlow)
-  return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onChange={event => {
-      if (!(event.target instanceof Element && event.target.closest('.dl-r3-payment-top'))) hasEditedPayment.current = true
-      if (event.target instanceof HTMLInputElement && event.target.name === 'amount') setPreviewAmount(event.target.value)
-    }} onSubmit={event => {event.preventDefault();void commitEntry(event.currentTarget,false)}}>
-    <h2 id={headingId} tabIndex={-1} ref={heading} className={isQuickEntry ? 'dl-r3-entry-heading' : undefined}>{deletedCommand ? t('cancelConfirmTitle') : entryHeading(flow, t)}</h2>
-    <fieldset disabled={Boolean(pending)}>
-      {renderQuickPartyHeader()}
-      <OpeningEntryHelp kind={flow.kind} language={language}/>
+  function renderEntrySetup() {
+    return <>
       {flow.kind === 'reversal' && <p>{t(flow.offWallet ? 'billCancel' : 'confirm')}</p>}
       {deletedCommand && <p>{[t(deletedCommand.kind), deletedPerson,
         'amountMinor' in deletedCommand && displayAmount(BigInt(deletedCommand.amountMinor), language),
@@ -1110,6 +1103,17 @@ function EntryForm({ store, web, flow, language, onSave, onCancel, categoryLabel
         {store.atomicPersonOpening && <PersonOpeningFields t={t}/>}
         <label>{t('personAddress')}<textarea name="address" maxLength={240} rows={2} autoComplete="street-address" /></label>
       </div>}
+    </>
+  }
+  return <><form className="daily-panel daily-form" data-flow={flow.kind} aria-labelledby={headingId} onChange={event => {
+      if (!(event.target instanceof Element && event.target.closest('.dl-r3-payment-top'))) hasEditedPayment.current = true
+      if (event.target instanceof HTMLInputElement && event.target.name === 'amount') setPreviewAmount(event.target.value)
+    }} onSubmit={event => {event.preventDefault();void commitEntry(event.currentTarget,false)}}>
+    <h2 id={headingId} tabIndex={-1} ref={heading} className={isQuickEntry ? 'dl-r3-entry-heading' : undefined}>{deletedCommand ? t('cancelConfirmTitle') : entryHeading(flow, t)}</h2>
+    <fieldset disabled={Boolean(pending)}>
+      {renderQuickPartyHeader()}
+      <OpeningEntryHelp kind={flow.kind} language={language}/>
+      {renderEntrySetup()}
       {renderPaymentKind()}
       {loanMode && (flow.kind === 'income' || flow.kind === 'expense') &&
         <LoanEntryFields key={entryDate + addedPersonId} initialPerson={addedPersonId} externalPicker={isQuickEntry} direction={flow.kind} day={entryDate} people={people} loans={household.loans}
@@ -1961,7 +1965,7 @@ function BudgetPanel({ initialMonth, entries, language, category, onCategory, on
         close={() => { setCardTarget(undefined); cardTarget.button.focus() }}
         update={async patch => {
           if (patch.hidden) {
-            if (!applyRemoval) throw Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
+            if (!applyRemoval) throw new Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
             await applyRemoval(cardTarget.row)
           } else setCards(saveHouseholdCardPreference(owner,cardTarget.row.key,patch))
           setCardTarget(undefined)
@@ -2988,13 +2992,8 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
           })}</>
     }
 
-    async function reviewHouseholdRemoval(row:BudgetRow) {
-      // Same snapshot drives the warning and the exact expected digest verified under the write lock.
-      if (pendingLedgerEntry() || !store.removeHouseholdCategory) throw Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
-      const raw=await store.list()
-      const assignments=householdAssignments(await store.categoryAssignments?.() ?? [],
-        await store.categoryMaster?.list() ?? [])
-      const plan=await householdRemovalPlan(raw,assignments,row.key)
+    const reviewHouseholdRemoval = async (row:BudgetRow) => {
+      const plan=await reviewHouseholdRemovalScope(store,row.key)
       removalIntent.current={id:crypto.randomUUID(),key:row.key,expected:plan.expected}
       return plan.operationIds.length
     }
@@ -3004,11 +3003,11 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
         setEntries(await previewHouseholdRemoval(row.key,row.householdId))
       } else {
         const request=removalIntent.current
-        if (!request || request.key!==row.key || pendingLedgerEntry() || !store.removeHouseholdCategory)
-          throw Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
+        if (request?.key!==row.key || pendingLedgerEntry() || !store.removeHouseholdCategory)
+          throw new Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
         const receipt=await store.removeHouseholdCategory(request)
         if(receipt.command.kind!=='householdRemoval' || receipt.command.id!==request.id || receipt.command.key!==request.key)
-          throw Error('DAILY_CATEGORY_REMOVAL_INVALID')
+          throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
         setEntries(current=>Array.isArray(current) ? visibleHouseholdLedger([...current,receipt]) : current)
         setAttempt(value=>value+1)
         removalIntent.current=undefined
@@ -3083,6 +3082,15 @@ function BusinessDeletePrompt({language,onCancel,onContinue}:Readonly<{
       </div>
     </section>
   </EntrySurface>
+}
+
+async function reviewHouseholdRemovalScope(store: LedgerStore, key: string) {
+  // Read the same snapshot used by the warning and the exact digest checked under the write lock.
+  if (pendingLedgerEntry() || !store.removeHouseholdCategory) throw new Error('DAILY_CATEGORY_ATOMIC_REMOVAL_UNAVAILABLE')
+  const raw=await store.list()
+  const assignments=householdAssignments(await store.categoryAssignments?.() ?? [],
+    await store.categoryMaster?.list() ?? [])
+  return householdRemovalPlan(raw,assignments,key)
 }
 
 function pendingLedgerEntry() {

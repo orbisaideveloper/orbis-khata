@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { validateChange } from './test-with-change.mjs'
 
@@ -49,4 +50,15 @@ test('removing a control needs current source evidence and does not bless stale 
   assert.match(validate({ files, baseline }).errors[0], /Missing exact-source/)
   const declarations = { files: { [path]: { ...link, blob: 'deleted' } }, controls: {} }
   assert.deepEqual(validate({ files, baseline, declarations }).errors, [])
+})
+
+test('hosted Test-with-Change runs mapped PostgreSQL tests against a disposable service', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/full-web-e2e.yml', import.meta.url), 'utf8')
+  const browser = workflow.split('  isolated-browser:\n')[1].split('  isolated-database:\n')[0]
+  const gate = browser.split('      - name: Enforce Test-with-Change and run mapped component tests\n')[1].split('      - name:')[0]
+  assert.match(browser, /services:\n      postgres:\n        image: postgres:16-alpine/u)
+  assert.match(browser, /POSTGRES_DB: khata_daily_ledger_test/u)
+  assert.match(gate, /KHATA_DAILY_LEDGER_TEST_URL: postgres:\/\/khata_test:disposable-fixture-only@127\.0\.0\.1:5432\/khata_daily_ledger_test/u)
+  assert.match(gate, /test-with-change\.mjs "\$base" --run-tests/u)
+  assert.doesNotMatch(gate, /continue-on-error|\|\| true/u)
 })

@@ -62,10 +62,10 @@ async function verifyRows(rows: readonly BackupRow[], owner: string, schemaVersi
     await previous
     const expected = restoreEntry(row, accepted, reversed)
     if(expected.command.kind==='householdRemoval') {
-      if (schemaVersion!==3) throw Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
+      if (schemaVersion!==3) throw new Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
       const plan=await householdRemovalPlan([...accepted.values()],categoryLinks,expected.command.key)
       if(JSON.stringify(plan.operationIds)!==JSON.stringify(expected.command.operationIds))
-        throw Error('DAILY_BACKUP_ROW_INVALID')
+        throw new Error('DAILY_BACKUP_ROW_INVALID')
       markers=[...markers,expected.command]
     } else assertHouseholdRemovalWrite(expected.command,markers,targetByOperation.get(expected.command.id))
     const wire = JSON.stringify(envelope(owner, expected.command, expected.postings.length))
@@ -138,6 +138,16 @@ export async function exportDailyLedgerArchive(owner: string, rows: readonly Bac
   return codec.encrypt(owner, { manifest, snapshot }, key)
 }
 
+function verifyArchiveCategories(snapshot: Record<string, unknown>) {
+  if (snapshot.schemaVersion !== 1) {
+    if (!Array.isArray(snapshot.categories)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+    verifyCategorySnapshot(snapshot.categories as CategoryRecord[])
+    if (snapshot.assignments !== undefined && !Array.isArray(snapshot.assignments)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+    verifyCategoryAssignments((snapshot.assignments ?? []) as CategoryAssignment[],
+      snapshot.categories as CategoryRecord[], snapshot.rows as BackupRow[])
+  } else if ('categories' in snapshot || 'assignments' in snapshot) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+}
+
 export async function openDailyLedgerArchive(owner: string, archive: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer>) {
   if (!validId(owner)) throw new Error('DAILY_SCOPE_INVALID')
   const body = await codec.inspect(archive, owner, key)
@@ -151,13 +161,7 @@ export async function openDailyLedgerArchive(owner: string, archive: Uint8Array<
   if (snapshot.schemaVersion===3 && !snapshot.rows.some((row:BackupRow)=>row?.entry?.command?.kind==='householdRemoval'))
     throw new Error('DAILY_BACKUP_VERSION_UNSUPPORTED')
   const manifest = body.manifest as Manifest
-  if (snapshot.schemaVersion !== 1) {
-    if (!Array.isArray(snapshot.categories)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
-    verifyCategorySnapshot(snapshot.categories as CategoryRecord[])
-    if (snapshot.assignments !== undefined && !Array.isArray(snapshot.assignments)) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
-    verifyCategoryAssignments((snapshot.assignments ?? []) as CategoryAssignment[],
-      snapshot.categories as CategoryRecord[], snapshot.rows as BackupRow[])
-  } else if ('categories' in snapshot || 'assignments' in snapshot) throw new Error('DAILY_BACKUP_CATEGORY_INVALID')
+  verifyArchiveCategories(snapshot)
   const checked = snapshot as Snapshot
   if (!matchDailyLedgerManifest(manifest, scopeFor(owner), await facts(checked))) {
     throw new Error('DAILY_BACKUP_MANIFEST_INVALID')

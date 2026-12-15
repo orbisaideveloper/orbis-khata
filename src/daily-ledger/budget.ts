@@ -137,9 +137,11 @@ function monthlyBillAllocations(entries: readonly Entry[], day: string) {
   const month = day.slice(0, 7)
   for (const row of householdView(entries, day).billRows) {
     if (row.reversed || !row.dueDate.startsWith(month)) continue
-    const key = row.billType === 'emi' ? 'emi' : row.billType === 'school'
-      ? row.category === 'education' && 'education'
-      : row.category === 'monthlyBillBudget' && 'monthlyBillBudget'
+    let key: ScheduledBudgetKey | undefined
+    if (row.billType === 'emi') key = 'emi'
+    else if (row.billType === 'school') {
+      if (row.category === 'education') key = 'education'
+    } else if (row.category === 'monthlyBillBudget') key = 'monthlyBillBudget'
     if (key) totals.set(key, (totals.get(key) ?? 0n) + BigInt(row.amountMinor))
   }
   return totals

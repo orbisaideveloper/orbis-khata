@@ -196,19 +196,21 @@ export function isBusinessCommand(command: Command): command is BusinessCommand 
   return command.kind === 'businessParty' || command.kind === 'businessCategory' || command.kind === 'businessCash'
 }
 
+function normalizeHouseholdRemoval(input: HouseholdRemoval, header: Header): HouseholdRemoval {
+  const ids = input.operationIds
+  if (!validHouseholdRemovalKey(input.key) || !Array.isArray(ids) || ids.length > 5000 ||
+      ids.some((id,index) => !validId(id) || id === input.id || (index > 0 && ids[index-1] >= id))) {
+    throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
+  }
+  return { ...header, kind: input.kind, key:input.key, operationIds:[...ids] }
+}
+
 export function normalize(input: Command): Command {
   if (input.version !== 1 || !validId(input.id) || !validDate(input.date) ||
       typeof input.note !== 'string' || input.note.length > 240) throw new Error('DAILY_COMMAND_INVALID')
   const header = { version: 1 as const, id: input.id, date: input.date, note: input.note.trim() }
   const { kind } = input
-  if (kind === 'householdRemoval') {
-    const ids = input.operationIds
-    if (!validHouseholdRemovalKey(input.key) || !Array.isArray(ids) || ids.length > 5000 ||
-        ids.some((id,index) => !validId(id) || id === input.id || (index > 0 && ids[index-1] >= id))) {
-      throw new Error('DAILY_CATEGORY_REMOVAL_INVALID')
-    }
-    return { ...header, kind, key:input.key, operationIds:[...ids] }
-  }
+  if (kind === 'householdRemoval') return normalizeHouseholdRemoval(input, header)
   if (kind === 'reversal') {
     if (!validId(input.originalId) || input.originalId === input.id) throw new Error('DAILY_REVERSAL_INVALID')
     return { ...header, kind, originalId: input.originalId }
