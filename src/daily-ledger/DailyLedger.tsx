@@ -2581,6 +2581,15 @@ function useLedgerNavigation(inApp: boolean) {
   return {location, open}
 }
 
+function prependBusinessSave(prior: readonly Entry[], additions: readonly Entry[]) {
+  const addedIds = new Set(additions.map(entry => entry.command.id))
+  return [...additions, ...prior.filter(entry => !addedIds.has(entry.command.id))]
+}
+
+function upsertBudgetCategory(prior: readonly CategoryRecord[], row: CategoryRecord) {
+  return [...prior.filter(item => item.id !== row.id), row]
+}
+
 export default function DailyLedger({ store, language, shell, shellView: Shell, preview = false, web = false, separateBackup = false, shareMonthlyReport }: Props) {
   const t = text(language)
   const [entries, setEntries] = useState<readonly Entry[] | 'failed'>()
@@ -2757,10 +2766,40 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       const original = correction?.reversal
       const reversal = original?.kind === 'reversal' && entries.find(row => row.command.id === original.originalId)
       const additions = reversal && original ? [saved, post(original, reversal)] : [saved]
-      setEntries(prior => Array.isArray(prior) ? [...additions, ...prior.filter(row =>
-        additions.every(added => added.command.id !== row.command.id))] : prior)
+      setEntries(prior => Array.isArray(prior) ? prependBusinessSave(prior, additions) : prior)
     }}
     onDone={()=>{setBusinessDraft(undefined);setSaved(true);setAttempt(value=>value+1)}}/>,entries)
+  }
+
+  function renderEntrySurface(flow: Flow, journal: readonly Entry[],
+    { modalEntry, start, billRows }: Readonly<{
+      modalEntry: boolean
+      start: (flow: Flow) => void
+      billRows: ReturnType<typeof householdView>['billRows']
+    }>,
+  ) {
+    return <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind+'-'+entrySequence} store={store} web={web} flow={flow} language={language} entries={journal}
+    onDirection={(kind,initialPartyId)=>start({kind,initialPartyId,shellContext:'quick'})}
+    onCategoryAdded={row=>setCategoryRecords(prior=>[...prior.filter(item=>item.id!==row.id),row])}
+    categoryRecords={store.saveCategorized ? categoryRecords : []}
+    defaultCategoryId={'correctionOf' in flow ? categoryAssignments.find(link => link.operationId === flow.correctionOf)?.categoryId : undefined}
+    billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
+    categoryLabels={[...new Set([...journal.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(journal, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
+    onRelatedSaved={(entry, refresh) => {
+      setEntries(prior => Array.isArray(prior) ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)
+      if (refresh) setAttempt(value => value + 1)
+    }}
+    onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory, again) => {
+      const next = [entry, ...journal.filter(row => row.command.id !== entry.command.id)]
+      next.sort((a, b) => b.command.date.localeCompare(a.command.date))
+      if (!flow.atomicEdit) setEntries(next)
+      if (web || refreshStoredHistory || flow.atomicEdit) setAttempt(value => value + 1)
+      if (again && (flow.kind === 'income' || flow.kind === 'expense')) {
+        setFlow({kind:flow.kind,shellContext:'quick',initialPartyId:again.partyId})
+        setEntrySequence(value=> value+1)
+      } else setFlow(undefined)
+      setSaved(true)
+    }} /></EntrySurface>
   }
 
   function renderReady(entries: readonly Entry[]) {
@@ -2774,30 +2813,6 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     }
     const deleteEntry = (command: Command) => {
       start({ kind: 'reversal', originalId: command.id, confirmDelete: true })
-    }
-    function renderEntrySurface(flow: Flow, journal: readonly Entry[]) {
-      return <EntrySurface modal={modalEntry} title={t(flow.kind === 'reversal' && flow.confirmDelete ? 'cancelConfirmTitle' : flow.kind)}><EntryForm key={flow.kind+'-'+entrySequence} store={store} web={web} flow={flow} language={language} entries={journal}
-      onDirection={(kind,initialPartyId)=>start({kind,initialPartyId,shellContext:'quick'})}
-      onCategoryAdded={row=>setCategoryRecords(prior=>[...prior.filter(item=>item.id!==row.id),row])}
-      categoryRecords={store.saveCategorized ? categoryRecords : []}
-      defaultCategoryId={'correctionOf' in flow ? categoryAssignments.find(link => link.operationId === flow.correctionOf)?.categoryId : undefined}
-      billRows={billRows.filter(row => !row.reversed && row.paid < BigInt(row.amountMinor))}
-      categoryLabels={[...new Set([...journal.flatMap(({ command }) => 'categoryLabel' in command && command.categoryLabel ? [command.categoryLabel] : []), ...(flow.kind === 'expense' ? budgetLabels(journal, today()) : []), ...categoryRecords.filter(row => !row.retired).map(row => row.name)])].sort((a, b) => a.localeCompare(b, locale[language]))}
-      onRelatedSaved={(entry, refresh) => {
-        setEntries(prior => Array.isArray(prior) ? [entry, ...prior.filter(row => row.command.id !== entry.command.id)] : prior)
-        if (refresh) setAttempt(value => value + 1)
-      }}
-      onCancel={() => setFlow(undefined)} onSave={(entry, refreshStoredHistory, again) => {
-        const next = [entry, ...journal.filter(row => row.command.id !== entry.command.id)]
-        next.sort((a, b) => b.command.date.localeCompare(a.command.date))
-        if (!flow.atomicEdit) setEntries(next)
-        if (web || refreshStoredHistory || flow.atomicEdit) setAttempt(value => value + 1)
-        if (again && (flow.kind === 'income' || flow.kind === 'expense')) {
-          setFlow({kind:flow.kind,shellContext:'quick',initialPartyId:again.partyId})
-          setEntrySequence(value=> value+1)
-        } else setFlow(undefined)
-        setSaved(true)
-      }} /></EntrySurface>
     }
     const localSavedLabel = preview ? 'sampleSaved' : 'saved'
     const savedLabel = web ? 'webSaved' : localSavedLabel
@@ -2813,21 +2828,29 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
       }
       return result
     } : undefined
-    const entrySurface = flow && renderEntrySurface(flow, entries)
+    const entrySurface = flow && renderEntrySurface(flow, entries, { modalEntry, start, billRows })
     if (quickEntry) return renderShell(<div className="daily-ledger daily-v3 daily-shell-inner dl-r3-entry" lang={language}>
       {saved && <output>{t(savedLabel)}</output>}
       {entrySurface}
     </div>,entries)
     if (flow && !modalEntry && !shell) return <div className="daily-ledger" lang={language}>{entrySurface}</div>
 
-    return renderLoadedLedger(entries, entrySurface, modalEntry, openingBalances, start, editEntry, deleteEntry, savedLabel, editBill)
+    return renderLoadedLedger({ entries, entrySurface, modalEntry, openingBalances, start, editEntry, deleteEntry, savedLabel, editBill })
   }
 
-  function renderLoadedLedger(
-    entries: readonly Entry[], entrySurface: ReactNode, modalEntry: boolean, openingBalances: boolean,
-    start: (flow: Flow) => void, editEntry: (command: Command) => void, deleteEntry: (command: Command) => void,
-    savedLabel: LedgerKey, editBill?: SaveBillEdit,
-  ) {
+  function renderLoadedLedger({
+    entries, entrySurface, modalEntry, openingBalances, start, editEntry, deleteEntry, savedLabel, editBill,
+  }: Readonly<{
+    entries: readonly Entry[]
+    entrySurface: ReactNode
+    modalEntry: boolean
+    openingBalances: boolean
+    start: (flow: Flow) => void
+    editEntry: (command: Command) => void
+    deleteEntry: (command: Command) => void
+    savedLabel: LedgerKey
+    editBill: SaveBillEdit | undefined
+  }>) {
     const asOf = today()
     const homeDay = homeDate ?? asOf
     async function shareReport(entriesToReport: readonly Entry[]) {
@@ -2918,7 +2941,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
             foodSpend: foodEntry => start({kind:'expense', budgetCategory:'food', foodEntry}), editBill,
             payBill: obligationId => start({kind:'billPay', obligationId}),
             budgetScope: budgetCategoryScope(categoryRecords, categoryAssignments),
-            categorySaved: row => { setCategoryRecords(prior => [...prior.filter(item => item.id !== row.id), row]); setCategoryRevision(value => value + 1) },
+            categorySaved: row => { setCategoryRecords(prior => upsertBudgetCategory(prior, row)); setCategoryRevision(value => value + 1) },
             setSavings: openingBalances ? () => start({kind:'bankSavings'}) : undefined}}
           onAdd={() => start({ kind: 'budget', category: 'other', addBudgetCategory: true })}
           categoryMaster={store.categoryMaster} onCategoryUpdated={() => setCategoryRevision(value => value + 1)}/>
