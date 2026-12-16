@@ -1148,10 +1148,10 @@ body .phone[data-view="daily"] > .daily-shell-scene { flex: 1; min-height: 0; pa
 .daily-today-statement table {width:100%;border-collapse:collapse;table-layout:fixed}
 .daily-today-statement :is(th,td) {text-align:start;padding:.7rem .55rem;border-bottom:1px solid #d5dfec;overflow-wrap:anywhere}
 .daily-today-statement th:nth-child(1) {width:15%}
-.daily-today-statement th:nth-child(3) {width:17%}
-.daily-today-statement :is(th,td):nth-child(n+4) {text-align:end;font-variant-numeric:tabular-nums}
-.daily-today-statement th:nth-child(n+4) {width:15%}
-.daily-today-statement .daily-today-name-narrow {display:none}
+.daily-today-statement th:nth-child(3) {width:14%}
+.daily-today-statement :is(th,td):nth-child(n+5) {text-align:end;font-variant-numeric:tabular-nums}
+.daily-today-statement th:nth-child(n+5) {width:15%}
+.daily-today-statement :is(.daily-today-name-narrow,.daily-today-category-narrow) {display:none}
 .daily-today-statement tfoot {background:#f1f6fc;color:#173e77;font-weight:700}
 .daily-today-statement tfoot td {text-align:end;font-variant-numeric:tabular-nums}
 .daily-today-statement tfoot tr:first-child th {border-top:2px solid #bfcfe3}
@@ -1161,9 +1161,10 @@ body .phone[data-view="daily"] > .daily-shell-scene { flex: 1; min-height: 0; pa
 @media screen and (max-width:680px) {
   .daily-today-statement :is(th,td) {padding:.55rem .18rem;font-size:.76rem}
   .daily-today-statement th:nth-child(1) {width:23%}
-  .daily-today-statement th:nth-child(n+4) {width:20%}
-  .daily-today-statement .daily-today-name-wide {display:none}
-  .daily-today-statement :is(.daily-today-description,.daily-today-name-narrow) {
+  .daily-today-statement th:nth-child(n+5) {width:20%}
+  .daily-today-statement :is(.daily-today-name-wide,.daily-today-description) {display:none}
+  .daily-today-statement time {white-space:nowrap}
+  .daily-today-statement :is(.daily-today-category-narrow,.daily-today-name-narrow) {
     display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   }
   .daily-today-statement .daily-today-name-narrow {

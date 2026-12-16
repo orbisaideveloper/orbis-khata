@@ -71,4 +71,9 @@ it('excludes prior dues from cash, applies settlements once and reconciles exact
   expect(explainWalletBalance(rows,from,day,'bank').closing).toBe(6250n)
   expect(explainWalletBalance(rows,old,day).cashSetup).toBe(100000n)
   expect(shellSummary(rows,from,day)).toMatchObject({income:1000n,expense:500n,receivable:30000n,payable:25000n})
+  const householdBill=post({...base(day),kind:'bill',billType:'electricity',category:'monthlyBillBudget',dueDate:day,amountMinor:'50000'})
+  expect(shellSummary([...rows,householdBill],from,day).payable).toBe(75000n)
+  expect(shellSummary([...rows,householdBill],from,day,undefined,'party-only')).toMatchObject({
+    income:1000n,expense:500n,receivable:30000n,payable:25000n,
+  })
 })

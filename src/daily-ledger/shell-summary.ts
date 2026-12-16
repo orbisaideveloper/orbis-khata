@@ -26,7 +26,7 @@ function rangedIncomeExpense(entries: readonly Entry[], from: string, through: s
   return {income, expense}
 }
 
-export function shellSummary(entries: readonly Entry[], from: string, through: string, wallet?: 'cash'|'bank') {
+export function shellSummary(entries: readonly Entry[], from: string, through: string, wallet?: 'cash'|'bank', payableScope: 'combined'|'party-only' = 'combined') {
   // The same effective-history rules as regular Daily Ledger views apply before date filtering.
   const effective = effectiveLedgerEntries(entries)
   const {balance} = summarize(effective, through)
@@ -35,7 +35,7 @@ export function shellSummary(entries: readonly Entry[], from: string, through: s
     .reduce((sum,row) => sum + BigInt(row.command.amountMinor) - row.paid, 0n)
   const bills = billRows.filter(row => !row.reversed).reduce((sum,row) => sum + BigInt(row.amountMinor) - row.paid, 0n)
   const scope = wallet ? effective.filter(({postings})=>postings.some(posting=>posting.account===wallet)) : effective
-  return {cash:balance.cash, ...rangedIncomeExpense(scope, from, through), receivable:due('lend'), payable:due('borrow')+bills}
+  return {cash:balance.cash, ...rangedIncomeExpense(scope, from, through), receivable:due('lend'), payable:due('borrow')+(payableScope==='combined'?bills:0n)}
 }
 
 export function explainWalletBalance(entries: readonly Entry[], from: string, through: string, wallet?: 'cash'|'bank') {

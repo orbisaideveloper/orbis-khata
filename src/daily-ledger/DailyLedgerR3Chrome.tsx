@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowDownLeft, ArrowLeft, ArrowUpRight, BookOpen, ChartNoAxesColumnIncreasing, ChevronRight,
-  CircleHelp, PieChart, House, Menu, Settings, Tag, Target, Users, Wallet, CalendarDays, Store, Info,
+  CircleHelp, PieChart, House, Menu, Settings, Tag, Target, Users, Wallet, CalendarDays, Store, Info, Eye, EyeOff,
 } from 'lucide-react'
+import type { BusinessRow } from './BusinessOverview'
 import type { Language } from '../i18n'
 import { budgets, budgetSpentPercent } from './budget'
 import { displayAmount, label, locale } from './copy'
@@ -85,13 +86,57 @@ function BudgetCard({entries,through,language,open}:Readonly<{
   </button>
 }
 
-export function R3HomeOverview({entries,language,from,through,currentDay,account,open,onBusiness,onReceive,onPayment,today}: Readonly<{
+function useHomeAmountVisibility(key: 'dues'|'business', fallback: boolean) {
+  const storageKey = 'orbis.daily-ledger.home.show-' + key
+  const [visible, setVisible] = useState(() => {
+    try {
+      const saved = localStorage.getItem(storageKey)
+      return saved === null ? fallback : saved === 'true'
+    } catch { return fallback }
+  })
+  function toggle() {
+    const next = !visible
+    setVisible(next)
+    try { localStorage.setItem(storageKey, String(next)) } catch { /* current session is still usable */ }
+  }
+  return {visible, toggle}
+}
+
+function HomeSummaryCard({title,hint,Icon,metrics,visible,onToggle,toggleLabel,onOpen}: Readonly<{
+  title:string;hint:string;Icon:typeof Users;metrics:readonly (readonly [string,string])[];visible:boolean;
+  onToggle:()=>void;toggleLabel:string;onOpen:()=>void
+}>) {
+  const Visibility = visible ? EyeOff : Eye
+  return <section className="dl-r3-home-summary">
+    <div className="dl-r3-home-summary-heading">
+      <button className="dl-r3-home-module" type="button" onClick={onOpen}>
+        <span className="dl-r3-home-module-icon"><Icon aria-hidden="true"/></span>
+        <span><strong>{title}</strong><small>{hint}</small></span>
+        <ChevronRight aria-hidden="true"/>
+      </button>
+      <button type="button" className="dl-r3-home-visibility" aria-label={toggleLabel} onClick={onToggle}>
+        <Visibility aria-hidden="true"/>
+      </button>
+    </div>
+    <dl className="dl-r3-home-summary-amounts">
+      {metrics.map(([caption,value])=><div key={caption}><dt>{caption}</dt><dd>{visible ? value : '•••'}</dd></div>)}
+    </dl>
+  </section>
+}
+
+export function R3HomeOverview({entries,language,from,through,currentDay,account,open,onBusiness,businessRows,today}: Readonly<{
   entries:readonly Entry[];language:Language;from:string;through:string;currentDay:string;account:Account;
-  open:(page:LedgerPage,section?:LedgerSection)=>void;onBusiness:()=>void;onReceive:()=>void;onPayment:()=>void;today:()=>void
+  open:(page:LedgerPage,section?:LedgerSection)=>void;onBusiness:()=>void;businessRows?:readonly BusinessRow[];today:()=>void
 }>) {
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language,key)
   const amount = (minor:bigint) => displayAmount(minor,language)
-  const totals = shellSummary(entries,from,through,account==='all'?undefined:account)
+  const totals = shellSummary(entries,from,through,account==='all'?undefined:account,'party-only')
+  const dues = useHomeAmountVisibility('dues',true)
+  const business = useHomeAmountVisibility('business',false)
+  const periodRows = businessRows?.filter(row=>row.date>=from && row.date<=through)
+  const collections = periodRows?.reduce((sum,row)=>row.kind==='collection'?sum+row.minor:sum,0n)
+  const expenses = periodRows?.reduce((sum,row)=>row.kind==='expense'?sum+row.minor:sum,0n)
+  const businessAmount = (value:bigint|undefined) => value===undefined ? '—' : amount(value)
   const {balance} = summarize(effectiveLedgerEntries(entries),through)
   const net = account==='all' ? balance.cash+balance.bank : balance[account]
   const historical = through < currentDay
@@ -104,13 +149,9 @@ export function R3HomeOverview({entries,language,from,through,currentDay,account
   const metrics = [
     [s('income'),totals.income,ArrowDownLeft,'in','reports'],
     [s('expenses'),totals.expense,ArrowUpRight,'out','reports'],
-    [s('receivable'),totals.receivable,Users,'today','people'],
-    [s('payable'),totals.payable,Users,'due','people'],
   ] as const
-  const [, , , received, paid, todayLabel, receivedHint, paidHint, todayHint, reportsHint]=r3Text(language)
+  const [, , , , , todayLabel, , , todayHint, reportsHint]=r3Text(language)
   const tiles = [
-    ['receive',received,receivedHint,ArrowDownLeft,'in',onReceive],
-    ['payment',paid,paidHint,ArrowUpRight,'out',onPayment],
     ['today',todayLabel,todayHint,BookOpen,'today',today],
     ['reports',label(language,'reportsTab'),reportsHint,ChartNoAxesColumnIncreasing,'report',()=>open('reports')],
   ] as const
@@ -128,22 +169,19 @@ export function R3HomeOverview({entries,language,from,through,currentDay,account
         <span className="dl-r3-tileicon"><Icon aria-hidden="true"/></span><span><small>{name}</small><strong>{amount(total)}</strong></span></button>)}</div>
       {accountName && <p className="dl-r3-wallet-note">{s('allDues')}</p>}
     </section>
-    <section className="dl-r3-home-modules" aria-label={s('modules')}>
-      <BudgetCard entries={entries} through={through} language={language} open={()=>open('budget')}/>
-      <button className="dl-r3-home-module" type="button" onClick={()=>open('people')}>
-        <span className="dl-r3-home-module-icon"><Users aria-hidden="true"/></span>
-        <span><strong>{s('dues')}</strong><small>{s('homeDuesHint')}</small></span>
-        <ChevronRight aria-hidden="true"/>
-      </button>
-      <button className="dl-r3-home-module" type="button" onClick={onBusiness}>
-        <span className="dl-r3-home-module-icon"><Store aria-hidden="true"/></span>
-        <span><strong>{s('business')}</strong><small>{s('homeBusinessHint')}</small></span>
-        <ChevronRight aria-hidden="true"/>
-      </button>
-    </section>
     <div className="dl-r3-tiles">{tiles.map(([id,name,hint,Icon,tone,run])=><button type="button" className="dl-r3-tile" key={id}
       data-action={id} data-tone={tone} onClick={run}><span className="dl-r3-tileicon"><Icon aria-hidden="true"/></span>
       <b>{name}</b><small>{hint}</small><ChevronRight className="dl-r3-chevron" aria-hidden="true"/></button>)}</div>
+    <section className="dl-r3-home-modules" aria-label={s('modules')}>
+      <BudgetCard entries={entries} through={through} language={language} open={()=>open('budget')}/>
+      <HomeSummaryCard title={s('dues')} hint={s('homeDuesHint')} Icon={Users}
+        metrics={[[s('receivable'),amount(totals.receivable)],[s('payable'),amount(totals.payable)]]}
+        visible={dues.visible} onToggle={dues.toggle} toggleLabel={s(dues.visible?'homeHideDues':'homeShowDues')} onOpen={()=>open('people')}/>
+      <HomeSummaryCard title={s('business')} hint={s('homeBusinessHint')} Icon={Store}
+        metrics={[[s('businessTotalCollections'),businessAmount(collections)],[s('businessTotalExpenses'),businessAmount(expenses)]]}
+        visible={business.visible} onToggle={business.toggle}
+        toggleLabel={s(business.visible?'homeHideBusiness':'homeShowBusiness')} onOpen={onBusiness}/>
+    </section>
   </>
 }
 

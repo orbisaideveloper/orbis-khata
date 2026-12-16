@@ -1,66 +1,92 @@
 {
   "schema": 1,
-  "base": "1888f3297754315dfbf0abe7d0761687abb9cea1",
+  "base": "299560aec5b5b96e7c1d1e615becaab55ab6583d",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/lottery.spec.ts": "100644:f91ea043b0a70a478d2bc3dcc178554b6681ee3d",
-    "scripts/omair/registry.json": "100644:1268f33600ba2a61de2b4a50d855e12435268eac",
-    "scripts/web-e2e/acceptance.json": "100644:4e7d022f56664699f9f58dd6cfc934807e5d15e7",
-    "scripts/web-e2e/change-evidence.json": "100644:f1121683fdd1e328197472101fd9adde31c7f9a3",
-    "src/lottery/lottery.css": "100644:4164cab892f4816375075efb15a1e42ea7133bca",
-    "tests/registry/android-acceptance.json": "100644:decc274290c2707b2b66bdb95bffe15d41ad612b",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:5c5acb832c88f7f2a07d067c4bd9170248fdd050",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": "100644:039a793a7bec14abb08c1b85a802db94e2b01b5f",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:725849b9cb33b876ca0415e2bdade1fdacd5b136",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": "100644:56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx": "100644:c1221c1ec9e3b2121f902b280d94c14bbc75fcc2"
+    "e2e-central/account.spec.ts": "100644:593f5e1a15099ca07edbd239c6abf5b6f6c64c48",
+    "e2e-central/household-removal-preview.spec.ts": "100644:c55296f7f90c96af2853d90e0a6194f70d20ee25",
+    "scripts/omair/control-features.json": "100644:e315bc43cc0f05f2a2a96d1c7ba15e453bfa6d9e",
+    "scripts/web-e2e/acceptance.json": "100644:4a8171405f4cd7d608215683c82c604590a76d89",
+    "scripts/web-e2e/change-evidence.json": "100644:88a1534c975e2b2b8dce6bca9f46de280db96ab5",
+    "scripts/web-e2e/control-register.json": "100644:6471ed7274dc08e7b6e08ffa884923d83282591b",
+    "scripts/web-e2e/controls.json": "100644:7f35d372e7be0367a6d0b6fef914cdb4a0e4b370",
+    "src/daily-ledger/DailyLedger.test.tsx": "100644:84c9c8f7b8a9c368d7c1a58bdac1f2fa70691232",
+    "src/daily-ledger/DailyLedger.tsx": "100644:29cf799ad1525ff0769efd792580e8f6bba7c415",
+    "src/daily-ledger/DailyLedgerR3Chrome.tsx": "100644:9c1cf04a3677c90f28c9b695b6c2693c4509a52c",
+    "src/daily-ledger/DailyLedgerShell.test.tsx": "100644:5f986c025144145d9fb48381eab5791c5cadbd7a",
+    "src/daily-ledger/DailyLedgerShell.tsx": "100644:c50e9476eccdfdb465913ae569eb202a9889d360",
+    "src/daily-ledger/TodayStatement.tsx": "100644:0dff25076353faf0102d5bfcd1302d10853aaeb1",
+    "src/daily-ledger/daily-ledger-r3.css": "100644:597fddc51dbf30e5ae9c17577f5139488e874409",
+    "src/daily-ledger/daily-ledger.css": "100644:97f6ddb9c1e8954c40dbb2bc3ce5842ef6469073",
+    "src/daily-ledger/shell-copy.ts": "100644:9a58c6bda151120232d5e3494bf7e8da363b2e91",
+    "src/daily-ledger/shell-summary.test.ts": "100644:c26b07b310d2a320a3fb4d5c61265c8ac486f2a4",
+    "src/daily-ledger/shell-summary.ts": "100644:bdde25957341671dff5a6c34a865a9bec826bf4f"
   },
   "groups": [
     {
-      "controls": [],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#d27ce60f6b7e06ab",
+        "src/daily-ledger/DailyLedgerShell.tsx#b466f8f0698f0bb6",
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx#600eb1dd017b1748",
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx#30a7feb65b2f0eda",
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx#f9835cdb77c1d1d9",
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx#c5ca361f2231bab9"
+      ],
       "views": [
         "B01",
         "B03",
         "B05"
       ],
       "syncV2": "NONE",
-      "syncReason": "No writer, storage format, authorization boundary, synchronization capability, transport or activation changed.",
+      "syncReason": "Only read-side rendering and private on-device visibility preference. No Sync V2 writer, transport, store or activation change.",
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/lottery.spec.ts",
-        "scripts/omair/registry.json",
+        "e2e-central/account.spec.ts",
+        "e2e-central/household-removal-preview.spec.ts",
+        "scripts/omair/control-features.json",
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "src/lottery/lottery.css",
-        "tests/registry/android-acceptance.json",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx"
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/DailyLedger.tsx",
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.tsx",
+        "src/daily-ledger/TodayStatement.tsx",
+        "src/daily-ledger/daily-ledger-r3.css",
+        "src/daily-ledger/daily-ledger.css",
+        "src/daily-ledger/shell-copy.ts",
+        "src/daily-ledger/shell-summary.test.ts",
+        "src/daily-ledger/shell-summary.ts"
       ],
       "features": [
-        "LOT-JOURNAL",
-        "LOT-REPORTS",
-        "LOT-SELLER",
+        "DL-SHELL",
+        "DL-PERSONAL",
         "UI-CONTROL-ENFORCEMENT"
       ],
-      "problem": "Approved Lottery owner R5 statement and compact entry screens were never included in main.",
-      "intent": "Bring the owner-approved R5 dashboard, seven/fifteen/full party statement, day receipt and entry toolbar to current main.",
-      "behavior": "Preserve canonical paise, selected party and date, opening and as-of balance, original accounting and each recorded payment boundary.",
-      "contract": "No backend API, relay, data schema, permissions, production or Android release configuration changes.",
-      "persistence": "Reuse existing owner-scoped writer and validation; no persisted shape changes.",
-      "verification": "Existing central-lottery-01 mobile and desktop receipts and entry checks, unit regression, pinned build, registry, inventory, OMAIR and cold OLAB.",
-      "reviewNotes": "Only reapply relevant Android registry line; retain newer Daily Ledger mappings and unrelated changes. Consolidate only the six newly duplicated CSS selectors, preserving the final cascade; leave unrelated baseline rules intact.",
+      "problem": "Approved Home/Today design was not published; exact old candidate object no longer reachable.",
+      "intent": "Reimplement locked Home and Today mobile approved design on the separately published Lottery R5 base.",
+      "behavior": "Move Today/Reports above module cards; remove Home generic entry shortcuts only; keep existing Today quick forms, independent privacy controls, party-only dues and period Business totals. Phones use category and saved party label.",
+      "contract": "No backend API, schema, permission or export monetary contract changes.",
+      "persistence": "Only existing local browser preference; no financial data, journal writes or backups altered.",
+      "verification": "R3 Today phone/desktop/PDF, home modules, shell, business and household regressions, exact mapping, OMAIR and cold OLAB.",
+      "reviewNotes": "Preserve current Business tab, combined Reports, approved payment workflows, test identities and prior exact gates. The development snapshot is not an Android release.",
       "tests": [
-        "e2e-central/lottery.spec.ts",
-        "central-lottery-01"
+        "e2e-central/account.spec.ts",
+        "e2e-central/household-removal-preview.spec.ts",
+        "src/daily-ledger/shell-summary.test.ts",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "central-daily-r3-home-modules",
+        "central-daily-today-statement-r3",
+        "central-daily-shell-01"
       ],
       "evidence": [
-        "Verified owner-approved R5 patch SHA256 c96c74fb5307f06b643271cbf6146ef61eda4f9eb7c0e775fa171ea6221a8d9a."
+        "START HERE Home + Today owner design lock at 20:57 IST Dec 15; original approved images and A4 attached to prior owner conversation."
       ],
-      "scopeReason": "Only Lottery owner UI and exact verification records; exclude Customer View, Daily Ledger Home/Today, performance and release changes.",
-      "testReason": "Party and date bounds, two same-day receipt groups, nonzero split breakdown, net bill, final balance, table selection and focus are covered."
+      "scopeReason": "Only approved Home and Today presentation, navigation, non-financial settings and verification traces; no additional requests bundled.",
+      "testReason": "Check exact before/after posting and read-only views, logical separation of person debts from bills, mobile date and category, wide details and same A4 totals."
     }
   ]
 }

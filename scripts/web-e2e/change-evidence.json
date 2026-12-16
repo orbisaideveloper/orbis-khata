@@ -56,7 +56,7 @@
       "blob": "adaff61dffe070c2e13d0a52b7ee80707447f3ff"
     },
     "src/daily-ledger/TodayStatement.tsx": {
-      "behavior": "Today shows effective posted entries for the local day with stable-ID party names and the canonical closing balance. Restore the six canonical daily totals, use a four-column phone table with inline name and a separate wide name column, and render day sums and closing as distinct table rows for Today without changing other exports. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Today phone descriptions use a single line and ellipsis sized to available width, with a consistent optional-name slot. Larger screens and exports read the same full description; no data changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Today statement headline Income excludes business receipts, while statement movement totals and PDF remain complete. Strict Sonar correction preserves existing copy, dates, financial results and layout; code is separated into smaller independently named operations and conditional selections.",
+      "behavior": "Today shows the effective journal day, date, amounts and canonical balances. Mobile displays category and saved-party fallback instead of the free note, wide screens and PDF preserve complete note/name/category.",
       "scenarios": [
         "central-daily-today-statement-r3",
         "central-daily-transaction-pagination",
@@ -66,11 +66,12 @@
         "src/daily-ledger/DailyLedger.test.tsx",
         "src/accounting/ledger-export.test.ts",
         "src/daily-ledger/TransactionPages.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only Income presentation and CSV aggregation; journal writers, row identities, schema, transport, backups and Sync v2 are unchanged.",
-      "blob": "0c02650d9172f4bc39baeb6c5aaaf7bda02f51a9",
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged.",
+      "blob": "0dff25076353faf0102d5bfcd1302d10853aaeb1",
       "reuse": "Existing Today tests assert named and unnamed transactions, local date, amounts and closing balance with unchanged layout."
     },
     "src/profile/common-profile.ts": {
@@ -734,8 +735,8 @@
       "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "37b7e63ad830911978dd64f57065fffc1961a2ce",
-      "behavior": "One Category + conditional child, top Add controls, stable canonical category and party writers, and non-writing route-bound quick previews. Pass the same current owner profile reader to both existing selected-party statement routes. Add R3 Budget groups, inline controls and existing scoped bill, savings and dues destinations. Budget overview provides independent select/spent details and payment entry; actual saved obligations and existing journal writer give exact month plans, no posting for bill setup and one posting for payment. Separate full-width payment action from clickable summary amounts; mutually exclusive route details below fixed overview. Food-only four optional expense types remain within the existing one monthly Food allocation. The canonical expense command and label/reversal projections are reused. Description may be blank. The Food period overview and selected category share strictly scoped PDF/print content; mobile hides description on the selected detail, wide views and print/PDF display its first line only. Canonical expense and full note stay unchanged. Current wide Food leaf uses the full display description column with right edge amounts. First authored line can use the available display width; PDF still uses existing compact clipping. No change to stored notes, amounts or mobile visibility. Food PDF and print use full page width: first authored note line in a 66% center column, clipped only at the edge; Amount at the right. Food scope, totals, and mobile display stay unchanged. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged. Household categories create metadata only. Existing plan and expense writers reuse owner-scope category IDs, keeping Other, no-cash creation, reversals, period and existing reports intact. The EMI card shows full selected-month scheduled instalments separately from actual spending. R3 budget views classify existing EMI bill payments and reversals solely in EMI by bill type; aggregate totals and stored categories do not change. Reuse existing fully scoped A4 and bill payment paths. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Only verified bill-link and posting disagreements show a tri-language review notice; allocation shortfall opens the existing budget form without writing. Budget Date range filters actual amounts and shared statements inclusively without allocating; Reports monthly and yearly separate EMI while preserving combined expenses. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Dedicated Today statement with locale date, responsive view and day-only export; general History remains separate. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Route the read-only full-page balance explanation; allow an optional valid historical date on the existing atomic person and opening-due transaction, with snapshot refresh after a nested save. Keep visible Income in Reports and History separate from shared wallet movements, including audit period reversals; preserve totals of all cash movements and expense categories. Strict Sonar correction preserves existing copy, dates, financial results and layout; code is separated into smaller independently named operations and conditional selections. Q395 changes callback nesting and groups internal render inputs while retaining exact JSX control signatures, business receipt and reversal order, category replacement order, and save/retry behavior. Remove the budget-only dues entry, place month controls in one row, scope Add Bill to its category and display fully paid bills distinctly. Owner review: use one original bill row, circular paid icon with accessible name and no visible duplicate badge or grouped payment recap. Detailed transactions, payment action and PDF still use existing entries. Monthly Bills has no manual-setting action or unassigned row. EMI and Education retain distinct original bill rows, paid statuses, existing writers and dated statements. Education can add a school/tuition bill and a separate ordinary expense. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Preserve approved V23 designs and uniform cards. Project atomic removal before every financial screen and report; exact confirmation preserves unaffected records. Open Simple Business Accounts from the footer and organize Reports as a combined overview with separate amounts and expandable weekly detail. Keep transaction history separate.",
+      "blob": "29cf799ad1525ff0769efd792580e8f6bba7c415",
+      "behavior": "Today receive and pay open the same protected R3 quick forms; non-R3 entry path is kept.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
@@ -785,7 +786,7 @@
         "tests/daily-ledger/web-postgres.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport.",
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged.",
       "reuse": "Existing entry, payment, receipt and household removal tests assert exact dialog flow, warning, stored commands and projected totals after factoring rendering and review."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
@@ -806,8 +807,8 @@
       "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
     },
     "src/daily-ledger/daily-ledger.css": {
-      "blob": "2dde50d5421fc991dedce976819e7586d6c57cbb",
-      "behavior": "Daily Ledger Phase 01: approved white shell, period and existing context-safe routes; no journal/schema changes. Only verified bill-link and posting disagreements show a tri-language review notice; allocation shortfall opens the existing budget form without writing. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Dedicated Today statement with locale date, responsive view and day-only export; general History remains separate. Restore the six canonical daily totals, use a four-column phone table with inline name and a separate wide name column, and render day sums and closing as distinct table rows for Today without changing other exports. Today phone descriptions use a single line and ellipsis sized to available width, with a consistent optional-name slot. Larger screens and exports read the same full description; no data changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Open Simple Business Accounts from the footer and organize Reports as a combined overview with separate amounts and expandable weekly detail. Keep transaction history separate.",
+      "blob": "97f6ddb9c1e8954c40dbb2bc3ce5842ef6469073",
+      "behavior": "Use responsive Today category-first phone column with no date wrap; wide detail and print remain complete.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -824,14 +825,15 @@
         "src/daily-ledger/budget-coverage.test.ts",
         "src/accounting/ledger-export.test.ts",
         "src/daily-ledger/TransactionPages.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing account-scoped command/store/category contracts preserved; no writer, schema, archive, receipt, feed or activation changes."
+      "syncImpact": "NONE",
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged."
     },
     "src/daily-ledger/DailyLedgerShell.tsx": {
-      "blob": "c2c47d4ec3779f6424a1be66036d0d7041781c86",
-      "behavior": "Pass the local current day to distinguish current vs historical balance. Preserve date mode, scope and routing. Preserve R3 visuals and show three direct existing module routes on Home. Main overview uses the available tablet/desktop width; no accounting, permission, payment or PDF change. Open a full-page balance explanation matching the Home period, account and established Back navigation. Open Simple Business Accounts from the footer and organize Reports as a combined overview with separate amounts and expandable weekly detail. Keep transaction history separate. Remove the duplicate Modules button from the business date toolbar; preserve period navigation and the global drawer.",
+      "blob": "c50e9476eccdfdb465913ae569eb202a9889d360",
+      "behavior": "Pass existing business projection to Home; Business tab and report period paths remain as published.",
       "scenarios": [
         "central-daily-business-v1",
         "central-daily-business-v1-write",
@@ -842,14 +844,15 @@
       ],
       "tests": [
         "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/daily-ledger/business-accounts.test.ts"
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/shell-summary.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Uses the existing person/opening command, settlement writer and effective journal snapshot. No changes to schemas, IDs, storage, transport, backup or Sync v2."
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged."
     },
     "src/daily-ledger/shell-copy.ts": {
-      "blob": "05c2b694a2ca2c47d87e22a90fc3f73f6e82f665",
-      "behavior": "Localize historical balance, unallocated budget, preview and all-account dues annotations. Preserve R3 visuals and show three direct existing module routes on Home. Main overview uses the available tablet/desktop width; no accounting, permission, payment or PDF change. Localize the balance calculation and accounting notes in English, Bengali and Hindi. Align the balance explanation with owner-approved shared wallet behavior without changing the Budget expense projection. State in English, Bengali and Hindi that business movements change the main balance but are not Income or Budget spending. Open Simple Business Accounts from the footer and organize Reports as a combined overview with separate amounts and expandable weekly detail. Keep transaction history separate.",
+      "blob": "9a58c6bda151120232d5e3494bf7e8da363b2e91",
+      "behavior": "Translate separate privacy toggles and distinguish party dues from unpaid household bills.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -865,10 +868,11 @@
       ],
       "tests": [
         "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/daily-ledger/BusinessOverview.test.tsx"
+        "src/daily-ledger/BusinessOverview.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only Income presentation and CSV aggregation; journal writers, row identities, schema, transport, backups and Sync v2 are unchanged."
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged."
     },
     "src/daily-ledger/shell-navigation.ts": {
       "blob": "5bcaa568feb56e12d611db30bc9889643ba3b25c",
@@ -892,8 +896,8 @@
       "syncReason": "Uses the existing person/opening command, settlement writer and effective journal snapshot. No changes to schemas, IDs, storage, transport, backup or Sync v2."
     },
     "src/daily-ledger/shell-summary.ts": {
-      "blob": "d2c7d45c804cf83b47f0ded7c2006979e3e2b236",
-      "behavior": "Account selector filters income/outgo via canonical effective postings. Transfers, reversals and settlement remain non-income as before; dues remain scoped by owner. Explain effective journal wallet movements with precise minor units without turning opening dues or settlements into income or budget expense. Keep Home Income distinct from business cash receipts while preserving period/wallet scope and budget totals. Strict Sonar correction preserves existing copy, dates, financial results and layout; code is separated into smaller independently named operations and conditional selections.",
+      "blob": "bdde25957341671dff5a6c34a865a9bec826bf4f",
+      "behavior": "Explicit Home party-only projection keeps unrelated combined summary and balances intact.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -912,7 +916,7 @@
         "src/daily-ledger/shell-summary.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only Income presentation and CSV aggregation; journal writers, row identities, schema, transport, backups and Sync v2 are unchanged.",
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged.",
       "reuse": "Existing shell tests assert exact shared wallet and period totals without counting business cash as personal income."
     },
     "src/module-shell/ModuleShell.tsx": {
@@ -1901,7 +1905,7 @@
       "reuse": "The actual preview build invokes this assertion; the ledger browser cases preserve export and print behavior and offline boundaries."
     },
     "src/daily-ledger/DailyLedgerR3Chrome.tsx": {
-      "behavior": "Label current versus closing balance and selected wallet, income versus movement, cross-wallet dues and unallocated budget with unchanged integer projections. Preserve R3 visuals and show three direct existing module routes on Home. Main overview uses the available tablet/desktop width; no accounting, permission, payment or PDF change. Add an accessible balance calculation action, use the selected scope and explain wallet movement separately from dues and business. Whole Monthly Budget home card is an accessible native button; layout and adjacent modules remain unchanged. Open Simple Business Accounts from the footer and organize Reports as a combined overview with separate amounts and expandable weekly detail. Keep transaction history separate.",
+      "behavior": "Today and Reports move above separate module cards. Party payable excludes bills. Independent eyes mask dues and Business totals; Business starts hidden.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -1914,9 +1918,9 @@
         "src/daily-ledger/shell-summary.test.ts",
         "src/daily-ledger/budget.test.ts"
       ],
-      "blob": "a71d57c8dc0f4a2ea60083a28eaf179c3bc42ebf",
+      "blob": "9c1cf04a3677c90f28c9b695b6c2693c4509a52c",
       "syncImpact": "NONE",
-      "syncReason": "No writer, schema, identity, backup, transport or Sync V2 change."
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged."
     },
     "src/daily-ledger/assets/r3-balance.png": {
       "behavior": "Byte-identical owner-approved High-Gloss R3 decorative bitmap behind live controls.",
@@ -1958,7 +1962,7 @@
       "syncReason": "Presentation or projection selection only; no writer, network, schema, offline recovery format or Sync V2 activation changes."
     },
     "src/daily-ledger/daily-ledger-r3.css": {
-      "behavior": "Scoped compact statement, date pill and row actions without a phone overflow or broader R3 chrome changes. Scope budget toolbar, hero and compact grouping to the approved R3 chrome. Budget overview provides independent select/spent details and payment entry; actual saved obligations and existing journal writer give exact month plans, no posting for bill setup and one posting for payment. Separate full-width payment action from clickable summary amounts; mutually exclusive route details below fixed overview. Food-only four optional expense types remain within the existing one monthly Food allocation. The canonical expense command and label/reversal projections are reused. Description may be blank. The Food period overview and selected category share strictly scoped PDF/print content; mobile hides description on the selected detail, wide views and print/PDF display its first line only. Canonical expense and full note stay unchanged. Current wide Food leaf uses the full display description column with right edge amounts. First authored line can use the available display width; PDF still uses existing compact clipping. No change to stored notes, amounts or mobile visibility. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged. The EMI card shows full selected-month scheduled instalments separately from actual spending. R3 budget views classify existing EMI bill payments and reversals solely in EMI by bill type; aggregate totals and stored categories do not change. Reuse existing fully scoped A4 and bill payment paths. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Budget Date range filters actual amounts and shared statements inclusively without allocating; Reports monthly and yearly separate EMI while preserving combined expenses. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Preserve R3 visuals and show three direct existing module routes on Home. Main overview uses the available tablet/desktop width; no accounting, permission, payment or PDF change. Keep the approved Home layout; give the calculation icon a touch target and expand the details on wide screens. Preserve Home card style, put month controls on one mobile row and style paid status without relying on color alone. Owner review: pale green only on fully paid bill rows; fixed-width status and amount reserve room for the bill name. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure.",
+      "behavior": "Use existing glossy Home design, separate keyboard-focusable visibility controls and compact amount rows.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -1987,11 +1991,12 @@
         "src/daily-ledger/DailyLedger.test.tsx",
         "src/daily-ledger/TransactionPages.test.tsx",
         "src/daily-ledger/budget.test.ts",
-        "src/daily-ledger/HouseholdCardActions.test.tsx"
+        "src/daily-ledger/HouseholdCardActions.test.tsx",
+        "src/daily-ledger/shell-summary.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No real ledger writes, schemas, transport or Sync V2. The only destructive simulation uses memory-only sample data.",
-      "blob": "e22145e6075804e28bb8e8614f87d9c637d2f6b0"
+      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged.",
+      "blob": "597fddc51dbf30e5ae9c17577f5139488e874409"
     },
     "src/daily-ledger/budget.ts": {
       "behavior": "Unchanged nearest-integer bigint budget percentage shared between Budget and the new Home card. Optionally select exact-date signed expense postings for the daily view while keeping all monthly/yearly and reporting defaults. Food-only four optional expense types remain within the existing one monthly Food allocation. The canonical expense command and label/reversal projections are reused. Description may be blank. The Food period overview and selected category share strictly scoped PDF/print content; mobile hides description on the selected detail, wide views and print/PDF display its first line only. Canonical expense and full note stay unchanged. Current wide Food leaf uses the full display description column with right edge amounts. First authored line can use the available display width; PDF still uses existing compact clipping. No change to stored notes, amounts or mobile visibility. Food PDF and print use full page width: first authored note line in a 66% center column, clipped only at the edge; Amount at the right. Food scope, totals, and mobile display stay unchanged. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged. Household categories create metadata only. Existing plan and expense writers reuse owner-scope category IDs, keeping Other, no-cash creation, reversals, period and existing reports intact. The EMI card shows full selected-month scheduled instalments separately from actual spending. R3 budget views classify existing EMI bill payments and reversals solely in EMI by bill type; aggregate totals and stored categories do not change. Reuse existing fully scoped A4 and bill payment paths. Budget Date range filters actual amounts and shared statements inclusively without allocating; Reports monthly and yearly separate EMI while preserving combined expenses. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Strict Sonar correction preserves existing copy, dates, financial results and layout; code is separated into smaller independently named operations and conditional selections. The existing integer projection uses max of current monthly bills and the manual envelope. No bill posts spending until a linked settlement; future months do not inherit the scheduled allocation. Eligible scheduled monthly bills, EMI and school/tuition amounts populate disjoint budget buckets automatically. Signed spending includes only actual postings. Yearly roll-up counts actual monthly schedules once. Retain disjoint V23 allocations; share canonical Household root with removal planner.",

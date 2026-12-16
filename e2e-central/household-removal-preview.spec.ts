@@ -1,11 +1,22 @@
 import {test, expect, type Page} from '@playwright/test'
 
+async function expectSeparateDues(page: Page, outstandingBills:string) {
+    const shell=page.locator('.module-shell');
+    await expect(shell.locator('.dl-r3-home-summary').first().locator('dd')).toHaveText(['₹০.০০','₹০.০০']);
+    await shell.getByRole('button',{name:'মেনু খুলুন',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'মাসিক বিল',exact:true}).click();
+    const summary=shell.locator('.daily-bills-summary');
+    await summary.locator('summary').click();
+    await expect(summary.locator('p')).toContainText(outstandingBills);
+    await shell.getByRole('button',{name:'ফিরুন',exact:true}).click();
+}
+
 async function openReview(page: Page, reject=false) {
     await page.clock.setFixedTime(new Date('2026-12-15T06:00:00Z'));
     await page.goto('/preview/daily-ledger/household-removal-review.html'+(reject?'?reject=1':''));
     const shell=page.locator('.module-shell');
     await expect(shell.locator('.ms-cash')).toHaveText('₹৫৫০.০০');
-    await expect(shell.locator('.dl-r3-metric[data-tone="due"]')).toContainText('₹১,০০০.০০');
+    await expectSeparateDues(page,'₹১,০০০.০০');
     await shell.locator('.ms-bottom').getByRole('button',{name:'বাজেট',exact:true}).click();
     await expect(shell.locator('.daily-budget-totals dd')).toHaveText(['₹১,৪০০.০০','₹৪৫০.০০','₹৯৫০.০০']);
     await shell.getByRole('button',{name:'সংসার',exact:true}).click();
@@ -44,7 +55,7 @@ test('synthetic household bulk removal restores cash and dues together after two
     await shell.locator('.ms-bottom').getByRole('button',{name:'হোম',exact:true}).click();
     await expect(shell.locator('.ms-cash')).toHaveText('₹৮৫০.০০');
     await expect(shell.locator('.dl-r3-metric[data-tone="out"]')).toContainText('₹১৫০.০০');
-    await expect(shell.locator('.dl-r3-metric[data-tone="due"]')).toContainText('₹৫০০.০০');
+    await expectSeparateDues(page,'₹৫০০.০০');
     await snap('04-Reconciled-Home');
     await shell.locator('.ms-bottom').getByRole('button',{name:'বাজেট',exact:true}).click();
     if (!(await shell.getByRole('heading',{name:'সংসার',exact:true}).count())) await shell.getByRole('button',{name:'সংসার',exact:true}).click();
@@ -60,5 +71,5 @@ test('synthetic failed whole-category removal leaves original rows and balance u
     await expect(shell.getByRole('button',{name:/^মাসিক বিল/})).toBeVisible();
     await shell.locator('.ms-bottom').getByRole('button',{name:'হোম',exact:true}).click();
     await expect(shell.locator('.ms-cash')).toHaveText('₹৫৫০.০০');
-    await expect(shell.locator('.dl-r3-metric[data-tone="due"]')).toContainText('₹১,০০০.০০');
+    await expectSeparateDues(page,'₹১,০০০.০০');
 });

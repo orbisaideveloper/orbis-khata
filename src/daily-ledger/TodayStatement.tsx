@@ -43,7 +43,8 @@ export function TodayStatement({ entries, day, language, onReceive, onPay, onHis
     [label(language, 'debitColumn'), period.debit], [closing, period.closing],
     [income, earnings.income], [expense, earnings.expense],
   ] as const
-  const headings = [label(language, 'date'), label(language, 'descriptionColumn'), name, received, paid]
+  const categoryHeading = label(language, 'entryCategory')
+  const headings = [label(language, 'date'), label(language, 'descriptionColumn'), name, categoryHeading, received, paid]
   const rows = period.rows.map(row => {
     const reference = references(row.command)
     const description = row.command.note.trim() || reference.reference?.trim() || label(language, row.command.kind)
@@ -66,7 +67,7 @@ export function TodayStatement({ entries, day, language, onReceive, onPay, onHis
     ]
     return {
       name: title, from: date, to: date, layout: 'today-statement' as const,
-      headings: [...headings.slice(0, 3), label(language, 'entryCategory'), received, paid],
+      headings,
       rows: rows.map(row => [date, row.description, row.person, row.category,
         row.credit ? docMoney(row.credit) : '—', row.debit ? docMoney(row.debit) : '—']),
       totals: statementSummary.map(field => field.label + ': ' + field.amount),
@@ -84,25 +85,30 @@ export function TodayStatement({ entries, day, language, onReceive, onPay, onHis
     </dl>
     {!rows.length && <p>{label(language, 'empty')}</p>}
     <TransactionPages key={day} rows={rows.toReversed()} language={language}>{shown => <table aria-label={title}>
-      <thead><tr>{headings.map((heading, i) => <th className={i === 2 ? 'daily-today-name-wide' : undefined}
-        scope="col" key={heading}>{heading}</th>)}</tr></thead>
+      <thead><tr>{headings.map((heading, i) => <th className={i === 2 || i === 3 ? 'daily-today-name-wide' : undefined}
+        scope="col" key={heading}>{i === 1 ? <>
+          <span className="daily-today-description">{heading}</span>
+          <span className="daily-today-category-narrow">{categoryHeading}</span>
+        </> : heading}</th>)}</tr></thead>
       <tbody>{shown.map(row => <tr key={row.command.id}>
         <td><time dateTime={day}>{date}</time></td>
         <td><span className="daily-today-description">{row.description}</span>
-          <small className="daily-today-name-narrow" aria-hidden={!row.person || undefined}>{row.person}</small></td>
+          <span className="daily-today-category-narrow">{row.category || row.person || '—'}</span>
+          {row.category && row.person && <small className="daily-today-name-narrow">{row.person}</small>}</td>
         <td className="daily-today-name-wide">{row.person}</td>
+        <td className="daily-today-name-wide">{row.category}</td>
         <td>{row.credit ? money(row.credit) : '—'}</td>
         <td>{row.debit ? money(row.debit) : '—'}</td>
       </tr>)}</tbody>
       <tfoot>
         <tr>
           <th scope="row" colSpan={2}>{dailyTotal}</th>
-          <td className="daily-today-name-wide"></td>
+          <td className="daily-today-name-wide" colSpan={2}></td>
           <td>{money(period.credit)}</td><td>{money(period.debit)}</td>
         </tr>
         <tr>
           <th scope="row" colSpan={2}>{closing}</th>
-          <td className="daily-today-name-wide"></td>
+          <td className="daily-today-name-wide" colSpan={2}></td>
           <td colSpan={2}>{money(period.closing)}</td>
         </tr>
       </tfoot>

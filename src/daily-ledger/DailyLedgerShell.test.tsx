@@ -458,7 +458,8 @@ it('shows the fixed R3 navigation order, one current tab, the approved header co
     'Daily Ledger','Budget','Debts & Dues','Categories','Simple Business Accounts','Monthly bills','Reports','Accounts','Settings','Help & Tutorials',
   ])
   act(()=>{back()})
-  fireEvent.click(view.container.querySelector('[data-action=receive]')!)
+  fireEvent.click(view.container.querySelector('[data-action=today]')!)
+  click('Money received')
   expect(view.container.querySelector('form[data-flow=income]')).toBeVisible()
   expect(save).not.toHaveBeenCalled()
 })
@@ -527,7 +528,8 @@ it('labels closing balances by account, distinguishes flows, and never shows fak
 it('updates one live quick-entry preview without writing or creating a pending receipt',async()=>{
   const {save,view}=setup()
   await screen.findByRole('region',{name:'Current balance'})
-  fireEvent.click(view.container.querySelector('[data-action=receive]')!)
+  fireEvent.click(view.container.querySelector('[data-action=today]')!)
+  click('Money received')
   const form=view.container.querySelector<HTMLFormElement>('form[data-flow=income]')!
   const amount=form.querySelector('input[name=amount]')!
   fireEvent.change(amount,{target:{value:'30.25'}})
@@ -539,7 +541,7 @@ it('updates one live quick-entry preview without writing or creating a pending r
   expect(form.querySelector('output')).toHaveTextContent('Money received ₹40.25')
   expect(save).not.toHaveBeenCalled()
   fireEvent.submit(form)
-  await screen.findByRole('region',{name:'Current balance'})
+  await screen.findByRole('region',{name:'Today’s transactions'})
   expect(save).toHaveBeenCalledOnce()
   expect(save.mock.calls[0][0]).toMatchObject({kind:'income',wallet:'cash',amountMinor:'4025'})
 })

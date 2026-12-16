@@ -1317,8 +1317,9 @@ it('shows a single-day statement without dropping opening cash and exports only 
   expect(screen.queryByText('Prior cash')).not.toBeInTheDocument()
   expect(screen.queryByText('Future cash')).not.toBeInTheDocument()
   const row = screen.getByRole('row', { name: /Today paid/u })
-  expect(row.querySelector('.daily-today-name-narrow')).toHaveTextContent('Test party')
+  expect(row.querySelector('.daily-today-category-narrow')).toHaveTextContent('Test party')
   expect(row.querySelector('.daily-today-name-wide')).toHaveTextContent('Test party')
+  expect(screen.getByRole('row',{name:/Today activity/u}).querySelector('.daily-today-category-narrow')).toHaveTextContent('Saved receipts')
   expect(within(row).getAllByRole('cell').at(-1)).toHaveTextContent('₹30.00')
   const summary = screen.getByText('Opening balance',{selector:'dt'}).closest('dl')!
   expect([...summary.querySelectorAll('dd')].map(dd => dd.textContent)).toEqual([

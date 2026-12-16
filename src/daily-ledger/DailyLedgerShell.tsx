@@ -195,7 +195,7 @@ export function DailyLedgerShell({children, language, page, section, quickEntry,
       after={{label:s('next'),run:()=>month(shiftMonth(period.month,1)),disabled:period.month===day.slice(0,7)}}
       today={<>{s('today')} · <time dateTime={day}>{shortDate(day)}</time></>}/>}
     {isHome && entries && <R3HomeOverview entries={entries} language={language} from={from} through={through} currentDay={day} account={account} open={show}
-      onBusiness={()=>showBusiness('all')} onReceive={()=>transaction('receive','quick')} onPayment={()=>transaction('payment','quick')} today={()=>show('history','today')}/>}
+      onBusiness={()=>showBusiness('all')} businessRows={businessRows} today={()=>show('history','today')}/>}
     {isBusiness && <BusinessOverview key={period.mode+period.month+period.from+period.through} language={language}
       onReceive={businessWritable ? ()=>transaction('receive','business') : undefined}
       onPayment={businessWritable ? ()=>transaction('payment','business') : undefined}

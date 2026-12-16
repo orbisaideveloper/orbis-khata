@@ -2961,10 +2961,14 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
         <p className="daily-storage-note">{web && t('webStorage')}{!preview && !web && t(separateBackup ? 'separateBackup' : 'backup')}</p>
         </>
     }
+    function openTodayEntry(direction: 'receive'|'payment') {
+      if (shell) startFromContext(direction,'quick')
+      else start({kind:direction==='receive'?'income':'expense'})
+    }
     function renderHistory(journal: readonly Entry[]) {
       if (section === 'today') return <TodayStatement entries={journal} day={asOf} language={language}
         categoryScope={budgetCategoryScope(categoryRecords, categoryAssignments)}
-        onReceive={() => start({ kind: 'income' })} onPay={() => start({ kind: 'expense' })} onHistory={() => setPage('history')}/>
+        onReceive={() => openTodayEntry('receive')} onPay={() => openTodayEntry('payment')} onHistory={() => setPage('history')}/>
       const selectedJournal = section==='duesHistory' ? journal.filter(({command})=>['person','lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(command.kind) || (command.kind==='reversal' && journal.some(row=>row.command.id===command.originalId && ['lend','borrow','openingReceivable','openingPayable','loanRepay'].includes(row.command.kind)))) : journal
       return historyPersonId ?
           <HouseholdPanel screen="people" readStatementIssuer={shell?.readStatementIssuer} entries={journal} day={asOf} language={language} onAction={start}
