@@ -65,7 +65,14 @@ for(const language of ['en','bn','hi'] as const){
   const moduleMenu=page.getByRole('navigation',{name:l('মডিউল বাছুন','मॉड्यूल चुनें','Choose module')});
   await expect(moduleMenu.getByRole('button',{name:translations[language].farm})).toHaveCount(0);
   await moduleMenu.getByRole('button',{name:shareCopy(language,'title'),exact:true}).click();
-  await expect(page.getByRole('heading',{name:shareCopy(language,'title')})).toBeVisible();await page.locator('.module-picker>summary').click();await page.getByRole('navigation',{name:l('মডিউল বাছুন','मॉड्यूल चुनें','Choose module')}).getByRole('button',{name:translations[language].khata,exact:true}).click();
+  await expect(page.getByRole('heading',{name:shareCopy(language,'title')})).toBeVisible();
+  const customerNav=page.getByRole('navigation',{name:l('গ্রাহক ভিউ নেভিগেশন','ग्राहक दृश्य नेविगेशन','Customer view navigation')});
+  await expect(customerNav.getByRole('button')).toHaveText([
+   l('হোম','होम','Home'),l('খাতাবই','खाता बही','Khata Boi'),
+   l('লটারি','लॉटरी','Lottery'),l('লটারি রেজাল্ট','लॉटरी नतीजे','Lottery results'),
+  ]);
+  await expect(page.locator('.module-picker>summary')).toHaveCount(0);
+  await customerNav.getByRole('button',{name:l('খাতাবই','खाता बही','Khata Boi'),exact:true}).click();
   await expect(page.getByRole('combobox',{name:l('কোম্পানি','कंपनी','Company'),exact:true})).toHaveValue(company.id);await page.reload();await expect(page.getByRole('combobox',{name:l('কোম্পানি','कंपनी','Company'),exact:true})).toHaveValue(company.id);
   productionEnabled=true;await page.reload();await page.getByRole('button',{name:new RegExp(l('দিনের হিসাব','दिन का हिसाब','Daily summary'))}).click();
   await expect(reports.locator('.profit-production')).toContainText('Curd');await expect(reports.locator('.profit-production')).toContainText('₹10.00');await expect(reports.locator('.profit-total')).toContainText('₹30.00');await expect(reports.locator('.profit-simple')).toContainText('−₹30.00');await expect(reports.locator('.profit-production')).toContainText(day);

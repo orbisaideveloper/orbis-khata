@@ -13,7 +13,9 @@ async function reviewReceivable(page: Page) {
  await expect(tabs.first()).toHaveCSS('background-color','rgb(231, 246, 238)');
  expect(boxes.map(box=>box?.height)).toEqual([36,36,36,36,36,36]);
  await page.screenshot({path:test.info().outputPath('review-01-dashboard.png')});
- await page.getByRole('button',{name:/^Receivable/}).click();
+ const dashboardReceivable=page.getByRole('button',{name:/^Receivable/});
+ await expect(dashboardReceivable).toContainText('₹1,060.80');
+ await dashboardReceivable.click();
  const party=page.getByRole('button',{name:/^Test seller/});
  await party.click();
  const dialog=page.getByRole('dialog',{name:'Test seller'});

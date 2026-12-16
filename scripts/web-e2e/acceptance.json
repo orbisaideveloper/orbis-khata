@@ -217,7 +217,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language. Customer View then renders all four localized footer shortcuts, no retired picker, and returns to exactly the same company through the Khata Boi shortcut.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -233,7 +233,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language. Customer View then renders all four localized footer shortcuts, no retired picker, and returns to exactly the same company through the Khata Boi shortcut.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -249,7 +249,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language. Customer View then renders all four localized footer shortcuts, no retired picker, and returns to exactly the same company through the Khata Boi shortcut.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -297,7 +297,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting.",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -802,7 +802,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "each module stays quiet until its own guide is manually opened",
       "preconditions": "Synthetic authenticated browser fixture; separate module entry paths",
-      "expected": "Each module stays quiet before manual entry. Actual full-fill pulse frames, reduced-motion still fill, Android-style Back, revisits and accounting non-mutation.",
+      "expected": "Each module stays quiet before manual entry. Actual full-fill pulse frames, reduced-motion still fill, Android-style Back, revisits and accounting non-mutation. Customer View uses Open navigation for Help and Main home; Results and Lottery use their existing menu. Preserve the no-auto-open and all existing guide interactions.",
       "profiles": [
         "central-mobile",
         "central-desktop"

@@ -113,19 +113,18 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "f6965a8b2dd5a952827daa835e72fd7c397b6c10",
-      "behavior": "Profile links sit below opening balance. Inactive modal has three top actions and a search list. Nested read-only statement uses actual first/last saved dates and all posted rows. Closing the statement dialog returns to the inactive party dialog without closing both. Render the approved universal payment geometry and labeled output without changing validation, split, amount calculation, or submission.",
+      "blob": "99ed0c683486c3c48fed8eb2a7112a2bc4027dd1",
+      "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes.",
       "scenarios": [
         "central-lottery-01",
-        "central-statement-relay-01"
+        "DB-PARTY-SHARING-01"
       ],
       "tests": [
-        "tests/lottery/native-recurring-sqlite.test.ts",
-        "src/customer-view/master-party-integration.test.tsx",
-        "src/lottery/ledger-layout.test.tsx"
+        "src/lottery/priority-balances.test.ts",
+        "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+      "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "behavior": "Reuse the existing default-locale numeric collation once per render; preserve the full visible filtered statement, stable row ordering and exact minor-unit output.",
@@ -2517,6 +2516,20 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Text-only display; existing scoped Lottery storage, consent and payment contracts remain unchanged."
+    },
+    "src/lottery/priority-balances.ts": {
+      "blob": "37d1a9594fe330d89ea751656cac55f21ce4b393",
+      "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/lottery/priority-balances.test.ts",
+        "src/lottery/service.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched."
     }
   }
 }

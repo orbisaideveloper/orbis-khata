@@ -563,9 +563,10 @@ test('each module stays quiet until its own guide is manually opened', async ({ 
         ['lottery', 'Lottery accounts guide'],
     ] as const) {
         const moduleButton = page.locator(`[data-workspace-card="${module}"] button.module`);
+        const menu = page.getByLabel(module === 'customer' ? 'Open navigation' : 'More options', { exact: true });
         await moduleButton.click();
         await expect(panel).toHaveCount(0);
-        await page.getByLabel('More options', { exact: true }).click();
+        await menu.click();
         await page.getByRole('button', { name: 'Help & Tutorials', exact: true }).click();
         await page.getByRole('button', { name: title, exact: true }).click();
         await expect(panel).toHaveAccessibleName(title);
@@ -598,11 +599,11 @@ test('each module stays quiet until its own guide is manually opened', async ({ 
         });
         expect(handled).toBe(true);
         await expect(page.locator('[data-tour-highlight], .orbis-tour-panel, .orbis-tour-offer')).toHaveCount(0);
-        await page.getByLabel('More options', { exact: true }).click();
+        await menu.click();
         await page.getByRole('button', { name: 'Main home', exact: true }).click();
         await moduleButton.click();
         await expect(panel).toHaveCount(0);
-        await page.getByLabel('More options', { exact: true }).click();
+        await menu.click();
         await page.getByRole('button', { name: 'Main home', exact: true }).click();
     }
     expect(state.data.some(row => row.operation === 'create')).toBe(false);

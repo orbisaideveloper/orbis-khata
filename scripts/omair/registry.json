@@ -1144,7 +1144,7 @@
         },
         "tests": {
           "status": "mapped",
-          "note": "Exact no-auto-start, manual preference, highlight cleanup and first-run navigation tests; physical focus/IME is not inferred.",
+          "note": "Exact no-auto-start, manual preference, highlight cleanup and first-run navigation tests; physical focus/IME is not inferred. Approved Customer View navigation uses its drawer and localized footer; tests do not recreate the retired picker.",
           "refs": [
             {
               "path": "e2e-central/account.spec.ts",
@@ -8178,6 +8178,10 @@
             {
               "path": "src/lottery/lottery.css",
               "anchor": ".lottery-payment-actions"
+            },
+            {
+              "path": "src/lottery/priority-balances.ts",
+              "anchor": "export function lotteryPriorityBalances"
             }
           ]
         },
@@ -8480,6 +8484,10 @@
             {
               "path": "e2e-central/lottery.spec.ts",
               "anchor": "async function reviewPaymentLayout"
+            },
+            {
+              "path": "src/lottery/priority-balances.test.ts",
+              "anchor": "keeps exact paise, as-of dates, splits, archived rows and stable ties"
             }
           ]
         }

@@ -1,3 +1,4 @@
+import { expenseProfileLabel, lotteryPriorityBalances, type PriorityRow } from "../../../../../../src/lottery/priority-balances";
 import {recoverSellerEntry, readSellerRecoveryWorkspace} from '../../../../../../src/lottery/seller-recovery';
 import {LotterySyncDetails} from "../../../../../../src/lottery/LotterySyncDetails";
 import {useMasterPartyLink} from '../../../../../../src/customer-view/useMasterPartyLink';
@@ -296,15 +297,6 @@ function displayDate(value: string) {
   });
 }
 
-function expenseProfileLabel(
-  profile: LotteryExpenseProfile,
-  categories: LotteryExpenseCategory[],
-) {
-  const category =
-    categories.find((item) => item.id === profile.categoryId)?.name || "Expense";
-  return `${category} › ${profile.name}`;
-}
-
 function moneyMethodBalances(workspace: LotteryWorkspace, through?: string) {
   const result: Record<MoneyMethod, bigint> = {
     cashPaise: 0n,
@@ -349,10 +341,6 @@ function findLotteryParty(workspace: LotteryWorkspace, partyId: string) {
     workspace.archivedParties?.find(party => party.id === partyId);
 }
 
-function partiesWithHistory(workspace: LotteryWorkspace) {
-  return [...workspace.parties, ...(workspace.archivedParties ?? [])];
-}
-
 function sellerOutstanding(workspace: LotteryWorkspace, partyId: string, through: string) {
   const due = [...workspace.sales, ...workspace.draftSales]
     .filter((sale) => sale.partyId === partyId && throughDate(sale.occurredAt, through))
@@ -383,69 +371,6 @@ function customerOutstanding(
 }
 
 const expenseOutstanding = lotteryExpenseOutstanding;
-
-type PriorityRow = {
-  id: string;
-  name: string;
-  type: "Seller" | "Customer" | "Stockist" | "Expense";
-  amountPaise: bigint;
-};
-
-function sortPriorityRows(rows: PriorityRow[]) {
-  return rows.sort((left, right) =>
-    left.amountPaise === right.amountPaise
-      ? left.name.localeCompare(right.name)
-      : left.amountPaise > right.amountPaise
-        ? -1
-        : 1,
-  );
-}
-
-function receivablePriority(workspace: LotteryWorkspace, through: string) {
-  const result: PriorityRow[] = [];
-  for (const party of partiesWithHistory(workspace)) {
-    if (party.partyType === "SELLER") {
-      const amountPaise = sellerOutstanding(workspace, party.id, through);
-      if (amountPaise > 0n)
-        result.push({ id: party.id, name: party.name, type: "Seller", amountPaise });
-    } else if (party.partyType === "CUSTOMER") {
-      const amountPaise = customerOutstanding(workspace, party.id, through);
-      if (amountPaise > 0n)
-        result.push({ id: party.id, name: party.name, type: "Customer", amountPaise });
-    }
-  }
-  for (const profile of workspace.expenseProfiles) {
-    const balance = expenseOutstanding(workspace, profile.id, through);
-    if (balance < 0n) result.push({ id: profile.id, name: expenseProfileLabel(profile, workspace.expenseCategories), type: "Expense", amountPaise: -balance });
-  }
-  return sortPriorityRows(result);
-}
-
-function payablePriority(workspace: LotteryWorkspace, through: string) {
-  const result: PriorityRow[] = [];
-  for (const party of partiesWithHistory(workspace)) {
-    if (
-      party.partyType === "STOCKIST" ||
-      party.partyType === "SERVICE_STOCKIST"
-    ) {
-      const amountPaise = stockistOutstanding(workspace, party.id, through);
-      if (amountPaise > 0n)
-        result.push({ id: party.id, name: party.name, type: "Stockist", amountPaise });
-    }
-  }
-  for (const profile of workspace.expenseProfiles) {
-    const amountPaise = expenseOutstanding(workspace, profile.id, through);
-    if (amountPaise > 0n) {
-      result.push({
-        id: profile.id,
-        name: expenseProfileLabel(profile, workspace.expenseCategories),
-        type: "Expense",
-        amountPaise,
-      });
-    }
-  }
-  return sortPriorityRows(result);
-}
 
 const periodBusinessMetrics = lotteryBusinessMetrics;
 
@@ -1241,8 +1166,7 @@ function DashboardPanel({
     if (party) setReceivableParty({ party, through: bounds.to, trigger });
   };
 
-  const receivables = receivablePriority(workspace, bounds.to);
-  const payables = payablePriority(workspace, bounds.to);
+  const {receivables, payables} = lotteryPriorityBalances(workspace, bounds.to);
   const inactiveIds = new Set(workspace.archivedParties?.map(party => party.id));
   const activePriority = (rows: PriorityRow[]) => rows.filter(row => !inactiveIds.has(row.id));
   const receivable = receivables.reduce(
@@ -4676,11 +4600,12 @@ function AiPanel({ workspace }: Readonly<{ workspace: LotteryWorkspace }>) {
   const bounds = periodBounds(period, today, today);
   const { sellerCommission, stockistCommission, profit } =
     periodBusinessMetrics(workspace, bounds.from, bounds.to);
-  const receivable = receivablePriority(workspace, bounds.to).reduce(
+  const {receivables, payables} = lotteryPriorityBalances(workspace, bounds.to);
+  const receivable = receivables.reduce(
     (total, row) => total + row.amountPaise,
     0n,
   );
-  const payable = payablePriority(workspace, bounds.to).reduce(
+  const payable = payables.reduce(
     (total, row) => total + row.amountPaise,
     0n,
   );
