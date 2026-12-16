@@ -49,18 +49,19 @@ function addExpenses(snapshot: Pick<DeviceLocalSnapshot,'parties'|'expenses'>,sc
 }
 export function lotteryProjection(workspace: LotteryWorkspace,scope: Scope): Dataset {
   if(workspace.organization.id!==scope.company) throw new Error('SHARE_SCOPE_CHANGED')
-  const statement=partyStatement(workspace,scope.party,'0001-01-01','9999-12-31',0)
+  const posted={...workspace,draftSales:[]}
+  const statement=partyStatement(posted,scope.party,'0001-01-01','9999-12-31',0)
   if(statement.total>5000) throw new Error('SHARE_LOCAL_LIMIT')
   const rows: Row[]=[]
   for(let offset=0;offset<statement.total;offset+=100) {
-    const page=partyStatement(workspace,scope.party,'0001-01-01','9999-12-31',offset)
+    const page=partyStatement(posted,scope.party,'0001-01-01','9999-12-31',offset)
     rows.push(...page.rows.map(row=>({id:row.id,date:row.date,reference:row.reference,kind:row.kind,account:statement.direction==='pay'?'receivable' as const:'payable' as const,amount:String(BigInt(row.business)-BigInt(row.money)),value:row.business!=='0'?row.business:row.money})))
   }
   return checked({...scope,companyName:statement.source,partyName:statement.party},rows)
 }
 export async function readSource(actor: string,scope: Scope): Promise<Dataset> {
-  if(scope.module==='lottery') return lotteryProjection(await requestKhata<LotteryWorkspace>('lottery',{method:'getWorkspace',payload:{organizationId:scope.company}}),scope)
   if(androidLocalFirst()) return (await import('../../native-local/runtime')).readNativeStatementSource(actor,scope)
+  if(scope.module==='lottery') return lotteryProjection(await requestKhata<LotteryWorkspace>('lottery',{method:'getWorkspace',payload:{organizationId:scope.company}}),scope)
   const data=parseCompanyExport(await readOnlineCompanyExport(actor,scope.company),scope.company,actor)
   return khataProjection({...data,companies:[data.company]},scope)
 }

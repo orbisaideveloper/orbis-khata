@@ -116,3 +116,16 @@ it('does not reuse the signed-out owner’s uncertain operation after a profile 
   await submit()
   expect(bridge.request.mock.calls[2][1].operationId).toBe(op)
 })
+
+it('uses a scoped, idempotent status command instead of deleting a party',async()=>{
+ const payload={organizationId:'org',partyId:'party',active:false};
+ bridge.request.mockRejectedValueOnce(Error('offline'));
+ await expect(api.setPartyActive!(payload)).rejects.toThrow();
+ const first=bridge.request.mock.calls[0][1];
+ await api.setPartyActive!(payload);
+ expect(bridge.request).toHaveBeenLastCalledWith('lottery',first);
+ expect(first).toMatchObject({method:'setPartyActive',payload,operationId:expect.any(String)});
+ await api.setPartyActive!({...payload,active:true});
+ expect(bridge.request.mock.calls[2][1].operationId).not.toEqual(first.operationId);
+ await expect(lotteryFetch('/lottery/parties/party/status',{method:'DELETE'})).rejects.toThrow('LOTTERY_ROUTE_NOT_SUPPORTED');
+});

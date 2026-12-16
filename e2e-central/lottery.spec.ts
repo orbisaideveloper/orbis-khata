@@ -75,14 +75,60 @@ async function reviewReceivable(page: Page) {
  await tabs.first().click();
  await page.setViewportSize(oldViewport);
 }
-test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page})=>{
+async function reviewPaymentLayout(page: Page) {
+ const viewport=page.viewportSize()!;
+ const cash=page.getByLabel('Payment Cash',{exact:true});
+ const bank=page.getByLabel('Payment Bank',{exact:true});
+ const pwd=page.getByLabel('Payment PWD',{exact:true});
+ const form=page.locator('form').filter({has:cash});
+ const total=form.getByRole('status',{name:'Total amount'});
+ const labels=form.locator('.lottery-payment-methods > :is(label, .lottery-payment-entered) > span:first-child');
+ const balanceCards=form.locator('.lottery-payment-balances .lottery-metric');
+ await expect(labels).toHaveText(['Cash ₹','Bank ₹','PWD ₹','Total amount']);
+ const type=await labels.evaluateAll(nodes=>nodes.map(node=>{
+  const font=getComputedStyle(node);
+  return [font.fontSize,font.fontWeight,font.fontFamily,font.color].join('|');
+ }));
+ expect(type).toHaveLength(4);
+ expect(new Set(type).size).toBe(1);
+ await expect(labels.last()).toHaveCSS('font-weight','700');
+ await expect(total).toHaveText('₹0.00');
+ await cash.fill('17427');
+ await expect(total).toHaveText('₹17,427.00');
+ await expect(balanceCards.last()).toContainText('credit');
+ try {
+  for(const width of [320,393,820,1366]){
+   await page.setViewportSize({width,height:viewport.height});
+   const [c,b,p,t,d,r]=await Promise.all([
+    cash.boundingBox(),bank.boundingBox(),pwd.boundingBox(),total.boundingBox(),
+    form.locator('input[type=date]').boundingBox(),form.getByRole('button',{name:/^Receive/}).boundingBox(),
+   ]);
+   for(const [left,right] of [[c,b],[p,t],[d,r]]){
+    expect(left!.x).toBeLessThan(right!.x);
+    expect(Math.abs(left!.y-right!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(left!.height-right!.height)).toBeLessThanOrEqual(1);
+   }
+   expect(c!.width).toBeGreaterThan(b!.width);
+   expect(p!.width).toBeLessThan(t!.width);
+   expect(d!.width).toBeLessThan(r!.width);
+   expect(await balanceCards.evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1))).toBe(true);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+ } finally {
+  await page.setViewportSize(viewport);
+  await cash.fill('');
+ }
+ await expect(total).toHaveText('₹0.00');
+}
+
+test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page,baseURL})=>{
  // This scenario now also covers appearance settings and both commission editors.
- test.setTimeout(60000);
+ test.setTimeout(90000);
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};let state:unknown={};const methods:string[]=[];let failNextDraft=false;
  const shares:Record<string,unknown>[]=[];
  const replies=new Map<string,{request:string;result:unknown}>();
  let requestQueue=Promise.resolve();
- const headers={'access-control-allow-origin':'http://127.0.0.1:4187','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
+ const headers={'access-control-allow-origin':new URL(baseURL!).origin,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date('2026-10-30T10:00:00Z'));
  await page.addInitScript(customer=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1','en');},customer);
  await page.route('https://admin.example.test/**',r=>r.fulfill({headers,json:{version:'orbis.customer.v1',customer}}));
@@ -145,7 +191,7 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await page.getByLabel('Receipt Cash',{exact:true}).fill('100');await page.getByLabel('Receipt Bank',{exact:true}).fill('50');await page.getByLabel('Receipt PWD',{exact:true}).fill('20');failNextDraft=true;await page.getByRole('button',{name:'Save receipt',exact:true}).click();await expect(page.getByLabel('Test seller receipt').getByRole('alert')).toBeVisible();await expect(page.getByLabel('Receipt Cash')).toHaveValue('100');expect(methods.filter(m=>m==='recordPayment')).toHaveLength(0);await page.getByRole('button',{name:'Save receipt',exact:true}).click();
  await expect(page.getByLabel('Receipt Cash')).toHaveValue('');await expect(page.getByText('₹1,090.80',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:/Table view/}).click();await expect(page.getByLabel('Test seller receipt')).toBeVisible();
- await tabs.getByRole('button',{name:'Payment',exact:true}).click();await expect(page.getByLabel('Payment UPI')).toHaveCount(0);await page.getByLabel('Payment Cash',{exact:true}).fill('30');
+ await tabs.getByRole('button',{name:'Payment',exact:true}).click();await expect(page.getByLabel('Payment UPI')).toHaveCount(0);await reviewPaymentLayout(page);await page.getByLabel('Payment Cash',{exact:true}).fill('30');
  const refresh=page.getByRole('button',{name:'Refresh accounting workspace',exact:true});await expect(refresh).toBeEnabled();
  const refreshed=page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.input?.method==='getWorkspace');
  await refresh.click();await refreshed;await expect(refresh).toBeEnabled();
@@ -197,7 +243,7 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  }
  await page.setViewportSize(originalViewport);
 await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabel('More options').click();await header.getByText('Settings',{exact:true}).click();await expect(header.getByRole('combobox')).toBeVisible();
- await header.getByRole('combobox').selectOption('bn');await expect(header.getByRole('heading',{level:1})).toHaveText('ORBIS · লটারি');await expect(page.getByRole('button',{name:/^কমিশন/})).toBeVisible();await header.getByRole('combobox').selectOption('en');await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'Simple · blue',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','blue');await page.getByRole('button',{name:'Glass · green',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','glass');await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();
+ await header.getByRole('combobox').selectOption('bn');await expect(header.getByRole('heading',{level:1})).toHaveText('ORBIS লটারি');await expect(page.getByRole('button',{name:/^কমিশন/})).toBeVisible();await header.getByRole('combobox').selectOption('en');await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'Simple · blue',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','blue');await page.getByRole('button',{name:'Glass · green',exact:true}).click();await expect(page.locator('main')).toHaveAttribute('data-theme','glass');await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();
  await header.getByLabel('More options').click();await expect(header.getByRole('button',{name:'Help & Tutorials',exact:true})).toBeVisible();await expect(header.getByRole('checkbox',{name:'Tutorial',exact:true})).toHaveCount(0);await header.getByLabel('More options').click();
  // Appearance navigation can remount Lottery while its dashboard data is still loading.
  await expect.poll(()=>page.evaluate(()=>{
@@ -275,4 +321,49 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Khata/}).click();await expect(page.getByRole('region',{name:'Khata Boi',exact:true})).toBeVisible();await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/^Lottery$/}).click();await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'New · blue'}).click();await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');await page.screenshot({path:test.info().outputPath('new-blue-lottery.png'),fullPage:true});await header.getByLabel('More options').click();await header.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();await page.locator('[data-workspace-card="lottery"] button.module').click();
  expect(await page.locator('.lottery-module').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ // Archive an existing stockist, verify live entry filtering, then restore the same account.
+ const sections=page.getByLabel('Accounting workspace sections');
+ await sections.getByRole('button',{name:'Masters',exact:true}).click();
+ await page.getByRole('button',{name:'Stockist',exact:true}).click();
+ await page.getByRole('button',{name:'Test stockist',exact:true}).click();
+ page.once('dialog', dialog => dialog.dismiss());
+ await page.getByRole('button',{name:'Deactivate',exact:true}).click();
+ await expect(page.getByLabel('Party name')).toHaveValue('Test stockist');
+ expect(methods.filter(method=>method==='setPartyActive')).toHaveLength(0);
+ page.once('dialog', dialog => dialog.accept());
+ await page.getByRole('button',{name:'Deactivate',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Test stockist',exact:true})).toHaveCount(0);
+ await sections.getByRole('button',{name:'Daily entry',exact:true}).click();
+ await page.getByRole('button',{name:'Stockist Purchase',exact:true}).click();
+ await expect(page.getByLabel('Test stockist purchase',{exact:true})).toHaveCount(0);
+ await header.getByLabel('More options').click();
+ await header.getByRole('button',{name:'Inactive parties',exact:true}).click();
+ const inactive=page.getByRole('dialog',{name:'Inactive parties',exact:true});
+ await expect(inactive.getByText('Inactive parties: 1',{exact:true})).toBeVisible();
+ if (page.viewportSize()!.width < 500) await page.setViewportSize({width:320,height:page.viewportSize()!.height});
+ const actions=inactive.locator('.lottery-inactive-actions').getByRole('button');
+ const positions=await Promise.all((await actions.all()).map(button=>button.boundingBox()));
+ expect(positions).toHaveLength(3);
+ expect(positions.map(position=>position?.y)).toEqual(Array(3).fill(positions[0]?.y));
+ expect(await inactive.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await expect(inactive.getByRole('button',{name:'Test stockist',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByLabel('Search by name').fill('absent');
+ await expect(page.getByText('No parties found.',{exact:true})).toBeVisible();
+ await page.getByLabel('Search by name').fill('stockist');
+ await page.getByRole('button',{name:'View statement',exact:true}).click();
+ const history=page.getByRole('dialog',{name:'Test stockist',exact:true});
+ await expect(history.locator('tbody tr').filter({hasText:'30 Oct 2026'})).toContainText('₹860.80');
+ await expect(history.getByText(/Records available: 29 Oct 2026.*30 Oct 2026/)).toBeVisible();
+ await expect(history.getByRole('button',{name:'7 days'})).toHaveCount(0);
+ await page.screenshot({path:test.info().outputPath('inactive-party-statement.png')});
+ await history.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(history).toHaveCount(0);
+ await expect(inactive).toBeVisible();
+ page.once('dialog', dialog => dialog.accept());
+ await page.getByRole('button',{name:'Reactivate',exact:true}).click();
+ await expect(page.getByText('Inactive parties: 0',{exact:true})).toBeVisible();
+ await inactive.getByRole('button',{name:'Back',exact:true}).click();
+ await expect(page.getByLabel('Test stockist purchase',{exact:true})).toHaveValue('100');
+ expect(methods.filter(method=>method==='setPartyActive')).toHaveLength(2);
+
 });

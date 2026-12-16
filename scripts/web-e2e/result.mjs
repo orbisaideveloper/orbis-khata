@@ -26,7 +26,7 @@ const relay = existsSync(relayFile) ? JSON.parse(readFileSync(relayFile, 'utf8')
 const partySharingFile = 'evidence/database/party-sharing-policy.json'
 const partySharing = existsSync(partySharingFile) ? JSON.parse(readFileSync(partySharingFile, 'utf8')) : null
 const partySharingPassed = partySharing?.id === 'DB-PARTY-SHARING-01' && partySharing.passed === true &&
-  ['ownerScope','recipientConsent','revocation','unchangedFinancialData'].every(key => partySharing[key] === true)
+  ['ownerScope','recipientConsent','revocation','unchangedFinancialData','partyLifecycle'].every(key => partySharing[key] === true)
 const passed = partySharingPassed && relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {

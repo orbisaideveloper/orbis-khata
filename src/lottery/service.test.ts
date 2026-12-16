@@ -202,3 +202,52 @@ it('refuses an old client moving a daily seller bill identity onto another day o
   expect(JSON.stringify(state)).toBe(before);
  }
 });
+
+it('archives all three party kinds without losing posted entries and restores the same identifiers', async () => {
+ const {org,stockist,seller,customer}=await fixture();
+ const occurredAt='2026-10-30';
+ const stock={organizationId:org,partyId:stockist.id,occurredAt,purchaseQuantity:'20',morningReturnQuantity:'0',dayReturnQuantity:'1',eveningReturnQuantity:'0',commissionPaise:'100'};
+ const sale={organizationId:org,partyId:seller.id,occurredAt,dispatchQuantity:'10',morningReturnQuantity:'0',dayReturnQuantity:'1',eveningReturnQuantity:'0',commissionPaise:'50'};
+ const bill={organizationId:org,partyId:customer.id,occurredAt,quantity:'2',unitRatePaise:'1000',receivedPaise:'0'};
+ const payment={organizationId:org,partyId:seller.id,occurredAt,direction:'RECEIPT',totalAmountPaise:'1000',methodSplit:{cashPaise:'1000'}};
+ await run('saveDailyStockistEntry',stock);
+ await run('recordSale',sale);
+ await run('recordCustomerBill',bill);
+ await run('recordPayment',payment);
+ await run('updatePartyProfile',{organizationId:org,partyId:seller.id,ticketRatePaise:'1000',openingBalancePaise:'321',openingBalanceDate:'2026-10-29'});
+ const other=await run('createOrganization',{name:'Different workspace'});
+ const before=await run('getWorkspace',{organizationId:org});
+ const baseline=JSON.stringify(state);
+ for(const [organizationId,partyId,active] of [[other.id,seller.id,false],[org,'missing',true],[org,seller.id,'false']]){
+  await expect(run('setPartyActive',{organizationId,partyId,active})).rejects.toThrow();
+  expect(JSON.stringify(state)).toBe(baseline);
+ }
+ for(const party of [seller,stockist,customer]){
+  expect(await run('setPartyActive',{organizationId:org,partyId:party.id,active:false})).toEqual({id:party.id,status:'ARCHIVED'});
+  const archived=JSON.stringify(state);
+  await run('setPartyActive',{organizationId:org,partyId:party.id,active:false});
+  expect(JSON.stringify(state)).toBe(archived);
+ }
+ const archived=await run('getWorkspace',{organizationId:org,view:'compact-v1'});
+ expect(archived.parties).toEqual([]);
+ expect(archived.archivedParties.map((party:any)=>party.id).sort()).toEqual([seller.id,stockist.id,customer.id].sort());
+ expect(archived.archivedParties.find((party:any)=>party.id===seller.id).openingBalancePaise).toBe('321');
+ for(const key of ['summary','sales','stockMovements','stockistEntries','customerBills','payments'])expect(archived[key]).toEqual(before[key]);
+ expect((await run('getWorkspace',{organizationId:other.id})).archivedParties).toEqual([]);
+ const {partyStatement}=await import('../customer-view/statement');
+ expect(partyStatement(archived,seller.id,'2026-10-01','2026-10-31')).toEqual(partyStatement(before,seller.id,'2026-10-01','2026-10-31'));
+
+ const snapshot=JSON.stringify(state);
+ for(const [method,payload] of [['recordSale',sale],['recordPayment',payment],['recordCustomerBill',bill],['saveDailyStockistEntry',stock]] as const){
+  await expect(run(method,payload)).rejects.toThrow('PARTY_NOT_FOUND');
+  expect(JSON.stringify(state)).toBe(snapshot);
+ }
+ for(const party of [seller,stockist,customer])await run('setPartyActive',{organizationId:org,partyId:party.id,active:true});
+ const restored=await run('getWorkspace',{organizationId:org});
+ expect(restored.archivedParties).toEqual([]);
+ expect(restored.parties).toEqual(before.parties);
+ expect(restored.ledgerEntries).toEqual(before.ledgerEntries);
+ expect(restored.summary).toEqual(before.summary);
+ expect(restored.auditEvents.filter((event:any)=>event.eventType==='PARTY_ARCHIVED')).toHaveLength(3);
+ expect(restored.auditEvents.filter((event:any)=>event.eventType==='PARTY_REACTIVATED')).toHaveLength(3);
+});

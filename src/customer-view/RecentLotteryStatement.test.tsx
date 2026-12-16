@@ -97,3 +97,12 @@ it.each([
   expect(date).toHaveBeenCalledWith(locale, { timeZone: 'Asia/Kolkata' })
   expect(vi.mocked(exportLedger).mock.calls[0][0].exportNote).toContain('fixed timestamp IST')
 })
+
+it.each(['opened','downloaded'] as const)('returns to the list only when PDF result is %s and a viewer opened', async result => {
+  const onPdfOpened=vi.fn()
+  vi.mocked(exportLedger).mockResolvedValueOnce(result)
+  render(<RecentLotteryStatement statement={statement} language="en" onPdfOpened={onPdfOpened}/>)
+  fireEvent.click(screen.getByRole('button',{name:'Save PDF'}))
+  await waitFor(()=>expect(exportLedger).toHaveBeenCalledOnce())
+  expect(onPdfOpened).toHaveBeenCalledTimes(result==='opened'?1:0)
+})

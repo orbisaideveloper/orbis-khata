@@ -129,3 +129,94 @@
 .lottery-day-receipt-title{padding-top:5px;border-top:1px solid #dce7e3}
 .lottery-day-payment-heading{margin-top:8px;font-weight:700}
 .lottery-day-receipt .receipt-balance{padding:6px 0;margin:0}
+
+.lottery-inactive-actions{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:6px;margin:10px 0}
+.lottery-inactive-actions>button{min-width:0;min-height:44px;padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+.lottery-inactive-search{display:grid;gap:5px;margin-block:8px}
+.lottery-inactive-search input{width:100%;min-width:0}
+.lottery-inactive-list{display:grid;gap:5px;padding:0;margin:10px 0;list-style:none}
+.lottery-inactive-list button{width:100%;min-height:44px;text-align:start;overflow-wrap:anywhere}
+
+/* Preserve the accounting surface. Only distribute the existing header items. */
+.lottery-module header.module-heading:has(.lottery-brand .orbis-text-mark) {
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px;align-items:center;
+}
+.lottery-module header.module-heading h1.lottery-brand:has(.orbis-text-mark) {
+  --orbis-mark-size:clamp(1rem,5.3vw,1.55rem);
+  display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px;
+  min-width:0;width:100%;margin:0;text-align:start;
+}
+.lottery-brand .orbis-text-mark + span {font-size:clamp(.68rem,3.3vw,.92rem);text-align:center;overflow-wrap:anywhere;}
+
+/* Keep the Universal Payment summary inside its own cards on narrow screens. */
+.lottery-payment-methods,
+.lottery-payment-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lottery-payment-methods[data-standard-split="true"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 0;
+}
+.lottery-payment-methods[data-standard-split="true"] > :nth-child(odd) { margin-inline-end: 4px; }
+.lottery-payment-methods[data-standard-split="true"] > :nth-child(even) { margin-inline-start: 4px; }
+.lottery-payment-methods[data-standard-split="true"] > :first-child,
+.lottery-payment-methods[data-standard-split="true"] > :last-child { grid-column: span 3; }
+.lottery-payment-methods[data-standard-split="true"] > :nth-child(2),
+.lottery-payment-methods[data-standard-split="true"] > :nth-child(3) { grid-column: span 2; }
+.lottery-payment-methods > :is(label, .lottery-payment-entered),
+.lottery-payment-actions > label {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.lottery-payment-methods > :is(label, .lottery-payment-entered) > span:first-child,
+.lottery-payment-actions > label > span {
+  color: #526578;
+  font-size: 10px;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+.lottery-payment-methods input,
+.lottery-payment-actions input,
+.lottery-payment-entered > output,
+.lottery-payment-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+}
+.lottery-payment-entered > output {
+  display: grid;
+  align-content: center;
+  border: 1px solid #d3dfed;
+  border-radius: 11px;
+  padding: 5px 10px;
+  background: #f4f8fc;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lottery-payment-actions {
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: end;
+}
+.lottery-payment-actions :is(input,button) {
+  padding-inline: 6px;
+  font-size: clamp(12px, 3.5vw, 15px);
+}
+.lottery-payment-actions > button { overflow-wrap: anywhere; }
+.lottery-payment-balances > .lottery-metric {
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px;
+}
+.lottery-payment-balances > .lottery-metric > p:nth-child(2) {
+  font-size: clamp(14px, 4vw, 19px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

@@ -1,10 +1,19 @@
 import { androidLocalFirst } from '../native-local/route';
 import { useRef, useState, useCallback, useLayoutEffect } from 'react';
-import { requestKhata } from '../accounting/api';
+import { requestKhata, requestStatementRelay } from '../accounting/api';
+import type { Link, Scope } from './relay/model';
 import { displayIdentity, type Share } from './contract';
 /** UI state only. Every invitation/revocation is authorized again by the gateway. */
-export function useMasterPartyLink(organization: string) {
-    const [links, setLinks] = useState<Share[]>([]), [party, setParty] = useState(''), [draftIntent, setDraftIntent] = useState({ recipient: '', version: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<Share | null>(null);
+type MasterShare = Omit<Share, "partyType">;
+type NativeLinkContext = Readonly<{ actor: string; companyName: string }>;
+function toMasterLink(link: Link): MasterShare {
+    return { id:link.id, organizationId:link.company, partyId:link.party,
+        organization:link.companyName, party:link.partyName, recipient:link.recipient, status:link.status, outgoing:link.outgoing };
+}
+export function useMasterPartyLink(organization: string, context?: NativeLinkContext) {
+    const native = androidLocalFirst();
+    const actor = native ? context?.actor : undefined;
+    const [links, setLinks] = useState<MasterShare[]>([]), [party, setParty] = useState(''), [draftIntent, setDraftIntent] = useState({ recipient: '', version: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<MasterShare | null>(null);
     const generation = useRef(0), operation = useRef<{
         signature: string;
         id: string;
@@ -24,10 +33,12 @@ export function useMasterPartyLink(organization: string) {
             generation.current++;
             currentDraft.current = { recipient: '', version: generation.current };
         };
-    }, [organization]);
+    }, [organization, actor]);
     const active = links.filter(link => link.outgoing && link.organizationId === organization && link.partyId === party && (link.status === 'pending' || link.status === 'accepted'));
     const load = useCallback(async (version: number) => {
-        const rows = await requestKhata<Share[]>('party-sharing', { action: 'list' });
+        const rows = actor ? (await requestStatementRelay<Link[]>(actor, { action:'list' }))
+            .filter(link => link.module === 'lottery').map(toMasterLink)
+            : await requestKhata<Share[]>('party-sharing', { action: 'list' });
         if (rows.some(row => row.outgoing && (!row.organizationId || !row.partyId))) {
             throw new Error('LINK_BACKEND_UPDATE_REQUIRED');
         }
@@ -35,9 +46,9 @@ export function useMasterPartyLink(organization: string) {
             setLinks(rows);
             setReady(true);
         }
-    }, []);
+    }, [actor]);
     const select = useCallback(async (id: string) => {
-        if (androidLocalFirst() || !organization || activeOrganization.current !== organization) {
+        if ((native && !actor) || !organization || activeOrganization.current !== organization) {
             return;
         }
         const version = ++generation.current;
@@ -56,8 +67,8 @@ export function useMasterPartyLink(organization: string) {
                 setError(true);
             }
         }
-    }, [load, organization, setDraft]);
-    async function save(id: string) {
+    }, [actor, load, native, organization, setDraft]);
+    async function save(id: string, name?: string) {
         if (activeOrganization.current !== organization || (draft && draftIntent.version !== generation.current)) {
             return false;
         }
@@ -72,7 +83,7 @@ export function useMasterPartyLink(organization: string) {
         if (pending.current || (party && party !== id)) {
             return false;
         }
-        if (!ready || !displayIdentity.test(draft)) {
+        if (!ready || !displayIdentity.test(draft) || (native && (!actor || !name?.trim() || !context?.companyName))) {
             setError(true);
             return false;
         }
@@ -81,12 +92,17 @@ export function useMasterPartyLink(organization: string) {
         setError(false);
         setParty(id);
         const version = generation.current;
-        const signature = JSON.stringify([organization, id, draft]);
+        const signature = JSON.stringify([organization, id, draft, actor, native ? name : undefined]);
         if (operation.current?.signature !== signature) {
             operation.current = { signature, id: crypto.randomUUID() };
         }
         try {
-            await requestKhata('party-sharing', { action: 'invite', id: operation.current.id, organization, party: id, recipient: draft });
+            if (actor && name && context) {
+                const scope: Scope = { module:'lottery', company:organization, party:id, companyName:context.companyName, partyName:name };
+                await requestStatementRelay(actor, { action:'invite', id:operation.current.id, scope, recipient:draft });
+            } else {
+                await requestKhata('party-sharing', { action: 'invite', id: operation.current.id, organization, party: id, recipient: draft });
+            }
             await load(version);
             if (version === generation.current) {
                 if (currentDraft.current === draftIntent) {
@@ -116,7 +132,8 @@ export function useMasterPartyLink(organization: string) {
         setBusy(true);
         setError(false);
         try {
-            await requestKhata('party-sharing', { action: 'revoke', id: confirm.id });
+            if (actor) await requestStatementRelay(actor, {action:'revoke',id:confirm.id});
+            else await requestKhata('party-sharing', { action: 'revoke', id: confirm.id });
             await load(version);
             if (version === generation.current) {
                 setConfirm(null);
@@ -132,6 +149,6 @@ export function useMasterPartyLink(organization: string) {
             setBusy(false);
         }
     }
-    return { active, draft, setDraft, ready, busy, error, confirm, setConfirm, select, save, revoke, valid: !draft.trim() || (ready && displayIdentity.test(draft)) };
+    return { available: !native || Boolean(actor), active, draft, setDraft, ready, busy, error, confirm, setConfirm, select, save, revoke, valid: !draft.trim() || (ready && displayIdentity.test(draft)) };
 }
 export type MasterLink = ReturnType<typeof useMasterPartyLink>;

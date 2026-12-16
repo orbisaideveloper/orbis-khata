@@ -8,6 +8,7 @@ import type { DeviceLocalSnapshot } from '../../src/demo/store'
 import type { SqlitePort } from '../../src/local-db/sqlite-repository'
 import { generateFinancialBackupKey, inspectFinancialBackup } from '../../src/sync/financial-backup'
 import { runLottery } from '../../src/lottery/service'
+import { decodeLottery } from '../../src/lottery/domain-store'
 
 const fixture = vi.hoisted(() => ({ connect: vi.fn(), write: vi.fn() }))
 vi.mock('@capacitor-community/sqlite', () => ({ CapacitorSQLite: {}, SQLiteConnection: class {
@@ -170,4 +171,53 @@ it('commits missing recurring bills to SQLite before exposure and keeps identiti
   expect(january.slice(3).map(x => [x.billingMonth,x.amountPaise])).toEqual([['2026-12','725'],['2027-01','725']])
   expect(january.reduce((n,bill) => n + Number(bill.amountPaise), 0)).toBe(3625)
   expect(sorted((await call<Workspace>('getWorkspace', workspace)).expenseBills)).toEqual(january)
+})
+
+it('preserves the archived party, bills and opening balance through native SQLite reopen and encrypted backup export', async () => {
+  const local = new Map<string,string>()
+  vi.stubGlobal('sessionStorage', {})
+  vi.stubGlobal('localStorage', {
+    getItem:(key:string)=>local.get(key) ?? null,
+    setItem:(key:string,value:string)=>local.set(key,value),
+    removeItem:(key:string)=>local.delete(key),
+  })
+  directory = mkdtempSync(join(tmpdir(), 'lottery-inactive-'))
+  const path = join(directory,'native.sqlite')
+  fixture.connect.mockResolvedValue(disk(path))
+  let runtime = await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,'ORB-U-ABCDEFGH')
+  const call = <T>(method:string,payload:Record<string,unknown>) => runtime.nativeLocalRequest<T>(
+    'lottery',{method,payload,...(method==='getWorkspace'?{}:{operationId:crypto.randomUUID()})},
+  )
+  const { id:organizationId }=await call<{id:string}>('createOrganization',{name:'Local owner'})
+  const { id:partyId }=await call<{id:string}>('createParty',{organizationId,name:'Old customer',partyType:'CUSTOMER',
+    openingBalancePaise:'1234',openingBalanceDate:'2026-10-29'})
+  const payload={organizationId,partyId,occurredAt:'2026-10-30',quantity:'2',unitRatePaise:'1000',receivedPaise:'0'}
+  await call('recordCustomerBill',payload)
+  const before=await call<{customerBills:unknown[]}>('getWorkspace',{organizationId})
+  await call('setPartyActive',{organizationId,partyId,active:false})
+  await expect(call('recordCustomerBill',payload)).rejects.toThrow('PARTY_NOT_FOUND')
+  const scope={module:'lottery' as const,company:organizationId,party:partyId,companyName:'Local owner',partyName:'Old customer'}
+  const projection=await runtime.readNativeStatementSource(actor,scope)
+  expect(projection.scope).toEqual(scope)
+  expect(projection.rows.map(row=>row.amount).sort()).toEqual(['1234','2000'])
+  await expect(runtime.readNativeStatementSource(anotherActor,scope)).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+  await expect(runtime.readNativeStatementSource(actor,{...scope,party:crypto.randomUUID()})).rejects.toThrow()
+  const key=generateFinancialBackupKey()
+  const saved=await inspectFinancialBackup(await runtime.exportNativeFinancialBackup(key,actor),actor,key) as DeviceLocalSnapshot
+  expect(decodeLottery(saved.workspaceEvents['android-lottery:state'].result)).toMatchObject({
+    foundationAccountingParty:[{id:partyId,status:'ARCHIVED',openingBalancePaise:1234n}],
+  })
+  sql!.close();sql=undefined
+  vi.resetModules()
+  fixture.connect.mockResolvedValue(disk(path))
+  runtime=await import('../../src/native-local/runtime')
+  await runtime.restoreNativeOfflineIdentity()
+  await expect(call('getWorkspace',{organizationId})).resolves.toMatchObject({
+    parties:[], archivedParties:[{id:partyId,status:'ARCHIVED'}], customerBills:before.customerBills,
+  })
+  await call('setPartyActive',{organizationId,partyId,active:true})
+  await expect(call('getWorkspace',{organizationId})).resolves.toMatchObject({
+    parties:[{id:partyId,status:'ACTIVE'}], archivedParties:[], customerBills:before.customerBills,
+  })
 })

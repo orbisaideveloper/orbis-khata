@@ -54,10 +54,12 @@ test('statement is durably saved before ACK and survives reload when relay is un
  await expect.poll(()=>acknowledgements).toBe(1)
  expect(pending).toBeNull()
  await page.getByRole('button',{name:/Customer view/}).click()
+ await page.locator('.lottery-customer-management > summary').click()
  await page.getByRole('button',{name:'View saved statement',exact:true}).click()
  await expect(page.getByText(row.reference,{exact:true})).toBeVisible()
  available=false
  await page.reload()
+ await page.locator('.lottery-customer-management > summary').click()
  await page.getByRole('button',{name:'View saved statement',exact:true}).click()
  await expect(page.getByText(row.reference,{exact:true})).toBeVisible()
  expect(acknowledgements).toBe(1)

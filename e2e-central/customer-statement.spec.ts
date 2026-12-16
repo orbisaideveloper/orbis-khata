@@ -26,7 +26,7 @@ for(const language of ['en','bn','hi'] as const){
   expect(input.action).toBe('statement');expect(input.id).toBe(link.id);
   await route.fulfill({headers,json:{data:{party:link.party,source:link.organization,sourceRole:'Stockist',direction:'pay',from:input.from,to:input.to,opening:'1000',balance:String(3000n-BigInt(payment)),rows:[{id:'sale',date:'2026-10-31',reference:'SALE-FIXTURE',kind:'DRAFT',business:'2000',money:'0',quantity:'12',returned:'2',netQuantity:'10',rate:'200',commission:'0',tds:'0',balance:'3000'},{id:'payment',date:'2026-11-01',reference:'PAYMENT-FIXTURE',kind:'payment',business:'0',money:payment,balance:String(3000n-BigInt(payment)),split:{cashPaise:payment}}],total:2,next:null}}});
  });
- await page.goto('/');await page.getByRole('button',{name:new RegExp(t('title'))}).click();await page.getByRole('button',{name:t('open'),exact:true}).click();
+ await page.goto('/');await page.getByRole('button',{name:new RegExp(t('title'))}).click();await page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))}).click();
  await expect(page.getByRole('table')).toBeVisible();await expect(page.getByLabel(t('from'),{exact:true})).toHaveValue('2026-10-04');
  await expect(page.getByRole('columnheader',{name:t('unsold')})).toBeVisible();await expect(page.getByText('SALE-FIXTURE',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -59,20 +59,21 @@ for(const language of ['en','bn','hi'] as const){
  expect(reads.at(-1)).toEqual({action:'statement',id:link.id,from:'2026-10-30',to:'2026-11-01',offset:0});
  expect(requestCount()).toBe(3);
 
- await page.getByRole('button',{name:t('back'),exact:true}).click();await expect(page.getByRole('button',{name:t('open'),exact:true})).toBeVisible();
- await page.reload();await page.getByRole('button',{name:t('open'),exact:true}).click();await expect(page.getByRole('table')).toBeVisible();
+ await page.getByRole('button',{name:t('back'),exact:true}).click();await expect(page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))})).toBeVisible();
+ await page.reload();await page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))}).click();await expect(page.getByRole('table')).toBeVisible();
  await page.getByRole('button',{name:t('back'),exact:true}).click();
+ await page.locator('.lottery-customer-management > summary').click();
  const remove=page.getByRole('button',{name:t('remove'),exact:true});
  const confirmation=page.getByRole('alertdialog',{name:t('confirm'),exact:true});
  await remove.click();
  await expect(confirmation).toBeVisible();
  await confirmation.getByRole('button',{name:t('cancel'),exact:true}).click();
  await expect(confirmation).toHaveCount(0);
- await expect(page.getByRole('button',{name:t('open'),exact:true})).toBeVisible();
+ await expect(page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))})).toBeVisible();
  expect(reads.filter(r=>r.action==='decline')).toHaveLength(0);
  await remove.click();
  await confirmation.getByRole('button',{name:t('remove'),exact:true}).click();
- await expect(page.getByText(t('empty'),{exact:true})).toBeVisible();
+ await expect(page.locator('.lottery-customer-empty')).toBeVisible();
  await expect(confirmation).toHaveCount(0);
  expect(reads.filter(r=>r.action==='decline')).toEqual([{action:'decline',id:link.id}]);
  });

@@ -231,6 +231,8 @@ function App() {
     const guestEntered = useRef(false);
     const t = (key: TextKey) => translations[language][key];
     const menuLanguage = () => <label className="module-language"><span>{languagePresentation[language].pickerLabel}</span>{languagePicker(true)}</label>;
+    const r3Settings = () => <>{menuLanguage()}{(['profile','appearance','security'] as const).map(setting=>
+        <button key={setting} type="button" onClick={()=>openSettings(setting)}>{settingsLabel(setting,language)}</button>)}</>;
     const menu = () => <WorkspaceMenu settings={view!=='workspace' ? menuLanguage() : undefined} appMenu={view==='workspace'} moduleMenu={view==='khata'} onMainHome={view==='workspace' ? undefined : mainHome} onAppearance={showAppearance} onSettings={openSettings} enhanced production={view==='khata'&&production} language={language} signedIn={signedIn} onBooks={view==='khata' ? openBooks : undefined} onProfile={() => openSettings('profile')} onLogout={() => { void logout(); }}/>;
     const renderBar = (backView: View, ariaKey: TextKey, pillKey: TextKey) => {
         const back = <button type="button" className="back" onClick={() => navigate(backView)} aria-label={t(ariaKey)}>←</button>;
@@ -391,8 +393,8 @@ function App() {
         </section>)}
 
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}
-      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{section==='tds'?'TDS':{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language]}</button>)}</>} language={language} signedIn={signedIn} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
-      {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onSelect={navigate} onBack={mainHome} onBooks={()=>navigate('lottery')} menuControl={menu()}/></Suspense>}
+      <LotteryScene view={view} owner={sessionId} language={language} onSelect={navigate} controls={<WorkspaceMenu moduleMenu onMainHome={mainHome} onAppearance={showAppearance} settings={menuLanguage()} actions={<><button type="button" onClick={()=>navigate('customer')}>{shareCopy(language,'title')}</button>{(['tds','payments','inactive-parties'] as const).map(section=><button type="button" key={section} onClick={event=>{event.currentTarget.closest('.workspace-menu')?.removeAttribute('open');window.dispatchEvent(new CustomEvent('lottery-settings',{detail:section}));}}>{{tds:'TDS',payments:{bn:'পেমেন্টের মাধ্যম',en:'Payment methods',hi:'भुगतान के तरीके'}[language],'inactive-parties':{bn:'নিষ্ক্রিয় পার্টি',en:'Inactive parties',hi:'निष्क्रिय पार्टियाँ'}[language]}[section]}</button>)}</>} language={language} signedIn={signedIn} onSettings={openSettings} onProfile={()=>openSettings('profile')} onLogout={()=>void logout()}/>}/>
+      {view==='customer'&&signedIn&&<Suspense fallback={<p>{accountCopy[language].network}</p>}><CustomerView key={sessionId} actor={sessionId ?? undefined} language={language} onBack={mainHome} onBooks={()=>navigate('lottery')} onSelect={navigate} menu={{settings:r3Settings(),onHelp:()=>openSettings('help'),onLogout:()=>void logout()}}/></Suspense>}
       {view === 'daily' && sessionId && dailyEntry && <DailyLedgerScene owner={sessionId} web={dailyWebEntry} language={language}
         shell={{onHome:mainHome,onModule:navigate,onBackup:()=>openSettings('drive-backup'),onHelp:()=>openSettings('help'),
           readStatementIssuer: signal => account.session?.access_token && authClient
@@ -402,8 +404,7 @@ function App() {
             {id:'khata',label:t('khata')},{id:'lottery',label:t('lot')},
             {id:'results',label:inLanguage(language,'লটারি রেজাল্ট','लॉटरी नतीजे','Lottery Results')},
             {id:'customer',label:shareCopy(language,'title')}],
-          settings:<>{menuLanguage()}{(['profile','appearance','security'] as const).map(setting=>
-            <button key={setting} type="button" onClick={()=>openSettings(setting)}>{settingsLabel(setting,language)}</button>)}</>}}/>}
+          settings:r3Settings()}}/>}
 
       {signedIn && sessionId && isSettingsView(view) && <section className={`scene light-scene active profile-page settings-page${['profile', 'security', 'drive-backup', 'help'].includes(view) ? ' settings-flat' : ''}`} aria-labelledby="settings-title">
         <header className="settings-header">

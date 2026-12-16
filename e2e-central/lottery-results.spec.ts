@@ -88,7 +88,7 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await expect(page.getByRole('link')).toHaveCount(0)
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.context().setOffline(true)
-  await page.getByRole('button', { name: 'Back to main home' }).click()
+  await page.getByRole('button', { name: 'Home', exact:true }).click()
   await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
   await expect(page.getByLabel('Draw date')).toHaveValue('2026-11-20')
   await page.getByLabel('Draw date').fill('2026-11-20')
@@ -102,18 +102,32 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
     expect(await page.locator('.results-header, .results-controls, .ticket-fields, .results-document-links, .results-source > span:first-of-type').evaluateAll(elements => elements.every(element => element.scrollWidth <= element.clientWidth))).toBe(true)
     const header = page.locator('.results-header')
     await expect(header.getByLabel('More options')).toBeVisible()
-    await expect(header.locator('.module-picker summary')).toBeVisible()
+    await expect(header.locator('.module-picker,.results-back')).toHaveCount(0)
+    await expect(header.getByRole('heading',{level:1})).toHaveText(/ORBIS.*Results/)
+    await expect(page.getByRole('navigation',{name:'Results navigation'}).getByRole('button')).toHaveText(['Home','Lottery','Customer View','Khata Boi'])
     await expect(header.getByLabel('Choose language')).toBeHidden()
     const warning = page.locator('.results-disclaimer')
     await expect(warning).toBeVisible()
     const [ticketBox, docBox] = await Promise.all([page.locator('.ticket-search').boundingBox(), page.locator('.result-sheet').boundingBox()])
     expect(ticketBox!.y).toBeLessThan(docBox!.y)
   }
-  await page.locator('.module-picker summary').click()
-  await expect(page.getByRole('button', { name: /Daily accounts/ })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Lottery results', exact: true })).toHaveAttribute('aria-current', 'page')
-  await page.locator('.module-picker summary').click()
-  await page.setViewportSize({ width: 320, height: 740 })
+  await page.setViewportSize({ width:320, height:740 })
+  const insetStyle = await page.addStyleTag({ content:'.phone.results-shell{--results-safe-top:25px;--results-safe-bottom:23px}' })
+  const bounds = async () => page.evaluate(() => ({
+    top: document.querySelector('.results-header')!.getBoundingClientRect().top,
+    bottom: document.querySelector('.results-bottom')!.getBoundingClientRect().bottom,
+    view: innerHeight,
+  }))
+  expect(await bounds()).toEqual({top:25,bottom:717,view:740})
+  const scroll = page.locator('.results-scroll')
+  expect(await scroll.evaluate(el => { el.scrollTop=el.scrollHeight;return el.scrollTop > 0 })).toBe(true)
+  expect(await bounds()).toEqual({top:25,bottom:717,view:740})
+  const lastRow = (await page.locator('.results-privacy').boundingBox())!
+  const footer = (await page.locator('.results-bottom').boundingBox())!
+  expect(lastRow.y+lastRow.height).toBeLessThanOrEqual(footer.y)
+  await scroll.evaluate(el => { el.scrollTop=0 })
+  await insetStyle.evaluate(el=>el.remove())
+  expect(await bounds()).toEqual({top:0,bottom:740,view:740})
   await page.getByRole('button', { name: 'Scan QR' }).click()
   const scanner = page.getByRole('dialog', { name: 'Scan your ticket' })
   await expect(scanner).toBeVisible()
@@ -156,6 +170,32 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   expect(await bengali.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: test.info().outputPath('lottery-prize-bn.png'), scale: 'css', animations: 'disabled' })
+  await bengali.getByRole('button',{name:'বন্ধ করুন',exact:true}).click()
+  const nav = page.getByRole('navigation',{name:'রেজাল্ট নেভিগেশন'})
+  await expect(nav.getByRole('button')).toHaveText(['হোম','লটারি','গ্রাহক ভিউ','খাতাবই'])
+  await page.screenshot({path:test.info().outputPath('orbis-results-safe-area.png'),animations:'disabled'})
+  await nav.getByRole('button',{name:'লটারি',exact:true}).click()
+  await expect(page.locator('main')).toHaveAttribute('data-view','lottery')
+  await expect(page.locator('h1.lottery-brand')).toHaveText(/ORBIS.*লটারি/)
+  await page.setViewportSize({ width:320, height:740 })
+  const lotteryHeader = page.locator('.lottery-module header.module-heading')
+  const [mark, label, modules] = await Promise.all([
+    lotteryHeader.locator('.orbis-text-mark').boundingBox(),
+    lotteryHeader.locator('.lottery-brand span:last-child').boundingBox(),
+    lotteryHeader.locator('.module-picker summary').boundingBox(),
+  ])
+  expect(mark!.x + mark!.width).toBeLessThan(label!.x)
+  expect(label!.x + label!.width).toBeLessThan(modules!.x)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({path:test.info().outputPath('orbis-lottery-header.png'),animations:'disabled'})
+  await lotteryHeader.locator('.module-picker summary').click()
+  await lotteryHeader.locator('.module-picker nav').getByRole('button',{name:'লটারি রেজাল্ট',exact:true}).click()
+  await nav.getByRole('button',{name:'গ্রাহক ভিউ',exact:true}).click()
+  await expect(page.locator('main')).toHaveAttribute('data-view','customer')
+  await page.getByRole('navigation',{name:'গ্রাহক ভিউ নেভিগেশন'}).getByRole('button',{name:'লটারি রেজাল্ট',exact:true}).click()
+  await nav.getByRole('button',{name:'খাতাবই',exact:true}).click()
+  await expect(page.locator('main')).toHaveAttribute('data-view','khata')
+
 })
 
 test('Android bridge opens exact draw PDFs without a browser while keeping the selected draw', async ({ page }) => {

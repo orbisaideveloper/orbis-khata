@@ -8166,6 +8166,18 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx",
               "anchor": "function WorkspaceSectionTabs"
+            },
+            {
+              "path": "src/customer-view/MasterPartyLink.tsx",
+              "anchor": "export function MasterPartyLink"
+            },
+            {
+              "path": "src/lottery/copy.ts",
+              "anchor": "\"Total amount\""
+            },
+            {
+              "path": "src/lottery/lottery.css",
+              "anchor": ".lottery-payment-actions"
             }
           ]
         },
@@ -8192,6 +8204,26 @@
             {
               "path": "src/customer-view/useMasterPartyLink.ts",
               "anchor": "currentDraft.current !== draftIntent"
+            },
+            {
+              "path": "vendor/foundation-lottery/runtime/lottery-accounting-service.js",
+              "anchor": "async function setPartyActive"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts",
+              "anchor": "async setPartyActive("
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts",
+              "anchor": "archivedParties?: LotteryParty[]"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
+              "anchor": "function InactiveLotteryParties"
+            },
+            {
+              "path": "src/customer-view/useMasterPartyLink.ts",
+              "anchor": "requestStatementRelay(actor"
             }
           ]
         },
@@ -8440,6 +8472,14 @@
             {
               "path": "src/customer-view/MasterPartyLink.test.tsx",
               "anchor": "does not resend an acknowledged invitation from a retained profile save callback"
+            },
+            {
+              "path": "src/lottery/copy.test.ts",
+              "anchor": "labels the total payment amount in %s without translating currency"
+            },
+            {
+              "path": "e2e-central/lottery.spec.ts",
+              "anchor": "async function reviewPaymentLayout"
             }
           ]
         }
@@ -9367,6 +9407,18 @@
             {
               "path": "src/lottery-results/results.css",
               "anchor": ".results-source:hover"
+            },
+            {
+              "path": "src/brand/OrbisTextMark.tsx",
+              "anchor": "OrbisTextMark"
+            },
+            {
+              "path": "src/brand/orbis-text-mark.css",
+              "anchor": ".orbis-text-mark"
+            },
+            {
+              "path": "src/lottery-results/results.css",
+              "anchor": ".results-bottom-inner"
             }
           ]
         },
@@ -10418,7 +10470,19 @@
             },
             {
               "path": "src/customer-view/recent-lottery-statement.css",
-              "anchor": ".lottery-customer-footer"
+              "anchor": ".lottery-customer-bottom"
+            },
+            {
+              "path": "src/customer-view/CustomerChrome.tsx",
+              "anchor": "CustomerHeader"
+            },
+            {
+              "path": "src/customer-view/CustomerR3Menu.tsx",
+              "anchor": "CustomerR3Menu"
+            },
+            {
+              "path": "src/customer-view/CustomerChrome.tsx",
+              "anchor": "CustomerBottom"
             }
           ]
         },

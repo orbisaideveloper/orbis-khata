@@ -137,6 +137,7 @@ export interface LotteryAccountingClient {
   }) => Promise<LotteryOrganization>;
   createParty: (payload: Record<string, unknown>) => Promise<{id:string}>;
   updatePartyProfile: (payload: Record<string, unknown>) => Promise<void>;
+  setPartyActive?: (payload: { organizationId:string; partyId:string; active:boolean }) => Promise<void>;
   updateOrganizationTdsRate: (payload: {
     organizationId: string;
     tdsRateBps: number;
@@ -236,6 +237,9 @@ export const lotteryAccountingClient: LotteryAccountingClient = {
       `/parties/${encodeURIComponent(partyId)}/profile`,
       payload,
     );
+  },
+  async setPartyActive({ organizationId, partyId, active }) {
+    await patchLottery(`/parties/${encodeURIComponent(partyId)}/status`, { organizationId, active });
   },
   async updateOrganizationTdsRate(payload) {
     await patchLottery("/settings/tds-rate", payload);

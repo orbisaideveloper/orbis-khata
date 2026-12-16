@@ -1,0 +1,5 @@
+.orbis-text-mark {
+  font:800 var(--orbis-mark-size,1.5rem)/1 system-ui,sans-serif;
+  letter-spacing:.025em;
+  white-space:nowrap;
+}

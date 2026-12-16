@@ -35,6 +35,7 @@ const copy: Record<string, readonly [string, string]> = {
   "Commission statement": ["কমিশনের হিসাব", "कमीशन विवरण"],
   Name: ["নাম", "नाम"],
   Status: ["অবস্থা", "स्थिति"],
+  "Total amount": ["মোট টাকা", "कुल राशि"],
   Entered: ["এন্ট্রি হয়েছে", "दर्ज है"],
   "Not entered": ["এন্ট্রি নেই", "दर्ज नहीं"],
   "Open entry": ["এন্ট্রি খুলুন", "एंट्री खोलें"],

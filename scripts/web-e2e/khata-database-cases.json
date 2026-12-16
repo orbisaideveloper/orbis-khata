@@ -25,7 +25,7 @@
   },
   {
     "id": "DB-PARTY-SHARING-01",
-    "title": "Lottery party statement recipient consent, owner scope, revoke and financial immutability",
+    "title": "Lottery party status replay and owner scope, statement consent, revoke and financial immutability",
     "spec": "scripts/verify-party-sharing.mjs",
     "evidence": "party-sharing-policy.json"
   }

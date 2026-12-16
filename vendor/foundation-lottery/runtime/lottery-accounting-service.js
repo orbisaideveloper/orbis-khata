@@ -617,6 +617,25 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     });
   }
 
+  async function setPartyActive(input, actorAdminId) {
+    const organizationId = requiredText(input?.organizationId, "organizationId");
+    const partyId = requiredText(input?.partyId, "partyId");
+    if (typeof input.active !== "boolean") throw accountingError("INVALID_PARTY_STATUS", "active");
+    const status = input.active ? "ACTIVE" : "ARCHIVED";
+    return prisma.$transaction(async (client) => {
+      await ensureOrganization(client, organizationId);
+      const party = await client.foundationAccountingParty.findFirst({ where: { id: partyId, organizationId } });
+      if (!party || !["ACTIVE", "ARCHIVED"].includes(party.status)) throw accountingError("PARTY_NOT_FOUND", "partyId");
+      if (party.status === status) return { id: partyId, status };
+      await client.foundationAccountingParty.update({ where: { id: partyId }, data: { status } });
+      await client.foundationLotteryAuditEvent.create({ data: {
+        organizationId, actorAdminId, eventType: input.active ? "PARTY_REACTIVATED" : "PARTY_ARCHIVED",
+        entityType: "PARTY", entityId: partyId, metadata: { before: party.status, status },
+      } });
+      return { id: partyId, status };
+    });
+  }
+
   async function updateOrganizationTdsRate(input, actorAdminId) {
     const organizationId = requiredText(
       input?.organizationId,
@@ -2567,7 +2586,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
       summary,
     ] = await Promise.all([
       prisma.foundationAccountingParty.findMany({
-        where: { organizationId: scopedOrganizationId, status: "ACTIVE" },
+        where: { organizationId: scopedOrganizationId },
         orderBy: { name: "asc" },
       }),
       prisma.foundationLotteryAccountingPeriod.findMany({
@@ -2720,7 +2739,8 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
 
     return serialize({
       organization,
-      parties,
+      parties: parties.filter((party) => party.status === "ACTIVE"),
+      archivedParties: parties.filter((party) => party.status === "ARCHIVED"),
       periods,
       stockMovements: visibleStockMovements.map((movement) => ({
         ...movement,
@@ -2857,7 +2877,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
         orderBy: { occurredAt: "asc" },
       }),
       prisma.foundationAccountingParty.findMany({
-        where: { organizationId: scopedOrganizationId, status: "ACTIVE" },
+        where: { organizationId: scopedOrganizationId },
       }),
       prisma.foundationLotteryEntryClearance.findMany({
         where: { organizationId: scopedOrganizationId },
@@ -3011,6 +3031,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     updateExpenseCategory,
     updateExpenseProfile,
     updatePartyProfile,
+    setPartyActive,
   };
 }
 

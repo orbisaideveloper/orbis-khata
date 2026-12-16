@@ -21,7 +21,7 @@ describe('independent lottery result view', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '8pm' } })
     expect(screen.getByRole('combobox')).toHaveValue('8pm')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Back to main home|মূল হোমে ফিরুন|मुख्य होम पर वापस जाएँ/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(Home|হোম|होम)$/ }))
     expect(back).toHaveBeenCalledOnce()
   })
   it('does not invent a result or enable payment entry', () => {
@@ -80,7 +80,7 @@ it.each(['bn', 'hi', 'en'] as const)('keeps ticket entry above documents and a h
 
 it('uses the approved headings and keeps unverified live video separate from historical PDFs', () => {
   render(<LotteryResults language="en" onBack={vi.fn()}/>)
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ORBIS Khata')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^ORBIS\s*Results$/)
   expect(screen.queryByText('Result documents')).not.toBeInTheDocument()
   const live = screen.getByRole('region', { name: 'Live draw' })
   const context = live.textContent
@@ -90,18 +90,13 @@ it('uses the approved headings and keeps unverified live video separate from his
   expect(screen.getByText('Live video is not confirmed yet.')).toBeVisible()
 })
 
-it('acceptance routes the Results-specific picker to Lottery without enabling unavailable Daily accounts',()=>{
+it('routes the four Results footer shortcuts without a back arrow or modules picker', () => {
  const onSelect=vi.fn(),onBack=vi.fn()
  const {container}=render(<LotteryResults language="en" onBack={onBack} onSelect={onSelect}/>)
- const picker=container.querySelector<HTMLDetailsElement>('.results-header-actions .module-picker')!
- fireEvent.click(within(picker).getByText('Modules',{selector:'summary'}))
- const actions=within(within(picker).getByRole('navigation',{name:'Choose module'}))
- expect(actions.getByRole('button',{name:'Lottery results'})).toHaveAttribute('aria-current','page')
- expect(actions.getByRole('button',{name:/Daily accounts/})).toBeDisabled()
- fireEvent.click(actions.getByRole('button',{name:/Daily accounts/}))
- expect(onSelect).not.toHaveBeenCalled()
- fireEvent.click(actions.getByRole('button',{name:'Lottery'}))
- expect(onSelect).toHaveBeenCalledExactlyOnceWith('lottery')
- expect(onBack).not.toHaveBeenCalled()
- expect(picker.open).toBe(false)
+ expect(container.querySelector('.results-header .module-picker,.results-back')).toBeNull()
+ const nav=within(screen.getByRole('navigation',{name:'Results navigation'}))
+ expect(nav.getAllByRole('button').map(button=>button.textContent)).toEqual(['Home','Lottery','Customer View','Khata Boi'])
+ for(const name of ['Home','Lottery','Customer View','Khata Boi'])fireEvent.click(nav.getByRole('button',{name}))
+ expect(onBack).toHaveBeenCalledOnce()
+ expect(onSelect.mock.calls).toEqual([['lottery'],['customer'],['khata']])
 })

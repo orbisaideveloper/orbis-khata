@@ -682,6 +682,13 @@ export function saveNativeStatementRelay(actor: string, value: unknown): Promise
 export function readNativeStatementSource(actor: string, scope: import('../customer-view/relay/model').Scope): Promise<import('../customer-view/relay/model').Dataset> {
   return ordered(async () => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    return (await import('../customer-view/relay/source')).khataProjection(readDeviceLocalSnapshot(), scope)
+    const snapshot = readDeviceLocalSnapshot()
+    const projection = await import('../customer-view/relay/source')
+    if (scope.module !== 'lottery') return projection.khataProjection(snapshot, scope)
+    const { runLottery } = await import('../lottery/service')
+    const state = snapshot.workspaceEvents['android-lottery:state']?.result
+    const workspace = await runLottery(state, {method:'getWorkspace',payload:{organizationId:scope.company,view:'compact-v1'}},actor)
+    if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    return projection.lotteryProjection(workspace.result, scope)
   })
 }

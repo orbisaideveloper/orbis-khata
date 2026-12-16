@@ -303,6 +303,7 @@ export interface LotteryWorkspace {
   historyView?: 'compact-v1';
   organization: LotteryOrganization;
   parties: LotteryParty[];
+  archivedParties?: LotteryParty[];
   periods: LotteryPeriod[];
   stockMovements: LotteryStockMovement[];
   stockistEntries: LotteryStockistEntry[];

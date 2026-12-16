@@ -104,7 +104,7 @@ function otherPaymentNotes(rows: Row[], label: string): string[] {
 }
 
 
-export function RecentLotteryStatement({ statement, language }: Readonly<{ statement: PartyStatement; language: Language }>) {
+export function RecentLotteryStatement({ statement, language, onPdfOpened }: Readonly<{ statement: PartyStatement; language: Language; onPdfOpened?: () => void }>) {
   const text = labels(language)
   const dialog = useRef<HTMLDialogElement>(null)
   const [detail, setDetail] = useState<Row>()
@@ -129,6 +129,7 @@ export function RecentLotteryStatement({ statement, language }: Readonly<{ state
         numberedA4: true,
         landscape: true,
       }, 'pdf', target)
+      if (result === 'opened') onPdfOpened?.()
       if (result === 'no-viewer') setPdfFailed(true)
     } catch {
       target?.close()

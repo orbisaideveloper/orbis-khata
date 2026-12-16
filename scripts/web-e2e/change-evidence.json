@@ -113,17 +113,19 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "behavior": "Index in-period seller sales once per Sales, Return, Commission or TDS projection. Preserve posted-then-draft source order, posted-only seller TDS, untouched stockist paths, empty books and exact financial/ticket output. Render same-date actual receipts separately with only nonzero channels. Hide reference text only; preserve canonical date, paise, balance and authorization rules. Put Today’s bill after net commission and number only multiple recorded payments.",
+      "blob": "f6965a8b2dd5a952827daa835e72fd7c397b6c10",
+      "behavior": "Profile links sit below opening balance. Inactive modal has three top actions and a search list. Nested read-only statement uses actual first/last saved dates and all posted rows. Closing the statement dialog returns to the inactive party dialog without closing both. Render the approved universal payment geometry and labeled output without changing validation, split, amount calculation, or submission.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-statement-relay-01"
       ],
       "tests": [
-        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "src/customer-view/master-party-integration.test.tsx",
         "src/lottery/ledger-layout.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only grouping in the existing same projection; no writer, sale command, funding, store, contracts, reconciliation or Sync v2 rollouts.",
-      "blob": "725849b9cb33b876ca0415e2bdade1fdacd5b136"
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "behavior": "Reuse the existing default-locale numeric collation once per render; preserve the full visible filtered statement, stable row ordering and exact minor-unit output.",
@@ -222,34 +224,21 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
-      "blob": "de7263784234c0c81d85ba7f8d8d654f362b08e5",
-      "behavior": "Public Login consumes unhandled Android Back directly and preserves selected language. Normal navigation closes guides; only explicit Help replay can request a guide. The replay callback accepts only tutorial destinations; its current JSX fingerprint maps to the existing Help and module replay journeys. The existing responsive login shell also applies to password reset and explicit Android re-entry. Pass the current Central identity resolver to Daily Ledger only. No login, profile writer or book changes.",
+      "blob": "114cb984b5b70ddb0978a71aaa7306e4f96ba7cf",
+      "behavior": "Compose approved Customer View R3 and Lottery inactive menu on same base, while routing Results footer to Home, Lottery, Customer View and Khata Boi.",
       "scenarios": [
-        "central-daily-shell-01",
-        "central-daily-shell-02",
-        "central-account-06",
-        "central-account-08",
-        "central-account-09",
-        "central-account-10",
-        "central-account-11",
-        "central-account-13",
-        "central-account-07",
-        "central-account-12",
-        "central-account-01",
+        "central-lottery-results-01",
         "central-lottery-01",
-        "central-account-05",
-        "central-account-15",
-        "central-daily-party-statement-01"
+        "central-customer-lottery-01"
       ],
       "tests": [
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery/transport.test.ts",
         "src/App.settings.test.tsx",
-        "src/auth/AppSession.test.tsx",
-        "src/App.test.tsx",
-        "src/profile/common-profile.test.ts"
+        "src/customer-view/CustomerView.test.tsx"
       ],
-      "reuse": "Existing keyboard and module browser journeys open Help replay explicitly and verify the selected guide, while App and session tests cover routing and native Back. Registered cases measure the actual wide reset/re-entry frame, readable centered form, orientation change and keyboard focus. Only markup layout identification changed, not identity policy.",
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
@@ -974,7 +963,8 @@
       "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
     },
     "src/lottery-results/LotteryResults.tsx": {
-      "behavior": "Verified draw defaults; retained explicit date/slot and QR identity; no unfounded latest.",
+      "blob": "0b561de9a662ceadff2c48207d3ff2fd2ede25f6",
+      "behavior": "Results gets approved R3 header and four real footer routes. Chosen draw, scanner, PDF, live source and prize presentation remain unchanged.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-results-02"
@@ -983,8 +973,7 @@
         "src/lottery-results/LotteryResults.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
-      "blob": "aa09ec9c0bdca2a4805c4980dba589a9b43d554c"
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "src/lottery-results/ResultSheet.tsx": {
       "blob": "137f2650d470cab8af7cb595d3ccb28a6a577dfb",
@@ -1546,27 +1535,19 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "f62c20468a26edfcaf763987be9c7e0a3ae90dab",
-      "behavior": "Persist Lottery recurrence through the owner-scoped SQLite snapshot transaction before exposing it; leave effect-free reads unchanged. OP-04 verifies the expected backup owner inside the ordered native financial export before reading a snapshot. Expose SQLite removal transaction via existing native owner-scoped interface.",
+      "blob": "d1eb358412df6ee2207f806dde92d678efaf5c77",
+      "behavior": "Read native Lottery statement only for the current unlocked account, exact organization and party. Never commit or upload the backing snapshot.",
       "scenarios": [
-        "central-daily-business-v1-write",
-        "DB-13",
         "central-lottery-01",
-        "central-daily-household-removal-commit",
-        "DB-17"
+        "central-statement-relay-01",
+        "DB-RELAY-01"
       ],
       "tests": [
-        "tests/omair/financial-recovery-observation.test.ts",
-        "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx",
         "tests/lottery/native-recurring-sqlite.test.ts",
-        "src/native-local/snapshot.test.ts",
-        "src/native-local/runtime.test.ts",
-        "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "src/native-local/runtime.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "NONE",
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
     },
     "src/accounting/api.ts": {
       "blob": "18b9e4006beaca50abe55325b4b5446910aa46f2",
@@ -1611,27 +1592,31 @@
       "blob": "b2b0d5c4e05703ffa8f4f65f14350ddad2ed2213"
     },
     "src/lottery/lottery.css": {
-      "blob": "5d311f8b7f50c1b527275c94077d1e29d21ef9c6",
-      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient. Use shared Daily Seller receipt typography and aligned lines for day detail, with visible-only payment methods, sticky statement totals and compact entry toolbar. Consolidate all 15 prior duplicate-selector findings (Q401/Q402 css:S4666) while preserving the winning computed styles, responsive header and details/menu, mint and blue themes, and all interactions.",
+      "blob": "cc0a60891702c765a02cc4f7c2d6cc1a9636eaa3",
+      "behavior": "Scope the new header grid to the wordmark; retain inactive list and existing lottery layouts. The responsive payment form keeps PWD/Total amount and Date/Receive inline without clipping before/after amounts.",
       "scenarios": [
+        "central-lottery-results-01",
         "central-lottery-01"
       ],
-      "tests": [],
-      "reuse": "Registered Lottery scenario opens/closes with actual touch and verifies both settled and mouse/open backgrounds. The same registered case measures the text ranges inside all five buttons at 320px and at doubled label size without document overflow.",
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/customer-view/master-party-integration.test.tsx"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "src/lottery-results/results.css": {
-      "blob": "ccfb14633a1e4344b2138c23f935c46830f5d634",
-      "behavior": "Restrict PDF action hover tint to a hover-capable primary input; no PDF or native bridge behavior changed.",
+      "blob": "4d731e8260519812bd584084b994a98ebacb15a3",
+      "behavior": "Keep top and bottom bars around the separately scrolling content, account for native inset/zero fullscreen, and preserve result actions and print layout.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-results-02"
       ],
-      "tests": [],
-      "reuse": "Registered view and bridge scenarios verify original PDF routing and touch release vs desktop hover colors.",
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
       "blob": "5c5acb832c88f7f2a07d067c4bd9170248fdd050",
@@ -1648,18 +1633,19 @@
       "syncReason": "Existing seller-draft operation scope, ID, payload and authoritative receipt kept intact, with no change to ordered feed, backup, posting or cross-device policies. Sync V2 stays OFF."
     },
     "src/customer-view/useMasterPartyLink.ts": {
-      "blob": "3882026a54c6c1b851d20b431c73f16f491e983c",
-      "behavior": "R3-382A: bind invitations to the active party, organization and exact draft instance; consume an acknowledged draft before releasing the pending gate so stale profile callbacks cannot allocate another invitation ID. A failed send or list refresh retains same-ID retry, and deliberate re-invitation after revoke remains supported.",
+      "blob": "8ea9651543aa2835fddb37391ab66ef109807473",
+      "behavior": "Use existing authorized statement relay for Android, and the existing web route otherwise; native binds actor, company, party and exact recipient after profile save.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-statement-relay-01",
+        "DB-RELAY-01"
       ],
       "tests": [
-        "src/customer-view/MasterPartyLink.test.tsx",
-        "src/customer-view/statement.test.ts",
-        "src/customer-view/CustomerView.test.tsx"
+        "src/customer-view/master-party-integration.test.tsx",
+        "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Transient Web invitation intent and organization lifecycle only. No financial write, sharing gateway shape, authority, scope, persistence, backup, receipt or Sync V2 protocol or activation changed."
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
     },
     "src/demo/design.css": {
       "behavior": "Opaque unblurred Books dock; colored bold selection with no filled box or icon shadow.",
@@ -2211,10 +2197,13 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "aff34b36c249299d301e40715f72d3a50d053828",
-      "behavior": "Gate the new Lottery-only statement entry on the authenticated capability; keep legacy online and relay routes when older Edge lacks it. Focus received statements by default; pending invitations remain actionable and management is one optional disclosure.",
+      "blob": "578198c100328a588ce22a2b94e948f6c2a61143",
+      "behavior": "Keep one visual shell for all first-page states. Connect the shared Daily Ledger style menu; preserve capability-based statement routing and relay. Home or Back from a selected statement returns to Customer View list without leaving the module; Home from that list returns to main App. Ignore late responses after leaving detail. No network contract change. A successful PDF viewer launch moves the underlying app back to the customer list. Download-only and failure preserve the statement.",
       "scenarios": [
-        "central-customer-lottery-01"
+        "central-customer-lottery-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
@@ -2225,10 +2214,13 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/ShareList.tsx": {
-      "blob": "95a72aab19638bc171b9869470d70b16be12d385",
-      "behavior": "Keep same-name incoming records separate by stable authorized link and style the capability-gated recipient list. Duplicate display names carry their separate party label.",
+      "blob": "89024e8cde431de85ee95d26127cd13821172254",
+      "behavior": "Render accepted links and separate actionable pending cards without exposing recipient IDs on the first page. Keep opaque link identity and original guarded operations. Existing accepted cards are grouped for the tablet/desktop layout, with no ID, navigation or permission change.",
       "scenarios": [
-        "central-customer-lottery-01"
+        "central-customer-lottery-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
@@ -2253,8 +2245,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/RecentLotteryStatement.tsx": {
-      "blob": "3361d40190e61f78dee19ad3640179ee34841867",
-      "behavior": "Render five compact and fifteen full statement columns, genuine details, last balance, and numbered A4 export without guessing absent fields. Sonar S3358 repair separates conditional choices; dimensions, localized timestamps and export behavior are unchanged.",
+      "blob": "0c0105600bb579924930e8a3775fa8ed0ad27ef5",
+      "behavior": "Render five compact and fifteen full statement columns, genuine details, last balance, and numbered A4 export without guessing absent fields. Sonar S3358 repair separates conditional choices; dimensions, localized timestamps and export behavior are unchanged. A successful PDF viewer launch moves the underlying app back to the customer list. Download-only and failure preserve the statement.",
       "scenarios": [
         "central-customer-lottery-01"
       ],
@@ -2267,10 +2259,13 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "0a2889ff2c326ec5fbdf5591b3dd47b93223ff75",
-      "behavior": "Use existing Daily Ledger R3 graphics and Bengali typography for readable responsive Lottery statements. Consolidate identical scoped selectors without changing winning declarations.",
+      "blob": "82d2a1c8b5667a28f60ff969f984e7537ea157ec",
+      "behavior": "Apply shared light R3 dialog surfaces and retain top/bottom textures; remove obsolete footer popover and inherited navy menu color. Detail/table and export style unchanged. Keep compact phone layout and use available viewport width for the 15-column statement and first page at tablet or desktop widths. Do not change PDF source or viewer. Ensure the closing balance is visible at normal tablet width using an even, compact full-column table. Wide list home uses a left-aligned statement heading, separate top-right tabs and separate received/invitation columns with phone stacking unchanged.",
       "scenarios": [
-        "central-customer-lottery-01"
+        "central-customer-lottery-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
@@ -2321,17 +2316,18 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/statement.ts": {
-      "blob": "63202894d1d12d239d72e13d277e884e8e43ec30",
-      "behavior": "Exclude draft and future records before rolling balances and cap the output at the latest 20 posted activities; retain legacy projection.",
+      "blob": "9ea75b65676d4bac53d59925f958ed06f5b5c75f",
+      "behavior": "Previously authorized shared statements retain posted history for inactive parties without adding permissions or draft visibility.",
       "scenarios": [
-        "central-customer-lottery-01"
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
       ],
       "tests": [
-        "src/customer-view/CustomerView.test.tsx",
+        "src/lottery/service.test.ts",
         "src/customer-view/statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "supabase/functions/orbis-khata-data/index.ts": {
       "blob": "43676d49b06afbe461cec3b31c6e54c9e366f91a",
@@ -2347,6 +2343,180 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/lottery/protocol.ts": {
+      "blob": "7fe43b24ff1733d35f2c1b602ef6ec74e71e6713",
+      "behavior": "Authorize exact scoped lifecycle command through existing operation ID validation.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+    },
+    "src/lottery/transport.ts": {
+      "blob": "d07b819069a15cc29470a3df4e2d2f1c378031c7",
+      "behavior": "Use PATCH status for reversible party lifecycle; retain idempotent operation IDs and no DELETE route.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+    },
+    "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
+      "blob": "12e80f172c427d3379dbed1b682e730517b8ee90",
+      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/lottery-accounting-service.test.ts"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
+      "blob": "24b82fd2fa7fe891f3abc5d2162b52579253087c",
+      "behavior": "Call scoped reversible status route and retain existing profile save contracts.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts": {
+      "blob": "94f6a09358466bf5820b6e804ad661269f6329d2",
+      "behavior": "Recognize additive archived history separate from the active party list.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+    },
+    "src/customer-view/MasterPartyLink.tsx": {
+      "blob": "1520605a9fbafc121f648319543ac546261066a2",
+      "behavior": "Show optional recipient Orbis ID in native public owner profiles; stay absent when no native actor exists.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-statement-relay-01"
+      ],
+      "tests": [
+        "src/customer-view/master-party-integration.test.tsx",
+        "src/customer-view/MasterPartyLink.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+    },
+    "src/customer-view/relay/source.ts": {
+      "blob": "779e257f257a7a652bff6431b770e62a5bbffee1",
+      "behavior": "Forward native Lottery projection through unlocked actor-scoped local storage; share only posted statement rows for the permitted account.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-statement-relay-01",
+        "DB-RELAY-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "src/customer-view/relay/source.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+    },
+    "src/customer-view/CustomerChrome.tsx": {
+      "blob": "4f60b326102406ddf01175defa5fa3bd33828496",
+      "behavior": "Keep the glossy header Back and exactly two footer shortcuts, Main home and Lottery; no footer module switch. Expose four existing-app shortcuts with short localized Home; all four fit the footer at phone and desktop widths.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/CustomerR3Menu.tsx": {
+      "blob": "d2449b95a05d15a3bad9fc7a1da3c18ee555fa9c",
+      "behavior": "Reuse Daily Ledger R3 menu rows, same labels/fonts, and shared centered accessible dialog. Settings preserves existing app language and profile/appearance/security actions; show actual build metadata and original sign-out.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/brand/OrbisTextMark.tsx": {
+      "blob": "4dc1fb3ffed8c99f920b02e01f25680231149bec",
+      "behavior": "Share the approved ORBIS wordmark across Results and Lottery.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+    },
+    "src/brand/orbis-text-mark.css": {
+      "blob": "8b62cba172bb1244600c420ddcc1c9d64a05682b",
+      "behavior": "Use consistent live lettering and different contextual sizing without changing the rest of either screen.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+    },
+    "src/lottery/LotteryPage.tsx": {
+      "blob": "b8e9eb18c8fa34fee686e0ac3f38aef780cfe142",
+      "behavior": "Apply wordmark and spaced title without altering Modules or accounting workspace.",
+      "scenarios": [
+        "central-lottery-results-01",
+        "central-lottery-01"
+      ],
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+    },
+    "src/lottery/copy.ts": {
+      "blob": "830d00e3835cc117291c5c21a9a62bd3aef9a737",
+      "behavior": "Localize only the read-only Total amount label in English, Bengali and Hindi without changing formatted amounts or persisted payment data.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/lottery/copy.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Text-only display; existing scoped Lottery storage, consent and payment contracts remain unchanged."
     }
   }
 }

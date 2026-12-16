@@ -63,10 +63,10 @@ function rollForward(events: Event[], from: string, to: string) {
 }
 
 function statementProjection(workspace: LotteryWorkspace, partyId: string, from: string, to: string, includeDrafts: boolean) {
-    const party = workspace.parties.find(row => row.id === partyId);
+    const party = workspace.parties.find(row => row.id === partyId) ?? workspace.archivedParties?.find(row => row.id === partyId);
     if (!party) throw new Error('SHARE_NOT_AVAILABLE');
     const supplier = party.partyType === 'STOCKIST' || party.partyType === 'SERVICE_STOCKIST';
-    const events = businessEvents(workspace, partyId, party.partyType, includeDrafts).concat(payments(workspace, partyId, supplier));
+    const events = businessEvents(workspace, partyId, party.partyType, includeDrafts && party.status !== "ARCHIVED").concat(payments(workspace, partyId, supplier));
     if (party.openingBalanceDate) {
         events.push({ id: 'opening', date: party.openingBalanceDate, reference: '', kind: 'opening', business: party.openingBalancePaise ?? '0', money: '0' });
     }
