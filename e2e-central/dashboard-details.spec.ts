@@ -61,7 +61,10 @@ for(const language of ['en','bn','hi'] as const){
   await dialog.getByRole('button',{name:back,exact:true}).click();await dialog.getByRole('button',{name:l('বন্ধ করুন','बंद करें','Close'),exact:true}).click();
   await reports.getByRole('button',{name:l('সারাংশ / লাভ','सारांश / लाभ','Summary / profit'),exact:true}).click();await reports.getByRole('button',{name:l('খরচ','खर्च','Expenses'),exact:true}).click();await expect(reports.getByRole('combobox')).toHaveValue('expenses');await expect(reports.getByRole('button',{name:'Payee 4'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  await page.locator('.module-picker>summary').click();await page.getByRole('navigation',{name:l('মডিউল বাছুন','मॉड्यूल चुनें','Choose module')}).getByRole('button',{name:shareCopy(language,'title'),exact:true}).click();
+  await page.locator('.module-picker>summary').click();
+  const moduleMenu=page.getByRole('navigation',{name:l('মডিউল বাছুন','मॉड्यूल चुनें','Choose module')});
+  await expect(moduleMenu.getByRole('button',{name:translations[language].farm})).toHaveCount(0);
+  await moduleMenu.getByRole('button',{name:shareCopy(language,'title'),exact:true}).click();
   await expect(page.getByRole('heading',{name:shareCopy(language,'title')})).toBeVisible();await page.locator('.module-picker>summary').click();await page.getByRole('navigation',{name:l('মডিউল বাছুন','मॉड्यूल चुनें','Choose module')}).getByRole('button',{name:translations[language].khata,exact:true}).click();
   await expect(page.getByRole('combobox',{name:l('কোম্পানি','कंपनी','Company'),exact:true})).toHaveValue(company.id);await page.reload();await expect(page.getByRole('combobox',{name:l('কোম্পানি','कंपनी','Company'),exact:true})).toHaveValue(company.id);
   productionEnabled=true;await page.reload();await page.getByRole('button',{name:new RegExp(l('দিনের হিসাব','दिन का हिसाब','Daily summary'))}).click();

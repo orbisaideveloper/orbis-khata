@@ -134,6 +134,12 @@ test('synthetic ledger: exact balance and responsive navigation', async ({ page 
         await expect(details).not.toBeVisible()
       }
     }
+    if (name === 'Reports') {
+      const overview = page.getByRole('region', { name: 'All accounts overview' })
+      await expect(overview.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible()
+      await expect(overview.getByRole('heading', { name: 'Debts & Dues', exact: true })).toBeVisible()
+      await expect(overview.getByRole('heading', { name: 'Simple Business Accounts', exact: true })).toBeVisible()
+    }
     await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
     await fits(page)
     await page.screenshot({ path: info.outputPath(`${name.toLowerCase()}-screen.png`), fullPage: true })

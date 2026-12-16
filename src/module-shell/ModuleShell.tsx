@@ -5,10 +5,8 @@ const paths = {
   receive: 'M19 5 5 19M5 9v10h10', payment: 'M5 19 19 5M9 5h10v10',
 } as const
 
-function ShellIcon({ kind }: Readonly<{kind: keyof typeof paths | 'modules'}>) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true">{kind === 'modules' ?
-    [[3,3],[14,3],[3,14],[14,14]].map(([x,y]) => <rect key={x+','+y} x={x} y={y} width="7" height="7" rx="1"/>) :
-    <path d={paths[kind]}/>}</svg>
+function ShellIcon({ kind }: Readonly<{kind: keyof typeof paths}>) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[kind]}/></svg>
 }
 
 type Action = Readonly<{ label: string; run: () => void; disabled?: boolean }>
@@ -53,18 +51,12 @@ export function ApplicationShell({header, children, bottom, layer, page, appeara
   </div>
 }
 
-export function ModuleSwitcher({ action }: Readonly<{action: Action}>) {
-  return <button type="button" className="ms-modules" aria-haspopup="dialog" onClick={action.run}>
-    <ShellIcon kind="modules"/>{action.label}<span aria-hidden="true">⌄</span>
-  </button>
-}
-
-export function PeriodSelector({ switcher, mode, month, range, date, before, after, selection, today }: Readonly<{
-  switcher: ReactNode; mode: 'month' | 'range'; month:Action; range:Action; date:Action
+export function PeriodSelector({ mode, month, range, date, before, after, selection, today }: Readonly<{
+  mode: 'month' | 'range'; month:Action; range:Action; date:Action
   before:Action; after:Action; selection:string; today:ReactNode
 }>) {
   return <div className="daily-home-heading ms-period-area">
-    <div className="ms-toolbar">{switcher}<div className="ms-seg">
+    <div className="ms-toolbar"><div className="ms-seg">
       <button type="button" aria-pressed={mode==='month'} onClick={month.run}>{month.label}</button>
       <button type="button" aria-pressed={mode==='range'} onClick={range.run}>{range.label}</button>
     </div></div>

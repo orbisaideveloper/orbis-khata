@@ -748,6 +748,10 @@
           "note": "App navigation calls resolveKhataView; ModulePicker and WorkspaceCards supply module actions, settings are validated by the settings route registry.",
           "refs": [
             {
+              "path": "src/ModulePicker.tsx",
+              "anchor": "export function ModulePicker"
+            },
+            {
               "path": "src/App.tsx",
               "anchor": "onSelect={navigate}"
             },
@@ -4397,6 +4401,10 @@
             {
               "path": "src/daily-ledger/DailyLedgerR3Chrome.tsx",
               "anchor": "function R3HomeOverview"
+            },
+            {
+              "path": "src/daily-ledger/ReportOverview.tsx",
+              "anchor": "function reportAmounts"
             },
             {
               "path": "src/daily-ledger/shell-summary.ts",

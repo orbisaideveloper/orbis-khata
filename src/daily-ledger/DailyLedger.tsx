@@ -1,6 +1,7 @@
 import { householdAssignments, householdRemovalPlan, removalMarkers, visibleHouseholdLedger, type HouseholdRemovalRequest } from './household-removal'
 import { HouseholdCardActions, householdCardPreferences, saveHouseholdCardPreference, useHouseholdCardGesture, type HouseholdCardPreferences } from './HouseholdCardActions'
 import { TransactionPages } from './TransactionPages'
+import { ReportOverview } from './ReportOverview'
 import { TodayStatement } from './TodayStatement'
 import { BillReviewNotice } from './BillReviewNotice'
 import { billReviewIssues } from './bill-review'
@@ -2492,9 +2493,9 @@ function expenseWeeks(entries: readonly Entry[], period: string, cutoff: string)
   return { weeks, peak }
 }
 
-function LedgerReports({ entries, language, day, categoryRecords, categoryAssignments, monthlyShare }: Readonly<{
+function LedgerReports({ entries, language, day, categoryRecords, categoryAssignments, monthlyShare, businessAvailable }: Readonly<{
   entries: readonly Entry[]; language: Language; day: string;
-  categoryRecords: readonly CategoryRecord[]; categoryAssignments: readonly CategoryAssignment[]; monthlyShare?: ReactNode
+  categoryRecords: readonly CategoryRecord[]; categoryAssignments: readonly CategoryAssignment[]; monthlyShare?: ReactNode; businessAvailable: boolean
 }>) {
   const t = text(language)
   const [period, setPeriod] = useState(day.slice(0, 7))
@@ -2533,6 +2534,16 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
       {mode !== 'range' && <button type="button" onClick={() => setMode('range')}>{t('budgetDateRange')}</button>}
       <button type="button" aria-pressed={yearly} onClick={() => setMode('year')}>{t('budgetYear')}</button>
     </div>
+    {mode === 'range' ? <div className="r3-range-controls r3-range-report-controls">
+        <span className="r3-range-current">{t('budgetDateRange')}</span>
+        <RangeDates range={range} day={day} language={language} change={setRange}/>
+      </div> : yearly ? <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
+        {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a)).map(value => <option key={value}>{value}</option>)}
+      </select> : <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
+      onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>}
+    {(mode !== 'range' || validBudgetRange(range, day)) &&
+      <ReportOverview entries={entries} language={language} range={mode === 'range' ? range : statementRange()}
+        budgetScope={budgetCategoryScope(categoryRecords, categoryAssignments)} businessAvailable={businessAvailable}/>}
     {renderReportMode()}
     {mode !== 'range' && <>
       <LedgerDocumentActions document={report} language={language}/>
@@ -2554,26 +2565,17 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
 
   function renderReportMode() {
     if (mode === 'range') return <>
-      <div className="r3-range-controls r3-range-report-controls">
-        <span className="r3-range-current">{t('budgetDateRange')}</span>
-        <RangeDates range={range} day={day} language={language} change={setRange}/>
-      </div>
       {validBudgetRange(range, day)
         ? <RangeStatement entries={entries} range={range} language={language} budgetScope={budgetCategoryScope(categoryRecords, categoryAssignments)} report/>
         : <p role="alert">{t('budgetRangeInvalid')}</p>}
     </>
     if (yearly) return <>
-      <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
-        {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a)).map(value => <option key={value}>{value}</option>)}
-      </select>
       <h2>{t('budgetCategories')}</h2>
       <ul className="daily-history">{yearRows.map(row =>
         <li key={row.key}><span>{row.key === 'emi' ? t('emi') : row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}{row.key !== 'emi' && ' / ' + displayAmount(row.limit ?? 0n, language)}</strong>
           {row.key !== 'emi' && <BudgetMeter actual={row.actual} limit={row.limit ?? 0n} language={language}/>}</li>)}</ul>
     </>
     return <>
-    <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
-      onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>
     <div className="daily-page-summary">
       <p>{t('monthIn')} · {displayAmount(month.income, language)}</p>
       <p>{t('monthOut')} · {displayAmount(month.expense, language)}</p>
@@ -2587,6 +2589,8 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
     </section>}
     {categoryRows.length > 0 && <ul className="daily-history">{categoryRows.map(row =>
       <li key={row.key}><span>{row.key === 'emi' ? t('emi') : row.name || t(row.category)}</span><strong>{displayAmount(row.actual, language)}</strong></li>)}</ul>}
+    <details className="daily-period-report-details">
+    <summary>{shellText(language,'weeklyBreakdown')}</summary>
     <ol className="daily-report-weeks">{weeks.map(({ startDay, amount }, index) => {
       const weekLabel = t('week') + ' ' + (index + 1)
       return <li key={startDay}>
@@ -2594,6 +2598,7 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
         <progress max={Number(peak)} value={Number(amount < 0n ? -amount : amount)} aria-label={weekLabel}/>
       </li>
     })}</ol>
+    </details>
     </>
   }
 }
@@ -2967,7 +2972,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
     }
     function renderReports() {
         return <>
-          <LedgerReports entries={effectiveEntries} language={language} day={asOf}
+          <LedgerReports entries={effectiveEntries} language={language} day={asOf} businessAvailable={Boolean(store.businessAccounts && !refreshFailed)}
             categoryRecords={categoryRecords} categoryAssignments={categoryAssignments}
             monthlyShare={shareMonthlyReport && <section className="daily-panel">
             <h2>{t('monthlyReport')}</h2>

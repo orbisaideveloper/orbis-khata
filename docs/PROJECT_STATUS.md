@@ -1,3 +1,6 @@
+## 16 Dec 2026 IST — Daily Ledger business shortcut and combined reports
+The second R3 footer shortcut opens Simple Business Accounts, not transaction history. Its date toolbar has no Modules duplicate; global navigation remains in the drawer. The internal shared picker and active localized copy omit Farming without modifying stored launcher order. Reports shows distinct budget spending, end-of-period party dues and business cash movement, with weekly detail opt-in. Existing writers, PDFs, app capabilities, stored data, signed builds, and Sync v2 are unchanged. Local preparation is not publication approval.
+
 ## 14 Dec 2026 IST — owner confirmed shared main balance for Daily Ledger R3
 Ajay confirmed business receipts and payments belong in main Cash/Bank; Simple Business Accounts retains its own detail and Budget remains a separate allocation/spending view. Separate Income totals do not count business receipts, including everyday views and monthly CSV. Budget payments use the selected main wallet once. The prior audit's combined wallet discrepancy is superseded; the Income display and explanation are corrected. The ledger writers, postings, stored data, history and Sync v2 are unchanged. The unrelated push gates and real-Android acceptance remain open; no push authorized.
 

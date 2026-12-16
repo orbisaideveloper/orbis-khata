@@ -3,7 +3,7 @@ import {CalendarDays, Layers} from 'lucide-react'
 import type { Language } from '../i18n'
 import { today } from '../accounting/model'
 import { ApplicationShell, ExpandableNavigation,
-  ModuleSwitcher, NavigationAction, PeriodSelector, ShellDialog } from '../module-shell/ModuleShell'
+  NavigationAction, PeriodSelector, ShellDialog } from '../module-shell/ModuleShell'
 import {label, locale} from './copy'
 import {validDate, type BusinessDirection, type Entry} from './journal'
 import {BusinessOverview, type BusinessFilter, type BusinessRow} from './BusinessOverview'
@@ -193,8 +193,7 @@ export function DailyLedgerShell({children, language, page, section, quickEntry,
       selection={period.mode==='month'?monthText:shortDate(period.from)+' – '+shortDate(period.through)}
       before={{label:s('previous'),run:()=>month(shiftMonth(period.month,-1))}}
       after={{label:s('next'),run:()=>month(shiftMonth(period.month,1)),disabled:period.month===day.slice(0,7)}}
-      today={<>{s('today')} · <time dateTime={day}>{shortDate(day)}</time></>}
-      switcher={<ModuleSwitcher action={{label:s('modules'),run:()=>setLayer('modules')}}/>}/>}
+      today={<>{s('today')} · <time dateTime={day}>{shortDate(day)}</time></>}/>}
     {isHome && entries && <R3HomeOverview entries={entries} language={language} from={from} through={through} currentDay={day} account={account} open={show}
       onBusiness={()=>showBusiness('all')} onReceive={()=>transaction('receive','quick')} onPayment={()=>transaction('payment','quick')} today={()=>show('history','today')}/>}
     {isBusiness && <BusinessOverview key={period.mode+period.month+period.from+period.through} language={language}
@@ -210,7 +209,7 @@ export function DailyLedgerShell({children, language, page, section, quickEntry,
   }
   return <ApplicationShell page={surface} appearance="dl-r3" header={<R3Header language={language}
     onMenu={()=>{if(!busy&&!businessEntry)setLayer('menu')}} onBack={onBack}/>}
-    bottom={<R3Bottom language={language} page={quickEntry?'history':page} inactive={busy||Boolean(businessEntry)} home={home} open={show}/>} layer={renderLayer()}>
+    bottom={<R3Bottom language={language} page={quickEntry?'history':page} inactive={busy||Boolean(businessEntry)} home={home} open={target => target==='business' ? showBusiness('all') : show(target)}/>} layer={renderLayer()}>
     {renderBody()}
   </ApplicationShell>
 }

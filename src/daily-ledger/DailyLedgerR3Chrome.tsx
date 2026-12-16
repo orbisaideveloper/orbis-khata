@@ -36,19 +36,19 @@ export function R3Header({language, onMenu, onBack}: Readonly<{
 }
 
 function r3ActiveTab(page:LedgerPage) {
-  if (page==='home' || page==='people') return page
+  if (page==='home' || page==='people' || page==='business') return page
   if (['budget','categories','bills'].includes(page)) return 'budget'
-  return 'history'
+  return undefined
 }
 
 export function R3Bottom({language, page, inactive, open, home}: Readonly<{
   language: Language; page: LedgerPage; inactive: boolean; open:(page:LedgerPage)=>void; home:()=>void
 }>) {
-  const [daily,budget,dues] = r3Text(language)
+  const [,budget,dues] = r3Text(language)
   const active = r3ActiveTab(page)
   const tabs = [
     ['home', label(language,'homeTab'), House],
-    ['history',daily,BookOpen],
+    ['business',shellText(language,'businessTab'),BookOpen],
     ['budget',budget,PieChart],
     ['people',dues,Users],
   ] as const

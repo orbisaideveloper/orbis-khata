@@ -1,107 +1,104 @@
 {
   "schema": 1,
-  "base": "00d7056fddcf512173d34616f0caf5a1348d5305",
+  "base": "15bedde27daac5a24647add6c2aa456aeb4c889a",
   "reviewedObjects": {
-    ".github/workflows/full-web-e2e.yml": "100644:af30e90f039101d1cd8bb7b6c1eb0fb23943988b",
+    "docs/DECISIONS.md": "100644:5f2d8d88372a9f220afd08f350e7e5f2490788a5",
+    "docs/PROJECT_STATUS.md": "100644:b0281c8b60c4139b0db75562c92961e7b9f7035b",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:4cd96e3d44258563442c1b8d4419a52831b77505",
-    "scripts/web-e2e/test-with-change.test.mjs": "100644:4ab5f8dd9ed2ace77d1321ad9c1ac1e69c955938",
-    "src/daily-ledger/DailyLedger.tsx": "100644:f65870c3fa6bf6f8d2fd8bc390a653220b885285",
-    "src/daily-ledger/HouseholdCardActions.tsx": "100644:1cfeb07e527f4642feca751eafc461007bbb6657",
-    "src/daily-ledger/backup.ts": "100644:b43396257d352c570a2a5ae2644720b83766446d",
-    "src/daily-ledger/budget.ts": "100644:b9d033e0736a8da05602f699462e7ca36d492140",
-    "src/daily-ledger/household-removal.ts": "100644:aa34f6a40542ae3755f4c830fda150a32378bf57",
-    "src/daily-ledger/journal.ts": "100644:213bc23aab49be48aab7b1cc9c8f7964cb6ffb4a",
-    "src/daily-ledger/repository.ts": "100644:e19f66e93bfe0729e9bd5460aa392aca89a91b91",
-    "src/daily-ledger/web-store.ts": "100644:c85198d0454e3d7e78d72f6ea0e291b43cd75629"
+    "e2e-central/account.spec.ts": "100644:5283b28aec805897f530dc8d1fbc8660c567304f",
+    "e2e-central/dashboard-details.spec.ts": "100644:d6f8e845ad66231501f6d5f88410bccc34fa05c8",
+    "e2e-ledger/accounting.spec.ts": "100644:903b7254de7ad9a35c0411e52b5b6da290d31136",
+    "package-lock.json": "100644:622c7a7e373158fea4acf078602161cc11d5b015",
+    "scripts/omair/control-features.json": "100644:87c309185ed2543456efe0fb6820bd41135454d9",
+    "scripts/omair/registry.json": "100644:a05dc52f107589fa20dfecd3dcabfe11a0c24a89",
+    "scripts/web-e2e/acceptance.json": "100644:fa2fd6ed1541c79882e6b466ba93468c43c2d37b",
+    "scripts/web-e2e/change-evidence.json": "100644:03ee857d451fb238278fb0a994dee204d2c15e6a",
+    "scripts/web-e2e/control-register.json": "100644:5cd5e7a648b38fbbcfa13128bf649d35d74a0fe2",
+    "scripts/web-e2e/controls.json": "100644:fc0274852e0805c7da91c3bff8021cabcfda526e",
+    "src/ModulePicker.test.tsx": "100644:9a25cd75853ac837058f9ac976dcf8fc9d3bdf2f",
+    "src/ModulePicker.tsx": "100644:65742b1cdeb4ce434a28ec830788a3582e293c73",
+    "src/daily-ledger/DailyLedger.tsx": "100644:7fa5ecfc2034e035152c417775fbb99937fb78e0",
+    "src/daily-ledger/DailyLedgerR3Chrome.tsx": "100644:a71d57c8dc0f4a2ea60083a28eaf179c3bc42ebf",
+    "src/daily-ledger/DailyLedgerShell.test.tsx": "100644:06e061ef6fd027fd3fd7b955c78aaca9c508f7bd",
+    "src/daily-ledger/DailyLedgerShell.tsx": "100644:c2c47d4ec3779f6424a1be66036d0d7041781c86",
+    "src/daily-ledger/ReportOverview.tsx": "100644:4ca2e6767ccdeae3175c34ab8645640914e78697",
+    "src/daily-ledger/daily-ledger.css": "100644:2dde50d5421fc991dedce976819e7586d6c57cbb",
+    "src/daily-ledger/shell-copy.ts": "100644:05c2b694a2ca2c47d87e22a90fc3f73f6e82f665",
+    "src/i18n.ts": "100644:87beafd9b0fc4decee587a2f58b4dc8a3b705625",
+    "src/module-shell/ModuleShell.tsx": "100644:2c514b66f683be8d64b5017b3a4ba5ce170a13d4",
+    "src/module-shell/module-shell.css": "100644:2e30762b72e88f5d06ef15037fc0fd8775cc5dcf",
+    "tests/registry/android-acceptance.json": "100644:e42183496c67ae2fa99401739ada9c484c9b8780",
+    "vite.daily-ledger-preview.config.ts": "100644:709566dcfb6ab01ac2da08a979efb88c0293b09e"
   },
   "groups": [
     {
-      "controls": [],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#a7966642190a8a3e"
+      ],
       "views": [
         "B01",
         "B03",
-        "B05",
-        "B10"
+        "B05"
       ],
       "syncV2": "NONE",
-      "syncReason": "No Sync V2 data, transport, contracts or switches change.",
+      "syncReason": "Presentation-only; no synchronization data, capability switches, contracts, or transport changed.",
       "paths": [
+        "docs/DECISIONS.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json",
+        "e2e-central/account.spec.ts",
+        "e2e-central/dashboard-details.spec.ts",
+        "e2e-ledger/accounting.spec.ts",
+        "package-lock.json",
+        "scripts/omair/control-features.json",
+        "scripts/omair/registry.json",
+        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "src/ModulePicker.test.tsx",
+        "src/ModulePicker.tsx",
         "src/daily-ledger/DailyLedger.tsx",
-        "src/daily-ledger/HouseholdCardActions.tsx",
-        "src/daily-ledger/backup.ts",
-        "src/daily-ledger/budget.ts",
-        "src/daily-ledger/household-removal.ts",
-        "src/daily-ledger/journal.ts",
-        "src/daily-ledger/repository.ts",
-        "src/daily-ledger/web-store.ts"
+        "src/daily-ledger/DailyLedgerR3Chrome.tsx",
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/DailyLedgerShell.tsx",
+        "src/daily-ledger/ReportOverview.tsx",
+        "src/daily-ledger/daily-ledger.css",
+        "src/daily-ledger/shell-copy.ts",
+        "src/i18n.ts",
+        "src/module-shell/ModuleShell.tsx",
+        "src/module-shell/module-shell.css",
+        "tests/registry/android-acceptance.json",
+        "vite.daily-ledger-preview.config.ts"
       ],
       "features": [
+        "ROOT-ROUTES",
         "DL-SHELL",
         "DL-BUDGET",
-        "DL-CATEGORIES",
         "DL-DUES",
-        "DL-PERSONAL",
-        "BK-DAILY"
+        "UI-CONTROL-ENFORCEMENT",
+        "CI-REQUIRED-ENFORCEMENT"
       ],
-      "problem": "Hosted #397 reported 36 quality findings in existing Daily Ledger code.",
-      "intent": "Resolve those findings structurally without changing approved behavior.",
-      "behavior": "Use named JSX and validation helpers while preserving control order, ledger loading fallback and mutation rules.",
-      "contract": "Same command IDs, serialization, error codes, scope checks and removal digest ordering.",
-      "persistence": "No migration or data-writing changes; SQLite, PostgreSQL and archive format unchanged.",
-      "verification": "Execute exact mapped regressions with disposable PostgreSQL and validate source, browser controls and archive contracts.",
-      "reviewNotes": "No change to Lottery or deployable configuration; hosted Sonar remains a distinct certification.",
+      "problem": "R3 footer routed to full history, duplicate Modules action occupied business toolbar, and the shared picker advertised unavailable Farming.",
+      "intent": "Open business directly and combine reports without merging accounting concepts; hide the dormant Farming entry from UI.",
+      "behavior": "Preserve history separately, report budget, due balances and business movement distinctly, collapse weekly detail, retain period controls and underlying saved module order.",
+      "contract": "No persistence or data contract change. Locked semver update fixes an install-time advisory without changing production dependencies.",
+      "persistence": "No writer changes, schema migration, stored item, balance, backup, or stored module-order mutation.",
+      "verification": "Registered mobile and desktop routes, localized module menus, native acceptance mapping, exact synthetic balances and isolated preview boundary.",
+      "reviewNotes": "Local pre-push preparation only; no automatic publication, device certification, deployment or Sync V2 activation.",
       "tests": [
+        "src/ModulePicker.test.tsx",
         "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/daily-ledger/HouseholdCardActions.test.tsx",
-        "src/daily-ledger/budget.test.ts",
-        "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts",
-        "DB-19"
+        "central-daily-shell-01",
+        "central-dashboard-details-01",
+        "ledger-accounting-01",
+        "DB-17"
       ],
       "evidence": [
-        "Khata Quality #397, job 152385741429"
+        "Local ORBIS Reports, Business and module navigation evidence, 16 Dec 2026 IST"
       ],
-      "scopeReason": "Only the eight files reported by Sonar plus exact-source declarations.",
-      "testReason": "Existing assertions verify unchanged screen and data behavior, exact sorting, errors and rollback."
-    },
-    {
-      "controls": [],
-      "views": [
-        "B01",
-        "B03",
-        "B05",
-        "B10"
-      ],
-      "syncV2": "NONE",
-      "syncReason": "No Sync V2 data, transport, contracts or switches change.",
-      "paths": [
-        ".github/workflows/full-web-e2e.yml",
-        "docs/architecture/change-intent.json",
-        "scripts/web-e2e/test-with-change.test.mjs"
-      ],
-      "features": [
-        "CI-REQUIRED-ENFORCEMENT",
-        "UI-CONTROL-ENFORCEMENT"
-      ],
-      "problem": "Hosted Full Web #96 required 18 mapped PostgreSQL tests in isolated-browser without a disposable database URL.",
-      "intent": "Make every mapped test executable on the actual hosted lane that enforces its assertions.",
-      "behavior": "Provide a health-checked disposable PostgreSQL service and URL only for the mapped-test step. Preserve the separate browser and DB jobs and fail-closed enforcement.",
-      "contract": "No gate bypass, skipped-test allowance, external service or production credential.",
-      "persistence": "The browser-job SQL service is ephemeral, loopback and separate from all live data.",
-      "verification": "Assert job wiring and execute the unchanged mapped runner against independent local PostgreSQL.",
-      "reviewNotes": "Hosted job is authoritative after push.",
-      "tests": [
-        "scripts/web-e2e/test-with-change.test.mjs",
-        "tests/daily-ledger/web-postgres.test.ts",
-        "DB-19"
-      ],
-      "evidence": [
-        "Khata Full Web E2E #96, job 152385741931"
-      ],
-      "scopeReason": "Test infrastructure only.",
-      "testReason": "Static workflow contract prevents missing fixture and real SQL checks catch any skip."
+      "scopeReason": "Only shared menu/report UI, exact tests/registries, preview dependency allowlist, and one patched development lock entry.",
+      "testReason": "Read-only exact projections verify due balances and payment movement separately; the existing route, locale, A4 and auth regressions guard unaffected behavior."
     }
   ]
 }

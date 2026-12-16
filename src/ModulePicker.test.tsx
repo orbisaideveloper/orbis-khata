@@ -8,13 +8,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
   androidLocalFirst.mockReturnValue(false);
 });
-it("switches directly between available modules and keeps Farming visibly unavailable", () => {
+it("switches directly between available modules and omits the unavailable Farming module", () => {
   const select = vi.fn();
   const { rerender } = render(
     <ModulePicker language="bn" active="khata" onSelect={select} />,
   );
-  expect(screen.getByRole("button", { name: /ফার্মিং/ })).toBeDisabled();
   fireEvent.click(screen.getByText("মডিউল"));
+  expect(screen.queryByRole("button", { name: /ফার্মিং/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /^লটারি$/ }));
   expect(select).toHaveBeenCalledWith("lottery");
   expect(screen.getByText("মডিউল").closest("details")).not.toHaveAttribute(
@@ -29,11 +29,11 @@ it('opens Customer view directly and exposes the reverse module route with curre
  rerender(<ModulePicker language="hi" active="customer" onSelect={select}/>);expect(screen.getByRole('button',{name:/ग्राहक दृश्य/})).toHaveAttribute('aria-current','page');fireEvent.click(screen.getByText('मॉड्यूल'));fireEvent.click(screen.getByRole('button',{name:/^लॉटरी$/}));expect(select).toHaveBeenLastCalledWith('lottery');
 });
 
-it('lists all six modules and opens Results while planned Daily accounts stays disabled', () => {
+it('lists five visible modules and opens Results while planned Daily accounts stays disabled', () => {
   const select = vi.fn()
   render(<ModulePicker language="en" active="results" onSelect={select}/>)
   fireEvent.click(screen.getByText('Modules'))
-  expect(screen.getAllByRole('button')).toHaveLength(6)
+  expect(screen.getAllByRole('button')).toHaveLength(5)
   expect(screen.getByRole('button', { name: /Daily accounts/ })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Lottery results' })).toHaveAttribute('aria-current', 'page')
   fireEvent.click(screen.getByRole('button', { name: 'Lottery results' }))
@@ -54,9 +54,7 @@ it.each([
   const details = summary.closest("details");
   expect(details).toHaveAttribute("open");
 
-  const farming = screen.getByRole("button", { name: /Farming/ });
-  expect(farming).toBeDisabled();
-  fireEvent.click(farming);
+  expect(screen.queryByRole("button", { name: /Farming/ })).not.toBeInTheDocument();
   expect(select).not.toHaveBeenCalled();
 
   const daily = screen.getByRole("button", { name: /Daily accounts/ });
@@ -77,3 +75,11 @@ it.each([
   expect(daily).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("button", { name: /Khata/ })).not.toHaveAttribute("aria-current");
 });
+
+it.each([['bn','মডিউল','ফার্মিং'],['hi','मॉड्यूल','फार्मिंग'],['en','Modules','Farming']] as const)(
+  'does not advertise Farming in the internal picker (%s)', (language, summary, farm) => {
+    render(<ModulePicker language={language} active="khata" onSelect={vi.fn()}/>)
+    fireEvent.click(screen.getByText(summary))
+    expect(screen.queryByText(farm,{exact:true})).not.toBeInTheDocument()
+  },
+)

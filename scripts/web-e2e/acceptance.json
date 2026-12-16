@@ -217,7 +217,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -233,7 +233,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -249,7 +249,7 @@
       "spec": "e2e-central/dashboard-details.spec.ts",
       "title": "expense previews, report drill-down and shared module navigation (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation.",
+      "expected": "Five signed-in Home cards without Farming, keyboard reorder retained after reload, exact reports and shared navigation. The internal module picker does not advertise Farming in this language.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1106,7 +1106,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger approved shell: real routes, period and safe shortcuts",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "R3 frozen texture chrome, white body, four icon-only-active shortcuts, period and account totals, actual history and modal keyboard focus, canonical quick and linked party entry, single searchable stable-ID party row below the exact R3 arrow tabs, exact directional dues and receipt tabs, dedicated dues and ordinary entry routes, one live preview, exactly one Add another write, single category plus conditional child, Add at the top of existing authorized dropdowns, action-row visibility and focused captures, exact synthetic write count and retained records.",
+      "expected": "R3 frozen texture chrome, white body, four shortcuts including Business without a duplicate Modules toolbar, combined Reports with separate Budget, Debts & Dues, and Simple Business Accounts and collapsible weekly detail, period and account totals, actual history and modal keyboard focus, canonical quick and linked party entry, single searchable stable-ID party row below the exact R3 arrow tabs, exact directional dues and receipt tabs, dedicated dues and ordinary entry routes, one live preview, exactly one Add another write, single category plus conditional child, Add at the top of existing authorized dropdowns, action-row visibility and focused captures, exact synthetic write count and retained records.",
       "profiles": [
         "central-mobile",
         "central-desktop"

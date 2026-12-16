@@ -46,10 +46,6 @@ export function ModulePicker({
           {inLanguage(language,"দৈনিক হিসাব","दैनिक हिसाब","Daily accounts")}
           {!dailyLedgerEnabled() && <small>{t.later}</small>}
         </button>
-        <button type="button" disabled>
-          {t.farm}
-          <small>{t.later}</small>
-        </button>
       </nav>
     </details>
   );

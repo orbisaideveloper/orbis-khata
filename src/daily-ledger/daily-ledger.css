@@ -1185,3 +1185,11 @@ body .phone[data-view="daily"] > .daily-shell-scene { flex: 1; min-height: 0; pa
 @media print {
   .daily-transaction-pages {display:none}
 }
+
+.daily-report-overview { margin-block: 1rem; }
+.daily-report-overview-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .65rem; }
+.daily-report-overview-grid > div { border: 1px solid var(--kh-edge, #cad8e8); border-radius: .75rem; padding: .7rem; background: var(--kh-panel, #f8fbff); }
+.daily-report-overview-grid h3 { margin: 0 0 .4rem; }
+.daily-report-overview-grid dl { margin: .35rem 0 0; }
+.daily-report-overview-grid dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .6rem; }
+.daily-report-overview-grid dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }

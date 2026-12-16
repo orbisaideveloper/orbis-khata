@@ -465,3 +465,7 @@ Daily-seller draft autosave must not silently reuse an earlier day/party bill id
 
 ### 2026-11-21 — Private shared Lottery Results cache and independent collection
 Owner requests full-draw results to be obtained once on the server and reused for many ticket checks; no full provider dataset is sent to phones. Selected manual date/ISTslot defines the paper-ticket draw. Add isolated private result cache, cross-isolate leases/global quota, on-demand PDF recovery and a bounded30-day missed-draw queue. Supabase Cron replaces unreliable GitHub event delivery for automatic Sambad collection; a dedicated Vault worker token authorizes the collector. Existing government-link verification stays independent. This records development scope; GitHub push, migration/Edge deployment and cron activation remain separately owner-authorized release steps. Financial tables/authentication contracts are preserved.
+
+
+## 16 Dec 2026 IST — Visible modules and combined Daily Ledger reports
+Farming stays off all active module menus and launchers until separately enabled; retain its dormant identity and saved ordering for later. On the main Daily Ledger footer, Business opens only Simple Business Accounts and its period controls; transaction history remains a distinct destination. A combined report shows separate budget spending, party dues at the period end and business receipts/payments. It must not sum those concepts as if they were the same money or treat unavailable business records as zero. No writer, export, effective history, company scope or Sync v2 change.
