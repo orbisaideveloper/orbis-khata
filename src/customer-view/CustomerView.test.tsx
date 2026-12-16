@@ -8,7 +8,7 @@ const native = vi.hoisted(() => vi.fn(() => false));
 vi.mock('../native-local/route', () => ({ androidLocalFirst: native }));
 afterEach(() => { cleanup(); native.mockReturnValue(false); });
 const request = vi.mocked(requestKhata);
-const incoming = { id: 'in', organization: 'Original books', party: 'Own party', partyType: 'SELLER', recipient: 'ORB-U-23456789', status: 'pending', outgoing: false };
+const incoming = { id: 'in', organizationId: 'legacy-org', partyId: 'legacy-party', organization: 'Original books', party: 'Own party', partyType: 'SELLER', recipient: 'ORB-U-23456789', status: 'pending', outgoing: false };
 const outgoing = { ...incoming, id: 'out', party: 'Other party', outgoing: true, status: 'accepted' };
 const statement = { party: 'Own party', source: 'Original books', sourceRole: 'Stockist', direction: 'pay', from: '2026-10-01', to: '2026-10-31', opening: '-501', balance: '1000', rows: [{ id: 'payment', date: '2026-10-31', reference: 'P1', kind: 'payment', business: '0', money: '1000', balance: '1000', split: { cashPaise: '500', pwtPaise: '500' } }, { id: 'sale', date: '2026-10-31', reference: 'S1', kind: 'POSTED', business: '2000', money: '0', quantity: '4', returned: '1',netQuantity:'3',gross:'2000', rate: '500', commission: '50', tds: '5', balance: '1000' }], total: 101, next: 100 };
 let links: unknown[];
@@ -107,4 +107,18 @@ it('blocks a second period submit while the first is pending and unlocks after a
     await screen.findByRole('table');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(request).toHaveBeenCalledTimes(2);
+});
+
+it('keeps pending invitations actionable and does not merge accepted same-name suppliers', async () => {
+    const current = { ...incoming, status: 'accepted', recentStatement: true };
+    links = [current, { ...current, id: 'different', party: 'Second party' }, { ...incoming, id: 'pending', recentStatement: true }];
+    mount();
+    expect(await screen.findByRole('button', { name: 'Accept' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sent to me' })).not.toBeInTheDocument();
+    links = [current, { ...current, id: 'different', party: 'Second party' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    const cards = await screen.findAllByRole('button', { name: /Original books.*View statement/ });
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent('Own party');
+    expect(cards[1]).toHaveTextContent('Second party');
 });

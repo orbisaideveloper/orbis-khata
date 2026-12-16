@@ -22,5 +22,11 @@
     "title": "Customer relay consent, expiry, ACK ordering and 20 distinct recipient reservations",
     "spec": "scripts/verify-statement-relay.mjs",
     "evidence": "relay-policy.json"
+  },
+  {
+    "id": "DB-PARTY-SHARING-01",
+    "title": "Lottery party statement recipient consent, owner scope, revoke and financial immutability",
+    "spec": "scripts/verify-party-sharing.mjs",
+    "evidence": "party-sharing-policy.json"
   }
 ]

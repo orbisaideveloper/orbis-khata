@@ -1,47 +1,226 @@
 {
   "schema": 1,
-  "base": "dc172870087692d86babf88b6ce3c102bfd0689e",
+  "base": "7366b2ab8a31c0a7a2290f80a459fe1486f2bde3",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:28f7787e25175b9a3ab3facaeb42479472529576",
-    "src/lottery/lottery.css": "100644:5d311f8b7f50c1b527275c94077d1e29d21ef9c6"
+    ".github/workflows/full-web-e2e.yml": "100644:41dcd651a5cdcdf49801b358c1d157dbafc66015",
+    "e2e-central/recent-lottery-statement.spec.ts": "100644:c1fdff6fa6434f5170fcb4cf89e24f01cda73c7d",
+    "scripts/verify-party-sharing.mjs": "100644:bf0c42ca1fb056a87e17e7981d9dd4e25ab68d9b",
+    "scripts/web-e2e/acceptance.json": "100644:991369bdd95deec605e0afc9a78bfd2648860472",
+    "scripts/web-e2e/change-evidence.json": "100644:6c9d22660c7433dd045936a7b746d4b6a02ca55b",
+    "scripts/web-e2e/check-register.mjs": "100644:c325bc3082a39cb1a9db7b91f7493febfbd18411",
+    "scripts/web-e2e/control-register.json": "100644:b161a2c61c55cfc36f7692ae99c08e83709976e1",
+    "scripts/web-e2e/controls.json": "100644:32f2fc1a7d5915f74e63ff18e063d5d1c8457ec6",
+    "scripts/web-e2e/khata-database-cases.json": "100644:d2d37e9d3ef7fb6a9f9fc053d3fcb03ee23e7c90",
+    "scripts/web-e2e/result.mjs": "100644:670a3c745761d8e6400206ce8aaa2378ce6795ec",
+    "src/accounting/ledger-export.ts": "100644:e31a417aec4bf0a1bd1bccf7670cc35f3b722e05",
+    "src/billing/bill-pdf.ts": "100644:eeeb06449ce93da4916c4a003e923923757b622d",
+    "src/customer-view/CustomerView.test.tsx": "100644:bcb06a402aa8872c25806db0c66b661117f75b5f",
+    "src/customer-view/CustomerView.tsx": "100644:aff34b36c249299d301e40715f72d3a50d053828",
+    "src/customer-view/LotteryStatementHome.tsx": "100644:c2e489a94231e048984bdc61a6b65d68f5d22349",
+    "src/customer-view/RecentLotteryStatement.tsx": "100644:9894c48989e359fd44e98fbb6148b48b94cad3d3",
+    "src/customer-view/ShareList.tsx": "100644:95a72aab19638bc171b9869470d70b16be12d385",
+    "src/customer-view/contract.ts": "100644:4304af2b6aa87f205760c717edc6eba3b8080453",
+    "src/customer-view/party-sharing-gateway.ts": "100644:c8dceba8c0f8fbf73e9f17de77d434ef270b37b4",
+    "src/customer-view/read-statement.ts": "100644:4154eeea1d38f541f56f226214385b04059c5211",
+    "src/customer-view/recent-lottery-statement.css": "100644:0a2889ff2c326ec5fbdf5591b3dd47b93223ff75",
+    "src/customer-view/statement.test.ts": "100644:344338c70b1ae7a2b14eeefb077f66efa8ec8da8",
+    "src/customer-view/statement.ts": "100644:63202894d1d12d239d72e13d277e884e8e43ec30",
+    "supabase/functions/orbis-khata-data/index.ts": "100644:43676d49b06afbe461cec3b31c6e54c9e366f91a",
+    "scripts/omair/registry.json": "100644:d315b78ae975d46e3d4197ff89961f5282b0ead1",
+    "src/customer-view/RecentLotteryStatement.test.tsx": "100644:084e2acdbb2bf0efd0c60d144acb02b3ef78fa4f",
+    "src/customer-view/party-sharing-gateway.test.ts": "100644:4541b12a254a3e718ab3eb3564918c646c9b1722",
+    "src/daily-ledger/DailyLedger.test.tsx": "100644:2ff507c203cab20ca451e286339f9ca6a8d3e86a"
   },
   "groups": [
     {
+      "paths": [
+        "src/accounting/ledger-export.ts",
+        "src/billing/bill-pdf.ts",
+        "src/customer-view/CustomerView.tsx",
+        "src/customer-view/LotteryStatementHome.tsx",
+        "src/customer-view/RecentLotteryStatement.tsx",
+        "src/customer-view/ShareList.tsx",
+        "src/customer-view/recent-lottery-statement.css"
+      ],
+      "features": [
+        "CUST-RELAY",
+        "LOT-REPORTS",
+        "KB-PRINT",
+        "UI-CONTROL-ENFORCEMENT"
+      ],
+      "controls": [
+        "src/customer-view/LotteryStatementHome.tsx#0c42a13996723952",
+        "src/customer-view/LotteryStatementHome.tsx#c1a6a05e7a8bf368",
+        "src/customer-view/RecentLotteryStatement.tsx#9c2196000020e079",
+        "src/customer-view/RecentLotteryStatement.tsx#546b717be8125e7b",
+        "src/customer-view/RecentLotteryStatement.tsx#9b2c797686a75e9f",
+        "src/customer-view/CustomerView.tsx#eb4986943a567597",
+        "src/customer-view/CustomerView.tsx#2937655d8b46991e",
+        "src/customer-view/CustomerView.tsx#faca9eada309e87e",
+        "src/customer-view/ShareList.tsx#77aa6ee12b4ec0c6"
+      ],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B06",
+        "B08",
+        "B09",
+        "B10"
+      ],
+      "problem": "Owner approved exact Lottery-only modern recipient statement preview; existing view has wide legacy layout and calendar date controls.",
+      "intent": "Render the approved compact activity shape and complete wide/PDF details using current authorization; keep legacy compatibility.",
+      "behavior": "Display 20 actual posted activity rows at most, complete supplied event details and signed closing balance; no inferred fields or source merging. Modern home displays clean sender cards, keeps active invitations visible, and moves legacy management behind an optional disclosure.",
+      "contract": "Existing recipient access and supported older Edge remain unchanged. PDF landscape is explicit; default portrait caller settings remain unchanged.",
+      "persistence": "No financial, account or browser persistence change.",
+      "verification": "Parameterized mobile/desktop synthetic authentication journey, wide/compact columns, normal pointer detail and actual numbered A4 landscape PDF. Exact CSS selector scan and computed-style equivalence against the previously tested revision.",
+      "reviewNotes": "Stable multi-company sender grouping and verified Sent snapshots do not exist on current wire; do not guess or claim exact end-to-end design parity.",
+      "tests": [
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "central-customer-lottery-01",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "evidence": [
+        "Customer View local browser logs and downloadable A4 verification; OWNER DESIGN LOCK 15 Dec 23:41/23:42 IST."
+      ],
+      "syncV2": "NONE",
+      "syncReason": "No Sync v2 payload, feed, writer, backup schema, activation or rollout changes.",
+      "scopeReason": "Design-scoped view and export only; shared PDF changes preserve the default portrait lane.",
+      "testReason": "Real-browser scoped UI, pointer detail, compact/wide and downloaded A4 size/numbering."
+    },
+    {
+      "paths": [
+        "src/customer-view/contract.ts",
+        "src/customer-view/party-sharing-gateway.ts",
+        "src/customer-view/read-statement.ts",
+        "src/customer-view/statement.ts",
+        "supabase/functions/orbis-khata-data/index.ts"
+      ],
+      "features": [
+        "CUST-RELAY",
+        "LOT-REPORTS",
+        "PRIVACY"
+      ],
       "controls": [],
       "views": [
         "B01",
         "B03",
-        "B05"
+        "B05",
+        "B06",
+        "B08",
+        "B09",
+        "B10"
       ],
-      "syncV2": "NONE",
-      "syncReason": "CSS cascade cleanup only; no state, writer, payload, capability, transport or rollout change.",
-      "paths": [
-        "docs/architecture/change-intent.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/lottery/lottery.css"
-      ],
-      "features": [
-        "LOT-ORG",
-        "LOT-REPORTS",
-        "UI-CONTROL-ENFORCEMENT"
-      ],
-      "problem": "Quality #401 and #402 Strict overall Sonar metrics opened the same 15 css:S4666 duplicates in Lottery CSS. Coverage 90.3%, code duplication 0%, hotspots 0 were not blockers.",
-      "intent": "Consolidate duplicate declarations per selector in the same scope, preserving winning CSS and responsive overrides.",
-      "behavior": "Same green and blue theme palettes, geometry, sticky header, popovers, details and controls.",
-      "contract": "No API, accounting, controls, Sonar threshold/profile, suppression or exclusion changes.",
-      "persistence": "No financial or browser persistence writes.",
-      "verification": "Pinned Stylelint rule zero, 20 cascade comparisons of 14 elements in two themes and five viewports, Lottery mobile/desktop browser and mapped tests, existing build/PWA/OLAB gates.",
-      "reviewNotes": "This corrective push is based on main containing both approved product changes. No deploy/Play/production action.",
+      "problem": "Legacy relay omits detail and old owner projection includes drafts.",
+      "intent": "Introduce an opt-in authenticated online read using already authorized SQL scope; exclude unposted drafts before balance.",
+      "behavior": "Apply existing recipient/owner/company/party SQL authorization, project in disposable memory; 20 activity rows, not calendar days.",
+      "contract": "Add an exact recipient link ID command and an additive capability. No change to SQL, storage, generic relay, or permissions.",
+      "persistence": "Read only; no migration, posting, new entitlement or activation.",
+      "verification": "Unit tests verify rejection of owner/party injection, exact balance roll-forward, and deterministic cap; local SQL policy tests verify consent, revocation, foreign owner and company isolation.",
+      "reviewNotes": "Requires separately approved live Edge deployment; no alternate authority bypass and no unsupported details from cached relay.",
       "tests": [
-        "central-lottery-01",
-        "e2e-central/lottery.spec.ts"
+        "src/customer-view/statement.test.ts",
+        "scripts/verify-party-sharing.mjs",
+        "DB-PARTY-SHARING-01",
+        "src/customer-view/party-sharing-gateway.test.ts"
       ],
       "evidence": [
-        "Github runs 49749536991 job 153257233570 and 49751810259 job 153264793962; exact same 15 css:S4666 entries."
+        "Disposable SQL policy gate JSON and scoped statement tests."
       ],
-      "scopeReason": "One stylesheet plus existing evidence/intent required by the repo.",
-      "testReason": "Compare all computed CSS properties, plus existing live fixture navigation/design and control inventory checks."
+      "syncV2": "NONE",
+      "syncReason": "No Sync v2 payload, feed, writer, backup schema, activation or rollout changes.",
+      "scopeReason": "Additive existing gateway flow only; cannot authorize other-party, unknown sender or unverified sent data.",
+      "testReason": "Recipient, consistency, scope, legacy compatibility and projection tests."
+    },
+    {
+      "paths": [
+        ".github/workflows/full-web-e2e.yml",
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "scripts/verify-party-sharing.mjs",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/check-register.mjs",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "scripts/web-e2e/khata-database-cases.json",
+        "scripts/web-e2e/result.mjs",
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "docs/architecture/change-intent.json",
+        "scripts/omair/registry.json",
+        "src/customer-view/RecentLotteryStatement.test.tsx",
+        "src/customer-view/party-sharing-gateway.test.ts"
+      ],
+      "features": [
+        "CUST-RELAY",
+        "CI-REQUIRED-ENFORCEMENT",
+        "UI-CONTROL-ENFORCEMENT"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B06",
+        "B08",
+        "B09",
+        "B10"
+      ],
+      "problem": "New spend/statement controls and read contract need exact mapped regression and hosted receipts.",
+      "intent": "Add synthetic browser registration, exact source hashes, local policy and hosted evidence consumption without weakening gates.",
+      "behavior": "Add five control mappings, preserve all existing mapped controls and known gaps; extend Full Web E2E with existing disposable policy verifier.",
+      "contract": "Four policy invariants required by final report; old gates and workflow triggers unchanged.",
+      "persistence": "Test fixtures only, no production writes or settings.",
+      "verification": "Pinned inventory/registry, Test-with-Change, disposable SQL and OLAB cold reconstruction.",
+      "reviewNotes": "No push, release, deploy or live query. Exact recovery ZIP remains separate from this source candidate.",
+      "tests": [
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/CustomerView.test.tsx",
+        "scripts/verify-party-sharing.mjs",
+        "src/customer-view/RecentLotteryStatement.test.tsx",
+        "src/customer-view/party-sharing-gateway.test.ts"
+      ],
+      "evidence": [
+        "Local exact change evidence, cold OLAB map and required browser/SQL check logs."
+      ],
+      "syncV2": "NONE",
+      "syncReason": "No Sync v2 payload, feed, writer, backup schema, activation or rollout changes.",
+      "scopeReason": "Mandatory indexed QA paths and real fixture evidence without any gate weakening. OMAIR includes precise Customer View scopes and the compatible PDF signature.",
+      "testReason": "Exercise both updated browser views and the policy gate with exact immutable source hash validation."
+    },
+    {
+      "paths": [
+        "src/daily-ledger/DailyLedger.test.tsx"
+      ],
+      "features": [
+        "BK-DAILY",
+        "CI-REQUIRED-ENFORCEMENT"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B05",
+        "B06"
+      ],
+      "problem": "The single-day statement test reads a category label before separately loaded master and assignment data is rendered.",
+      "intent": "Wait for the expected visible category on the same transaction row before continuing the existing statement assertions.",
+      "behavior": "Unchanged category, balances, date filtering, and export expectations. No fixed sleep or longer timeout.",
+      "contract": "Test-only synchronization; no application, API, accounting or gate behavior changes.",
+      "persistence": "No stored data, application state, configuration or database migration changes.",
+      "verification": "Run the existing full DailyLedger suite, native regressions and repository full coverage with disposable database.",
+      "reviewNotes": "Published main reproduced the same baseline failure; prior Customer View implementation unchanged.",
+      "tests": [
+        "src/daily-ledger/DailyLedger.test.tsx"
+      ],
+      "evidence": [
+        "Exact candidate Daily Ledger regression and default-worker local coverage receipts."
+      ],
+      "syncV2": "NONE",
+      "syncReason": "No sync payload, writer or settings change.",
+      "scopeReason": "Only the existing regression test synchronizes on its real UI assertion.",
+      "testReason": "Still fails if the selected row never shows its original saved category."
     }
   ]
 }

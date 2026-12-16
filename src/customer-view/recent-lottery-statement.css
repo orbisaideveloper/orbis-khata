@@ -1,0 +1,100 @@
+@import "@fontsource/noto-sans-bengali/500.css";
+@import "@fontsource/noto-sans-bengali/600.css";
+@import "@fontsource/noto-sans-bengali/800.css";
+@import "@fontsource/noto-sans-devanagari/500.css";
+@import "@fontsource/noto-sans-devanagari/600.css";
+@import "@fontsource/noto-sans-devanagari/800.css";
+
+.lottery-customer-dialog header {
+  background:#0c3571 url("../daily-ledger/assets/r3-header.png") center / 100% 100% no-repeat;
+  color:white;
+  padding:.65rem;
+  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
+}
+.lottery-customer-recent { margin:1rem auto;max-width:74rem; }
+.lottery-customer-profile {
+  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
+}
+.lottery-customer-profile :is(h2,p) { margin:.3rem 0; }
+.lottery-customer-profile p { color:#4f6787; }
+.lottery-customer-window { margin:.3rem 0;color:#4f6787; }
+.lottery-customer-scroll { overflow-x:auto;border:1px solid #cbdaf0;border-radius:10px; }
+.lottery-customer-scroll table { width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums; }
+.lottery-customer-scroll :is(th,td) { padding:.45rem .27rem;text-align:end;border-bottom:1px solid #e5edf8; }
+.lottery-customer-scroll th:first-child { text-align:start; }
+.lottery-customer-scroll thead th { background:#e9f2fd;color:#173e77; }
+.lottery-customer-scroll tbody tr { position:relative; }
+.lottery-customer-scroll tbody tr:nth-child(even) { background:#f9fbff; }
+.lottery-customer-scroll tbody td:last-child { background:#e7f0fe;color:#133a72;font-weight:700; }
+.customer-view .lottery-customer-scroll th button { border:0;min-height:0;padding:.1rem .2rem;background:transparent;color:#164779;text-decoration:underline;white-space:nowrap; }
+.lottery-customer-dialog { width:min(430px, 100% - 26px);max-height:calc(100dvh - 26px);border:1px solid #bed2ef;border-radius:12px;padding:0;color:#172e4d; }
+.lottery-customer-dialog::backdrop { background:#192c4e68; }
+.lottery-customer-dialog header form { margin:0;padding:0;border:0;background:transparent; }
+.lottery-customer-dialog > div { padding:.75rem; }
+.lottery-customer-dialog dl div { display:flex;justify-content:space-between;padding:.35rem;border-bottom:1px solid #e3ebf7; }
+.lottery-customer-dialog dl div:last-child { background:#edf4fe;font-weight:700; }
+.lottery-customer-scroll .lottery-wide-table { display:none; }
+@media (min-width:760px) {
+  .lottery-customer-scroll .lottery-wide-table { display:table;min-width:45rem; }
+  .lottery-customer-scroll .lottery-compact-table { display:none; }
+}
+@media (max-width:450px) {
+  .lottery-customer-scroll table { min-width:340px;font-size:.76rem; }
+}
+.lottery-customer-source {
+  margin:.55rem 0;
+  padding:.75rem;
+  border:1px solid #cbdaf0;
+  border-radius:.65rem;
+  background:linear-gradient(105deg,#fbfdff,#ebf3ff);
+}
+.lottery-customer-source h3 { margin:0; }
+.lottery-customer-source .customer-link { margin:.5rem 0 0; }
+.customer-view.lottery-customer-shell {
+  background:#fff;color:#172e4d;
+  font-family:"Noto Sans Bengali","Noto Sans Devanagari",system-ui,sans-serif;
+}
+.lottery-customer-shell .customer-heading {
+  background:#0c3571 url("../daily-ledger/assets/r3-header.png") center / 100% 100% no-repeat;
+  color:#fff;padding:.65rem;
+}
+.lottery-customer-shell .customer-heading button { background:#163d76;color:#fff; }
+.lottery-customer-home { max-width:42.5rem;margin:1rem auto; }
+.lottery-customer-switch {
+  display:grid;grid-template-columns:1fr 1fr;gap:.25rem;padding:.25rem;
+  border:1px solid #cbdaf0;border-radius:.65rem;background:#eef4ff;
+}
+.customer-view .lottery-customer-switch button { border:0;border-radius:.435rem;background:transparent;font-weight:700; }
+.customer-view .lottery-customer-switch button[aria-pressed="true"] { background:#17468c url("../daily-ledger/assets/r3-balance.png") center / 100% 100% no-repeat;color:#fff; }
+.lottery-customer-footer {
+  background:#0c3571 url("../daily-ledger/assets/r3-footer.png") center / 100% 100% no-repeat;
+  color:#fff;text-align:center;padding:.6rem;
+}
+
+.lottery-customer-scroll tbody button::after { content:"";position:absolute;inset:0; }
+.lottery-customer-scroll tbody tr:focus-within { outline:2px solid #2e7dc6;outline-offset:-2px; }
+
+.lottery-customer-scroll tfoot tr { background:#17468c url("../daily-ledger/assets/r3-balance.png") center / 100% 100% no-repeat; }
+.lottery-customer-scroll tfoot tr > * { color:#fff;background:transparent;font-weight:800; }
+.lottery-customer-brand {
+  padding-inline:.25rem .5rem;
+  border-inline-end:1px solid #7798bf;
+  font:800 1.6rem system-ui,sans-serif;
+}
+.customer-view .lottery-customer-list-back {
+  display:block;min-height:44px;border:0;background:transparent;color:#234b81;
+  padding-inline:.25rem;font-weight:700;
+}
+.lottery-customer-scroll tbody { line-height:1.25; }
+.lottery-customer-scroll tbody :is(th,td) { padding-block:.30rem;cursor:pointer; }
+.lottery-customer-intro { margin:.9rem 0 .55rem; }
+.lottery-customer-intro :is(h2,p) { margin:0; }
+.lottery-customer-intro p { color:#4f6787; }
+.customer-view .lottery-customer-sender {
+  display:flex;align-items:center;gap:.7rem;width:100%;margin:.45rem 0;
+  background:linear-gradient(105deg,#fbfdff,#ebf3ff);text-align:start;color:#172e4d;
+}
+.lottery-customer-avatar { background:#eaf2ff;color:#174681;border-radius:.5rem;padding:.4rem .65rem; }
+.lottery-customer-chevron { margin-inline-start:auto;color:#174681;font-size:1.4rem; }
+.lottery-customer-management { max-width:42.5rem;margin:1.2rem auto 1rem;color:#4f6787; }
+.lottery-customer-management summary { cursor:pointer;padding:.4rem 0; }

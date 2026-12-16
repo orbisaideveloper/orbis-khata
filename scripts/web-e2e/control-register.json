@@ -600,6 +600,15 @@
     "src/theme.tsx#1f9d49ff99f4ce25": {"occurrences":1,"kind":"unmapped"}
   },
   "mapped": {
+    "src/customer-view/CustomerView.tsx#2937655d8b46991e": ["central-customer-lottery-01"],
+    "src/customer-view/CustomerView.tsx#faca9eada309e87e": ["central-customer-lottery-01"],
+    "src/customer-view/ShareList.tsx#77aa6ee12b4ec0c6": ["central-customer-lottery-01"],
+    "src/customer-view/CustomerView.tsx#eb4986943a567597": ["central-customer-lottery-01"],
+    "src/customer-view/LotteryStatementHome.tsx#0c42a13996723952": ["central-customer-lottery-01"],
+    "src/customer-view/LotteryStatementHome.tsx#c1a6a05e7a8bf368": ["central-customer-lottery-01"],
+    "src/customer-view/RecentLotteryStatement.tsx#9c2196000020e079": ["central-customer-lottery-01"],
+    "src/customer-view/RecentLotteryStatement.tsx#546b717be8125e7b": ["central-customer-lottery-01"],
+    "src/customer-view/RecentLotteryStatement.tsx#9b2c797686a75e9f": ["central-customer-lottery-01"],
     "src/daily-ledger/HouseholdCardActions.tsx#367732b520fb026e": ["central-daily-household-removal-sample", "central-daily-household-removal-sample-failure", "central-daily-household-removal-commit"],
     "src/daily-ledger/HouseholdCardActions.tsx#c9a71e7a19688d12": ["central-daily-household-removal-sample", "central-daily-household-removal-sample-failure", "central-daily-household-removal-commit"],
     "src/daily-ledger/HouseholdCardActions.tsx#d44fad43ae50765c": ["central-daily-household-card-guard", "central-daily-household-removal-commit"],

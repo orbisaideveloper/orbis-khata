@@ -23,14 +23,18 @@ const changePassed = GITHUB_EVENT_NAME === 'schedule' || (changedScope?.sha === 
   changedScope.errors.length === 0)
 const relayFile = 'evidence/database/relay-policy.json'
 const relay = existsSync(relayFile) ? JSON.parse(readFileSync(relayFile, 'utf8')) : null
-const passed = relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
+const partySharingFile = 'evidence/database/party-sharing-policy.json'
+const partySharing = existsSync(partySharingFile) ? JSON.parse(readFileSync(partySharingFile, 'utf8')) : null
+const partySharingPassed = partySharing?.id === 'DB-PARTY-SHARING-01' && partySharing.passed === true &&
+  ['ownerScope','recipientConsent','revocation','unchangedFinancialData'].every(key => partySharing[key] === true)
+const passed = partySharingPassed && relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {
   repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, branch: GITHUB_REF_NAME,
   runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT, trigger: GITHUB_EVENT_NAME, runUrl,
   timeIST: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Kolkata' }).format(),
   gates: { registeredBrowser: BROWSER_RESULT, isolatedPostgreSQL: DATABASE_RESULT },
-  changedScope, relay, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
+  changedScope, relay, partySharing, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
 }
 const browserFile = 'evidence/browser/evidence.json'
 if (existsSync(browserFile)) {
@@ -46,6 +50,7 @@ writeFileSync('manifest/manifest.json', JSON.stringify(report, null, 2) + '\n')
 const blocks = ['## Khata Full Web E2E', '', `- SHA: \`${GITHUB_SHA}\``, `- Run: ${runUrl}`,
   `- Time: ${report.timeIST}`, `- Status: ${report.certification}`, `- Browser: ${BROWSER_RESULT}`,
   `- Disposable PostgreSQL: ${DATABASE_RESULT}`, `- Khata production reconciliation: ${productionPassed ? 'pass' : 'failed or missing'}`, `- Settlement: ${settlementPassed ? 'pass' : 'failed or missing'}`, `- Seed: ${report.accountingSeed}`,
+  `- Lottery party sharing: ${partySharingPassed ? 'pass' : 'failed or missing'}`,
   '- Managed Google, live financial writes and physical Android were outside this run.']
 if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, blocks.join('\n') + '\n', { flag: 'a' })
 if (!passed) {

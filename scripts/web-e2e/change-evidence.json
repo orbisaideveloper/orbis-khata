@@ -28,19 +28,17 @@
       "syncReason": "Read-only view using existing account projections. No change to writers, persisted data, exports, or transport."
     },
     "src/billing/bill-pdf.ts": {
-      "behavior": "Shared A4 raster rendering preserves ordinary invoice output; only opt-in PDF gets footer page numbers. Daily Ledger A4 measures whole wrapped rows and uses all available paper area without the screen row limit. Every exported page has a stable vector footer; regular invoice output remains unchanged.",
+      "blob": "eeeb06449ce93da4916c4a003e923923757b622d",
+      "behavior": "Calculate A4 dimensions and footer numbers for the new landscape option while retaining exact default portrait dimensions.",
       "scenarios": [
-        "central-bill-share-01",
-        "central-daily-numbered-a4"
+        "central-customer-lottery-01"
       ],
       "tests": [
-        "src/billing/bill-pdf.test.ts",
-        "src/accounting/ledger-export.test.ts",
-        "src/daily-ledger/LedgerDocumentActions.test.tsx"
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Rendering only, no financial records or Sync V2 changes.",
-      "blob": "960b11c78531c5b3a6b995cf3a186ba2efa269d3"
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/daily-ledger/TransactionPages.tsx": {
       "behavior": "Shared fixed 15-row transaction-list paging and browser-print visibility. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only.",
@@ -1759,36 +1757,18 @@
       "blob": "ff04d43062836cd0a97286739384903c9b8fdf75"
     },
     "src/accounting/ledger-export.ts": {
-      "behavior": "Opt-in party-only exported paper styling; preserve full table, date range, localized totals and existing platform delivery. Party-only optional account-first export header with safe text and abort guard. PDF and print have the same ordering; unrelated exports retain original headings. The Food period overview and selected category share strictly scoped PDF/print content; mobile hides description on the selected detail, wide views and print/PDF display its first line only. Canonical expense and full note stay unchanged. Food PDF and print use full page width: first authored note line in a 66% center column, clipped only at the edge; Amount at the right. Food scope, totals, and mobile display stay unchanged. R3 Budget transaction statements reuse the Food layout for existing category labels and named bills. The center description uses only the first authored line, mobile omits it, and amounts align right in scoped A4 PDF and print. Named bills isolate immutable IDs and signed payments through the active cutoff; finance writers, stored notes and Sync V2 remain unchanged. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Dedicated Today statement with locale date, responsive view and day-only export; general History remains separate. Restore the six canonical daily totals, use a four-column phone table with inline name and a separate wide name column, and render day sums and closing as distinct table rows for Today without changing other exports. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Daily Ledger A4 measures whole wrapped rows and uses all available paper area without the screen row limit. Every exported page has a stable vector footer; regular invoice output remains unchanged. Strict Sonar correction preserves existing copy, dates, financial results and layout; code is separated into smaller independently named operations and conditional selections.",
+      "blob": "e31a417aec4bf0a1bd1bccf7670cc35f3b722e05",
+      "behavior": "Preserve default portrait ledger output and opt in to numbered landscape for full Lottery recipient statement export.",
       "scenarios": [
-        "central-bill-share-01",
-        "DB-KHATA-02",
-        "DB-KHATA-03",
-        "central-daily-party-statement-01",
-        "ledger-accounting-02",
-        "central-daily-food-r3",
-        "central-daily-budget-r3",
-        "central-daily-range-and-emi-reports",
-        "central-daily-today-statement-r3",
-        "central-daily-transaction-pagination",
-        "central-daily-numbered-a4"
+        "central-customer-lottery-01",
+        "DB-PARTY-SHARING-01"
       ],
       "tests": [
-        "src/accounting/ledger-export.test.ts",
-        "src/accounting/ledger-download.test.ts",
-        "src/accounting/PartyLedger.test.tsx",
-        "src/daily-ledger/HouseholdPanel.test.tsx",
-        "src/daily-ledger/budget-coverage.test.ts",
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/TransactionPages.test.tsx",
-        "src/billing/bill-pdf.test.ts",
-        "src/daily-ledger/LedgerDocumentActions.test.tsx",
-        "src/accounting/ExpenseRecordDetail.test.tsx"
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation and separately scoped read-only export; no writers, transport, storage, permissions or Sync v2 change.",
-      "blob": "cb3e802cd57f94a0d4e96ad1a4e2e3b22cc129e5",
-      "reuse": "Existing workbook assertions preserve exact amount placement, Unicode and literal strings. The numbered PDF test exercises measured rows, footer spillover, final totals and cleanup."
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/billing/BillShare.tsx": {
       "behavior": "Invoice PDF opens prepared bytes; explicit Share and existing Print stay separate.",
@@ -2224,6 +2204,144 @@
       "tests": [],
       "syncImpact": "NONE",
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
+    },
+    "src/customer-view/CustomerView.tsx": {
+      "blob": "aff34b36c249299d301e40715f72d3a50d053828",
+      "behavior": "Gate the new Lottery-only statement entry on the authenticated capability; keep legacy online and relay routes when older Edge lacks it. Focus received statements by default; pending invitations remain actionable and management is one optional disclosure.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/ShareList.tsx": {
+      "blob": "95a72aab19638bc171b9869470d70b16be12d385",
+      "behavior": "Keep same-name incoming records separate by stable authorized link and style the capability-gated recipient list. Duplicate display names carry their separate party label.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/LotteryStatementHome.tsx": {
+      "blob": "c2e489a94231e048984bdc61a6b65d68f5d22349",
+      "behavior": "Use clearly separated Received and Sent status tabs; do not synthesize unverifiable recipient-facing copies.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/RecentLotteryStatement.tsx": {
+      "blob": "9894c48989e359fd44e98fbb6148b48b94cad3d3",
+      "behavior": "Render five compact and fifteen full statement columns, genuine details, last balance, and numbered A4 export without guessing absent fields.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/recent-lottery-statement.css": {
+      "blob": "0a2889ff2c326ec5fbdf5591b3dd47b93223ff75",
+      "behavior": "Use existing Daily Ledger R3 graphics and Bengali typography for readable responsive Lottery statements. Consolidate identical scoped selectors without changing winning declarations.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/contract.ts": {
+      "blob": "4304af2b6aa87f205760c717edc6eba3b8080453",
+      "behavior": "Allow only an opaque invitation ID for bounded recent reads and use an additive capability for client/Edge compatibility.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/party-sharing-gateway.ts": {
+      "blob": "c8dceba8c0f8fbf73e9f17de77d434ef270b37b4",
+      "behavior": "Route the additive recent view through exactly the existing authorized party-sharing statement SQL action, rejecting user-selected scope inputs.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/party-sharing-gateway.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/read-statement.ts": {
+      "blob": "4154eeea1d38f541f56f226214385b04059c5211",
+      "behavior": "Use the disposable scoped Lottery service read and select recent posted projection without commands, state commits, or extra fields.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "src/customer-view/statement.ts": {
+      "blob": "63202894d1d12d239d72e13d277e884e8e43ec30",
+      "behavior": "Exclude draft and future records before rolling balances and cap the output at the latest 20 posted activities; retain legacy projection.",
+      "scenarios": [
+        "central-customer-lottery-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+    },
+    "supabase/functions/orbis-khata-data/index.ts": {
+      "blob": "43676d49b06afbe461cec3b31c6e54c9e366f91a",
+      "behavior": "Add read-only recent Lottery projection behind existing authenticated same-owner party-sharing SQL consent and advertise API support additively.",
+      "scenarios": [
+        "central-customer-lottery-01",
+        "DB-PARTY-SHARING-01"
+      ],
+      "tests": [
+        "src/customer-view/CustomerView.test.tsx",
+        "src/customer-view/statement.test.ts",
+        "src/customer-view/party-sharing-gateway.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     }
   }
 }

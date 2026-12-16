@@ -1,5 +1,7 @@
 // Disposable PostgreSQL only. No production connection or customer records.
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {partySharingDatabaseCommand} from '../src/customer-view/party-sharing-gateway.ts';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 const db=new PGlite();
@@ -16,6 +18,11 @@ await db.exec(await readFile('supabase/migrations/20261031075245_lottery_row_sto
 await db.query('insert into khata_lottery_state(owner_id,state,version) values($1,$2,0)',[owner,{}]);
 const records=[['foundationAccountingOrganization',org,{id:org,name:'Source',status:'ACTIVE'}],['foundationAccountingParty',party,{id:party,name:'Party',organizationId:org,partyType:'SELLER'}],['foundationAccountingParty','unrelated',{id:'unrelated',name:'Private',organizationId:'other-org',partyType:'SELLER'}]];
 for(const [model,key,value] of records)await db.query('insert into khata_lottery_records(owner_id,model,id,value) values($1,$2,$3,$4)',[owner,model,key,value]);
+// Imported workspaces can reuse organization and party IDs under a different owner.
+await db.query('insert into khata_lottery_state(owner_id,state,version) values($1,$2,0)',[stranger,{}]);
+for (const [model,key,value] of records.slice(0,2)) {
+ await db.query('insert into khata_lottery_records(owner_id,model,id,value) values($1,$2,$3,$4)',[stranger,model,key,{...value,name:'Foreign owner data'}]);
+}
 const fingerprint=async()=>JSON.stringify((await db.query('select owner_id,model,id,value from khata_lottery_records order by model,id')).rows);
 const before=await fingerprint();
 const files=await readdir('supabase/migrations');
@@ -25,6 +32,8 @@ await db.exec(await readFile('docs/master-party-links.review.sql','utf8'));
 const rpc=async p=>(await db.query('select orbis_khata.party_sharing_v1($1::jsonb) result',[JSON.stringify(p)])).rows[0].result;
 await config(actor,owner,'ORB-U-23456789');
 assert.equal((await rpc({action:'choices'})).length,1);
+const recent = partySharingDatabaseCommand({action:'recent-statement',id,organization:'foreign-org',party:'foreign-party'});
+assert.deepEqual(recent,{action:'statement',id,from:'0001-01-01',to:'9999-12-31',offset:0});
 const invitation={action:'invite',id,organization:org,party,recipient:'ORB-U-ABCDEFGH'};
 await assert.rejects(rpc({...invitation,party:'foreign'}),/SHARE_NOT_AVAILABLE/);
 await rpc(invitation);await rpc(invitation);
@@ -40,7 +49,8 @@ assert.equal((await rpc({action:'list'})).length,1);
 assert.deepEqual(await rpc({action:'choices'}),[]);
 await assert.rejects(rpc({action:'statement',id}),/SHARE_NOT_AVAILABLE/);
 await rpc({action:'accept',id});await rpc({action:'accept',id});
-const loaded=await rpc({action:'statement',id});assert.equal(loaded.party,party);assert.equal(loaded.state.foundationAccountingParty.length,1);assert.equal(loaded.state.foundationAccountingParty[0].name,'Party');
+const loaded=await rpc(recent);assert.equal(loaded.party,party);assert.equal(loaded.state.foundationAccountingParty.length,1);assert.equal(loaded.state.foundationAccountingParty[0].name,'Party');assert.equal(loaded.state.foundationAccountingOrganization[0].name,'Source');
+assert.doesNotMatch(JSON.stringify(loaded),/Foreign owner data|Private/);
 await assert.rejects(rpc({action:'revoke',id}),/SHARE_NOT_AVAILABLE/);
 await config(viewer,owner,'ORB-U-ABCDEFGH');await assert.rejects(rpc({action:'statement',id}),/SHARE_ACCESS_DENIED/);
 await config(viewer,viewer,'ORB-U-ABCDEFGH');
@@ -50,7 +60,7 @@ await assert.rejects(db.query('select * from orbis_khata.lottery_party_shares'),
 await assert.rejects(db.query('update public.khata_lottery_records set value=\'{}\''),/permission denied/);
 await db.exec('reset role');
 await config(actor,owner,'ORB-U-23456789');await rpc({action:'revoke',id});await rpc({action:'revoke',id});
-await config(viewer,viewer,'ORB-U-ABCDEFGH');await assert.rejects(rpc({action:'statement',id}),/SHARE_NOT_AVAILABLE/);
+await config(viewer,viewer,'ORB-U-ABCDEFGH');await assert.rejects(rpc(recent),/SHARE_NOT_AVAILABLE/);
 assert.equal(await fingerprint(),before);
 assert.equal((await db.query('select count(*)::int n from orbis_khata.lottery_share_audit')).rows[0].n,3);
 await config(actor,owner,'ORB-U-23456789');
@@ -66,3 +76,9 @@ await rpc({action:'decline',id:third.id});await assert.rejects(rpc({action:'stat
 assert.equal(await fingerprint(),before);
 await db.exec("select set_config('orbis.khata.gateway_verified','',false)");await assert.rejects(rpc({action:'list'}),/SHARE_ACCESS_DENIED/);
 await db.close();console.log('PASS: canonical/legacy owner binding, consent, replay, scope, strangers, revoke, RLS, audit and unchanged financial fingerprints.');
+
+const evidence = process.env.KHATA_PARTY_SHARING_EVIDENCE_FILE;
+if (evidence) {
+  await mkdir(dirname(evidence), {recursive:true});
+  await writeFile(evidence, JSON.stringify({id:'DB-PARTY-SHARING-01',passed:true,ownerScope:true,recipientConsent:true,revocation:true,unchangedFinancialData:true})+'\n');
+}

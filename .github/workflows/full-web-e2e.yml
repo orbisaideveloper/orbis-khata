@@ -179,6 +179,14 @@ jobs:
           set -o pipefail
           mkdir -p web-db-reports
           node scripts/verify-statement-relay.mjs 2>&1 | tee web-db-reports/relay-policy.txt
+      - name: Verify authenticated Lottery party statement ownership
+        if: success() || failure()
+        env:
+          KHATA_PARTY_SHARING_EVIDENCE_FILE: web-db-reports/party-sharing-policy.json
+        run: |
+          set -o pipefail
+          mkdir -p web-db-reports
+          node scripts/verify-party-sharing.mjs 2>&1 | tee web-db-reports/party-sharing-policy.txt
       - name: Test browser, gateway, RLS and independent reconciliation
         if: success() || failure()
         run: |

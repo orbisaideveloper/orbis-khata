@@ -4099,7 +4099,7 @@
             },
             {
               "path": "src/billing/bill-pdf.ts",
-              "anchor": "export async function createBillPdf(sheets: HTMLElement[], name: string, numbered = false): Promise<File> {"
+              "anchor": "export async function createBillPdf(sheets: HTMLElement[], name: string, numbered = false, orientation: 'portrait' | 'landscape' = 'portrait'): Promise<File> {"
             },
             {
               "path": "src/demo/InvoicePage.tsx",
@@ -10380,7 +10380,8 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "RELAY",
       "scenarioCandidates": [
-        "central-statement-relay-01"
+        "central-statement-relay-01",
+        "central-customer-lottery-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -10402,6 +10403,22 @@
             {
               "path": "src/customer-view/relay/RelaySender.tsx",
               "anchor": "RelaySender"
+            },
+            {
+              "path": "src/customer-view/LotteryStatementHome.tsx",
+              "anchor": "export function LotteryStatementHome"
+            },
+            {
+              "path": "src/customer-view/RecentLotteryStatement.tsx",
+              "anchor": "export function RecentLotteryStatement"
+            },
+            {
+              "path": "src/customer-view/ShareList.tsx",
+              "anchor": "export function ShareList"
+            },
+            {
+              "path": "src/customer-view/recent-lottery-statement.css",
+              "anchor": ".lottery-customer-footer"
             }
           ]
         },
@@ -10442,6 +10459,10 @@
             {
               "path": "src/customer-view/relay/sync.test.ts",
               "anchor": "durably saves before ACK and replays without duplicate rows"
+            },
+            {
+              "path": "src/customer-view/statement.ts",
+              "anchor": "export function recentPartyStatement"
             }
           ]
         },
@@ -10460,6 +10481,14 @@
             {
               "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
               "anchor": "statement_relay_v1"
+            },
+            {
+              "path": "src/customer-view/party-sharing-gateway.ts",
+              "anchor": "export function partySharingDatabaseCommand"
+            },
+            {
+              "path": "src/customer-view/read-statement.ts",
+              "anchor": "export async function readSharedStatement"
             }
           ]
         },
@@ -10550,6 +10579,10 @@
             {
               "path": "supabase/migrations/20261121182053_customer_statement_relay.sql",
               "anchor": "statement_relay_v1"
+            },
+            {
+              "path": "src/customer-view/contract.ts",
+              "anchor": "export function shareCommand"
             }
           ]
         },
@@ -10621,7 +10654,7 @@
         },
         "reports": {
           "status": "mapped",
-          "note": "Read-only existing accounting data is emitted through explicit scoped Khata or Lottery projections and rendered in RelayStatement.",
+          "note": "Read-only existing accounting data is emitted through explicit scoped Khata or Lottery projections and rendered in RelayStatement. New online Lottery reads use existing recipient consent and an explicit capability, exclude owner drafts, and show at most 20 activity entries. Generic relay and owner statements retain their separate contracts.",
           "refs": [
             {
               "path": "src/customer-view/relay/source.ts",
@@ -10639,7 +10672,7 @@
         },
         "tests": {
           "status": "mapped",
-          "note": "Exact registered reload/ack browser scenario, SQL recipient-limit verification, and durable replay assertions. No physical multi-device/managed identity claim.",
+          "note": "Exact registered reload/ack browser scenario, SQL recipient-limit verification, and durable replay assertions. No physical multi-device/managed identity claim. New scope also has isolated recipient-policy SQL and exact phone/desktop whole-row, Bengali, method-split and numbered A4 PDF browser checks.",
           "refs": [
             {
               "path": "e2e-central/statement-relay.spec.ts",
@@ -10664,6 +10697,22 @@
             {
               "path": "src/customer-view/relay/source.test.ts",
               "anchor": "records paid expense history without payable and reverses a real settlement into the original due"
+            },
+            {
+              "path": "e2e-central/recent-lottery-statement.spec.ts",
+              "anchor": "Lottery Customer view opens a 20-activity detail statement and exports landscape PDF"
+            },
+            {
+              "path": "scripts/verify-party-sharing.mjs",
+              "anchor": "PASS: canonical/legacy owner binding, consent, replay, scope, strangers, revoke, RLS, audit and unchanged financial fingerprints."
+            },
+            {
+              "path": "src/customer-view/RecentLotteryStatement.test.tsx",
+              "anchor": "exports genuine 15-column landscape data and preserves separately recorded UPI"
+            },
+            {
+              "path": "src/customer-view/party-sharing-gateway.test.ts",
+              "anchor": "partySharingDatabaseCommand"
             }
           ]
         }

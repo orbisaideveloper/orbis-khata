@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { readNativeCategoryMaster, readNativeDailyLedger, saveNativeDailyLedger, saveNativePartyCorrection, saveNativePersonOpening, saveNativeCategorizedLedger, readNativeCategoryAssignments } from '../native-local/runtime'
 import { resolveKhataView } from '../navigation-policy'
 import DailyLedger from './AndroidDailyLedger'
@@ -1319,7 +1319,11 @@ it('shows a single-day statement without dropping opening cash and exports only 
   const row = screen.getByRole('row', { name: /Today paid/u })
   expect(row.querySelector('.daily-today-category-narrow')).toHaveTextContent('Test party')
   expect(row.querySelector('.daily-today-name-wide')).toHaveTextContent('Test party')
-  expect(screen.getByRole('row',{name:/Today activity/u}).querySelector('.daily-today-category-narrow')).toHaveTextContent('Saved receipts')
+  // The row can render before the category master and assignments finish loading.
+  await waitFor(() => {
+    const incomeRow = screen.getByRole('row', { name: /Today activity/u })
+    expect(incomeRow.querySelector('.daily-today-category-narrow')).toHaveTextContent('Saved receipts')
+  })
   expect(within(row).getAllByRole('cell').at(-1)).toHaveTextContent('₹30.00')
   const summary = screen.getByText('Opening balance',{selector:'dt'}).closest('dl')!
   expect([...summary.querySelectorAll('dd')].map(dd => dd.textContent)).toEqual([

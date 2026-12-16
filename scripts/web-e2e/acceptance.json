@@ -1225,6 +1225,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Memory-only seeded review, not a production or physical-device delete."
+    },
+    {
+      "id": "central-customer-lottery-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "recent-lottery-statement.spec.ts",
+      "spec": "e2e-central/recent-lottery-statement.spec.ts",
+      "title": "Lottery Customer view opens a 20-activity detail statement and exports landscape PDF",
+      "preconditions": "Synthetic authenticated recipient protocol fixture",
+      "expected": "Lottery-only latest 20 activity window with compact DD/MM/YY phone, complete desktop table, modal drill-down, final balance and landscape PDF download. No date input or owner ledger queries.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted Edge rollout, physical Android and stable sender grouping are separate checks."
     }
   ]
 }

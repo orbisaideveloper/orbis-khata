@@ -1,4 +1,4 @@
-import { createBillPdf, numberedA4SheetHeight } from '../billing/bill-pdf';
+import { createBillPdf, landscapeA4RasterWidth, numberedA4LandscapeHeight, numberedA4SheetHeight } from '../billing/bill-pdf';
 import { strToU8, zipSync } from 'fflate';
 import { canShareFile, shareCancelled, shareFile } from '../native/share-file';
 import { downloadDocument, openDocument } from '../native/open-document';
@@ -15,6 +15,8 @@ export type LedgerExport = {
     singleLineColumns?: readonly number[];
     fullRows?: boolean;
     numberedA4?: boolean;
+    landscape?: boolean;
+    exportNote?: string;
     statementSummary?: readonly { label: string; amount: string }[];
     statementHeading?: { issuer: string; partyLabel: string };
 };
@@ -86,6 +88,16 @@ function pdfHeading(sheet: HTMLElement, data: LedgerExport, first: boolean) {
     }
     dates.textContent = ledgerDateLabel(data) + (data.opening === undefined ? '' : ' · Opening ' + data.opening);
     sheet.append(dates);
+    if (data.exportNote) {
+        const note = document.createElement('p');
+        note.textContent = data.exportNote;
+        sheet.append(note);
+    }
+    if (data.landscape) {
+        heading.style.cssText = 'margin:0 0 5px;font-size:19px;';
+        if (party) (sheet.querySelector('h2'))?.style.setProperty('margin', '0 0 3px');
+        for (const note of sheet.querySelectorAll('p')) note.style.cssText = 'margin:0 0 4px;font-size:10px;';
+    }
     if (first && data.statementSummary) sheet.append(statementSummary(data));
 }
 
@@ -117,6 +129,8 @@ function pdfRow(row: string[], data: LedgerExport, header: boolean) {
         const cell = document.createElement(header ? 'th' : 'td');
         cell.textContent = value;
         cell.style.cssText = 'border-bottom:1px solid #d6e7dc;padding:8px 3px;overflow-wrap:anywhere;font-size:11px;text-align:left;';
+        if (data.landscape) cell.style.cssText = 'border-bottom:1px solid #d8e4f3;padding:3px;overflow-wrap:anywhere;font-size:10px;line-height:1.35;text-align:right;';
+        if (data.landscape && header) cell.style.background = '#ecf3fd';
         alignPdfCell(cell, data, index, header);
         if (!header && data.singleLineColumns?.includes(index)) cell.style.cssText += 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         tr.append(cell);
@@ -162,10 +176,10 @@ function finishPdfSheet(sheet: HTMLElement, table: HTMLTableElement, data: Ledge
 
 function buildPdfSheet(wrapper: HTMLElement, data: LedgerExport, offset: number) {
     const numbered = data.numberedA4 === true;
-    const sheetHeight = numbered ? numberedA4SheetHeight : 960;
-    const bodyBottom = numbered ? sheetHeight - 30 : 910;
+    const sheetHeight = data.landscape ? numberedA4LandscapeHeight : numbered ? numberedA4SheetHeight : 960;
+    const bodyBottom = numbered ? sheetHeight - (data.landscape ? 20 : 30) : 910;
     const sheet = document.createElement('section');
-    sheet.style.cssText = 'width:720px;min-height:' + sheetHeight + 'px;padding:30px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
+    sheet.style.cssText = 'width:' + (data.landscape ? landscapeA4RasterWidth : 720) + 'px;min-height:' + sheetHeight + 'px;padding:' + (data.landscape ? 20 : 30) + 'px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
     pdfHeading(sheet, data, offset === 0);
     const table = document.createElement('table');
     table.style.cssText = 'width:100%;border-collapse:collapse;table-layout:fixed;';
@@ -181,7 +195,7 @@ function buildPdfSheet(wrapper: HTMLElement, data: LedgerExport, offset: number)
 
 async function ledgerPdf(data: LedgerExport) {
     const wrapper = document.createElement('div');
-    wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:720px;background:white;';
+    wrapper.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + (data.landscape ? landscapeA4RasterWidth : 720) + 'px;background:white;';
     document.body.append(wrapper);
     try {
         await document.fonts?.ready;
@@ -191,7 +205,7 @@ async function ledgerPdf(data: LedgerExport) {
             offset += Math.max(1, consumed);
             sheets.push(sheet);
         }
-        return await createBillPdf(sheets, data.name + '-ledger', data.numberedA4 === true);
+        return await createBillPdf(sheets, data.name + '-ledger', data.numberedA4 === true, data.landscape ? 'landscape' : 'portrait');
     }
     finally {
         wrapper.remove();

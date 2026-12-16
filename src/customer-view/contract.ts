@@ -9,7 +9,7 @@ export type ShareCommand = {
     party: string;
     recipient: string;
 } | {
-    action: 'accept' | 'decline' | 'revoke';
+    action: 'accept' | 'decline' | 'revoke' | 'recent-statement';
     id: string;
 } | {
     action: 'statement';
@@ -20,6 +20,7 @@ export type ShareCommand = {
 };
 export type Share = {
     organizationId?: string;
+    recentStatement?: true;
     partyId?: string;
     id: string;
     organization: string;
@@ -37,7 +38,7 @@ function date(value: unknown): value is string {
     return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 const id = (value: unknown) => typeof value === 'string' && uuid.test(value);
-const fields: Record<string, string[]> = { list: ['action'], choices: ['action'], invite: ['action', 'id', 'organization', 'party', 'recipient'], statement: ['action', 'id', 'from', 'to', 'offset'], accept: ['action', 'id'], decline: ['action', 'id'], revoke: ['action', 'id'] };
+const fields: Record<string, string[]> = { list: ['action'], choices: ['action'], invite: ['action', 'id', 'organization', 'party', 'recipient'], statement: ['action', 'id', 'from', 'to', 'offset'], 'recent-statement': ['action', 'id'], accept: ['action', 'id'], decline: ['action', 'id'], revoke: ['action', 'id'] };
 function invitation(value: Record<string, unknown>) { return id(value.organization) && id(value.party) && typeof value.recipient === 'string' && displayIdentity.test(value.recipient); }
 function period(value: Record<string, unknown>) { return date(value.from) && date(value.to) && value.from <= value.to && Number.isSafeInteger(value.offset) && Number(value.offset) >= 0 && Number(value.offset) <= 1000000; }
 /** Reject ownership claims and unknown fields before any database work. */

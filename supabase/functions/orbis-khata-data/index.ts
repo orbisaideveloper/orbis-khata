@@ -3,6 +3,7 @@ import type { SellerRecoveryRequest } from '../../../src/lottery/seller-recovery
 import { exportCompany } from './company-export.ts';
 import { createRecoveryEnvelope } from '../../../src/sync/server-recovery-envelope.ts';
 import {identicalParty} from '../../../src/demo/party-match.ts';
+import {advertiseRecentStatement,partySharingDatabaseCommand} from '../../../src/customer-view/party-sharing-gateway.ts';
 import {readSharedStatement} from '../../../src/customer-view/read-statement.ts';
 import { runProfiles, type ProfileCommand, type ProfileState } from "../../../src/expense-profiles/model.ts";
 import {runLottery,type LotteryInput} from '../../../src/lottery/service.ts';
@@ -120,10 +121,13 @@ const handler = createKhataGateway({ origins: (env('KHATA_ORIGINS') || 'https://
             return rows[0].data;
         }
         if(operation.operation==='party-sharing') {
-            const rows=await tx`select orbis_khata.party_sharing_v1(${tx.json(input as postgres.JSONValue)}::jsonb) as data`;
+            const recent = input.action === 'recent-statement';
+            const command = partySharingDatabaseCommand(input);
+            const rows=await tx`select orbis_khata.party_sharing_v1(${tx.json(command as postgres.JSONValue)}::jsonb) as data`;
             const shared=rows[0].data;
-            if(input.action!=='statement')return shared;
-            return readSharedStatement(shared.state,shared.organization,shared.party,String(input.from),String(input.to),Number(input.offset));
+            if(command.action==='list') return advertiseRecentStatement(shared);
+            if(command.action!=='statement')return shared;
+            return readSharedStatement(shared.state,shared.organization,shared.party,String(command.from),String(command.to),Number(command.offset),recent);
         }
         if(operation.operation==='expense-profiles') {
             const command=input as ProfileCommand;
