@@ -1,92 +1,47 @@
 {
   "schema": 1,
-  "base": "299560aec5b5b96e7c1d1e615becaab55ab6583d",
+  "base": "dc172870087692d86babf88b6ce3c102bfd0689e",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/account.spec.ts": "100644:593f5e1a15099ca07edbd239c6abf5b6f6c64c48",
-    "e2e-central/household-removal-preview.spec.ts": "100644:c55296f7f90c96af2853d90e0a6194f70d20ee25",
-    "scripts/omair/control-features.json": "100644:e315bc43cc0f05f2a2a96d1c7ba15e453bfa6d9e",
-    "scripts/web-e2e/acceptance.json": "100644:4a8171405f4cd7d608215683c82c604590a76d89",
-    "scripts/web-e2e/change-evidence.json": "100644:88a1534c975e2b2b8dce6bca9f46de280db96ab5",
-    "scripts/web-e2e/control-register.json": "100644:6471ed7274dc08e7b6e08ffa884923d83282591b",
-    "scripts/web-e2e/controls.json": "100644:7f35d372e7be0367a6d0b6fef914cdb4a0e4b370",
-    "src/daily-ledger/DailyLedger.test.tsx": "100644:84c9c8f7b8a9c368d7c1a58bdac1f2fa70691232",
-    "src/daily-ledger/DailyLedger.tsx": "100644:29cf799ad1525ff0769efd792580e8f6bba7c415",
-    "src/daily-ledger/DailyLedgerR3Chrome.tsx": "100644:9c1cf04a3677c90f28c9b695b6c2693c4509a52c",
-    "src/daily-ledger/DailyLedgerShell.test.tsx": "100644:5f986c025144145d9fb48381eab5791c5cadbd7a",
-    "src/daily-ledger/DailyLedgerShell.tsx": "100644:c50e9476eccdfdb465913ae569eb202a9889d360",
-    "src/daily-ledger/TodayStatement.tsx": "100644:0dff25076353faf0102d5bfcd1302d10853aaeb1",
-    "src/daily-ledger/daily-ledger-r3.css": "100644:597fddc51dbf30e5ae9c17577f5139488e874409",
-    "src/daily-ledger/daily-ledger.css": "100644:97f6ddb9c1e8954c40dbb2bc3ce5842ef6469073",
-    "src/daily-ledger/shell-copy.ts": "100644:9a58c6bda151120232d5e3494bf7e8da363b2e91",
-    "src/daily-ledger/shell-summary.test.ts": "100644:c26b07b310d2a320a3fb4d5c61265c8ac486f2a4",
-    "src/daily-ledger/shell-summary.ts": "100644:bdde25957341671dff5a6c34a865a9bec826bf4f"
+    "scripts/web-e2e/change-evidence.json": "100644:28f7787e25175b9a3ab3facaeb42479472529576",
+    "src/lottery/lottery.css": "100644:5d311f8b7f50c1b527275c94077d1e29d21ef9c6"
   },
   "groups": [
     {
-      "controls": [
-        "src/daily-ledger/DailyLedger.tsx#d27ce60f6b7e06ab",
-        "src/daily-ledger/DailyLedgerShell.tsx#b466f8f0698f0bb6",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx#600eb1dd017b1748",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx#30a7feb65b2f0eda",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx#f9835cdb77c1d1d9",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx#c5ca361f2231bab9"
-      ],
+      "controls": [],
       "views": [
         "B01",
         "B03",
         "B05"
       ],
       "syncV2": "NONE",
-      "syncReason": "Only read-side rendering and private on-device visibility preference. No Sync V2 writer, transport, store or activation change.",
+      "syncReason": "CSS cascade cleanup only; no state, writer, payload, capability, transport or rollout change.",
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/account.spec.ts",
-        "e2e-central/household-removal-preview.spec.ts",
-        "scripts/omair/control-features.json",
-        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/controls.json",
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "src/daily-ledger/DailyLedger.tsx",
-        "src/daily-ledger/DailyLedgerR3Chrome.tsx",
-        "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/daily-ledger/DailyLedgerShell.tsx",
-        "src/daily-ledger/TodayStatement.tsx",
-        "src/daily-ledger/daily-ledger-r3.css",
-        "src/daily-ledger/daily-ledger.css",
-        "src/daily-ledger/shell-copy.ts",
-        "src/daily-ledger/shell-summary.test.ts",
-        "src/daily-ledger/shell-summary.ts"
+        "src/lottery/lottery.css"
       ],
       "features": [
-        "DL-SHELL",
-        "DL-PERSONAL",
+        "LOT-ORG",
+        "LOT-REPORTS",
         "UI-CONTROL-ENFORCEMENT"
       ],
-      "problem": "Approved Home/Today design was not published; exact old candidate object no longer reachable.",
-      "intent": "Reimplement locked Home and Today mobile approved design on the separately published Lottery R5 base.",
-      "behavior": "Move Today/Reports above module cards; remove Home generic entry shortcuts only; keep existing Today quick forms, independent privacy controls, party-only dues and period Business totals. Phones use category and saved party label.",
-      "contract": "No backend API, schema, permission or export monetary contract changes.",
-      "persistence": "Only existing local browser preference; no financial data, journal writes or backups altered.",
-      "verification": "R3 Today phone/desktop/PDF, home modules, shell, business and household regressions, exact mapping, OMAIR and cold OLAB.",
-      "reviewNotes": "Preserve current Business tab, combined Reports, approved payment workflows, test identities and prior exact gates. The development snapshot is not an Android release.",
+      "problem": "Quality #401 and #402 Strict overall Sonar metrics opened the same 15 css:S4666 duplicates in Lottery CSS. Coverage 90.3%, code duplication 0%, hotspots 0 were not blockers.",
+      "intent": "Consolidate duplicate declarations per selector in the same scope, preserving winning CSS and responsive overrides.",
+      "behavior": "Same green and blue theme palettes, geometry, sticky header, popovers, details and controls.",
+      "contract": "No API, accounting, controls, Sonar threshold/profile, suppression or exclusion changes.",
+      "persistence": "No financial or browser persistence writes.",
+      "verification": "Pinned Stylelint rule zero, 20 cascade comparisons of 14 elements in two themes and five viewports, Lottery mobile/desktop browser and mapped tests, existing build/PWA/OLAB gates.",
+      "reviewNotes": "This corrective push is based on main containing both approved product changes. No deploy/Play/production action.",
       "tests": [
-        "e2e-central/account.spec.ts",
-        "e2e-central/household-removal-preview.spec.ts",
-        "src/daily-ledger/shell-summary.test.ts",
-        "src/daily-ledger/DailyLedgerShell.test.tsx",
-        "src/daily-ledger/DailyLedger.test.tsx",
-        "central-daily-r3-home-modules",
-        "central-daily-today-statement-r3",
-        "central-daily-shell-01"
+        "central-lottery-01",
+        "e2e-central/lottery.spec.ts"
       ],
       "evidence": [
-        "START HERE Home + Today owner design lock at 20:57 IST Dec 15; original approved images and A4 attached to prior owner conversation."
+        "Github runs 49749536991 job 153257233570 and 49751810259 job 153264793962; exact same 15 css:S4666 entries."
       ],
-      "scopeReason": "Only approved Home and Today presentation, navigation, non-financial settings and verification traces; no additional requests bundled.",
-      "testReason": "Check exact before/after posting and read-only views, logical separation of person debts from bills, mobile date and category, wide details and same A4 totals."
+      "scopeReason": "One stylesheet plus existing evidence/intent required by the repo.",
+      "testReason": "Compare all computed CSS properties, plus existing live fixture navigation/design and control inventory checks."
     }
   ]
 }

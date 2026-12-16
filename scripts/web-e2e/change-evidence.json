@@ -1612,8 +1612,8 @@
       "blob": "b2b0d5c4e05703ffa8f4f65f14350ddad2ed2213"
     },
     "src/lottery/lottery.css": {
-      "blob": "4164cab892f4816375075efb15a1e42ea7133bca",
-      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient. Use shared Daily Seller receipt typography and aligned lines for day detail, with visible-only payment methods, sticky statement totals and compact entry toolbar.",
+      "blob": "5d311f8b7f50c1b527275c94077d1e29d21ef9c6",
+      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient. Use shared Daily Seller receipt typography and aligned lines for day detail, with visible-only payment methods, sticky statement totals and compact entry toolbar. Consolidate all 15 prior duplicate-selector findings (Q401/Q402 css:S4666) while preserving the winning computed styles, responsive header and details/menu, mint and blue themes, and all interactions.",
       "scenarios": [
         "central-lottery-01"
       ],
