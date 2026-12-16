@@ -8154,6 +8154,18 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
               "anchor": "LotteryAccountingWorkspace"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx",
+              "anchor": "function DailyStockistEntry"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx",
+              "anchor": "function LotteryEntryToolbar"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx",
+              "anchor": "function WorkspaceSectionTabs"
             }
           ]
         },

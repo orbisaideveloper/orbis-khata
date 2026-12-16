@@ -297,7 +297,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile.",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments.",
       "profiles": [
         "central-mobile",
         "central-desktop"

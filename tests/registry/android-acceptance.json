@@ -105,7 +105,7 @@
     {
       "id": "KH-LOT-001",
       "area": "Lottery",
-      "flow": "Daily reserve, seller entries, payment, re-open",
+      "flow": "Daily reserve, seller entries, payment, re-open; confirm owner day statement receipt rows, nonzero splits, no visible FY identifiers, and back/focus on device",
       "status": "existing_mock_browser",
       "source": "e2e-central/lottery.spec.ts"
     },

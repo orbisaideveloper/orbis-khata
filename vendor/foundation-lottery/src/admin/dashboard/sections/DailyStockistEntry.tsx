@@ -1,3 +1,4 @@
+import { LotteryEntryToolbar, type LotteryEntryView } from "./LotteryEntryToolbar";
 import {useLotteryLanguage} from "../../../../../../src/lottery/language";
 import {inLanguage} from "../../../../../../src/localize";
 import {useTutorial} from "../../../../../../src/tutorial";
@@ -276,6 +277,7 @@ export function DailyStockistEntry({
 }: Readonly<Props>) {
   const language=useLotteryLanguage();
   const [selectedDate, setSelectedDate] = useState(todayInputValue());
+  const [view, setView] = useState<LotteryEntryView>("grid");
   const [selectedPartyId, setSelectedPartyId] = useState("");
   const stockists = useMemo(
     () =>
@@ -453,7 +455,7 @@ export function DailyStockistEntry({
     );
   }
 
-  const calculations = stockists.filter((party) => party.id === selectedPartyId).map((party) => ({
+  const calculations = stockists.filter((party) => view === "table" || party.id === selectedPartyId).map((party) => ({
     party,
     row: rows[party.id] || blankRow(party.id),
     calculation: calculateRow(
@@ -479,27 +481,15 @@ export function DailyStockistEntry({
   const returnMismatch=sessions.some(session=>session.waiting!==0n);
   const saveTable = async () => {
     setLocalError(null);
-    if (selectedPartyId) await persistRef.current(selectedPartyId, true);
+    const selected = view === "table" ? stockists.filter((party) => dirtyRef.current.has(party.id)).map((party) => party.id) : [selectedPartyId].filter(Boolean);
+    for (const id of selected) await persistRef.current(id, true);
   };
 
   return (
     <section className="space-y-3" aria-label="Daily stockist entry">
-      <header className="rounded-[22px] border border-emerald-100 bg-linear-to-br from-emerald-50 via-white to-orange-50/50 p-4 shadow-xs">
-        <p className="text-[9px] font-black uppercase tracking-[0.14em] text-emerald-700">
-          Simple purchase entry
-        </p>
-        <h4 className="mt-1 text-lg font-black text-slate-900">Daily purchase and stockist return</h4>
-        <StockistHelp/>
-        <label className="mt-3 block max-w-xs">
-          <span className="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Entry date for all stockists</span>
-          <input
-            aria-label="Entry date for all stockists"
-            type="date"
-            value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
-            className={CONTROL_CLASS}
-          />
-        </label>
+      <LotteryEntryToolbar date={selectedDate} dateLabel="Entry date for all stockists" onDate={setSelectedDate}
+        view={view} onView={setView} />
+      <StockistHelp />
         <div aria-label="Return reconciliation" data-mismatch={returnMismatch} className={`mt-3 rounded-xl border p-3 ${returnMismatch?'border-red-200 bg-red-50':'border-emerald-200 bg-emerald-50'}`}>
           <p className="text-[9px] font-bold uppercase">{inLanguage(language,'রিটার্ন মিলিয়ে দেখুন','रिटर्न मिलान','Return reconciliation')}</p>
           <p className="mt-1 text-[9px]">{returnMismatch?inLanguage(language,'অমিল আছে। তবুও স্টকিস্টের এন্ট্রি সেভ করা যাবে।','अंतर है। फिर भी स्टॉकिस्ट की प्रविष्टि सहेज सकते हैं।','Mismatch. Stockist entries can still be saved.'):inLanguage(language,'রিটার্ন মিলেছে।','रिटर्न मिल गया।','Returns match.')}</p>
@@ -514,9 +504,9 @@ export function DailyStockistEntry({
             ))}
           </div>
         </div>
-      </header>
 
-      <div className="block rounded-[22px] border border-emerald-100 bg-white p-3 shadow-xs">
+
+      {view === "grid" && <div className="block rounded-[22px] border border-emerald-100 bg-white p-3 shadow-xs">
         <label
           htmlFor="daily-stockist-party"
           className="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500"
@@ -534,7 +524,7 @@ export function DailyStockistEntry({
             <option key={id} value={id}>{name}</option>
           ))}
         </select>
-      </div>
+      </div>}
 
       {localError && (
         <p role="alert" className="rounded-xl border border-orange-100 bg-orange-50 p-3 text-[10px] text-orange-800">
@@ -546,7 +536,7 @@ export function DailyStockistEntry({
         <div className="flex items-center justify-between gap-2">
           <h5 className="text-xs font-black text-slate-900">Stockist entry</h5>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[9px] text-slate-500">Scroll sideways <ChevronDown className="h-3 w-3 -rotate-90" /></span>
+            {view === "table" && <span className="inline-flex items-center gap-1 text-[9px] text-slate-500">Scroll sideways <ChevronDown className="h-3 w-3 -rotate-90" /></span>}
             <button
               type="button"
               disabled={saving.size > 0}
@@ -557,8 +547,21 @@ export function DailyStockistEntry({
             </button>
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
-          <table className="min-w-[1260px] border-collapse text-left text-[10px]">
+        {view === "grid" ? calculations.map(({ party, row, calculation }) => (
+          <div className="mt-3 rounded-xl border border-emerald-100 p-3" key={party.id}>
+            <p className="font-bold">{party.name}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {stockistInputFields.map(([field, label]) => (
+                <label key={field}><span className="text-[10px]">{label}</span>
+                  <StockistInput party={party} row={row} field={field} label={label} update={updateRow} />
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px]">Total return {calculation.totalReturn.toString()} · Net purchase {calculation.netPurchase.toString()} · Payable {formatPaise(calculation.payable)}</p>
+            <p className="text-[10px]">{stockistSaveStatus(saving.has(party.id), row)}</p>
+          </div>
+        )) : <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
+          <table className="lottery-sticky-party-table min-w-[1260px] border-collapse text-left text-[10px]">
             <thead className="bg-emerald-50 text-[8px] uppercase tracking-wide text-slate-600">
               <tr>
                 {["Stockist", "Purchase", "Morning return", "Day return", "Evening return", "Total return", "Net purchase", "Amount", "Commission", "Payable change", "Status"].map((label) => (
@@ -623,11 +626,26 @@ export function DailyStockistEntry({
               </tr>
             </tfoot>
           </table>
-        </div>
+        </div>}
       </section>
     </section>
   );
 }
 
+
+const stockistInputFields = [
+  ["purchaseQuantity", "purchase"], ["morningReturnQuantity", "morning return"],
+  ["dayReturnQuantity", "day return"], ["eveningReturnQuantity", "evening return"],
+  ["commissionRupees", "commission amount"],
+] as const;
+
+function StockistInput({ party, row, field, label, update }: Readonly<{
+  party: LotteryParty; row: StockistRow; field: typeof stockistInputFields[number][0]; label: string;
+  update: (partyId: string, field: keyof StockistRow, value: string) => void;
+}>) {
+  return <input aria-label={`${party.name} ${label}`} inputMode={field === "commissionRupees" ? "decimal" : "numeric"}
+    value={row[field]} onFocus={(event) => event.currentTarget.select()}
+    onChange={(event) => update(party.id, field, event.target.value)} className={CONTROL_CLASS} />;
+}
 
 function StockistHelp(){return useTutorial()?<p className="mt-1 text-[10px] text-slate-600">Purchase adds stock. Stockist returns are independent of seller entry; differences are shown for reconciliation. Saving replaces the same day’s entry safely.</p>:null;}

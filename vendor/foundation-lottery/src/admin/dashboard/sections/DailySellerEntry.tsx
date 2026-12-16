@@ -1,3 +1,4 @@
+import { LotteryEntryToolbar } from "./LotteryEntryToolbar";
 import {tdsRateOn} from "../../../../../../src/lottery/organization-rules";
 import {useTutorial,TutorialNote} from "../../../../../../src/tutorial";
 import {SellerReceipt} from '../../../../../../src/lottery/SellerReceipt';
@@ -7,8 +8,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   FilePenLine,
-  Grid2X2,
-  List,
 } from "lucide-react";
 import {
   formatPaise,
@@ -1124,69 +1123,14 @@ export function DailySellerEntry({
 
   return (
     <section className="space-y-3" aria-label="Daily seller entry">
-      <header className="rounded-[22px] border border-emerald-100 bg-linear-to-br from-emerald-50 via-white to-orange-50/50 p-4 shadow-xs">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.14em] text-emerald-700">
-              Private daily entry
-            </p>
-            <h4 className="mt-1 text-lg font-black text-slate-900">
-              Daily seller entry
-            </h4>
-            {tutorial && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-              Rate comes from the seller profile. Enter commission in each sale
-              row; one global TDS rate applies to every seller. Bill reference
-              is created by the server when a draft is saved.
-            </p>}
-          </div>
-          <span className="rounded-xl bg-emerald-600 p-2.5 text-white">
-            <FilePenLine className="h-5 w-5" />
-          </span>
-        </div>
+      <LotteryEntryToolbar date={selectedDate} dateLabel="Entry date for all sellers" onDate={setSelectedDate}
+        view={viewMode} onView={setViewMode} />
+      {tutorial && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+        Rate comes from the seller profile. Enter commission in each sale row. {dateCaption(selectedDate)} · Global TDS is currently{" "}
+        <strong>{formatPercentFromBasisPoints(globalTdsRateBps)}</strong>.
+      </p>}
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label>
-            <span className="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">
-              Entry date for all sellers
-            </span>
-            <input
-              aria-label="Entry date for all sellers"
-              type="date"
-              value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
-              className={CONTROL_CLASS}
-            />
-          </label>
-
-        </div>
-        {tutorial && <p className="mt-2 text-[9px] text-slate-500">
-          {dateCaption(selectedDate)} · Global TDS is currently{" "}
-          <strong>{formatPercentFromBasisPoints(globalTdsRateBps)}</strong>.
-          A number replaces the old value as soon as you type it. Autosave keeps
-          the latest draft; a saved posted row is corrected safely before the
-          replacement draft is stored.
-        </p>}
-      </header>
-
-      <div
-        className="flex gap-2 overflow-x-auto pb-1"
-        aria-label="Daily entry view"
-      >
-        <ActionButton
-          onClick={() => setViewMode("grid")}
-          tone={viewMode === "grid" ? "save" : "plain"}
-        >
-          <Grid2X2 className="h-3.5 w-3.5" /> Grid view
-        </ActionButton>
-        <ActionButton
-          onClick={() => setViewMode("table")}
-          tone={viewMode === "table" ? "save" : "plain"}
-        >
-          <List className="h-3.5 w-3.5" /> Table view
-        </ActionButton>
-      </div>
-
-      <label className="block rounded-[22px] border border-emerald-100 bg-white p-3 shadow-xs">
+      {viewMode === "grid" && <label className="block rounded-[22px] border border-emerald-100 bg-white p-3 shadow-xs">
         <span className="mb-1 block text-[9px] font-bold uppercase tracking-wide text-slate-500">Seller</span>
         <select aria-label="Seller" value={selectedPartyId} onChange={(event) => setSelectedPartyId(event.target.value)} className={CONTROL_CLASS}>
           {sellers.map((party) => <option key={party.id} value={party.id}>{party.name}</option>)}
@@ -1194,7 +1138,7 @@ export function DailySellerEntry({
         {tutorial&&<span className="mt-1 block text-[8px] text-slate-500">
           Grid shows only this seller. Table view can show every seller for the selected date.
         </span>}
-      </label>
+      </label>}
 
       {localError && (
         <p
@@ -1338,7 +1282,7 @@ function DailySellerTable({
         </div>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
-        <table className="min-w-[1370px] border-collapse text-left text-[10px]">
+        <table className="lottery-sticky-party-table min-w-[1370px] border-collapse text-left text-[10px]">
           <thead className="bg-emerald-50 text-[8px] uppercase tracking-wide text-slate-600">
             <tr>
               {[

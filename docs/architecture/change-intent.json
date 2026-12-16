@@ -1,55 +1,66 @@
 {
   "schema": 1,
-  "base": "4028e74af2dba68161ce97cadeec42dafb8f7fe3",
+  "base": "1888f3297754315dfbf0abe7d0761687abb9cea1",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/account.spec.ts": "100644:ecc32791843737538fa049ab95129de4696c263a",
-    "scripts/web-e2e/change-evidence.json": "100644:8f03caa30c0afbff97450cf1fe72e1d6a099549f",
-    "src/daily-ledger/DailyLedger.tsx": "100644:37b7e63ad830911978dd64f57065fffc1961a2ce"
+    "e2e-central/lottery.spec.ts": "100644:f91ea043b0a70a478d2bc3dcc178554b6681ee3d",
+    "scripts/omair/registry.json": "100644:1268f33600ba2a61de2b4a50d855e12435268eac",
+    "scripts/web-e2e/acceptance.json": "100644:4e7d022f56664699f9f58dd6cfc934807e5d15e7",
+    "scripts/web-e2e/change-evidence.json": "100644:f1121683fdd1e328197472101fd9adde31c7f9a3",
+    "src/lottery/lottery.css": "100644:4164cab892f4816375075efb15a1e42ea7133bca",
+    "tests/registry/android-acceptance.json": "100644:decc274290c2707b2b66bdb95bffe15d41ad612b",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:5c5acb832c88f7f2a07d067c4bd9170248fdd050",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": "100644:039a793a7bec14abb08c1b85a802db94e2b01b5f",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:725849b9cb33b876ca0415e2bdade1fdacd5b136",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": "100644:56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx": "100644:c1221c1ec9e3b2121f902b280d94c14bbc75fcc2"
   },
   "groups": [
     {
-      "controls": [
-        "src/daily-ledger/DailyLedger.tsx#225c3422b33cac23",
-        "src/daily-ledger/DailyLedger.tsx#24ba907c1f0b5c33",
-        "src/daily-ledger/DailyLedger.tsx#361c567c8ca2c406",
-        "src/daily-ledger/DailyLedger.tsx#a93ac3d8a0acb088",
-        "src/daily-ledger/DailyLedger.tsx#fe77641704af19d1"
-      ],
+      "controls": [],
       "views": [
         "B01",
         "B03",
         "B05"
       ],
       "syncV2": "NONE",
-      "syncReason": "Read-only report UI guards; no synchronization data, capability, contract, or transport changed.",
+      "syncReason": "No writer, storage format, authorization boundary, synchronization capability, transport or activation changed.",
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/account.spec.ts",
+        "e2e-central/lottery.spec.ts",
+        "scripts/omair/registry.json",
+        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "src/daily-ledger/DailyLedger.tsx"
+        "src/lottery/lottery.css",
+        "tests/registry/android-acceptance.json",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx"
       ],
       "features": [
-        "DL-SHELL",
-        "DL-BUDGET",
+        "LOT-JOURNAL",
+        "LOT-REPORTS",
+        "LOT-SELLER",
         "UI-CONTROL-ENFORCEMENT"
       ],
-      "problem": "Quality #399 strict Sonar has S3358 at nested report period picker ternary.",
-      "intent": "Render mutually exclusive month, year, and range controls without nesting conditionals.",
-      "behavior": "Same controls, dates, accessible names, and report exports in all three modes.",
-      "contract": "No product API, database, or build infrastructure change.",
-      "persistence": "No stored journal, report values, or state transitions changed.",
-      "verification": "Run pinned browser checks for three exclusive period editors and spreadsheet/PDF behavior; existing inventory must remain byte-equivalent.",
-      "reviewNotes": "No Sonar suppression or threshold change; hosted Sonar must certify any resulting published SHA.",
+      "problem": "Approved Lottery owner R5 statement and compact entry screens were never included in main.",
+      "intent": "Bring the owner-approved R5 dashboard, seven/fifteen/full party statement, day receipt and entry toolbar to current main.",
+      "behavior": "Preserve canonical paise, selected party and date, opening and as-of balance, original accounting and each recorded payment boundary.",
+      "contract": "No backend API, relay, data schema, permissions, production or Android release configuration changes.",
+      "persistence": "Reuse existing owner-scoped writer and validation; no persisted shape changes.",
+      "verification": "Existing central-lottery-01 mobile and desktop receipts and entry checks, unit regression, pinned build, registry, inventory, OMAIR and cold OLAB.",
+      "reviewNotes": "Only reapply relevant Android registry line; retain newer Daily Ledger mappings and unrelated changes. Consolidate only the six newly duplicated CSS selectors, preserving the final cascade; leave unrelated baseline rules intact.",
       "tests": [
-        "e2e-central/account.spec.ts",
-        "central-daily-range-and-emi-reports"
+        "e2e-central/lottery.spec.ts",
+        "central-lottery-01"
       ],
       "evidence": [
-        "Quality #399 run 49720643697, job 153163106933 and exact local Q399 repair verification"
+        "Verified owner-approved R5 patch SHA256 c96c74fb5307f06b643271cbf6146ef61eda4f9eb7c0e775fa171ea6221a8d9a."
       ],
-      "scopeReason": "One read-only JSX mode branch plus existing browser scenario and binding records.",
-      "testReason": "Month/year/range assertions establish exclusive correct controls on mobile and desktop."
+      "scopeReason": "Only Lottery owner UI and exact verification records; exclude Customer View, Daily Ledger Home/Today, performance and release changes.",
+      "testReason": "Party and date bounds, two same-day receipt groups, nonzero split breakdown, net bill, final balance, table selection and focus are covered."
     }
   ]
 }

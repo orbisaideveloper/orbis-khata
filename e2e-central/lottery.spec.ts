@@ -1,6 +1,80 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
-import {test,expect} from '@playwright/test';
+import {test,expect,type Page} from '@playwright/test';
 import {runLottery,type LotteryInput} from '../src/lottery/service';
+async function reviewReceivable(page: Page) {
+ const oldViewport=page.viewportSize()!;
+ await page.setViewportSize({width:393,height:852});
+ await page.getByLabel('Dashboard period').getByRole('button',{name:'Today',exact:true}).click();
+ const tabs=page.getByLabel('Accounting workspace sections').getByRole('button');
+ const boxes=await Promise.all((await tabs.all()).map(tab=>tab.boundingBox()));
+ expect(boxes.map(box=>box?.y)).toEqual([boxes[0]?.y,boxes[0]?.y,boxes[0]?.y,boxes[3]?.y,boxes[3]?.y,boxes[3]?.y]);
+ expect(boxes[0]!.width).toBeGreaterThan(boxes[1]!.width);
+ expect(boxes[3]!.y).toBeGreaterThan(boxes[0]!.y);
+ await expect(tabs.first()).toHaveCSS('background-color','rgb(231, 246, 238)');
+ expect(boxes.map(box=>box?.height)).toEqual([36,36,36,36,36,36]);
+ await page.screenshot({path:test.info().outputPath('review-01-dashboard.png')});
+ await page.getByRole('button',{name:/^Receivable/}).click();
+ const party=page.getByRole('button',{name:/^Test seller/});
+ await party.click();
+ const dialog=page.getByRole('dialog',{name:'Test seller'});
+ await expect(dialog.getByRole('button',{name:'7 days'})).toHaveAttribute('aria-pressed','true');
+ await expect(dialog.getByRole('button',{name:'7 days'})).toHaveCSS('background-color','rgb(231, 246, 238)');
+ await expect(dialog.getByText(/24 Oct 2026/)).toBeVisible();
+ const statement=dialog.getByRole('table');
+ await expect(statement.getByRole('columnheader')).toHaveText(['Date','Bill','Payment','Balance']);
+ const dayRow=statement.locator('tbody tr').filter({hasText:'30 Oct 2026'});
+ await expect(dayRow.locator('td')).toHaveText(['₹760.80','₹200.00','₹1,060.80']);
+ await expect(statement.locator('tbody tr')).toHaveCount(1);
+ await expect(statement.locator('tfoot td')).toHaveText(['₹760.80','₹200.00','₹1,060.80']);
+ await expect(dialog.getByText(/80 tickets/)).toHaveCount(0);
+ await page.screenshot({path:test.info().outputPath('review-02-party-7.png')});
+ const day=dayRow.getByRole('button');
+ await day.click();
+ const detail=dialog.getByRole('region',{name:'Day details'});
+ await expect(detail.getByText('Dispatched tickets',{exact:true})).toBeVisible();
+ await expect(detail.getByText('Today’s bill',{exact:true})).toBeVisible();
+ const billLabels=await detail.locator('.lottery-day-receipt dt').allTextContents();
+ const netCommissionIndex=billLabels.indexOf('Net commission');
+ expect(netCommissionIndex).toBeGreaterThanOrEqual(0);
+ expect(billLabels[netCommissionIndex+1]).toBe('Today’s bill');
+ await expect(detail.getByText('Payments (2)',{exact:true})).toBeVisible();
+ const firstReceipt=detail.getByRole('article').filter({hasText:'Payment 1'});
+ const secondReceipt=detail.getByRole('article').filter({hasText:'Payment 2'});
+ await expect(firstReceipt.locator('dt')).toHaveText(['Cash','Bank','PWD']);
+ await expect(firstReceipt.locator('dd')).toHaveText(['₹100.00','₹50.00','₹20.00']);
+ await expect(secondReceipt.locator('dt')).toHaveText(['Cash']);
+ await expect(secondReceipt.locator('dd')).toHaveText(['₹30.00']);
+ await expect(detail.getByText(/PAY-FY|SAL-FY/)).toHaveCount(0);
+ await expect(detail.getByText('Underpaid that day',{exact:false})).toBeVisible();
+ await expect(detail.getByText('₹560.80',{exact:true})).toBeVisible();
+ await expect(detail.getByRole('article')).toHaveCount(3);
+ await expect(statement).toBeHidden();
+ await page.screenshot({path:test.info().outputPath('review-06-day-detail.png')});
+ await detail.getByRole('button',{name:'Back to statement'}).click();
+ await expect(day).toBeFocused();
+ await dialog.getByRole('button',{name:'15 days'}).click();
+ await expect(dialog.getByRole('button',{name:'15 days'})).toHaveAttribute('aria-pressed','true');
+ await expect(statement.locator('tbody tr')).toHaveCount(2);
+ await expect(statement.locator('tfoot td')).toHaveText(['₹760.80','₹200.00','₹1,060.80']);
+ await page.screenshot({path:test.info().outputPath('review-03-party-15.png')});
+ await page.keyboard.press('Escape');
+ await expect(party).toBeFocused();
+ await party.click();
+ await dialog.getByRole('button',{name:'Full ledger'}).click();
+ await expect(dialog.getByRole('button',{name:'Full ledger'})).toHaveAttribute('aria-pressed','true');
+ await expect(dialog.getByRole('table').locator('tfoot td')).toHaveText(['₹760.80','₹200.00','₹1,060.80']);
+ await expect(dialog.getByRole('table').getByRole('button',{name:'20 Oct 2026'})).toBeVisible();
+ await page.screenshot({path:test.info().outputPath('review-04-full-ledger.png')});
+ await page.keyboard.press('Escape');
+ await tabs.nth(1).click();
+ await expect(tabs.nth(1)).toHaveCSS('background-color','rgb(231, 246, 238)');
+ await expect(page.getByRole('button',{name:'Seller Sale',exact:true})).toHaveCSS('background-color','rgb(231, 246, 238)');
+ await expect(page.getByLabel('Entry date for all sellers')).toBeVisible();
+ await expect(page.locator('.lottery-seller-entry-header')).toHaveCount(0);
+ await page.screenshot({path:test.info().outputPath('review-05-daily-entry.png')});
+ await tabs.first().click();
+ await page.setViewportSize(oldViewport);
+}
 test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page})=>{
  // This scenario now also covers appearance settings and both commission editors.
  test.setTimeout(60000);
@@ -57,7 +131,7 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await page.getByRole('button',{name:'Lottery accounts guide',exact:true}).click();
  await expect(guide).toBeVisible();
  const tabs=page.getByLabel('Accounting workspace sections');await tabs.getByRole('button',{name:'Masters',exact:true}).click();
- async function party(type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill('2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
+ async function party(type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
  await expect(guide).toBeVisible();
  await party('Seller','Test seller','10');await party('Stockist','Test stockist','9');
  expect(shares).toHaveLength(1);await page.getByRole('button',{name:'Seller',exact:true}).click();await page.getByRole('button',{name:'Test seller',exact:true}).click();await expect(page.getByText('Pending acceptance',{exact:true})).toBeVisible();await expect(page.getByText('ORB-U-ABCDEFGH',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -91,6 +165,7 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  expect(result.result.draftSales).toHaveLength(1);expect(result.result.draftSales[0]).toMatchObject({grossSalesPaise:'80000',tdsPaise:'80',netPayablePaise:'76080'});expect(result.result.payments).toHaveLength(2);expect(result.result.payments.some((p:any)=>p.methodSplit.pwtPaise==='2000'&&p.methodSplit.cashPaise==='10000'&&p.methodSplit.bankPaise==='5000')).toBe(true);expect(result.result.summary.methodBalances).toMatchObject({cashPaise:'13000',bankPaise:'5000',pwtPaise:'2000'});expect(result.result.parties.find((p:any)=>p.name==='Test seller').openingBalancePaise).toBe('50000');
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await expect(page.locator('.orbis-public-money-panel')).toHaveCount(0);
+ await reviewReceivable(page);
  const header=page.locator('header.module-heading');
  const originalViewport=page.viewportSize()!;
  for(const width of [320,360,originalViewport.width]){
@@ -140,7 +215,12 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await expect(page.getByRole('table').getByText('₹130.00',{exact:true}).last()).toBeVisible();
  await page.evaluate(()=>window.scrollTo({top:document.scrollingElement!.scrollHeight,behavior:'instant'}));expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
  await page.screenshot({path:test.info().outputPath('lottery-cash.png'),fullPage:true});
- await page.getByRole('button',{name:/Back/}).click();await page.getByRole('button',{name:/Back/}).click();
+ const moneyDetails=page.getByRole('region',{name:'Money details'});
+ const moneyBack=moneyDetails.getByRole('button',{name:/Back/});
+ await moneyBack.click();
+ await expect(moneyDetails.getByRole('button',{name:/^Cash.*₹130.00/})).toBeVisible();
+ await moneyBack.click();
+ await expect(moneyDetails).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toHaveCount(0);const periods=page.getByLabel('Dashboard period');expect((await periods.boundingBox())!.height).toBeLessThan(65);await expect(periods.getByRole('button',{name:'3 Days',exact:true})).toHaveCount(0);
  const dashboardViewport = page.viewportSize()!;
  await page.setViewportSize({width:320,height:640});

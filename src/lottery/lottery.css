@@ -60,3 +60,75 @@
 .lottery-recovery-comparison p { font-size: .85em; }
 
 .lottery-recovery-comparison tr[data-different="true"] { background: #fff9ed; }
+
+.lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button[aria-pressed="true"],
+.phone[data-view="lottery"] .lottery-module button[data-lottery-active="true"],
+.phone[data-view="lottery"] .lottery-module button.lottery-metric[data-tone][data-lottery-active="true"]{
+  background:#e7f6ee;color:#15543e;border:1px solid #9dcdb6;box-shadow:none;
+}
+.lottery-module button:focus-visible,.lottery-party-preview button:focus-visible{
+  outline:2px solid #32765b;outline-offset:2px;
+}
+@media(max-width:640px){
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"]{
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;
+  }
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button{
+    grid-column:span 4;min-width:0;height:36px;min-height:36px;padding:3px;white-space:normal;line-height:1.1;
+  }
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button:nth-child(1),
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button:nth-child(6){grid-column:span 5}
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button:nth-child(3),
+  .lottery-module .lottery-workspace-tabs[aria-label="Accounting workspace sections"] button:nth-child(5){grid-column:span 3}
+}
+.lottery-receivable-row{width:100%;min-height:48px;text-align:start;background:#fff;color:inherit;border:0;border-bottom:1px solid #e6eee9}.lottery-receivable-row:last-child{border-bottom:0}
+.lottery-receivable-row strong{margin-inline-start:auto}
+.lottery-receivable-row:focus-visible,.lottery-receivable-row:hover{background:#eff9f4}
+.lottery-party-preview{width:min(575px,calc(100% - 14px));max-height:calc(100dvh - 18px);margin:auto;box-sizing:border-box;overflow:auto;border:1px solid #cce5d8;border-radius:18px;padding:12px;background:#f8fcfa;color:#203b39}
+.lottery-party-preview::backdrop{background:#243b3659}
+.lottery-party-preview :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lottery-party-preview h2{font-size:17px;margin:0}
+.lottery-party-preview p{margin:4px 0;font-size:12px}
+.lottery-party-preview header button{min-width:40px;min-height:40px;border:1px solid #d1e2dc;border-radius:10px;font-size:21px}
+.lottery-party-preview-controls{display:grid;grid-template-columns:.8fr .8fr 1.25fr;gap:6px;margin:8px 0}
+.lottery-party-preview-controls button{min-height:40px;padding:5px}
+.lottery-party-table{max-width:100%;overflow-x:auto;border:1px solid #dcebe4;border-radius:10px;background:#fff;max-height:min(398px,calc(100dvh - 156px));overscroll-behavior:contain}
+.lottery-party-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.lottery-party-table :is(th,td){text-align:end;padding:0 4px;white-space:nowrap;border-bottom:1px solid #e2efe7;height:33px;line-height:1.15}
+.lottery-party-table :is(th,td):first-child{text-align:start}
+.lottery-party-table thead th,.lottery-party-table tfoot :is(th,td){background:#e7f6ee;font-weight:700}
+.lottery-party-table tbody button{padding:0;border:0;background:none;color:#15543e;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;height:26px;min-height:0;line-height:1.15}
+.lottery-party-preview-rows article{background:#fff;border:1px solid #dcebe4;border-radius:9px;padding:8px;margin:6px 0}
+.lottery-party-preview-rows article div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lottery-seller-entry-header{padding:9px 12px}
+.lottery-seller-date-row{display:grid;grid-template-columns:minmax(0,1fr);margin-top:6px}
+.lottery-seller-date-row label{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,1fr);align-items:center;gap:7px}
+.lottery-seller-date-row label span{margin:0}
+.lottery-seller-date-row input[type="date"]{min-height:34px;padding:4px 7px}
+.lottery-module [aria-label="Daily entry view"] button[aria-pressed="true"]{background:#e7f6ee;color:#15543e;border-color:#9dcdb6}
+.lottery-entry-toolbar{display:flex;align-items:center;gap:5px;min-width:0;padding:5px;border:1px solid #d5e9df;border-radius:11px;background:#fff}
+.lottery-entry-toolbar :is(button,span){display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;border:1px solid #dae9e1;border-radius:8px;background:#fff;padding:5px 4px;font-size:11px;line-height:1.05;min-height:34px}
+.lottery-entry-toolbar :is(button[aria-pressed="true"],span){color:#15543e;background:#e7f6ee;border-color:#9dcdb6}
+.lottery-entry-toolbar svg{flex:none}
+.lottery-entry-toolbar input[type="date"]{margin-inline-start:auto;min-width:0;flex:1;min-height:34px;border:1px solid #dae9e1;border-radius:8px;background:#fff;padding:4px;font-size:12px}
+.lottery-sticky-party-table{border-collapse:separate!important;border-spacing:0}
+.lottery-sticky-party-table :is(thead,tbody,tfoot) tr>:first-child{position:sticky;inset-inline-start:0;z-index:1;background:#fff;box-shadow:1px 0 #d9e9e1}
+.lottery-sticky-party-table thead tr>:first-child,.lottery-sticky-party-table tfoot tr>:first-child{background:#ecf7f1}
+.lottery-party-table[data-visible-rows="7"]{max-height:min(299px,calc(100dvh - 156px))}
+.lottery-party-table tr{height:33px}
+.lottery-party-table thead th{position:sticky;top:0;z-index:1}
+.lottery-party-table tfoot :is(th,td){position:sticky;bottom:0;z-index:1;border-top:1px solid #b6d8c8}
+.lottery-party-preview-rows article dl{margin:5px 0 0}
+.lottery-party-preview-rows article dl>div{border-top:1px solid #e6eee9;padding:3px 0}
+.lottery-party-preview-rows article dd{margin:0;font-weight:650}
+.lottery-day-difference{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e7f6ee;padding:8px;border-radius:8px;font-weight:700}
+
+
+.lottery-day-receipt.seller-receipt{margin-top:9px;padding-top:3px;font-size:14px}
+.lottery-day-receipt .lottery-day-bill-total{font-size:14px;font-weight:700}
+.lottery-party-preview-rows .lottery-day-receipt-group{margin:2px 0;padding:3px 0 5px;background:transparent;border:0;border-radius:0}
+.lottery-party-preview-rows .lottery-day-receipt-group dl{margin:0}
+.lottery-party-preview-rows .lottery-day-receipt-group dl>div{padding:4px 0;border:0;flex-wrap:nowrap}
+.lottery-day-receipt-title{padding-top:5px;border-top:1px solid #dce7e3}
+.lottery-day-payment-heading{margin-top:8px;font-weight:700}
+.lottery-day-receipt .receipt-balance{padding:6px 0;margin:0}

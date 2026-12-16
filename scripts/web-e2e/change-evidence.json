@@ -113,7 +113,7 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "behavior": "Index in-period seller sales once per Sales, Return, Commission or TDS projection. Preserve posted-then-draft source order, posted-only seller TDS, untouched stockist paths, empty books and exact financial/ticket output.",
+      "behavior": "Index in-period seller sales once per Sales, Return, Commission or TDS projection. Preserve posted-then-draft source order, posted-only seller TDS, untouched stockist paths, empty books and exact financial/ticket output. Render same-date actual receipts separately with only nonzero channels. Hide reference text only; preserve canonical date, paise, balance and authorization rules. Put Today’s bill after net commission and number only multiple recorded payments.",
       "scenarios": [
         "central-lottery-01"
       ],
@@ -123,7 +123,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only grouping in the existing same projection; no writer, sale command, funding, store, contracts, reconciliation or Sync v2 rollouts.",
-      "blob": "df6051a7bce80d4787421cfe3a4a01a4f6a95372"
+      "blob": "725849b9cb33b876ca0415e2bdade1fdacd5b136"
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "behavior": "Reuse the existing default-locale numeric collation once per render; preserve the full visible filtered statement, stable row ordering and exact minor-unit output.",
@@ -1608,8 +1608,8 @@
       "blob": "b2b0d5c4e05703ffa8f4f65f14350ddad2ed2213"
     },
     "src/lottery/lottery.css": {
-      "blob": "a789706f4d84cc4fd242c624b9f6c846a3383d7f",
-      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient.",
+      "blob": "4164cab892f4816375075efb15a1e42ea7133bca",
+      "behavior": "Restrict menu hover tint to a hover-capable primary input; normal closed touch, actual open tint and keyboard feedback remain unchanged. Let the existing Dashboard period controls size to their labels and wrap only when available width is insufficient. Use shared Daily Seller receipt typography and aligned lines for day detail, with visible-only payment methods, sticky statement totals and compact entry toolbar.",
       "scenarios": [
         "central-lottery-01"
       ],
@@ -1631,8 +1631,8 @@
       "syncReason": "Presentation/interaction only; no account policy, accounting, persistence, sync or rollout change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "c049c6b52ce281fc220d43fdfad6c3d164a0a991",
-      "behavior": "OP-08 retains the persisted command shape during cloud seller-draft recovery: a pending create cannot inherit the server draft ID or version and become an update. Replays the same operation without payment or additional posting; local-only and explicit update paths are kept.",
+      "blob": "5c5acb832c88f7f2a07d067c4bd9170248fdd050",
+      "behavior": "OP-08 retains the persisted command shape during cloud seller-draft recovery: a pending create cannot inherit the server draft ID or version and become an update. Replays the same operation without payment or additional posting; local-only and explicit update paths are kept. Share one grid/table/date toolbar; retain save semantics, selection and sticky name column.",
       "scenarios": [
         "central-lottery-01"
       ],
@@ -2189,6 +2189,36 @@
       "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport.",
       "blob": "aa34f6a40542ae3755f4c830fda150a32378bf57",
       "reuse": "Existing SQLite and PostgreSQL tests assert protocol-sorted operation IDs, stale confirmation, linked postings and atomic rollback."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": {
+      "blob": "039a793a7bec14abb08c1b85a802db94e2b01b5f",
+      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": {
+      "blob": "56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
+      "behavior": "Use one accessible grid/table/date row with a single-grid customer mode and date control.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/WorkspaceSectionTabs.tsx": {
+      "blob": "c1221c1ec9e3b2121f902b280d94c14bbc75fcc2",
+      "behavior": "Expose selected state and stable two-row phone tab pattern.",
+      "scenarios": [
+        "central-lottery-01"
+      ],
+      "tests": [],
+      "syncImpact": "NONE",
+      "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     }
   }
 }

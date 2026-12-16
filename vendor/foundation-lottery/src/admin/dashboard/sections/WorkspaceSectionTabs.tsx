@@ -15,13 +15,14 @@ export function WorkspaceSectionTabs<T extends string>({
   const language=useLotteryLanguage();
   return (
     <div
-      className="flex flex-wrap gap-2 pb-1"
+      className="lottery-workspace-tabs flex flex-wrap gap-2 pb-1"
       aria-label={ariaLabel}
     >
       {tabs.map(([value, label]) => (
         <button
           key={value}
           type="button"
+          aria-pressed={activeTab === value}
           onClick={() => onSelect(value)}
           className={`shrink-0 rounded-xl px-3 py-2 text-[10px] font-bold ${activeTab === value ? "bg-emerald-600 text-white" : "border border-emerald-100 bg-white text-slate-600"}`}
         >

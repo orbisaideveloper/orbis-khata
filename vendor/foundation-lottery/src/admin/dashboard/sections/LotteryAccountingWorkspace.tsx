@@ -31,6 +31,7 @@ import {
   LedgerTransactionDetail,
   type LedgerTransactionContext,
 } from "./LedgerTransactionDetail";
+import { LotteryEntryToolbar } from "./LotteryEntryToolbar";
 import { WorkspaceSectionTabs } from "./WorkspaceSectionTabs";
 import {
   lotteryAccountingClient,
@@ -445,12 +446,14 @@ function Metric({
   tone = "green",
   children,
   onClick,
+  selected,
 }: Readonly<{
   label: string;
   value: string;
   tone?: "green" | "orange" | "blue" | "violet";
   children?: React.ReactNode;
   onClick?: () => void;
+  selected?: boolean;
 }>) {
   const language=useLotteryLanguage();
   const toneClass = {
@@ -472,6 +475,8 @@ function Metric({
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={selected}
+      data-lottery-active={selected || undefined}
       data-tone={tone} className={`lottery-metric min-w-0 rounded-2xl border bg-linear-to-br p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.9)] ${toneClass}`}
     >
       {content}
@@ -1066,6 +1071,7 @@ export function LotteryAccountingWorkspace({
             <>
               {dashboardGreeting}
               <DashboardPanel
+                key={navigationScope}
                 workspace={projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
                 period={dashboardPeriod}
                 setPeriod={setDashboardPeriod}
@@ -1214,6 +1220,15 @@ function DashboardPanel({
     profit,
   } = periodBusinessMetrics(workspace, bounds.from, bounds.to);
 
+  const [receivableParty, setReceivableParty] = useState<{
+    party: LotteryParty; through: string; trigger: HTMLButtonElement;
+  } | null>(null);
+  const openReceivableParty = (row: PriorityRow, trigger: HTMLButtonElement) => {
+    const party = workspace.parties.find((item) => item.id === row.id &&
+      item.partyType === (row.type === "Seller" ? "SELLER" : "CUSTOMER"));
+    if (party) setReceivableParty({ party, through: bounds.to, trigger });
+  };
+
   const receivables = receivablePriority(workspace, bounds.to);
   const payables = payablePriority(workspace, bounds.to);
   const receivable = receivables.reduce(
@@ -1345,6 +1360,7 @@ function DashboardPanel({
         />
         <Metric
           label="Receivable"
+          selected={expanded === "receivable"}
           value={formatPaise(receivable)}
           tone="blue"
           onClick={() =>
@@ -1357,6 +1373,7 @@ function DashboardPanel({
         </Metric>
         <Metric
           label="Payable"
+          selected={expanded === "payable"}
           value={formatPaise(payable)}
           tone="orange"
           onClick={() =>
@@ -1398,7 +1415,12 @@ function DashboardPanel({
 
       {expanded === "receivable" && (
         <SectionCard title={`${lotteryLabel(language,'Receivable')} · ${displayDate(bounds.to)}`} >
-          <PriorityList rows={receivables} />
+          <PriorityList rows={receivables} onSelect={openReceivableParty} />
+          {receivableParty && (
+            <ReceivablePartyPreview workspace={workspace} party={receivableParty.party}
+              through={receivableParty.through}
+              close={() => { setReceivableParty(null); receivableParty.trigger.focus(); }} />
+          )}
         </SectionCard>
       )}
       {expanded === "payable" && (
@@ -1608,24 +1630,202 @@ function DashboardQuantityBreakdown({
   );
 }
 
-function PriorityList({ rows }: Readonly<{ rows: PriorityRow[] }>) {
+function PriorityList({ rows, onSelect }: Readonly<{
+  rows: PriorityRow[];
+  onSelect?: (row: PriorityRow, trigger: HTMLButtonElement) => void;
+}>) {
   if (!rows.length) return <InlineNotice>No pending account.</InlineNotice>;
   return (
     <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 bg-white">
       {rows.map((row) => (
-        <div
-          key={`${row.type}-${row.id}`}
-          className="flex items-center justify-between gap-3 px-3 py-2.5"
-        >
-          <div className="min-w-0">
-            <p className="truncate text-[10px] font-black text-slate-900">{row.name}</p>
-            <p className="text-[7px] uppercase text-slate-500">{row.type}</p>
-          </div>
-          <strong className="shrink-0 text-[10px]">{formatPaise(row.amountPaise)}</strong>
-        </div>
+        <PriorityListRow key={`${row.type}-${row.id}`} row={row} onSelect={onSelect} />
       ))}
     </div>
   );
+}
+
+function PriorityListRow({ row, onSelect }: Readonly<{
+  row: PriorityRow;
+  onSelect?: (row: PriorityRow, trigger: HTMLButtonElement) => void;
+}>) {
+  const classes = "flex items-center justify-between gap-3 px-3 py-2.5";
+  const selectable = onSelect !== undefined && (row.type === "Seller" || row.type === "Customer");
+  const body = <>
+    <div className="min-w-0">
+      <p className="truncate text-[10px] font-black text-slate-900">{row.name}</p>
+      <p className="text-[7px] uppercase text-slate-500">{row.type}</p>
+    </div>
+    <strong className="shrink-0 text-[10px]">{formatPaise(row.amountPaise)}</strong>
+  </>;
+  if (!selectable) return <div className={classes}>{body}</div>;
+  return <button type="button" aria-haspopup="dialog" className={`${classes} lottery-receivable-row`}
+    onClick={(event) => onSelect(row, event.currentTarget)}>{body}<ChevronRight size={16} aria-hidden="true" /></button>;
+}
+
+function ReceivablePartyPreview({ workspace, party, through, close }: Readonly<{
+  workspace: LotteryWorkspace;
+  party: LotteryParty;
+  through: string;
+  close: () => void;
+}>) {
+  const language = useLotteryLanguage();
+  const [days, setDays] = useState<7 | 15 | "all">(7);
+  const [day, setDay] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const source = useRef<HTMLButtonElement | null>(null);
+  const titleId = React.useId();
+  const timeline = useMemo(() => partyLedgerTimeline(workspace, party, through), [workspace, party, through]);
+  const first = timeline[0]?.date;
+  const from = days === "all" ? (first ? dateKey(first) : through) : addDays(through, 1 - days);
+  const statement = useMemo(
+    () => partyStatementDays(timeline, from, through),
+    [timeline, from, through],
+  );
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    if (day) back.current?.focus();
+    else source.current?.focus();
+  }, [day]);
+  return (
+    <dialog ref={dialog} className="lottery-party-preview" aria-labelledby={titleId} onClose={close}>
+      <header>
+        <div><h2 id={titleId}>{party.name}</h2><p>{day ? displayDate(day) : `${displayDate(from)} – ${displayDate(through)}`}</p></div>
+        <button type="button" aria-label={inLanguage(language, "বন্ধ করুন", "बंद करें", "Close")} onClick={() => dialog.current?.close()}>×</button>
+      </header>
+      <section hidden={Boolean(day)}>
+        <div className="lottery-party-preview-controls">
+          <Button active={days === 7} aria-pressed={days === 7} onClick={() => setDays(7)}>{inLanguage(language, "৭ দিন", "७ दिन", "7 days")}</Button>
+          <Button active={days === 15} aria-pressed={days === 15} onClick={() => setDays(15)}>{inLanguage(language, "১৫ দিন", "१५ दिन", "15 days")}</Button>
+          <Button active={days === "all"} aria-pressed={days === "all"} onClick={() => setDays("all")}>{inLanguage(language, "পুরো লেজার", "पूरा लेजर", "Full ledger")}</Button>
+        </div>
+        <ReceivableStatementTable key={days} statement={statement} visibleRows={days === 7 ? 7 : 10} openDay={(date, button) => { source.current = button; setDay(date); }} />
+      </section>
+      {day && (
+        <section className="lottery-party-preview-rows" aria-label={inLanguage(language, "দিনের বিবরণ", "दिन का विवरण", "Day details")}>
+          <button type="button" ref={back} className={SOFT_BUTTON} onClick={() => setDay(null)}>
+            {inLanguage(language, "স্টেটমেন্টে ফিরুন", "स्टेटमेंट पर लौटें", "Back to statement")}
+          </button>
+          <ReceivableDayDetails workspace={workspace} partyId={party.id} day={day} summary={statement.days.find((row) => row.date === day)} />
+        </section>
+      )}
+    </dialog>
+  );
+}
+
+type StatementDay = { date: string; billed: bigint; paid: bigint; balance: bigint };
+
+function partyStatementDays(events: readonly PartyLedgerEvent[], from: string, to: string) {
+  const days = new Map<string, StatementDay>();
+  let balance = 0n;
+  let billed = 0n;
+  let paid = 0n;
+  for (const event of events) {
+    const date = dateKey(event.date);
+    if (!date || date > to) continue;
+    balance += event.business - event.money;
+    if (date < from) continue;
+    const charged = event.id.startsWith("opening-") ? 0n : event.business;
+    const row = days.get(date) ?? { date, billed: 0n, paid: 0n, balance };
+    row.billed += charged;
+    row.paid += event.money;
+    row.balance = balance;
+    days.set(date, row);
+    billed += charged;
+    paid += event.money;
+  }
+  return { days: [...days.values()], billed, paid, balance };
+}
+
+function ReceivableStatementTable({ statement, visibleRows, openDay }: Readonly<{
+  statement: ReturnType<typeof partyStatementDays>;
+  visibleRows: 7 | 10;
+  openDay: (day: string, button: HTMLButtonElement) => void;
+}>) {
+  const language = useLotteryLanguage();
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = scroll.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, []);
+  return <div className="lottery-party-table" data-visible-rows={visibleRows} ref={scroll}>
+    <table>
+      <thead><tr>{[lotteryLabel(language, "Date"), inLanguage(language, "বিল", "बिल", "Bill"), lotteryLabel(language, "Payment"), inLanguage(language, "ব্যালেন্স", "बकाया", "Balance")].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>
+        {statement.days.map((row) => <tr key={row.date}>
+          <th scope="row"><button type="button" onClick={(event) => openDay(row.date, event.currentTarget)}>{displayDate(row.date)}</button></th>
+          <td>{formatPaise(row.billed)}</td><td>{formatPaise(row.paid)}</td><td>{formatPaise(row.balance)}</td>
+        </tr>)}
+        {statement.days.length === 0 && <tr><td colSpan={4}>{inLanguage(language, "এই সময়ে কোনো লেনদেন নেই।", "इस अवधि में कोई लेन-देन नहीं।", "No transactions in this period.")}</td></tr>}
+      </tbody>
+      <tfoot><tr><th scope="row">{lotteryLabel(language, "Total")}</th>
+        <td>{formatPaise(statement.billed)}</td><td>{formatPaise(statement.paid)}</td><td>{formatPaise(statement.balance)}</td>
+      </tr></tfoot>
+    </table>
+  </div>;
+}
+
+function ReceivableDayDetails({ workspace, partyId, day, summary }: Readonly<{
+  workspace: LotteryWorkspace; partyId: string; day: string; summary?: StatementDay;
+}>) {
+  const language = useLotteryLanguage();
+  const selected = (row: { partyId: string; occurredAt: string }) =>
+    row.partyId === partyId && dateKey(row.occurredAt) === day;
+  const sales = [...workspace.sales, ...workspace.draftSales].filter(selected);
+  const bills = workspace.customerBills.filter(selected);
+  const payments = workspace.payments.filter((payment) => payment.direction === "RECEIPT" && selected(payment))
+    .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
+  const difference = (summary?.billed ?? 0n) - (summary?.paid ?? 0n);
+  const status = difference > 0n ? inLanguage(language, "আজ কম পেয়েছি", "आज कम मिला", "Underpaid that day")
+    : difference < 0n ? inLanguage(language, "আজ বেশি পেয়েছি", "आज ज़्यादा मिला", "Overpaid that day")
+    : inLanguage(language, "আজকের পার্থক্য", "आज का अंतर", "Day difference");
+  const todayBill = inLanguage(language, "আজকের বিল", "आज का बिल", "Today’s bill");
+
+  return <div className="seller-receipt lottery-day-receipt">
+    {sales.map((sale, index) => <ReceivableDetailCard key={sale.id}
+      title={sales.length > 1 ? `${inLanguage(language, "বিল", "बिल", "Bill")} ${index + 1} · ${formatPaise(sale.netPayablePaise)}` : undefined}
+      rows={[
+        [inLanguage(language, "দেওয়া টিকিট", "भेजे गए टिकट", "Dispatched tickets"), String(sale.dispatchQuantity)],
+        [inLanguage(language, "ফেরত টিকিট", "वापस टिकट", "Returned tickets"), String(sale.returnQuantity)],
+        [inLanguage(language, "নেট টিকিট", "नेट टिकट", "Net tickets"), String(sale.netTickets)],
+        [inLanguage(language, "টিকিটের মোট মূল্য", "टिकट का कुल मूल्य", "Gross amount"), formatPaise(sale.grossSalesPaise)],
+        [lotteryLabel(language, "Commission"), formatPaise(sale.commissionPaise)],
+        ["TDS", formatPaise(sale.tdsPaise)],
+        [inLanguage(language, "নেট কমিশন", "नेट कमीशन", "Net commission"), formatPaise(BigInt(sale.commissionPaise) - BigInt(sale.tdsPaise))],
+      ]} />)}
+    {bills.map((bill, index) => <ReceivableDetailCard key={bill.id}
+      title={bills.length > 1 ? `${inLanguage(language, "বিল", "बिल", "Bill")} ${index + 1} · ${formatPaise(bill.amountPaise)}` : undefined}
+      rows={[[inLanguage(language, "টিকিট", "टिकट", "Tickets"), bill.quantity], [inLanguage(language, "দর", "दर", "Rate"), formatPaise(bill.unitRatePaise)]]} />)}
+    <dl className="lottery-day-bill-total"><div><dt>{todayBill}</dt><dd>{formatPaise(summary?.billed ?? 0n)}</dd></div></dl>
+    {payments.length > 1 && <div className="lottery-day-payment-heading">{inLanguage(language, "পেমেন্ট", "भुगतान", "Payments")} ({payments.length})</div>}
+    {payments.map((payment, index) => <ReceivableDetailCard key={payment.id}
+      title={payments.length > 1
+        ? `${inLanguage(language, "পেমেন্ট", "भुगतान", "Payment")} ${index + 1}`
+        : inLanguage(language, "পেমেন্ট", "भुगतान", "Payment")} total={formatPaise(payment.totalAmountPaise)}
+      rows={receiptMethodsForDay(payment.methodSplit, language)} />)}
+    <div className="receipt-balance"><span>{inLanguage(language, "আজ মোট পেয়েছি", "आज कुल मिला", "Total received that day")}</span>
+      <strong>{formatPaise(summary?.paid ?? 0n)}</strong></div>
+    <div className="receipt-balance"><span>{status}</span><strong>{formatPaise(difference < 0n ? -difference : difference)}</strong></div>
+  </div>;
+}
+
+function receiptMethodsForDay(split: Readonly<Record<string, string>>, language: ReturnType<typeof useLotteryLanguage>) {
+  const methods: ReadonlyArray<readonly [MoneyMethod, string]> = [
+    ["cashPaise", inLanguage(language, "ক্যাশ", "नकद", "Cash")],
+    ["bankPaise", inLanguage(language, "ব্যাংক", "बैंक", "Bank")],
+    ["pwtPaise", "PWD"], ["upiPaise", "UPI"], ["chequePaise", inLanguage(language, "চেক", "चेक", "Cheque")],
+  ];
+  return methods.filter(([field]) => BigInt(split[field] || "0") > 0n)
+    .map(([field, label]): [string, string] => [label, formatPaise(split[field])]);
+}
+
+function ReceivableDetailCard({ title, total, rows }: Readonly<{
+  title?: string; total?: string; rows: ReadonlyArray<readonly [string, string]>;
+}>) {
+  return <article className="lottery-day-receipt-group">
+    {title && <div className="lottery-day-receipt-title"><b>{title}</b>{total && <strong>{total}</strong>}</div>}
+    <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  </article>;
 }
 
 function AiCard({ title, text }: Readonly<{ title: string; text: string }>) {
@@ -1839,19 +2039,14 @@ function CashCustomerEntry({
     }
   };
 
-  const customerDateField = <EntryDateField value={date} onChange={setDate} />;
-
   return (
-    <SectionCard
-      title="Cash Customer Sale"
-      hint="This is the special direct-sale flow where the rate may be entered here."
-    >
+    <section aria-label="Cash Customer Sale" className={LIGHT_CARD}>
+      <LotteryEntryToolbar date={date} dateLabel="Entry date" onDate={setDate} view="grid" />
       {!customers.length ? (
         <InlineNotice tone="orange">Add a Customer in Masters first.</InlineNotice>
       ) : (
-        <form className="space-y-3" onSubmit={(event) => void submit(event)}>
+        <form className="mt-3 space-y-3" onSubmit={(event) => void submit(event)}>
           <div className="grid grid-cols-2 gap-2">
-            {customerDateField}
             <label>
               <span className="text-[8px] font-bold text-slate-500">Customer</span>
               <select
@@ -1891,7 +2086,7 @@ function CashCustomerEntry({
           </button>
         </form>
       )}
-    </SectionCard>
+    </section>
   );
 }
 
@@ -3472,18 +3667,22 @@ function partyLedgerEvents(
   }
 }
 
+function partyLedgerTimeline(workspace: LotteryWorkspace, party: LotteryParty, to: string) {
+  const events = partyLedgerEvents(workspace, party, to);
+  const opening = lotteryOpening(party, to);
+  if (opening !== 0n && party.openingBalanceDate) {
+    events.push({ id: `opening-${party.id}`, date: party.openingBalanceDate, business: opening, money: 0n, detail: "Opening balance" });
+  }
+  return events.sort((left, right) => left.date.localeCompare(right.date));
+}
+
 function makePartyLedgerTransactions(
   workspace: LotteryWorkspace,
   party: LotteryParty,
   from: string,
   to: string,
 ): { summary: Array<[string, string]>; transactions: LedgerTxn[] } {
-  const events=partyLedgerEvents(workspace, party, to);
-  const opening=lotteryOpening(party,to);
-  if(opening!==0n)events.push({id:`opening-${party.id}`,date:party.openingBalanceDate!,business:opening,money:0n,detail:'Opening balance'});
-  const allEvents = events.sort((left, right) =>
-    left.date.localeCompare(right.date),
-  );
+  const allEvents = partyLedgerTimeline(workspace, party, to);
   let balance = 0n;
   const transactions: LedgerTxn[] = [];
   for (const event of allEvents) {
