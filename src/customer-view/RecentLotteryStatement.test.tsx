@@ -83,3 +83,17 @@ it('switches between received statements and the honest Sent empty state', () =>
   fireEvent.click(screen.getByRole('button', { name: 'Sent to me' }))
   expect(screen.getByText('Received copy')).toBeVisible()
 })
+
+it.each([
+  ['bn', 'bn-IN', 'PDF সংরক্ষণ করুন'],
+  ['hi', 'hi-IN', 'PDF सहेजें'],
+  ['en', 'en-IN', 'Save PDF'],
+] as const)('uses the same regional PDF timestamp for %s', async (language, locale, button) => {
+  const date = vi.spyOn(Date.prototype, 'toLocaleString').mockReturnValue('fixed timestamp')
+  vi.mocked(exportLedger).mockResolvedValueOnce('downloaded')
+  render(<RecentLotteryStatement statement={statement} language={language}/>)
+  fireEvent.click(screen.getByRole('button', { name: button }))
+  await waitFor(() => expect(exportLedger).toHaveBeenCalledOnce())
+  expect(date).toHaveBeenCalledWith(locale, { timeZone: 'Asia/Kolkata' })
+  expect(vi.mocked(exportLedger).mock.calls[0][0].exportNote).toContain('fixed timestamp IST')
+})

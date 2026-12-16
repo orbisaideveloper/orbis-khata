@@ -59,3 +59,98 @@ it('preserves a newer edit made while the earlier save is in flight',async()=>{
  await act(async()=>{await vi.advanceTimersByTimeAsync(4000);});
  expect(save).toHaveBeenCalledTimes(2);
 });
+
+it('replaces an acknowledged clean row with a newer Ledger projection without writing again',async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date(day+'T10:00:00Z'));
+ const original={id:'entry',partyId:party.id,occurredAt:day,purchaseQuantity:'100',morningReturnQuantity:'10',dayReturnQuantity:'4',eveningReturnQuantity:'2',commissionPaise:'0'};
+ const save=vi.fn().mockResolvedValue(original);
+ const props={organizationId:'org',workspace:{...workspace,stockistEntries:[original]} as unknown as LotteryWorkspace,onSave:save};
+ const view=render(<DailyStockistEntry {...props}/>);
+ const morning=()=>screen.getByLabelText('Test stockist morning return',{exact:true});
+ fireEvent.change(morning(),{target:{value:'12'}});
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save table'}));});
+ expect(save).toHaveBeenCalledWith(expect.objectContaining({morningReturnQuantity:'12'}));
+ const corrected={...original,correctionVersion:1,morningReturnQuantity:'25',dayReturnQuantity:'7',commissionPaise:'150'};
+ view.rerender(<DailyStockistEntry {...props} workspace={{...workspace,stockistEntries:[corrected]} as unknown as LotteryWorkspace}/>);
+ expect(morning()).toHaveValue('25');
+ expect(screen.getByLabelText('Test stockist day return',{exact:true})).toHaveValue('7');
+ expect(screen.getByText(/Total return 34 · Net purchase 66/)).toBeInTheDocument();
+ const date=screen.getByLabelText('Entry date for all stockists');
+ fireEvent.change(date,{target:{value:'2026-11-02'}});
+ fireEvent.change(date,{target:{value:day}});
+ expect(morning()).toHaveValue('25');
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save table'}));await vi.advanceTimersByTimeAsync(1000);});
+ expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('refreshes clean stockists while leaving a different interrupted save pending',async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date(day+'T10:00:00Z'));
+ const other={...party,id:'other',name:'Other stockist'};
+ const original={id:'entry',partyId:party.id,occurredAt:day,purchaseQuantity:'100',morningReturnQuantity:'5',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'};
+ const otherEntry={...original,id:'other-entry',partyId:other.id};
+ let rejectSave!:(reason:Error)=>void;
+ const pending=new Promise<LotteryDailyStockistEntryIdentity>((_,reject)=>{rejectSave=reject});
+ const save=vi.fn().mockReturnValue(pending);
+ const originalWorkspace={...workspace,parties:[party,other],stockistEntries:[original,otherEntry]} as unknown as LotteryWorkspace;
+ const props={organizationId:'org',workspace:originalWorkspace,onSave:save};
+ const view=render(<DailyStockistEntry {...props}/>);
+ const morning=(name:string)=>screen.getByLabelText(name+' morning return',{exact:true});
+ fireEvent.change(morning(party.name),{target:{value:'12'}});
+ await act(async()=>{await vi.advanceTimersByTimeAsync(800);});
+ expect(save).toHaveBeenCalledTimes(1);
+ view.rerender(<DailyStockistEntry {...props} workspace={{...originalWorkspace,stockistEntries:[{...original,morningReturnQuantity:'7'},{...otherEntry,morningReturnQuantity:'18'}]} as unknown as LotteryWorkspace}/>);
+ expect(morning(party.name)).toHaveValue('12');
+ fireEvent.change(screen.getByRole('combobox',{name:'Stockist'}),{target:{value:other.id}});
+ expect(morning(other.name)).toHaveValue('18');
+ await act(async()=>{rejectSave(new Error('Connection interrupted'));await pending.catch(()=>{});});
+ fireEvent.change(screen.getByRole('combobox',{name:'Stockist'}),{target:{value:party.id}});
+ expect(morning(party.name)).toHaveValue('12');
+ expect(screen.getByText('Not saved',{exact:true})).toBeInTheDocument();
+ await act(async()=>{await vi.advanceTimersByTimeAsync(2000);});
+ expect(save).toHaveBeenCalledTimes(1);
+});
+
+it.each([undefined,0])('does not auto-write an older recovered draft (revision %s) over Ledger',async(revision)=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date(day+'T10:00:00Z'));
+ const canonical={id:'entry',partyId:party.id,occurredAt:day,purchaseQuantity:'100',morningReturnQuantity:'25',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',correctionVersion:1};
+ const key=`orbis.khata.lottery.pending-stockist-row.org.${party.id}.${day}`;
+ localStorage.setItem(key,JSON.stringify({partyId:party.id,purchaseQuantity:'100',morningReturnQuantity:'12',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionRupees:'0',correctionVersion:revision,saved:true,pending:true}));
+ const save=vi.fn().mockResolvedValue(canonical);
+ const confirmation=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+ try {
+  render(<DailyStockistEntry organizationId="org" workspace={{...workspace,stockistEntries:[canonical]} as unknown as LotteryWorkspace} onSave={save}/>);
+  await act(async()=>{await vi.advanceTimersByTimeAsync(3000);});
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent('The older draft was not auto-saved');
+  expect(screen.getByLabelText('Test stockist morning return',{exact:true})).toHaveValue('12');
+  expect(screen.getByLabelText('Return reconciliation')).toHaveTextContent('Stockist 25');
+  expect(JSON.parse(localStorage.getItem(key)??'null')).toMatchObject({morningReturnQuantity:'12',pending:true});
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save table'}));});
+  expect(save).not.toHaveBeenCalled();
+  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save table'}));});
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({morningReturnQuantity:'12'}));
+ } finally {
+  confirmation.mockRestore();
+ }
+});
+
+it('does not display an older save acknowledgement over a newer projected correction',async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date(day+'T10:00:00Z'));
+ const original={id:'entry',partyId:party.id,occurredAt:day,purchaseQuantity:'100',morningReturnQuantity:'10',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'};
+ let acknowledge!:(entry:LotteryDailyStockistEntryIdentity)=>void;
+ const inflight=new Promise<LotteryDailyStockistEntryIdentity>(resolve=>{acknowledge=resolve;});
+ const save=vi.fn().mockReturnValue(inflight);
+ const view=render(<DailyStockistEntry organizationId="org" workspace={{...workspace,stockistEntries:[original]} as unknown as LotteryWorkspace} onSave={save}/>);
+ const morning=()=>screen.getByLabelText('Test stockist morning return',{exact:true});
+ fireEvent.change(morning(),{target:{value:'12'}});
+ await act(async()=>{await vi.advanceTimersByTimeAsync(800);});
+ expect(save).toHaveBeenCalledTimes(1);
+ view.rerender(<DailyStockistEntry organizationId="org" workspace={{...workspace,stockistEntries:[{...original,correctionVersion:1,morningReturnQuantity:'25'}]} as unknown as LotteryWorkspace} onSave={save}/>);
+ expect(morning()).toHaveValue('12');
+ await act(async()=>{acknowledge(original);await inflight;});
+ expect(morning()).toHaveValue('25');
+ expect(screen.getByText('Saved',{exact:true})).toBeInTheDocument();
+ await act(async()=>{await vi.advanceTimersByTimeAsync(1200);});
+ expect(save).toHaveBeenCalledTimes(1);
+});

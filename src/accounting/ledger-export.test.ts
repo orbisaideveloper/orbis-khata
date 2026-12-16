@@ -72,3 +72,31 @@ it('prints a flat Today summary above the category table with no duplicate foote
         expect(body.textContent).not.toContain('Do not repeat');
     } finally { print.mockRestore(); }
 });
+
+it.each([
+    { landscape: false, numbered: false, width: 720, height: 960, padding: 30 },
+    { landscape: false, numbered: true, width: 720, height: 1023, padding: 30 },
+    { landscape: true, numbered: true, width: 1050, height: 693, padding: 20 },
+    { landscape: true, numbered: false, width: 1050, height: 693, padding: 20 },
+])('preserves PDF page dimensions for landscape=$landscape, numbered=$numbered', async ({ landscape, numbered, width, height, padding }) => {
+    const pdfModule = await import('../billing/bill-pdf');
+    const documents = await import('../native/open-document');
+    const pdf = new File([], 'ledger.pdf', { type: 'application/pdf' });
+    const render = vi.spyOn(pdfModule, 'createBillPdf').mockResolvedValue(pdf);
+    const open = vi.spyOn(documents, 'openDocument').mockResolvedValue('downloaded');
+    try {
+        await expect(exportLedger({
+            name: 'Ledger', from: '2026-12-15', to: '2026-12-16', headings: ['Date'], rows: [['2026-12-16']],
+            totals: [], landscape, numberedA4: numbered,
+        }, 'pdf')).resolves.toBe('downloaded');
+        expect(render).toHaveBeenCalledExactlyOnceWith([expect.any(HTMLElement)], 'Ledger-ledger', numbered, landscape ? 'landscape' : 'portrait');
+        const firstPage = render.mock.calls[0][0][0];
+        expect(firstPage.style.width).toBe(width + 'px');
+        expect(firstPage.style.minHeight).toBe(height + 'px');
+        expect(firstPage.style.padding).toBe(padding + 'px');
+        expect(firstPage.querySelector('tbody')?.textContent ?? firstPage.querySelector('table')?.textContent).toContain('2026-12-16');
+    } finally {
+        render.mockRestore();
+        open.mockRestore();
+    }
+});

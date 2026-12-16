@@ -176,10 +176,12 @@ function finishPdfSheet(sheet: HTMLElement, table: HTMLTableElement, data: Ledge
 
 function buildPdfSheet(wrapper: HTMLElement, data: LedgerExport, offset: number) {
     const numbered = data.numberedA4 === true;
-    const sheetHeight = data.landscape ? numberedA4LandscapeHeight : numbered ? numberedA4SheetHeight : 960;
-    const bodyBottom = numbered ? sheetHeight - (data.landscape ? 20 : 30) : 910;
+    const portraitHeight = numbered ? numberedA4SheetHeight : 960;
+    const sheetHeight = data.landscape ? numberedA4LandscapeHeight : portraitHeight;
+    const padding = data.landscape ? 20 : 30;
+    const bodyBottom = numbered ? sheetHeight - padding : 910;
     const sheet = document.createElement('section');
-    sheet.style.cssText = 'width:' + (data.landscape ? landscapeA4RasterWidth : 720) + 'px;min-height:' + sheetHeight + 'px;padding:' + (data.landscape ? 20 : 30) + 'px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
+    sheet.style.cssText = 'width:' + (data.landscape ? landscapeA4RasterWidth : 720) + 'px;min-height:' + sheetHeight + 'px;padding:' + padding + 'px;box-sizing:border-box;background:white;color:#173e30;font:14px "Noto Sans Bengali",sans-serif;';
     pdfHeading(sheet, data, offset === 0);
     const table = document.createElement('table');
     table.style.cssText = 'width:100%;border-collapse:collapse;table-layout:fixed;';

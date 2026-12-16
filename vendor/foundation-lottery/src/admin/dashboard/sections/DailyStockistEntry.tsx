@@ -24,6 +24,7 @@ type StockistRow = {
   dayReturnQuantity: string;
   eveningReturnQuantity: string;
   commissionRupees: string;
+  correctionVersion?: number;
   saved?: boolean;
   pending?: boolean;
 };
@@ -97,6 +98,18 @@ function calculateRow(row: StockistRow, party: LotteryParty, tdsRateBps: number)
   };
 }
 
+function stockistEntryForDay(workspace: LotteryWorkspace, partyId: string, day: string) {
+  return workspace.stockistEntries.find(
+    (entry) => entry.partyId === partyId && dateKey(entry.occurredAt) === day,
+  );
+}
+
+function stockistCorrectionVersion(entry: ReturnType<typeof stockistEntryForDay>) {
+  if (!entry || !("correctionVersion" in entry)) return 0;
+  const value = entry.correctionVersion;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+
 function buildRows(
   workspace: LotteryWorkspace,
   stockists: LotteryParty[],
@@ -104,10 +117,7 @@ function buildRows(
 ) {
   return Object.fromEntries(
     stockists.map((party) => {
-      const entry = workspace.stockistEntries.find(
-        (item) =>
-          item.partyId === party.id && dateKey(item.occurredAt) === selectedDate,
-      );
+      const entry = stockistEntryForDay(workspace, party.id, selectedDate);
       return [
         party.id,
         entry
@@ -118,6 +128,7 @@ function buildRows(
               dayReturnQuantity: entry.dayReturnQuantity,
               eveningReturnQuantity: entry.eveningReturnQuantity,
               commissionRupees: paiseToRupeesInput(BigInt(entry.commissionPaise)),
+              correctionVersion: stockistCorrectionVersion(entry),
               saved: true,
             }
           : blankRow(party.id),
@@ -295,10 +306,10 @@ export function DailyStockistEntry({
   const stockistsRef = useRef(stockists);
   const workspaceRef = useRef(workspace);
   const dateRef = useRef(selectedDate);
+  const organizationRef = useRef(organizationId);
   const dirtyRef = useRef(new Set<string>());
   const savingRef = useRef(new Set<string>());
   const versionsRef = useRef(new Map<string, number>());
-  const savedRowsRef = useRef(new Map<string, Record<string, StockistRow>>());
   const onSaveRef = useRef(onSave);
   const stockistKey = stockists
     .map((party) => `${party.id}:${party.name}:${party.ticketRatePaise}`)
@@ -308,17 +319,16 @@ export function DailyStockistEntry({
   stockistsRef.current = stockists;
   workspaceRef.current = workspace;
   dateRef.current = selectedDate;
+  organizationRef.current = organizationId;
   onSaveRef.current = onSave;
 
   useEffect(() => {
-    const next = {
-      ...buildRows(workspaceRef.current, stockistsRef.current, selectedDate),
-      ...(savedRowsRef.current.get(selectedDate) || {}),
-    };
+    const next = buildRows(workspaceRef.current, stockistsRef.current, selectedDate);
     const recovered = stockistsRef.current.flatMap((party) => {
       const pending = readPending(organizationId, party.id, selectedDate);
       if (!pending) return [];
-      next[party.id] = { ...next[party.id], ...pending, partyId: party.id, pending: true };
+      // Older saved drafts have no revision: never assume they saw a later Ledger correction.
+      next[party.id] = { ...next[party.id], ...pending, partyId: party.id, correctionVersion: pending.correctionVersion ?? 0, pending: true };
       return [party.id];
     });
     setRows(next);
@@ -326,6 +336,19 @@ export function DailyStockistEntry({
     versionsRef.current = new Map(recovered.map((partyId) => [partyId, 1]));
     if (recovered.length) setAutosaveVersion((version) => version + 1);
   }, [organizationId, selectedDate, stockistKey]);
+
+  useEffect(() => {
+    const canonical = buildRows(workspaceRef.current, stockistsRef.current, dateRef.current);
+    setRows((current) => {
+      // A refreshed Ledger correction is authoritative for clean rows only.
+      // Leave edits (including an in-flight autosave) available for retry.
+      const next = { ...canonical };
+      for (const partyId of dirtyRef.current) {
+        if (next[partyId] && current[partyId]) next[partyId] = current[partyId];
+      }
+      return next;
+    });
+  }, [workspace.stockistEntries]);
 
   useEffect(() => {
     if (!selectedPartyId && stockists[0]) setSelectedPartyId(stockists[0].id);
@@ -363,13 +386,16 @@ export function DailyStockistEntry({
     day: string,
     version: number,
   ) => {
+    if (organizationRef.current !== organizationId) return;
     if (dateRef.current !== day || versionsRef.current.get(partyId) !== version) {
       setAutosaveVersion((current) => current + 1);
       return;
     }
-    const latest = { ...row, saved: !rowIsZero(row), pending: false };
-    const dayRows = savedRowsRef.current.get(day) || {};
-    savedRowsRef.current.set(day, { ...dayRows, [partyId]: latest });
+    const party = stockistsRef.current.find((item) => item.id === partyId);
+    const currentEntry = stockistEntryForDay(workspaceRef.current, partyId, day);
+    const latest = party && stockistCorrectionVersion(currentEntry) > (row.correctionVersion ?? 0)
+      ? buildRows(workspaceRef.current, [party], day)[partyId]
+      : { ...row, saved: !rowIsZero(row), pending: false };
     setRows((current) => ({ ...current, [partyId]: latest }));
     clearPending(organizationId, partyId, day);
     dirtyRef.current.delete(partyId);
@@ -386,6 +412,24 @@ export function DailyStockistEntry({
     const { party, row } = candidate;
     const day = dateRef.current;
     const version = versionsRef.current.get(partyId) || 0;
+    const ledgerVersion = stockistCorrectionVersion(stockistEntryForDay(workspaceRef.current, partyId, day));
+    if (ledgerVersion > (row.correctionVersion ?? 0)) {
+      const confirmed = showValidation && window.confirm(inLanguage(
+        language,
+        "লেজারের নতুন সংশোধনের জায়গায় এই পুরোনো খসড়া সেভ করবেন?",
+        "लेजर के नए सुधार की जगह यह पुराना मसौदा सहेजें?",
+        "Save this older draft over the newer Ledger correction?",
+      ));
+      if (!confirmed) {
+        setLocalError(inLanguage(
+          language,
+          "লেজারে এই এন্ট্রি সংশোধন হয়েছে। পুরোনো খসড়া স্বয়ংক্রিয়ভাবে সেভ করা হয়নি। সেভ করার আগে মিলিয়ে নিন।",
+          "लेजर में यह प्रविष्टि सुधारी गई है। पुराना मसौदा अपने आप नहीं सहेजा गया। सहेजने से पहले जाँचें।",
+          "This entry was corrected in Ledger. The older draft was not auto-saved. Review it before saving.",
+        ));
+        return;
+      }
+    }
     let payload: Record<string, unknown>;
     try {
       payload = stockistEntryPayload({
@@ -406,7 +450,7 @@ export function DailyStockistEntry({
         showPersistError(showValidation, new Error("The stockist row could not be saved."));
         return;
       }
-      finishSavedRow(partyId, row, day, version);
+      finishSavedRow(partyId, { ...row, correctionVersion: ledgerVersion }, day, version);
     } catch (error) {
       showPersistError(true, error);
     } finally {
@@ -481,7 +525,8 @@ export function DailyStockistEntry({
   const returnMismatch=sessions.some(session=>session.waiting!==0n);
   const saveTable = async () => {
     setLocalError(null);
-    const selected = view === "table" ? stockists.filter((party) => dirtyRef.current.has(party.id)).map((party) => party.id) : [selectedPartyId].filter(Boolean);
+    const visiblePartyIds = view === "table" ? stockists.map(({ id }) => id) : [selectedPartyId];
+    const selected = visiblePartyIds.filter((id) => dirtyRef.current.has(id));
     for (const id of selected) await persistRef.current(id, true);
   };
 

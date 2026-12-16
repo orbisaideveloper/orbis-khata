@@ -28,14 +28,15 @@
       "syncReason": "Read-only view using existing account projections. No change to writers, persisted data, exports, or transport."
     },
     "src/billing/bill-pdf.ts": {
-      "blob": "eeeb06449ce93da4916c4a003e923923757b622d",
-      "behavior": "Calculate A4 dimensions and footer numbers for the new landscape option while retaining exact default portrait dimensions.",
+      "blob": "6f5f187a4249a97bcebf0b3857a3956823775f7b",
+      "behavior": "Calculate A4 dimensions and footer numbers for the new landscape option while retaining exact default portrait dimensions. Sonar S3358 repair separates conditional choices; dimensions, localized timestamps and export behavior are unchanged.",
       "scenarios": [
         "central-customer-lottery-01"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts"
+        "src/customer-view/statement.test.ts",
+        "src/billing/bill-pdf.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
@@ -1757,15 +1758,16 @@
       "blob": "ff04d43062836cd0a97286739384903c9b8fdf75"
     },
     "src/accounting/ledger-export.ts": {
-      "blob": "e31a417aec4bf0a1bd1bccf7670cc35f3b722e05",
-      "behavior": "Preserve default portrait ledger output and opt in to numbered landscape for full Lottery recipient statement export.",
+      "blob": "5142d56f0bacfea6f63dd67ea51b401cde08b539",
+      "behavior": "Preserve default portrait ledger output and opt in to numbered landscape for full Lottery recipient statement export. Sonar S3358 repair separates conditional choices; dimensions, localized timestamps and export behavior are unchanged.",
       "scenarios": [
         "central-customer-lottery-01",
         "DB-PARTY-SHARING-01"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts"
+        "src/customer-view/statement.test.ts",
+        "src/accounting/ledger-export.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
@@ -2176,14 +2178,17 @@
       "reuse": "Existing SQLite and PostgreSQL tests assert protocol-sorted operation IDs, stale confirmation, linked postings and atomic rollback."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": {
-      "blob": "039a793a7bec14abb08c1b85a802db94e2b01b5f",
-      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary.",
+      "blob": "b86ce27f12ed9fb0a0b6e7d03cbb8da61f984c4d",
+      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary. Clean rows refresh from canonical Ledger revisions without an extra write; unsaved edits survive refresh and stale recovered drafts cannot overwrite a known newer Ledger revision automatically.",
       "scenarios": [
         "central-lottery-01"
       ],
-      "tests": [],
+      "tests": [
+        "src/lottery/stockist-return-ui.test.tsx",
+        "src/lottery/service.test.ts"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
+      "syncReason": "Daily-row display and existing local draft recovery only. No changed posting formula, storage schema, network protocol or Sync v2 activation."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": {
       "blob": "56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
@@ -2248,8 +2253,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/RecentLotteryStatement.tsx": {
-      "blob": "9894c48989e359fd44e98fbb6148b48b94cad3d3",
-      "behavior": "Render five compact and fifteen full statement columns, genuine details, last balance, and numbered A4 export without guessing absent fields.",
+      "blob": "3361d40190e61f78dee19ad3640179ee34841867",
+      "behavior": "Render five compact and fifteen full statement columns, genuine details, last balance, and numbered A4 export without guessing absent fields. Sonar S3358 repair separates conditional choices; dimensions, localized timestamps and export behavior are unchanged.",
       "scenarios": [
         "central-customer-lottery-01"
       ],

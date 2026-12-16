@@ -124,7 +124,7 @@ export function RecentLotteryStatement({ statement, language }: Readonly<{ state
         to: statement.to,
         headings: columns(text),
         rows: statement.rows.map(row => [compactDate(row.date), ...columnValues(row, text)].map(value => localValue(value, language))),
-        exportNote: text.exported + ': ' + new Date().toLocaleString(language === 'bn' ? 'bn-IN' : language === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST',
+        exportNote: text.exported + ': ' + new Date().toLocaleString(inLanguage(language, 'bn-IN', 'hi-IN', 'en-IN'), { timeZone: 'Asia/Kolkata' }) + ' IST',
         totals: [...otherPaymentNotes(statement.rows, text.unlistedMethods), text.closing, amount(statement.balance)].map(value => localValue(value, language)),
         numberedA4: true,
         landscape: true,

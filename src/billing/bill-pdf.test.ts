@@ -26,3 +26,11 @@ it('numbers each opt-in A4 outside the image area without scaling past the foote
   expect(mocks.text.mock.calls).toEqual(Array.from({length:5},(_,i)=>[`${i+1} / 5`,200,285,{align:'right'}]))
   for (const image of mocks.addImage.mock.calls) expect(image[3] + image[5]).toBeLessThanOrEqual(280.01)
 })
+
+it('keeps the numbered landscape image within the paper body and its footer outside', async () => {
+  mocks.render.mockResolvedValue({ width: 1575, height: 1500, toDataURL: () => 'data:image/jpeg;base64,AA==' })
+  await createBillPdf([document.createElement('article')], 'Lottery statement', true, 'landscape')
+  expect(mocks.render).toHaveBeenCalledWith(expect.any(HTMLElement), expect.objectContaining({ width: 1050 }))
+  expect(mocks.addImage.mock.calls[0][5]).toBeCloseTo(183)
+  expect(mocks.text).toHaveBeenCalledExactlyOnceWith('1 / 1', 287, 198, { align: 'right' })
+})

@@ -14,7 +14,8 @@ export async function createBillPdf(sheets: HTMLElement[], name: string, numbere
   const landscape = orientation === 'landscape'
   const sheetWidth = landscape ? 297 : paperWidth
   const availableWidth = landscape ? 277 : imageWidth
-  const availableHeight = landscape ? 183 : numbered ? numberedImageHeight : 277
+  const portraitHeight = numbered ? numberedImageHeight : 277
+  const availableHeight = landscape ? 183 : portraitHeight
   const captureWidth = landscape ? landscapeA4RasterWidth : rasterWidth
   const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true })
   async function append(index: number): Promise<void> {
