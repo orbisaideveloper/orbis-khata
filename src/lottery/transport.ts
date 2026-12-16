@@ -31,10 +31,15 @@ function dynamicMethod(root:string,verb:string,action:string,preview:boolean){
  if(root==='corrections')return 'correctAccountingTransaction';
  return preview?'previewAccountingVoid':'voidAccountingTransaction';
 }
+function partyRoute(parts: readonly string[], verb: string, payload: Record<string, unknown>): Route {
+ const [, id, action] = parts;
+ if (action === 'status' && verb === 'PATCH' && parts.length === 3) return {method:'setPartyActive',payload:{...payload,partyId:id}};
+ if (action === 'profile') return {method:'updatePartyProfile',payload:{...payload,partyId:id}};
+ throw new Error('LOTTERY_ROUTE_NOT_SUPPORTED');
+}
 function dynamicRoute(path:string,verb:string,payload:Record<string,unknown>):Route{
  const parts=path.split('/').filter(Boolean),[root,id,action]=parts;
- if(root==='parties'&&action==='status'&&verb==='PATCH'&&parts.length===3)return {method:'setPartyActive',payload:{...payload,partyId:id}};
- if(root==='parties'&&action==='profile')return {method:'updatePartyProfile',payload:{...payload,partyId:id}};
+ if(root==='parties')return partyRoute(parts,verb,payload);
  if(root==='daily-seller-drafts')return {method:dynamicMethod(root,verb,action,false),payload:{...payload,saleId:id}};
  if(root==='sales'&&action==='correct')return {method:'correctPostedSale',payload:{...payload,saleId:id}};
  if(root==='corrections'||root==='voids')return {method:dynamicMethod(root,verb,action,parts[3]==='preview'),payload:{...payload,entityType:id,entityId:action}};

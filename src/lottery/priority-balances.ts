@@ -66,11 +66,24 @@ function paymentTotals(workspace: PriorityBooks, bills: Record<Exclude<PriorityR
   for (const id of bills.Customer.keys()) receipts.set(id, 0n);
   for (const id of bills.Stockist.keys()) payments.set(id, 0n);
   for (const payment of workspace.payments) {
-    const totals = payment.direction === "RECEIPT" ? receipts : payment.direction === "PAYMENT" ? payments : undefined;
-    const total = totals?.get(payment.partyId);
-    if (total !== undefined && included(payment.occurredAt)) totals?.set(payment.partyId, total + BigInt(payment.totalAmountPaise));
+    if (payment.direction !== "RECEIPT" && payment.direction !== "PAYMENT") continue;
+    const totals = payment.direction === "RECEIPT" ? receipts : payments;
+    const total = totals.get(payment.partyId);
+    if (total !== undefined && included(payment.occurredAt)) totals.set(payment.partyId, total + BigInt(payment.totalAmountPaise));
   }
   return { receipts, payments };
+}
+
+function addExpensePriorities(workspace: PriorityBooks, through: string, receivables: PriorityRow[], payables: PriorityRow[]) {
+  for (const profile of workspace.expenseProfiles) {
+    // Keep recurring/voided and opening logic identical to the single-profile path.
+    const balance = lotteryExpenseOutstanding(workspace, profile.id, through);
+    if (balance === 0n) continue;
+    (balance < 0n ? receivables : payables).push({
+      id: profile.id, name: expenseProfileLabel(profile, workspace.expenseCategories),
+      type: "Expense", amountPaise: balance < 0n ? -balance : balance,
+    });
+  }
 }
 
 /** One dated scan per input list, then the same priority order and exact paise totals. */
@@ -97,14 +110,8 @@ export function lotteryPriorityBalances(workspace: PriorityBooks, through: strin
     const amountPaise = (openings.get(id) ?? 0n) + (bills[type].get(id) ?? 0n) - (paid.get(id) ?? 0n);
     if (amountPaise > 0n) (type === "Stockist" ? payables : receivables).push({id, name, type, amountPaise});
   }
-  for (const profile of workspace.expenseProfiles) {
-    // Keep recurring/voided and opening logic identical to the single-profile path.
-    const balance = lotteryExpenseOutstanding(workspace, profile.id, through);
-    if (balance === 0n) continue;
-    (balance < 0n ? receivables : payables).push({
-      id: profile.id, name: expenseProfileLabel(profile, workspace.expenseCategories),
-      type: "Expense", amountPaise: balance < 0n ? -balance : balance,
-    });
-  }
-  return {receivables: receivables.sort(comparePriority), payables: payables.sort(comparePriority)};
+  addExpensePriorities(workspace, through, receivables, payables);
+  receivables.sort(comparePriority);
+  payables.sort(comparePriority);
+  return { receivables, payables };
 }

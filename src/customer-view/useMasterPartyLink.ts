@@ -10,6 +10,26 @@ function toMasterLink(link: Link): MasterShare {
     return { id:link.id, organizationId:link.company, partyId:link.party,
         organization:link.companyName, party:link.partyName, recipient:link.recipient, status:link.status, outgoing:link.outgoing };
 }
+type InviteDestination = Readonly<{
+    actor?: string;
+    name?: string;
+    context?: NativeLinkContext;
+    organization: string;
+    party: string;
+    recipient: string;
+    id: string;
+}>;
+async function sendMasterInvite({ actor, name, context, organization, party, recipient, id }: InviteDestination) {
+    if (actor && name && context) {
+        const scope: Scope = { module:'lottery', company:organization, party, companyName:context.companyName, partyName:name };
+        await requestStatementRelay(actor, { action:'invite', id, scope, recipient });
+    } else {
+        await requestKhata('party-sharing', { action:'invite', id, organization, party, recipient });
+    }
+}
+function invalidMasterInvite(ready: boolean, draft: string, native: boolean, actor?: string, name?: string, context?: NativeLinkContext) {
+    return !ready || !displayIdentity.test(draft) || (native && (!actor || !name?.trim() || !context?.companyName));
+}
 export function useMasterPartyLink(organization: string, context?: NativeLinkContext) {
     const native = androidLocalFirst();
     const actor = native ? context?.actor : undefined;
@@ -83,7 +103,7 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
         if (pending.current || (party && party !== id)) {
             return false;
         }
-        if (!ready || !displayIdentity.test(draft) || (native && (!actor || !name?.trim() || !context?.companyName))) {
+        if (invalidMasterInvite(ready, draft, native, actor, name, context)) {
             setError(true);
             return false;
         }
@@ -97,12 +117,7 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
             operation.current = { signature, id: crypto.randomUUID() };
         }
         try {
-            if (actor && name && context) {
-                const scope: Scope = { module:'lottery', company:organization, party:id, companyName:context.companyName, partyName:name };
-                await requestStatementRelay(actor, { action:'invite', id:operation.current.id, scope, recipient:draft });
-            } else {
-                await requestKhata('party-sharing', { action: 'invite', id: operation.current.id, organization, party: id, recipient: draft });
-            }
+            await sendMasterInvite({ actor, name, context, organization, party:id, recipient:draft, id:operation.current.id });
             await load(version);
             if (version === generation.current) {
                 if (currentDraft.current === draftIntent) {

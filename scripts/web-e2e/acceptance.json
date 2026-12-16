@@ -1234,7 +1234,7 @@
       "spec": "e2e-central/recent-lottery-statement.spec.ts",
       "title": "Lottery Customer view opens a 20-activity detail statement and exports landscape PDF",
       "preconditions": "Synthetic authenticated recipient protocol fixture",
-      "expected": "Daily Ledger R3 Customer View uses shared Menu and Settings. Four bottom shortcuts: Home (party to statement list, list to main app), Khata Boi, Lottery and Lottery results. At 820px and desktop use the full 15-column statement and a wide first page; A4 export is measured and a successfully launched viewer leaves the underlying app on the Customer View list. Empty, pending and shared keep one shell. Preserve latest 20 activities, compact DD/MM/YY phone, full desktop, modal drill-down, final balance and landscape PDF. No owner ledger queries.",
+      "expected": "Daily Ledger R3 Customer View uses shared Menu and Settings. Four bottom shortcuts: Home (party to statement list, list to main app), Khata Boi, Lottery and Lottery results. At 820px and desktop use the full 15-column statement and a wide first page; A4 export is measured and a successfully launched viewer leaves the underlying app on the Customer View list. Empty, pending and shared keep one shell. Preserve latest 20 activities, compact DD/MM/YY phone, full desktop, modal drill-down, final balance and landscape PDF. No owner ledger queries. Consolidated Customer View shell selector keeps the flex column, border-box sizing and zero block padding.",
       "profiles": [
         "central-mobile",
         "central-desktop"

@@ -53,6 +53,7 @@
 .customer-view.lottery-customer-shell {
   background:#fff;color:#172e4d;
   font-family:"Noto Sans Bengali","Noto Sans Devanagari",system-ui,sans-serif;
+  display:flex; flex-direction:column; min-height:100dvh; box-sizing:border-box; padding-block:0;
 }
 .lottery-customer-shell .customer-heading {
   background:#0c3571 url("../daily-ledger/assets/r3-header.png") center / 100% 100% no-repeat;
@@ -100,9 +101,6 @@
 
 
 /* Same R3 chrome textures as Daily Ledger; no statement or PDF layout rules here. */
-.customer-view.lottery-customer-shell {
-  display:flex; flex-direction:column; min-height:100dvh; box-sizing:border-box; padding-block:0;
-}
 .lottery-customer-shell .lottery-customer-chrome {
   display:block; position:sticky; top:0; z-index:5; padding:calc(4px + env(safe-area-inset-top)) .5rem 5px;
 }

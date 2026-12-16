@@ -1,35 +1,33 @@
 {
   "schema": 1,
-  "base": "75722a8fa881633b1c34990681142b949f6ae6b3",
+  "base": "e234f34c1bf01471d43ff41d0f85502b06a4252f",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/account.spec.ts": "100644:00145885bc21b4170bf6634a938564de7282af55",
-    "e2e-central/dashboard-details.spec.ts": "100644:273ef51c058be26a7f0387746bffd557cade4960",
-    "e2e-central/lottery.spec.ts": "100644:aa3127a8ae0fe55ed523ccc84239820f06b46bff",
-    "scripts/omair/registry.json": "100644:f3830ff4aea23d6c2767f36543d2b2df56c29ad2",
-    "scripts/web-e2e/acceptance.json": "100644:b016f9f83dd4a965d25ce640e3057fe13b8e6326",
-    "scripts/web-e2e/change-evidence.json": "100644:430de620b4ca60869c55245552a9a62869d54978",
-    "src/lottery/priority-balances.test.ts": "100644:d49857522e08e3bc80738409e460080fe1f380b2",
-    "src/lottery/priority-balances.ts": "100644:37d1a9594fe330d89ea751656cac55f21ce4b393",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:99ed0c683486c3c48fed8eb2a7112a2bc4027dd1"
+    "e2e-central/recent-lottery-statement.spec.ts": "100644:9513d21444751ee267108a4c6a7e98f0d7366761",
+    "scripts/web-e2e/acceptance.json": "100644:85f579bf55994ec91468b9261c1112265c5bd7f4",
+    "scripts/web-e2e/change-evidence.json": "100644:f38df258f76758ab9b69ff27d3adda13c2146cdb",
+    "src/customer-view/recent-lottery-statement.css": "100644:ab62fbd1a80873416de2532e4115c3b75b1531d9",
+    "src/customer-view/useMasterPartyLink.ts": "100644:170738ef43fd9ba0911e02cc2e72bc450ced9351",
+    "src/lottery/priority-balances.ts": "100644:4f25c0631d4f75cb3b013cace1e9d729b5820964",
+    "src/lottery/transport.test.ts": "100644:38fe8d4b0485050125b71522b85c4e46ecadf9de",
+    "src/lottery/transport.ts": "100644:266b1489e603f6524ada70b8468a855f84083d74"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/account.spec.ts",
-        "e2e-central/dashboard-details.spec.ts",
-        "e2e-central/lottery.spec.ts",
-        "scripts/omair/registry.json",
+        "e2e-central/recent-lottery-statement.spec.ts",
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "src/lottery/priority-balances.test.ts",
+        "src/customer-view/recent-lottery-statement.css",
+        "src/customer-view/useMasterPartyLink.ts",
         "src/lottery/priority-balances.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx"
+        "src/lottery/transport.test.ts",
+        "src/lottery/transport.ts"
       ],
       "features": [
         "LOT-ORG",
-        "GUIDE-LOCALE"
+        "LOT-JOURNAL"
       ],
       "controls": [],
       "views": [
@@ -39,31 +37,31 @@
       ],
       "tests": [
         "central-lottery-01",
+        "central-customer-lottery-01",
+        "central-statement-relay-01",
         "DB-PARTY-SHARING-01",
+        "DB-RELAY-01",
         "src/lottery/priority-balances.test.ts",
-        "central-dashboard-details-01",
-        "central-dashboard-details-02",
-        "central-dashboard-details-03",
-        "central-account-12"
+        "src/lottery/transport.test.ts",
+        "src/customer-view/master-party-integration.test.tsx",
+        "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "evidence": [
         "src/lottery/priority-balances.test.ts",
-        "e2e-central/lottery.spec.ts",
-        "scripts/verify-party-sharing.mjs",
-        "e2e-central/account.spec.ts",
-        "e2e-central/dashboard-details.spec.ts"
+        "src/lottery/transport.test.ts",
+        "e2e-central/recent-lottery-statement.spec.ts"
       ],
-      "problem": "The dashboard swept entire bill and payment arrays separately for every party and repeated expense evaluation across directions. Hosted Quality #406 and Full Web #107 retained retired Customer View selectors after the approved navigation change.",
-      "intent": "Remove repetitive work while retaining exact amounts and unchanged UI/transport. Retain the exact approved route/menus and recover all eight existing mobile/desktop cases without excluding or weakening assertions.",
-      "behavior": "Calculate both priority lists together using one as-of scan per input collection plus stable list sort. Bound the per-call date cache to 512 keys so unique timestamps cannot grow its memory without limit.",
-      "contract": "Same active/archive identity, through-date semantics, direction, and exact paise; no commands or payload change.",
-      "persistence": "No persistence or database changes.",
-      "verification": "Before/after synthetic parity and CPU measurements, unit edge cases, real-route Chromium assertion and SQL compatibility. Physical Android performance not verified. Cover Customer View menu and guide on both profiles, and locale-aware four-footer navigation with the previous company, report totals, no Farming, and no automatic tutorials.",
-      "reviewNotes": "Local comparison only. Results measure one CPU calculation, not network, startup, production or device performance. Chromium exposes the Results and Lottery summary as generic, not a button; use their accessible label without assigning an invented role.",
-      "scopeReason": "Both dashboard and accounting health consume the same read-only priority calculation.",
-      "testReason": "Exact totals, order, same-day cutoffs and release regression evidence are declared; timings are diagnostic, not a CI wall-clock threshold.",
+      "problem": "Strict Sonar #407 reported seven source issues despite successful functional and default quality checks.",
+      "intent": "Remove the identified complexity, nested-conditional, inline-sort and duplicate-selector findings without changing results or gates.",
+      "behavior": "Identical dashboard balances/order, source permissions/retry, profile/status routes, and Customer View shell cascade; changes only extract helper boundaries or consolidate declarations.",
+      "contract": "No settlement logic, native database, persisted models, gateway payload, release process, or authorization changes.",
+      "persistence": "Unchanged; no migration.",
+      "verification": "Before/after focused SonarJS rules plus source CSS check, direct dashboard parity, mapped unit tests and visible shell/navigation/payment tests.",
+      "reviewNotes": "Local rule reproduction is not a hosted Strict Sonar result. Verify exact SHA in GitHub Actions before any later release.",
+      "scopeReason": "Only the four Sonar-flagged source files and corresponding tests/mapping touched.",
+      "testReason": "Preserves all independent exact amounts, permission/retry assertions, CSS geometry and browser routes.",
       "syncV2": "NONE",
-      "syncReason": "No storage, relay or Sync v2 modification."
+      "syncReason": "Presentation/read-only projection and equivalent request routing only."
     }
   ]
 }

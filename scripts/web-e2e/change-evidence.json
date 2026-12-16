@@ -1632,8 +1632,8 @@
       "syncReason": "Existing seller-draft operation scope, ID, payload and authoritative receipt kept intact, with no change to ordered feed, backup, posting or cross-device policies. Sync V2 stays OFF."
     },
     "src/customer-view/useMasterPartyLink.ts": {
-      "blob": "8ea9651543aa2835fddb37391ab66ef109807473",
-      "behavior": "Use existing authorized statement relay for Android, and the existing web route otherwise; native binds actor, company, party and exact recipient after profile save.",
+      "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
+      "behavior": "Use existing authorized statement relay for Android, and the existing web route otherwise; native binds actor, company, party and exact recipient after profile save. Extract the existing invite call/recipient guard without changing scoped consent, retry or stale-promise protections.",
       "scenarios": [
         "central-lottery-01",
         "central-statement-relay-01",
@@ -1644,7 +1644,8 @@
         "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload.",
+      "reuse": "Existing native relay and web master integration assert exact request fields, no cloud fallback for native, and retry with the same key; stale selection tests assert the unchanged completion guard."
     },
     "src/demo/design.css": {
       "behavior": "Opaque unblurred Books dock; colored bold selection with no filled box or icon shadow.",
@@ -2258,8 +2259,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "82d2a1c8b5667a28f60ff969f984e7537ea157ec",
-      "behavior": "Apply shared light R3 dialog surfaces and retain top/bottom textures; remove obsolete footer popover and inherited navy menu color. Detail/table and export style unchanged. Keep compact phone layout and use available viewport width for the 15-column statement and first page at tablet or desktop widths. Do not change PDF source or viewer. Ensure the closing balance is visible at normal tablet width using an even, compact full-column table. Wide list home uses a left-aligned statement heading, separate top-right tabs and separate received/invitation columns with phone stacking unchanged.",
+      "blob": "ab62fbd1a80873416de2532e4115c3b75b1531d9",
+      "behavior": "Apply shared light R3 dialog surfaces and retain top/bottom textures; remove obsolete footer popover and inherited navy menu color. Detail/table and export style unchanged. Keep compact phone layout and use available viewport width for the 15-column statement and first page at tablet or desktop widths. Do not change PDF source or viewer. Ensure the closing balance is visible at normal tablet width using an even, compact full-column table. Wide list home uses a left-aligned statement heading, separate top-right tabs and separate received/invitation columns with phone stacking unchanged. Consolidate duplicate Customer View shell selector without changing any CSS values or other rules.",
       "scenarios": [
         "central-customer-lottery-01",
         "central-customer-statement-01",
@@ -2358,8 +2359,8 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "src/lottery/transport.ts": {
-      "blob": "d07b819069a15cc29470a3df4e2d2f1c378031c7",
-      "behavior": "Use PATCH status for reversible party lifecycle; retain idempotent operation IDs and no DELETE route.",
+      "blob": "266b1489e603f6524ada70b8468a855f84083d74",
+      "behavior": "Use PATCH status for reversible party lifecycle; retain idempotent operation IDs and no DELETE route. Extract the existing party subroute; preserve method validation, route party identity and write/retry operation IDs.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01"
@@ -2518,8 +2519,8 @@
       "syncReason": "Text-only display; existing scoped Lottery storage, consent and payment contracts remain unchanged."
     },
     "src/lottery/priority-balances.ts": {
-      "blob": "37d1a9594fe330d89ea751656cac55f21ce4b393",
-      "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes.",
+      "blob": "4f25c0631d4f75cb3b013cace1e9d729b5820964",
+      "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes. Flatten payment-direction filtering, extract unchanged expense row projection and sort the same local arrays separately.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01"
@@ -2529,7 +2530,8 @@
         "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched."
+      "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched.",
+      "reuse": "Existing exact BigInt/cutoff, archived and same-day tie tests exercise identical amounts and order, independently replayed against the old projection."
     }
   }
 }

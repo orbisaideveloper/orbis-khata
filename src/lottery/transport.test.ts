@@ -129,3 +129,21 @@ it('uses a scoped, idempotent status command instead of deleting a party',async(
  expect(bridge.request.mock.calls[2][1].operationId).not.toEqual(first.operationId);
  await expect(lotteryFetch('/lottery/parties/party/status',{method:'DELETE'})).rejects.toThrow('LOTTERY_ROUTE_NOT_SUPPORTED');
 });
+
+it('keeps status routes strict and binds both party writes to the route identity', async () => {
+ const body=JSON.stringify({organizationId:'org',partyId:'other',active:false});
+ for(const [path,method] of [
+  ['/lottery/parties/party/status','POST'],['/lottery/parties/party/status/extra','PATCH'],
+ ] as const) {
+  await expect(lotteryFetch(path,{method,body})).rejects.toThrow('LOTTERY_ROUTE_NOT_SUPPORTED');
+ }
+ expect(bridge.request).not.toHaveBeenCalled();
+ for(const [path,expected] of [
+  ['/lottery/parties/party/profile','updatePartyProfile'],['/lottery/parties/party/status','setPartyActive'],
+ ] as const) {
+  await lotteryFetch(path,{method:'PATCH',body});
+  expect(bridge.request).toHaveBeenLastCalledWith('lottery',{
+   method:expected,payload:{organizationId:'org',partyId:'party',active:false},operationId:expect.any(String),
+  });
+ }
+});
