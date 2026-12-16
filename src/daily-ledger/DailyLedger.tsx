@@ -2534,12 +2534,14 @@ function LedgerReports({ entries, language, day, categoryRecords, categoryAssign
       {mode !== 'range' && <button type="button" onClick={() => setMode('range')}>{t('budgetDateRange')}</button>}
       <button type="button" aria-pressed={yearly} onClick={() => setMode('year')}>{t('budgetYear')}</button>
     </div>
-    {mode === 'range' ? <div className="r3-range-controls r3-range-report-controls">
+    {mode === 'range' && <div className="r3-range-controls r3-range-report-controls">
         <span className="r3-range-current">{t('budgetDateRange')}</span>
         <RangeDates range={range} day={day} language={language} change={setRange}/>
-      </div> : yearly ? <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
+      </div>}
+    {yearly && <select aria-label={t('budgetYear')} value={year} onChange={event => setYear(event.target.value)}>
         {Array.from(new Set([day.slice(0, 4), ...entries.map(({ command }) => command.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a)).map(value => <option key={value}>{value}</option>)}
-      </select> : <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
+      </select>}
+    {mode === 'month' && <label>{t('reportMonth')}<input type="month" value={period} max={day.slice(0, 7)}
       onChange={event => { if (event.target.value) setPeriod(event.target.value) }}/></label>}
     {(mode !== 'range' || validBudgetRange(range, day)) &&
       <ReportOverview entries={entries} language={language} range={mode === 'range' ? range : statementRange()}

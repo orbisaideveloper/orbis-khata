@@ -1299,6 +1299,12 @@ test('Daily Ledger filters exact budget dates and reports EMI separately', async
 
     await (await dailyMenu(page)).getByRole('button',{name:'Reports',exact:true}).click();
     const report=shell.locator('.daily-report-page');
+    const monthPicker = report.locator('input[type=month]');
+    const yearPicker = report.getByRole('combobox',{name:'Year',exact:true});
+    const startDate = report.getByLabel('Start date');
+    await expect(monthPicker).toBeVisible();
+    await expect(yearPicker).toHaveCount(0);
+    await expect(startDate).toHaveCount(0);
     await expect(report.locator('li').filter({has:page.getByText('EMI',{exact:true})})).toHaveText(/EMI.*₹100\.00/);
     await expect(report.locator('li').filter({has:page.getByText('Monthly bills',{exact:true})})).toHaveText(/Monthly bills.*₹20\.00/);
     await expect(report.locator('.daily-page-summary')).toContainText('₹800.00');
@@ -1316,9 +1322,15 @@ test('Daily Ledger filters exact budget dates and reports EMI separately', async
     };
     await verifyWorkbook('monthly-emi.xlsx');
     await report.getByRole('button',{name:'Year',exact:true}).click();
+    await expect(yearPicker).toBeVisible();
+    await expect(monthPicker).toHaveCount(0);
+    await expect(startDate).toHaveCount(0);
     await expect(report.locator('li').filter({has:page.getByText('EMI',{exact:true})})).toHaveText(/EMI.*₹100\.00/);
     await verifyWorkbook('yearly-emi.xlsx');
     await report.getByRole('button',{name:'Date range',exact:true}).click();
+    await expect(startDate).toBeVisible();
+    await expect(monthPicker).toHaveCount(0);
+    await expect(yearPicker).toHaveCount(0);
     await report.getByLabel('Start date').fill('2026-11-30');
     await report.getByLabel('End date').fill('2026-12-02');
     await expect(report.locator('.r3-range-totals dd')).toHaveText(['₹810.00','₹690.00','₹100.00','₹20.00']);
