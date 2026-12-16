@@ -1,29 +1,17 @@
 {
   "schema": 1,
-  "base": "e234f34c1bf01471d43ff41d0f85502b06a4252f",
+  "base": "3795ee4cc84e9d729cd880f68e251465d5c442b0",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/recent-lottery-statement.spec.ts": "100644:9513d21444751ee267108a4c6a7e98f0d7366761",
-    "scripts/web-e2e/acceptance.json": "100644:85f579bf55994ec91468b9261c1112265c5bd7f4",
-    "scripts/web-e2e/change-evidence.json": "100644:f38df258f76758ab9b69ff27d3adda13c2146cdb",
-    "src/customer-view/recent-lottery-statement.css": "100644:ab62fbd1a80873416de2532e4115c3b75b1531d9",
-    "src/customer-view/useMasterPartyLink.ts": "100644:170738ef43fd9ba0911e02cc2e72bc450ced9351",
-    "src/lottery/priority-balances.ts": "100644:4f25c0631d4f75cb3b013cace1e9d729b5820964",
-    "src/lottery/transport.test.ts": "100644:38fe8d4b0485050125b71522b85c4e46ecadf9de",
-    "src/lottery/transport.ts": "100644:266b1489e603f6524ada70b8468a855f84083d74"
+    "package-lock.json": "100644:79d1460760724bb56f9506b3175df96f68de4a88",
+    "package.json": "100644:c8bdc2a49f5a539076886b3f85d29a51fdf093a6"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/recent-lottery-statement.spec.ts",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/recent-lottery-statement.css",
-        "src/customer-view/useMasterPartyLink.ts",
-        "src/lottery/priority-balances.ts",
-        "src/lottery/transport.test.ts",
-        "src/lottery/transport.ts"
+        "package-lock.json",
+        "package.json"
       ],
       "features": [
         "LOT-ORG",
@@ -32,36 +20,30 @@
       "controls": [],
       "views": [
         "B01",
-        "B05",
         "B10"
       ],
       "tests": [
         "central-lottery-01",
         "central-customer-lottery-01",
-        "central-statement-relay-01",
-        "DB-PARTY-SHARING-01",
-        "DB-RELAY-01",
-        "src/lottery/priority-balances.test.ts",
-        "src/lottery/transport.test.ts",
-        "src/customer-view/master-party-integration.test.tsx",
-        "src/customer-view/MasterPartyLink.test.tsx"
+        "scripts/audit-advisory-gate.test.mjs"
       ],
       "evidence": [
-        "src/lottery/priority-balances.test.ts",
-        "src/lottery/transport.test.ts",
-        "e2e-central/recent-lottery-statement.spec.ts"
+        "scripts/audit-advisory-gate.mjs",
+        "scripts/audit-advisory-gate.test.mjs",
+        "pwa/worker-check.mjs",
+        "package-lock.json"
       ],
-      "problem": "Strict Sonar #407 reported seven source issues despite successful functional and default quality checks.",
-      "intent": "Remove the identified complexity, nested-conditional, inline-sort and duplicate-selector findings without changing results or gates.",
-      "behavior": "Identical dashboard balances/order, source permissions/retry, profile/status routes, and Customer View shell cascade; changes only extract helper boundaries or consolidate declarations.",
-      "contract": "No settlement logic, native database, persisted models, gateway payload, release process, or authorization changes.",
-      "persistence": "Unchanged; no migration.",
-      "verification": "Before/after focused SonarJS rules plus source CSS check, direct dashboard parity, mapped unit tests and visible shell/navigation/payment tests.",
-      "reviewNotes": "Local rule reproduction is not a hosted Strict Sonar result. Verify exact SHA in GitHub Actions before any later release.",
-      "scopeReason": "Only the four Sonar-flagged source files and corresponding tests/mapping touched.",
-      "testReason": "Preserves all independent exact amounts, permission/retry assertions, CSS geometry and browser routes.",
+      "problem": "Khata Quality #408 blocked the existing Vite 8.3.5 pin at the unchanged full npm advisory gate.",
+      "intent": "Take the official Vite 8.3.7 security patch and required lockfile dependencies only.",
+      "behavior": "Vite and its resolved tooling dependencies change; no product source, calculations, controls, or test/gate policies change.",
+      "contract": "Package lock resolves the patched build and test toolchain; application and gateway contracts are untouched.",
+      "persistence": "No storage, migration, data or release changes.",
+      "verification": "Run the existing unchanged advisory gate and policy tests, production/PWA build, Vitest baseline and browser checks.",
+      "reviewNotes": "Rerun hosted Quality (including Strict Sonar), browser, Android and recovery on the new exact SHA before any release.",
+      "scopeReason": "Smallest supported Vite 8.3 security patch; lockfile churn bounded to its required dependency resolution.",
+      "testReason": "This dev-tool-only update uses the existing security gate and relevant build and regression contracts without test changes.",
       "syncV2": "NONE",
-      "syncReason": "Presentation/read-only projection and equivalent request routing only."
+      "syncReason": "Pinned build-tool dependencies and evidence only; no runtime Sync changes."
     }
   ]
 }
