@@ -28,8 +28,8 @@
         "syncReason": "Link, exact schema, tenant checks, relay wire protocol, journal, storage and Sync v2 unchanged."
       },
       "src/accounting/ExpensePayment.tsx": {
-        "blob": "60b713774002e437f2e07287f8cead433f6705cc",
-        "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen.",
+        "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",
+        "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen. Render the same localized pending-payment notice using a dedicated read-only formatter, including the scheduled-profile fallback.",
         "scenarios": [
           "central-expense-payment-recovery-01"
         ],

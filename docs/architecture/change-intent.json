@@ -1,27 +1,23 @@
 {
   "schema": 1,
-  "base": "60754325a91fdb720f5f26cdc2f7159cd61d31a7",
+  "base": "a5bb8b329f0f15729bd6f06da5d640e68b67a33d",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:432279f4cfe71b9c5adc87a5bd716f96d990bf11",
-    "src/accounting/ExpenseRecordDetail.tsx": "100644:c4c17983ca411c8c8eeb6b593fa3cede6e5e72f1",
-    "src/accounting/RecordDetail.tsx": "100644:fca03c9146391a8bcbc51b9f0ded584dd3c7cb3d",
-    "src/accounting/use-record-dialog.test.tsx": "100644:d7e1eeac13d6eb66928f09ddab83a98611aae5d7",
-    "src/accounting/use-record-dialog.ts": "100644:cc91b248c92cc4d71192010a27a6c478263d26d5"
+    "scripts/web-e2e/change-evidence.json": "100644:4bf62af4fd59966ce81f98593b96fba2a5ced2a2",
+    "src/accounting/ExpensePayment.test.tsx": "100644:fb27ae1eaac645ad2d044e26e56ecde06f0f8b54",
+    "src/accounting/ExpensePayment.tsx": "100644:ce7d160fd846d033535e476a34c5624a6bdaa01f"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
         "scripts/web-e2e/change-evidence.json",
-        "src/accounting/ExpenseRecordDetail.tsx",
-        "src/accounting/RecordDetail.tsx",
-        "src/accounting/use-record-dialog.test.tsx",
-        "src/accounting/use-record-dialog.ts"
+        "src/accounting/ExpensePayment.test.tsx",
+        "src/accounting/ExpensePayment.tsx"
       ],
       "features": [
-        "KB-CORRECTION",
-        "KB-EXPENSES"
+        "KB-EXPENSES",
+        "KB-RECEIVE-PAY"
       ],
       "controls": [],
       "views": [
@@ -29,27 +25,26 @@
         "B10"
       ],
       "tests": [
-        "src/accounting/use-record-dialog.test.tsx",
-        "src/accounting/RecordDetail.test.tsx",
-        "src/accounting/ExpenseRecordDetail.test.tsx",
-        "e2e-central/khata-correction.spec.ts",
-        "e2e-central/khata-expense-correction.spec.ts"
+        "src/accounting/ExpensePayment.test.tsx",
+        "src/accounting/expense-contract.test.ts",
+        "src/expense-profiles/ExpenseProfiles.test.tsx",
+        "e2e-central/expense-payment-recovery.spec.ts"
       ],
       "evidence": [
         "scripts/web-e2e/change-evidence.json",
         "scripts/web-e2e/acceptance.json"
       ],
-      "problem": "Quality #412 stopped before Sonar on one JSCPD clone in voucher and expense details.",
-      "intent": "Share the guarded modal lifecycle in the existing hook, without relaxing the duplicate check.",
-      "behavior": "Close and Android Back stay blocked while the correction is pending. When it settles, Back returns from an open nested ledger first.",
-      "contract": "Confirmation prompts, money, correction and replacement IDs, and workspace writer payloads stay unchanged.",
-      "persistence": "Transient modal state only; no persisted schema, write, data or Edge change.",
-      "verification": "Baseline one clone, candidate zero with unchanged JSCPD; same correction component/browser evidence and new nested Back regression.",
-      "reviewNotes": "Web E2E #114 passed on baseline and needs no workflow change.",
-      "scopeReason": "Two existing callers, their shared modal hook, focused test and exact mappings.",
-      "testReason": "The hook test verifies dismissal order; entrypoint suites assert exact adjustment, reversal and pending retry behavior.",
+      "problem": "Quality #413 failed strict open-issue policy on ExpensePayment cognitive complexity 23 > 15.",
+      "intent": "Extract pending expense payment formatting from payment orchestration; keep the original presentation markup and control identities.",
+      "behavior": "Same localized notice, exact saved amount, method, date, account and category are rendered. Missing scheduled profile falls back without writing, submitting or clearing the retained command.",
+      "contract": "Existing expense-post and expense-profiles requests, validated IDs, retry and confirmation remain unchanged.",
+      "persistence": "No changes to storage keys, financial instructions, uploaded files, or production records.",
+      "verification": "Reproduce and clear the same SonarJS cognitive-complexity threshold locally; named component and compiled recovery journeys.",
+      "reviewNotes": "Android #286 instrumentation failure separate; no unsupported attribution or gate edits.",
+      "scopeReason": "Only the pending-payment view and existing mapped test changed; no new UI controls.",
+      "testReason": "Scheduled and ordinary retries preserve exact inputs. New missing-profile test observes fallback, no post and retained session bytes.",
       "syncV2": "NONE",
-      "syncReason": "No synchronization, persistence, transport, account data or policy change."
+      "syncReason": "Read-only presentation only; no protocol, posting, activation, or settings changes."
     }
   ]
 }

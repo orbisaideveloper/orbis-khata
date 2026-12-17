@@ -94,3 +94,18 @@ it('leaves a pending salary or bill setup command on its own screen without post
  expect(fixture.request.mock.calls.every(([,value])=>(value as ProfileCommand).action==='list')).toBe(true);
  expect(sessionStorage.getItem(key)).toBe(raw);
 });
+
+it('shows the exact retained scheduled payment even if the profile is absent from the loaded account list', async () => {
+ const command:ProfileCommand={company,action:'pay',operationId:crypto.randomUUID(),payment:{id:crypto.randomUUID(),profileId:crypto.randomUUID(),date:'2026-11-29',amount:'3210',method:'bank'}};
+ const key=`orbis.expense-profiles.pending.v1:owner:${company}`;
+ const raw=JSON.stringify(command);
+ sessionStorage.setItem(key,raw);
+ const fixture=mount();
+ const notice=await screen.findByText('Unconfirmed expense payment',{exact:true});
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Retry same payment'})).toBeEnabled());
+ expect(notice.closest('output')).toHaveTextContent('Account name unavailable · Bank · 2026-11-29 · ₹32.10');
+ expect(screen.queryByLabelText('Settlement')).not.toBeInTheDocument();
+ expect(fixture.request).not.toHaveBeenCalledWith('expense-profiles',command);
+ expect(fixture.post).not.toHaveBeenCalled();
+ expect(sessionStorage.getItem(key)).toBe(raw);
+});

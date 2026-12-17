@@ -24,6 +24,16 @@ function readPending(user:string,company:string):Pending|'salary-and-bills'|null
   const command=restoreExpense(user,company);return command?{operation:'expense-post',command}:null;
  }catch{return null;}
 }
+function pendingExpenseDetails(pending:Pending,data:ProfileState|null,language:Language){
+ const l=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en);
+ const isScheduled=pending.operation==='expense-profiles';
+ const retained=isScheduled?pending.command.payment:pending.command;
+ const profile=isScheduled?data?.profiles.find(row=>row.id===pending.command.payment.profileId):null;
+ const account=isScheduled?(profile?.name??l('হিসাবের নাম পাওয়া যায়নি','खाते का नाम उपलब्ध नहीं','Account name unavailable')):pending.command.payee;
+ const category=isScheduled?data?.categories.find(row=>row.id===profile?.categoryId)?.name:pending.command.category;
+ const method=retained.method==='bank'?l('ব্যাংক','बैंक','Bank'):l('নগদ','नकद','Cash');
+ return [account,category,method,retained.date,money(retained.amount)].filter(Boolean).join(' · ');
+}
 export function ExpensePayment({company,userId,language,onChanged}:Readonly<{company:string;userId:string;language:Language;onChanged:()=>void}>){
  const {request}=useWorkspaceSettings(company,true),[data,setData]=useState<ProfileState|null>(null),[failed,setFailed]=useState(false),[reload,setReload]=useState(0);
  const [recovery]=useState(()=>readPending(userId,company));
@@ -63,14 +73,7 @@ export function ExpensePayment({company,userId,language,onChanged}:Readonly<{com
    setMessage(billError(error,language,l('সেভ নিশ্চিত নয়। একই পেমেন্ট আবার পাঠান।','सहेजना अनिश्चित है। वही भुगतान फिर भेजें।','Save not confirmed. Retry the same payment.')));
   }finally{guard.current=false;setBusy(false);}
  }
- const retained=pending?.operation==='expense-profiles'?pending.command.payment:pending?.command;
- const retainedProfile=pending?.operation==='expense-profiles'?data?.profiles.find(row=>row.id===pending.command.payment.profileId):null;
- const details=retained?[
-  pending?.operation==='expense-post'?pending.command.payee:retainedProfile?.name??l('হিসাবের নাম পাওয়া যায়নি','खाते का नाम उपलब्ध नहीं','Account name unavailable'),
-  pending?.operation==='expense-post'?pending.command.category:data?.categories.find(row=>row.id===retainedProfile?.categoryId)?.name,
-  retained.method==='bank'?l('ব্যাংক','बैंक','Bank'):l('নগদ','नकद','Cash'),
-  retained.date,money(retained.amount),
- ].filter(Boolean).join(' · '):'';
+ const details=pending?pendingExpenseDetails(pending,data,language):'';
  return <section className="expense-payment"><h3>{l('খরচের পেমেন্ট','खर्च भुगतान','Expense payment')}</h3>{failed&&<output role="alert">{l('হিসাব পড়া যায়নি।','खाता उपलब्ध नहीं।','Accounts unavailable.')}<button type="button" onClick={()=>setReload(n=>n+1)}>{l('আবার চেষ্টা','पुनः प्रयास','Retry')}</button></output>}{!data&&!failed&&<output>{l('লোড হচ্ছে…','लोड हो रहा है…','Loading…')}</output>}
  {blocked?<output role="alert">{l('আগের সেভ বাকি। শেষ করতে বেতন ও বিল খুলুন।','पिछली प्रविष्टि अधूरी है। उसे पूरा करने के लिए वेतन और बिल खोलें।','A previous save is pending. Open Salary and bills to finish it.')}</output>:<form onSubmit={event=>{event.preventDefault();void save();}}>{pending?<output className="books-hint"><strong>{l('খরচের পেমেন্ট সেভ নিশ্চিত নয়','खर्च भुगतान की पुष्टि नहीं हुई','Unconfirmed expense payment')}</strong>{' · '}{details}</output>:<fieldset disabled={busy||!data}><label>{l('কাকে দেওয়া','किसे दिया','Paid to')}<select value={selected} onChange={event=>{setSelected(event.target.value);setName('');}}><option value="">{l('সাধারণ খরচ','सामान्य खर्च','Ordinary expense')}</option>{data?.profiles.map(p=><option key={p.id} value={p.id}>{p.name} · {data.categories.find(c=>c.id===p.categoryId)?.name}</option>)}</select></label>
  {!profile&&<><label>{l('নাম','नाम','Name')}<input value={name} onChange={e=>setName(e.target.value)} maxLength={120}/></label><label>{l('ক্যাটাগরি','श्रेणी','Category')}<input required value={category} onChange={e=>setCategory(e.target.value)} maxLength={80}/></label></>}
