@@ -169,7 +169,7 @@
       "spec": "e2e-central/business-reports.spec.ts",
       "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials. Bill and payment filter state resets on explicit tab changes without posting. Explicit refresh repeats the scoped read and retains the exact in/out projection without posting. Invalid fractional precision and cancellation post nothing; one valid bank expense remains after reload.",
+      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials. Bill and payment filter state resets on explicit tab changes without posting. Explicit refresh repeats the scoped read and retains the exact in/out projection without posting. Invalid fractional precision and cancellation post nothing; one valid bank expense remains after reload. Each of the six summary cards opens the correct filtered totals. Bill reference and receipt drill-down read the exact company record and preserve the selection on Close. A mismatched snapshot exposes no totals; Retry rereads the identical company/date range and preserves the selected projection without posting. Closing-stock disclosure opens and closes with the exact 6 litre / ₹60 value. Expense choice verifies select, add-to-catalog, ArrowDown, Escape and focus-out, without an expense post.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -665,7 +665,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
+      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -681,7 +681,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
+      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -697,7 +697,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
+      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"

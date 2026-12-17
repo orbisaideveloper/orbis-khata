@@ -110,3 +110,9 @@ Batch 15 binds the party link in the voucher, nested ledger Back callback, and P
 Batch 16 / Quality #415: a slow transfer acknowledgement reproduces the old test failure because mocked stock changes before the UI refresh and an early filter selection is reset by the refresh. The regression now gates the interaction on the refreshed exact-company report showing both warehouse quantities, keeps the original UI assertions, and verifies stock search without another write. No timeout or application behavior changed.
 
 - Batch 17 (stock recovery/detail): existing BN/HI/EN stock scenarios assert a failed scoped read never displays stale stock, Retry rereads the same scope without posting, Feed detail shows Main 3 kg and Shop 2 kg, and Back restores aggregate 5 without posting. Real device and hosted certification are separate.
+
+- Batch 18 (Business Reports): mobile/desktop coverage for all six summary drill filters and totals, exact bill reference and payment movement drill-down, and read-only recovery after a mixed snapshot. Mutation callbacks for the embedded detail components remain open.
+
+- Wide mapping checkpoint: reviewed exact source positions and handlers for the remaining registered scope before testing. Business reports, inventory and expense selector now verify inventory disclosure, actual item selection and the expense picker’s toggle, keyboard dismissal, focus exit, catalog-only add and option selection. No posting from these flows. Open controls remain open; static inventory is not acceptance.
+
+- Quality #416 remediation: scope-preserving Customer View fallback and same-company/party deduplication; QR camera capture, error preservation, no unexpected result lookup. No check or threshold changed.

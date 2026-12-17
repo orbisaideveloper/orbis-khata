@@ -94,35 +94,35 @@
       "syncImpact": "NONE",
       "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
-      "src/accounting/ExpensePayment.tsx": {
-        "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",
-        "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen. Render the same localized pending-payment notice using a dedicated read-only formatter, including the scheduled-profile fallback.",
-        "scenarios": [
-          "central-expense-payment-recovery-01"
-        ],
-        "tests": [
-          "src/accounting/ExpensePayment.test.tsx",
-          "src/expense-profiles/ExpenseProfiles.test.tsx",
-          "src/accounting/expense-contract.test.ts"
-        ],
-        "syncImpact": "NONE",
-        "syncReason": "No gateway, schema, storage key or payment posting contract changes. Valid abandoned payment replay stays byte-equivalent and unrelated draft is untouched."
-      },
-      "src/accounting/ExpenseRecordDetail.tsx": {
-        "blob": "c4c17983ca411c8c8eeb6b593fa3cede6e5e72f1",
-        "behavior": "Block native dismissal and duplicate submissions during a posted expense correction, retaining existing retry and acknowledgement behavior. Use the same pending dismissal guard for expense and voucher details without changing either record-writing path.",
-        "scenarios": [
-          "central-khata-expense-correction-01"
-        ],
-        "tests": [
-          "src/accounting/ExpenseRecordDetail.test.tsx",
-          "src/accounting/expense-contract.test.ts",
-          "src/accounting/workspace.test.ts",
-          "src/accounting/use-record-dialog.test.tsx"
-        ],
-        "syncImpact": "NONE",
-        "syncReason": "Only guards modal and request lifecycle; exact reversal/replacement request, money and persistence rules unchanged."
-      },
+    "src/accounting/ExpensePayment.tsx": {
+      "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",
+      "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen. Render the same localized pending-payment notice using a dedicated read-only formatter, including the scheduled-profile fallback.",
+      "scenarios": [
+        "central-expense-payment-recovery-01"
+      ],
+      "tests": [
+        "src/accounting/ExpensePayment.test.tsx",
+        "src/expense-profiles/ExpenseProfiles.test.tsx",
+        "src/accounting/expense-contract.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "No gateway, schema, storage key or payment posting contract changes. Valid abandoned payment replay stays byte-equivalent and unrelated draft is untouched."
+    },
+    "src/accounting/ExpenseRecordDetail.tsx": {
+      "blob": "c4c17983ca411c8c8eeb6b593fa3cede6e5e72f1",
+      "behavior": "Block native dismissal and duplicate submissions during a posted expense correction, retaining existing retry and acknowledgement behavior. Use the same pending dismissal guard for expense and voucher details without changing either record-writing path.",
+      "scenarios": [
+        "central-khata-expense-correction-01"
+      ],
+      "tests": [
+        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "src/accounting/expense-contract.test.ts",
+        "src/accounting/workspace.test.ts",
+        "src/accounting/use-record-dialog.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only guards modal and request lifecycle; exact reversal/replacement request, money and persistence rules unchanged."
+    },
     "src/books-navigation.tsx": {
       "blob": "bb607ee517fd0851dcd1cbc0971002e1cda23a59",
       "behavior": "Dispatch the existing cancelable Back event from document so modal capture has priority over underlying Khata routes.",
@@ -178,14 +178,14 @@
       "syncReason": "Same client sessionStorage key, company and owner boundaries, exact request payload and unchanged posting path. No new backend contract, sync rollout or database write."
     },
     "scripts/lottery-results/api_schedule.py": {
-        "behavior": "Recheck due government draw PDFs without a commercial-provider row; preserve existing links, skip unpublished slots, and cap each check.",
-        "blob": "836a991d34e82d595e283ef0b8820a532a5ebd49",
-        "scenarios": [],
-        "tests": [
-            "tests/lottery/official-gazette-ci.test.ts"
-        ],
-        "syncImpact": "NONE",
-        "syncReason": "Public PDF link metadata only. No ledger, user records, balance, backup or Sync v2 contract changes."
+      "behavior": "Recheck due government draw PDFs without a commercial-provider row; preserve existing links, skip unpublished slots, and cap each check.",
+      "blob": "836a991d34e82d595e283ef0b8820a532a5ebd49",
+      "scenarios": [],
+      "tests": [
+        "tests/lottery/official-gazette-ci.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Public PDF link metadata only. No ledger, user records, balance, backup or Sync v2 contract changes."
     },
     "src/ModulePicker.tsx": {
       "behavior": "Restore only the currently offered modules; omit the dormant Farming placeholder. Remove the hidden Farming placeholder and references in active module presentation.",
@@ -356,8 +356,8 @@
       "syncReason": "Only controls when the existing browse-only card subtree is mounted; no financial, data, schema or Sync v2 contract changes."
     },
     "src/lottery-results/qr-reader.ts": {
-      "blob": "6fa68c31ab87c7cdc642f8b532b414140509888f",
-      "behavior": "Preserve the serial retry and full frame; ask for optional continuous focus/exposure and try one bounded contrast recovery after normal misses.",
+      "blob": "065a0e69ca8255f1010c1ce62c514aac23b18a6a",
+      "behavior": "Comply with catch error naming while throwing the exact original QR decoding failure on bounded contrast misses.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-qr-local-01"
@@ -369,7 +369,8 @@
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
+      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change.",
+      "reuse": "Existing QR reader tests assert selective retry and identity of the original full-frame error; compiled browser scenario verifies camera stops without triggering result lookup."
     },
     "vitest.config.ts": {
       "blob": "898d2e5ddb0187eb3d5a54fa7d8d852b55c82382",
@@ -2393,11 +2394,12 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "bc1ad6da74be28e2f5d1171d30325fce02a250ee",
-      "behavior": "Display device-saved Lottery copies in the main tabs with stable scope deduplication over the unchanged legacy statement path.",
+      "blob": "5557f0baf35376111f64d4af890d82f3497542f6",
+      "behavior": "Use direct typed data for the received-list fallback. Preserve refresh/accept/open, suppression while busy/error, and accurate organization/party deduplication.",
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/LotteryStatementHome.test.tsx"
+        "src/customer-view/LotteryStatementHome.test.tsx",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
       ],
       "scenarios": [
         "central-statement-relay-publish-01",
@@ -2424,10 +2426,11 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "7f56f3709ee3c3076c230c5a60da1711f9742da2",
-      "behavior": "Show exact sent/received Lottery scope and per-link failed stage without mixing with Khata or reading other actors.",
+      "blob": "8d87dc070ca0be836d0227ae88c5d7129192d4b2",
+      "behavior": "Render received fallback through a top-level ShareList; reject unpublished outgoing data before choosing the sent or received copy. Scope matching unchanged.",
       "tests": [
-        "src/customer-view/LotteryStatementHome.test.tsx"
+        "src/customer-view/LotteryStatementHome.test.tsx",
+        "src/customer-view/RecentLotteryStatement.test.tsx"
       ],
       "scenarios": [
         "central-statement-relay-publish-01",

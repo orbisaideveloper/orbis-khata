@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
 import { today } from '../accounting/model'
 import { sameScope, type Cache, type LocalLink } from './relay/model'
 import { RelayStatement } from './relay/RelayStatement'
+import { ShareList } from './ShareList'
 import { readRelayCache } from './relay/storage'
 import { relayStages, relayStageText, sentStatus } from './relay/status'
 
@@ -36,7 +37,8 @@ function useLocalStatements(actor?: string) {
 
 function statementCopy(item: LocalLink) {
   if (item.link.status !== 'accepted') return undefined
-  const copy = item.link.outgoing && !item.publishedRevision ? undefined : (item.link.outgoing ? item.published : item.dataset)
+  if (item.link.outgoing && !item.publishedRevision) return undefined
+  const copy = item.link.outgoing ? item.published : item.dataset
   return copy && sameScope(copy.scope, item.link) ? copy : undefined
 }
 
@@ -80,14 +82,17 @@ function OrganizationStatements({ items, language, sent, actor }: Readonly<{item
     </section>)}</div>
 }
 
-export function LotteryStatementHome({ actor, language, received }: Readonly<{
-  actor?: string; language: Language; received: (relayShown: boolean, delivered: ReadonlySet<string>) => ReactNode
+export function LotteryStatementHome({ actor, language, incoming }: Readonly<{
+  actor?: string; language: Language; incoming?: ComponentProps<typeof ShareList>
 }>) {
   const [sent, setSent] = useState(false)
   const { cache, failed } = useLocalStatements(actor)
   const t: Text = (bn, hi, en) => inLanguage(language, bn, hi, en)
   const items = Object.values(cache.links).filter(item => item.link.module === 'lottery' && item.link.outgoing === sent &&
     (sent ? item.link.status !== 'revoked' : Boolean(statementCopy(item) || (item.link.status === 'accepted' && relayStages(actor).has(item.link.id)))))
+  const delivered = new Set(items.filter(statementCopy).map(({ link }) => link.company + ':' + link.party))
+  const fallbackLinks = incoming?.links.filter(link =>
+    link.status !== 'accepted' || !delivered.has(link.organizationId + ':' + link.partyId))
   return <section className="lottery-customer-home">
     <div className="lottery-customer-switch">
       <button type="button" aria-pressed={!sent} onClick={() => setSent(false)}>{t('আমাকে পাঠানো', 'मुझे भेजे गए', 'Sent to me')}</button>
@@ -98,6 +103,7 @@ export function LotteryStatementHome({ actor, language, received }: Readonly<{
     {failed && <p role="alert">{t('এই ফোনের কপি পড়া যায়নি।', 'फ़ोन की प्रति नहीं पढ़ी जा सकी।', 'Could not read the copies on this device.')}</p>}
     {items.length > 0 && <OrganizationStatements key={String(sent)} items={items} language={language} sent={sent} actor={actor}/>}
     {sent && !failed && items.length === 0 && <p className="lottery-customer-empty">{t('পাঠানো লটারির হিসাব নেই।', 'भेजे गए लॉटरी विवरण नहीं हैं।', 'No outgoing Lottery statements.')}</p>}
-    {!sent && received(items.length > 0 || failed, new Set(items.filter(statementCopy).map(({link}) => link.company + ':' + link.party)))}
+    {!sent && incoming && <ShareList {...incoming} links={fallbackLinks ?? []} compact
+      showEmpty={incoming.showEmpty && items.length === 0 && !failed}/>}
   </section>
 }

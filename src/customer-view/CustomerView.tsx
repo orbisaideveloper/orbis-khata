@@ -168,9 +168,8 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
  {!home && !compact && <div className="customer-actions lottery-customer-statement-actions">{refreshAction}</div>}
  {showLegacyIntro && <div className="customer-intro"><strong>{t('readonlyTitle')}</strong><p>{t('readonly')}</p></div>}
  {busy && <output>{t('busy')}</output>}{error && <p role="alert">{t('error')}</p>}
- {home && <LotteryStatementHome key={actor} actor={actor} language={language} received={(relayShown, delivered) =>
-     <ShareList {...shareProps} links={links.filter(link => link.status !== 'accepted' ||
-       !delivered.has(link.organizationId + ':' + link.partyId))} compact showEmpty={!relayShown && !busy && !error}/>}/>}
+ {home && <LotteryStatementHome key={actor} actor={actor} language={language}
+   incoming={{ ...shareProps, showEmpty: !busy && !error }}/>}
  {home && <details className="lottery-customer-management">
  <summary>{inLanguage(language, 'লিঙ্ক ও অন্যান্য অপশন', 'लिंक और अन्य विकल्प', 'Links and other options')}</summary>
  <div className="customer-actions">{refreshAction}</div>

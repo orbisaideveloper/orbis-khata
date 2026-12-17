@@ -9,7 +9,9 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  const entry={id:purchase.id,party_id:party.id,party_name:party.name,effective_date:day,kind:'purchase',amount_minor:'10000',reference:'1',debit_account:'purchases',credit_account:'payable',reversed:false,note:''};
  const trade={balances:{cash:{opening:'0',movement:'-1000',closing:'-1000'},bank:{opening:'0',movement:'-500',closing:'-500'}},ledger_balances:{},parties:[party],entries:[entry,{...entry,id:sale.id,kind:'sale',reference:'2',amount_minor:'8000',debit_account:'receivable',credit_account:'sales'},{...entry,id:'r',kind:'receipt',amount_minor:'2000',debit_account:'cash',credit_account:'receivable'},{...entry,id:'p',kind:'payment',amount_minor:'3000',debit_account:'payable',credit_account:'cash'}],count:4,as_of:day};
  const expenses={balances:{expenses:{opening:'0',movement:'500',closing:'500'}},categories:[],bills:[],entries:[{id:'e',kind:'charge',amount:'500',effective_date:day,payee:'Rent owner',category:'Rent',method:'bank',reversed:false,reference:'E1',note:'',parent_id:null,reverses_id:null}],count:1};
- let expensePosts=0, reportReads=0;
+ let expensePosts=0, reportReads=0, mismatchedSnapshot=false;
+ const detailReads:{company:string,id:string}[]=[];
+ const snapshotReads:{company:string,from:string,to:string,offset:number}[]=[];
  const reportRanges: { from: string; to: string }[] = [];
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date('2026-10-29T10:00:00Z'));
@@ -24,8 +26,18 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
   if(operation==='masters')data={parties:[party],items:[item]};
   if(operation==='report'){reportReads++;reportRanges.push({from:input.from,to:input.to});data=trade;}
   if(operation==='expense-report')data=expenses;
-  if(operation==='inventory-report')data={items:[item],warehouses:[],stocks:[],documents:[purchase,sale],count:2};
-  if(operation==='workspace')data=input.action==='accounts'?[{id:'cash',name:'Cash',kind:'cash',balance:'-1000',entry_ids:['r','p']},{id:'bank',name:'Bank',kind:'bank',balance:'-500',entry_ids:[]}]:null;
+  if(operation==='inventory-report'){
+   if(input.from==='0001-01-01')snapshotReads.push(input);
+   data={items:[item],warehouses:[],stocks:[],documents:[purchase,sale],count:2,...(mismatchedSnapshot&&input.from==='0001-01-01'?{revision:'inconsistent-stock-revision'}:{})};
+  }
+  if(operation==='workspace'&&input.action==='detail'){
+   expect(input.company).toBe(company.id);
+   detailReads.push({company:input.company,id:input.id});
+   const voucher=trade.entries.find(row=>row.id===input.id);
+   const expense=expenses.entries.find(row=>row.id===input.id);
+   expect(Boolean(voucher)!==Boolean(expense)).toBe(true);
+   data=voucher?{voucher,bill:null,payments:[],company_name:company.name,party_name:party.name}:{expense,payments:[]};
+  }else if(operation==='workspace')data=input.action==='accounts'?[{id:'cash',name:'Cash',kind:'cash',balance:'-1000',entry_ids:['r','p']},{id:'bank',name:'Bank',kind:'bank',balance:'-500',entry_ids:[]}]:null;
   if(operation==='expense-post'){expensePosts++;expect(input).toMatchObject({category:'Salary › Permanent',payee:'Arko',amount:'15000',method:'bank',date:'2026-10-28',reference:'EXP-1028',note:'October salary'});expenses.entries.push({...expenses.entries[0],...input,effective_date:input.date,parent_id:null,reverses_id:null,reversed:false});expenses.count++;data=input.id;}
   if(operation==='retired-companies')data=[];
   expect(data).toBeDefined();await route.fulfill({headers,json:{data}});
@@ -56,6 +68,17 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  await expect.poll(()=>reportRanges.at(-1)).toEqual({from:day,to:day});
  const report=page.getByRole('region',{name:'Business reports'});await expect(report.getByText('Net profit / loss')).toBeVisible();await expect(report.locator('.profit-total')).toHaveText('Net profit / loss₹35.00');
  await page.screenshot({path:test.info().outputPath('daily-profit.png'),fullPage:true});
+ const closingStock=report.locator('details.profit-inventory');
+ const asset=closingStock.locator('summary');
+ await expect(closingStock).not.toHaveAttribute('open','');
+ await expect(closingStock.getByText('Milk',{exact:true})).toBeHidden();
+ await asset.click();
+ await expect(closingStock.locator('.profit-stock-row')).toHaveText('Milk6 litre₹60.00');
+ await expect(closingStock.locator('.profit-stock-row')).toBeVisible();
+ await asset.click();
+ await expect(closingStock.locator('.profit-stock-row')).toBeHidden();
+ expect(expensePosts).toBe(0);
+
  await report.getByRole('button',{name:'Bill register'}).click();await expect(report.locator('.report-count')).toContainText('Bill count: 3');
  await report.getByLabel('Type').selectOption('sale');await expect(report.locator('tbody tr')).toHaveCount(1);await expect(report.locator('.report-count')).toContainText('₹80.00');
  await report.getByRole('button',{name:'Money in / out'}).click();await report.getByLabel('Show').selectOption('out');await expect(report.locator('tbody tr')).toHaveCount(2);await expect(report.locator('tfoot')).toContainText('₹35.00');
@@ -76,9 +99,80 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  await expect(report.locator('tfoot')).toContainText('₹20.00');
  await expect(report.locator('tfoot')).toContainText('₹35.00');
  expect(expensePosts).toBe(0);
+ const summary=report.getByRole('button',{name:'Summary / profit',exact:true});
+ for(const [card, label, filter, count, amount] of [
+   ['Sales','Type','sale',1,'₹80.00'],['Purchases','Type','purchase',1,'₹100.00'],
+   ['Total bills','Type','all',3,'₹185.00'],['Expenses','Show','expenses',1,'₹5.00'],
+   ['Money received','Show','in',1,'₹20.00'],['Money paid','Show','out',2,'₹35.00'],
+ ] as const){
+   await summary.click();
+   await report.getByRole('button',{name:card,exact:true}).click();
+   await expect(report.getByRole('combobox',{name:label,exact:true})).toHaveValue(filter);
+   await expect(report.locator('tbody tr')).toHaveCount(count);
+   await expect(report.locator(label==='Type'?'.report-count':'tfoot')).toContainText(amount);
+ }
+ await report.getByRole('button',{name:'Bill register',exact:true}).click();
+ const saleRow=report.getByRole('row').filter({hasText:'₹80.00'});
+ const voucherDialog=page.getByRole('dialog',{name:'Entry details',exact:true});
+ await saleRow.getByRole('button',{name:'2',exact:true}).click();
+ await expect(voucherDialog).toContainText(day+' · 2 · ₹80.00');
+ await voucherDialog.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(voucherDialog).toHaveCount(0);
+ const expenseDialog=page.getByRole('dialog',{name:'Expense details',exact:true});
+ await report.getByRole('button',{name:'Rent owner',exact:true}).click();
+ await expect(expenseDialog).toContainText(day+' · E1 · ₹5.00');
+ await expenseDialog.getByRole('button',{name:'Close',exact:true}).click();
+ await report.getByRole('button',{name:'Money in / out',exact:true}).click();
+ await report.getByRole('combobox',{name:'Show',exact:true}).selectOption('in');
+ await report.getByRole('button',{name:'Trader',exact:true}).click();
+ await expect(voucherDialog).toContainText('₹20.00');
+ await voucherDialog.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(report.getByRole('combobox',{name:'Show',exact:true})).toHaveValue('in');
+ expect(detailReads).toEqual([sale.id,'e','r'].map(id=>({company:company.id,id})));
+ mismatchedSnapshot=true;
+ await report.getByRole('button',{name:'Refresh report',exact:true}).click();
+ const unavailable=page.getByRole('alert').filter({hasText:'The complete report could not be loaded.'});
+ await expect(unavailable).toBeVisible();
+ await expect(report).toHaveCount(0);
+ const beforeRetry=snapshotReads.length;
+ mismatchedSnapshot=false;
+ await unavailable.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(unavailable).toHaveCount(0);
+ await expect(report.getByRole('combobox',{name:'Show',exact:true})).toHaveValue('in');
+ await expect(report.locator('tfoot')).toContainText('₹20.00');
+ expect(snapshotReads.slice(beforeRetry)).toEqual([snapshotReads[beforeRetry-1]]);
+ expect(expensePosts).toBe(0);
  await expect(guide).toBeVisible();
  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();await page.getByRole('button',{name:'Bank',exact:true}).click();await expect(page.locator('.overview-transactions')).toContainText('Rent owner');await expect(page.getByText('Account details unavailable.')).toHaveCount(0);
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();const expenseForm=page.getByRole('region',{name:'Business expenses',exact:true});await expect(expenseForm.getByLabel('Category',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('columnheader',{name:'Quantity',exact:true})).toHaveCount(0);async function fillExpense(amount:string){
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Home',exact:true}).click();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();const expenseForm=page.getByRole('region',{name:'Business expenses',exact:true});await expect(expenseForm.getByLabel('Category',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('columnheader',{name:'Quantity',exact:true})).toHaveCount(0);
+ const category=expenseForm.getByRole('textbox',{name:'Category',exact:true});
+ const choose=expenseForm.getByRole('button',{name:'Choose Category',exact:true});
+ await category.focus();
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await choose.click();
+ await expect(choose).toHaveAttribute('aria-expanded','true');
+ await expenseForm.getByRole('button',{name:'Rent',exact:true}).click();
+ await expect(category).toHaveValue('Rent');
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await category.press('ArrowDown');
+ await expect(choose).toHaveAttribute('aria-expanded','true');
+ await category.press('Escape');
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await category.press('ArrowDown');
+ await expenseForm.getByLabel('Paid to / owed to',{exact:true}).focus();
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await category.fill('Fixture catalogue');
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await category.press('ArrowDown');
+ await expenseForm.getByRole('button',{name:'＋ Add Category: Fixture catalogue',exact:true}).click();
+ await expect(category).toHaveValue('Fixture catalogue');
+ await expect(choose).toHaveAttribute('aria-expanded','false');
+ await category.fill('Fixture');
+ await category.press('ArrowDown');
+ await expect(expenseForm.getByRole('button',{name:'Fixture catalogue',exact:true})).toBeVisible();
+ await category.press('Escape');
+ expect(expensePosts).toBe(0);
+ async function fillExpense(amount:string){
    await expenseForm.getByLabel('Category',{exact:true}).fill('Salary');
    await expenseForm.getByLabel('Subcategory',{exact:true}).fill('Permanent');
    await expenseForm.getByLabel('Paid to / owed to',{exact:true}).fill('Arko');

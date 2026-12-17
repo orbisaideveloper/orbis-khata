@@ -27,9 +27,16 @@ it('groups separate company IDs and shows only the actual sent and received copi
   const supplier = send(entry('d', 'C', 'Incoming supplier', false), 'RECEIVED-SAVED')
   const cache: Cache = { version: 1, links: { a:one, b:second, c:other, retired, d:supplier } }
   vi.mocked(readRelayCache).mockResolvedValue(cache)
-  render(<LotteryStatementHome actor="owner" language="en" received={shown => shown ? null : 'Legacy empty state'}/>)
+  const openLegacy = vi.fn()
+  const duplicate = { id: 'legacy-d', organizationId: 'C', partyId: 'd', party: 'Same supplier',
+    organization: 'Delivered duplicate', outgoing: false, status: 'accepted' as const, partyType: 'SELLER' as const, recipient: 'TEST' }
+  const unrelated = { ...duplicate, id: 'legacy-other', organizationId: 'X', organization: 'Other company' }
+  render(<LotteryStatementHome actor="owner" language="en" incoming={{ links:[duplicate, unrelated],
+    language:'en', outgoing:false, busy:false, showEmpty:true, onOpen:openLegacy, onCommand:vi.fn(), onRemove:vi.fn() }}/>)
   const incoming = await screen.findByRole('button', { name: 'Incoming supplier' })
-  expect(screen.queryByText('Legacy empty state')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Delivered duplicate/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Other company/ }))
+  expect(openLegacy).toHaveBeenCalledExactlyOnceWith('legacy-other')
   expect(screen.queryByText('RECEIVED-SAVED')).not.toBeInTheDocument()
   fireEvent.click(incoming)
   expect(screen.getByText('RECEIVED-SAVED')).toBeVisible()
@@ -53,7 +60,7 @@ it('does not show a late previous-owner load or a mismatched cached statement', 
   bad.published!.scope.company = 'other-company'
   vi.mocked(readRelayCache).mockImplementation(actor => actor === 'old' ?
     new Promise(resolve => { finish = resolve }) : Promise.resolve({ version:1, links: {c:bad} }))
-  const renderFor = (actor: string) => <LotteryStatementHome actor={actor} language="en" received={() => null}/>
+  const renderFor = (actor: string) => <LotteryStatementHome actor={actor} language="en"/>
   const view = render(renderFor('old'))
   view.rerender(renderFor('new'))
   fireEvent.click(screen.getByRole('button', { name: 'Sent by me' }))
@@ -69,13 +76,13 @@ it('shows a source failure on the affected party without hiding another delivere
  delivered.link.revision=1;delivered.link.acknowledged=1
  vi.mocked(readRelayCache).mockResolvedValue({version:1,links:{bad:broken,ok:delivered}})
  rememberRelayStages('one',new Map([[broken.link.id,'source']]))
- const view=render(<LotteryStatementHome actor="one" language="en" received={()=>null}/>)
+ const view=render(<LotteryStatementHome actor="one" language="en"/>)
  try {
   fireEvent.click(screen.getByRole('button',{name:'Sent by me'}))
   expect(await screen.findByText('Could not read this party’s account')).toBeVisible()
   fireEvent.click(screen.getByRole('button',{name:'Successful sender Delivered'}))
   expect(screen.getByText('STILL-AVAILABLE')).toBeVisible()
-  view.rerender(<LotteryStatementHome actor="other" language="en" received={()=>null}/>)
+  view.rerender(<LotteryStatementHome actor="other" language="en"/>)
   await screen.findByText('Failed source')
   expect(screen.queryByText('Could not read this party’s account')).not.toBeInTheDocument()
  } finally { clearRelayStages('one') }

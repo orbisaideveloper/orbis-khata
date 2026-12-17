@@ -1,45 +1,51 @@
 {
   "schema": 1,
-  "base": "2ab93ed96bb608226b146d9f1b529578139791bd",
+  "base": "74bf402a4ea453a96435704b8f192508725712cd",
   "reviewedObjects": {
-    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:76efeba7e3f766501b299dfce7069436fcf010e8",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/khata-correction.spec.ts": "100644:90dbae28de2fed0b72dc1576fb1accac7756466f",
-    "scripts/web-e2e/acceptance.json": "100644:4d9505ad48ec5d3b2c1de279cdc81ac86657c51f",
-    "scripts/web-e2e/control-register.json": "100644:4609b73db96de24bdc97750ff226337e504e484d",
-    "e2e-central/stock-transfer.spec.ts": "100644:668b51a3a639c6b7740ff464d0793a8ffba2d84c"
+    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:ac56845b62c82530eb0d1a778779ce791a32be08",
+    "e2e-central/business-reports.spec.ts": "100644:694bfdbbe9a5036b487924a91dbd26ab86fc75a5",
+    "scripts/web-e2e/acceptance.json": "100644:090c597ef3ccba74622c58604d2f2d3d610e9ab4",
+    "scripts/web-e2e/control-register.json": "100644:45ddab626f5cf211ab48637d3257f6ab5aa17d8e",
+    "src/customer-view/CustomerView.tsx": "100644:5557f0baf35376111f64d4af890d82f3497542f6",
+    "src/customer-view/LotteryStatementHome.tsx": "100644:8d87dc070ca0be836d0227ae88c5d7129192d4b2",
+    "src/lottery-results/qr-reader.ts": "100644:065a0e69ca8255f1010c1ce62c514aac23b18a6a",
+    "src/customer-view/LotteryStatementHome.test.tsx": "100644:d27cee606f9f8eb6d5ca2d5d2fa4ee5aaa91da82",
+    "src/customer-view/RecentLotteryStatement.test.tsx": "100644:aca963d1ea60dcec9743d596284e42efbd11c4c7",
+    "scripts/web-e2e/change-evidence.json": "100644:a3096c514f321a08f5e20514f45780e592c68cc5",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "paths": [
         "docs/PLAYWRIGHT_WEB_E2E.md",
-        "docs/architecture/change-intent.json",
-        "e2e-central/khata-correction.spec.ts",
+        "e2e-central/business-reports.spec.ts",
         "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json",
-        "e2e-central/stock-transfer.spec.ts"
+        "scripts/web-e2e/control-register.json"
       ],
       "features": [
-        "KB-CORRECTION",
         "KB-REPORTS",
         "KB-INVENTORY"
       ],
       "controls": [
-        "src/accounting/RecordDetail.tsx#b6ca1117db69240d",
-        "src/accounting/RecordDetail.tsx#a217f596e3abbe6a",
-        "src/accounting/PartyLedger.tsx#37c1fcc4242d687f",
-        "src/accounting/PartyLedger.tsx#b3ed71b051be1264",
-        "src/inventory/StockWorkspace.tsx#5194b9e8ae081c9f",
-        "src/inventory/StockWorkspace.tsx#cd5c2b5628990e7d",
-        "src/inventory/StockWorkspace.tsx#d1d7b93f88b82ed8",
-        "src/inventory/StockWorkspace.tsx#ba1ec280f365510a"
+        "src/accounting/BusinessReports.tsx#cd64cc5047d6caf4",
+        "src/accounting/BusinessReports.tsx#d09a2bd62b519a20",
+        "src/accounting/BusinessReports.tsx#fba99994a09623b3",
+        "src/accounting/BusinessReports.tsx#0c43ff5f2fbc79d0",
+        "src/accounting/ExpenseChoice.tsx#05d15acdff23de4f",
+        "src/accounting/ExpenseChoice.tsx#59e78eea0e9c14b2",
+        "src/accounting/ExpenseChoice.tsx#67c79791da439131",
+        "src/accounting/ExpenseChoice.tsx#99a696fb6369a7db",
+        "src/accounting/ExpenseChoice.tsx#fea172b69e92d37e",
+        "src/accounting/ProfitSummary.tsx#2dc6941985bc15c5",
+        "src/inventory/StockTable.tsx#79d681a5dcefd312"
       ],
       "views": [
-        "B01",
-        "B10"
+        "B03",
+        "B08",
+        "B01"
       ],
       "tests": [
-        "e2e-central/khata-correction.spec.ts",
+        "e2e-central/business-reports.spec.ts",
         "e2e-central/stock-transfer.spec.ts"
       ],
       "evidence": [
@@ -47,17 +53,67 @@
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/control-register.json"
       ],
-      "problem": "Key read-only voucher-to-ledger path and export controls had no executable mapping. Hosted Quality #415 failed on an unsynchronized mocked transfer acknowledgement. Stock Retry and item-ledger selection had no executable browser mapping.",
-      "intent": "Prove exact scoped queries and downloaded content rather than just visible controls.",
-      "behavior": "Read-only navigation opens the same company and party, ends on the voucher date, and returns to the voucher; exports exclude the later transaction.",
+      "problem": "Business Reports drill and recovery paths lacked linked browser assertions.",
+      "intent": "Reuse the full browser fixture instead of creating parallel financial writers or tests.",
+      "behavior": "Summary drills preserve correct totals and filter type, exact read-only detail and snapshot retry.",
       "contract": "No runtime or accounting contract change.",
-      "persistence": "Synthetic read fixture; no writes while opening, exporting or closing the ledger.",
-      "verification": "Compiled Chromium mobile and desktop; workbook XML scope, PDF render-source scope plus PDF bytes, and original correction negative/positive assertions. Batch 16 reproduces the original stock error with delayed acknowledgement and validates both exact warehouse quantities and search after the new report on two profiles in three languages. Batch 17 adds failed read, same-scope Retry, exact item stock detail and no-write Back for all three languages and both profiles.",
-      "reviewNotes": "Local source only; ownership and release authorization are checked separately.",
-      "scopeReason": "Cumulative Batches 15–17: documentation, registered control coverage and deterministic synthetic browser assertions only.",
-      "testReason": "Exact gateway inputs, workbook and PDF fallback, future item exclusion, no save on navigation, existing double-confirmation behavior.",
+      "persistence": "Existing fixture rejects unexpected writes; detail and retry are read-only.",
+      "verification": "Compiled Chromium on mobile and desktop; source ID and money assertions, version mismatch negative control and identical scoped read on Retry. Wide checkpoint adds 7 exact interactions across Business Reports/Stock and preserves all earlier verified changes.",
+      "reviewNotes": "The entire known-gap list has source locations; only the browser-evidenced controls are promoted. Real Android and vendor-specific coverage are separate.",
+      "scopeReason": "Cumulative from published 74bf402 through local report and wide mapping; tests, registry, docs and evidence only.",
+      "testReason": "Prove same company, report scope, totals and no writes.",
       "syncV2": "NONE",
-      "syncReason": "No sync, data, native shell, production or storage files changed."
+      "syncReason": "Test and evidence only."
+    },
+    {
+      "paths": [
+        "src/customer-view/CustomerView.tsx",
+        "src/customer-view/LotteryStatementHome.tsx",
+        "src/lottery-results/qr-reader.ts",
+        "src/customer-view/LotteryStatementHome.test.tsx",
+        "src/customer-view/RecentLotteryStatement.test.tsx",
+        "scripts/web-e2e/change-evidence.json",
+        "docs/architecture/change-intent.json"
+      ],
+      "features": [
+        "CUST-RELAY",
+        "LOT-TICKET",
+        "LOT-RESULTS"
+      ],
+      "views": [
+        "B01",
+        "B03",
+        "B08"
+      ],
+      "tests": [
+        "src/customer-view/LotteryStatementHome.test.tsx",
+        "src/customer-view/RecentLotteryStatement.test.tsx",
+        "src/customer-view/CustomerView.test.tsx",
+        "src/lottery-results/qr-reader.test.ts",
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "e2e-central/statement-relay.spec.ts",
+        "e2e-central/lottery-results.spec.ts"
+      ],
+      "evidence": [
+        "scripts/web-e2e/change-evidence.json",
+        "docs/PLAYWRIGHT_WEB_E2E.md"
+      ],
+      "problem": "Hosted Quality #416 failed only strict overall Sonar: S6478, S3358 and S7718.",
+      "intent": "Address all three findings without changing the published feature or quality gates.",
+      "behavior": "Use direct typed data for the received-list fallback. Preserve refresh/accept/open, suppression while busy/error, and accurate organization/party deduplication. Render received fallback through a top-level ShareList; reject unpublished outgoing data before choosing the sent or received copy. Scope matching unchanged. Comply with catch error naming while throwing the exact original QR decoding failure on bounded contrast misses.",
+      "contract": "No statement protocol, persistence or result lookup contract changed.",
+      "persistence": "Read-only presentation and local QR error identity.",
+      "verification": "Build and typecheck, Test-with-Change, mapping register, component tests and scoped Chromium scenarios. Hosted Sonar verdict pending after exact push.",
+      "reviewNotes": "No data migrations, deployment, release, keys, new dependencies or settings.",
+      "scopeReason": "Exact Quality repair plus already validated mappings.",
+      "testReason": "Verify fallback under matching and different organization scope, accepted device copy, PDF and unchanged QR retry.",
+      "syncV2": "NONE",
+      "syncReason": "Read-only projection and same camera error.",
+      "controls": [
+        "src/customer-view/CustomerView.tsx#2937655d8b46991e",
+        "src/customer-view/LotteryStatementHome.tsx#523e7fe6beee7f84",
+        "src/lottery-results/TicketScanner.tsx#464f0fe633892c6a"
+      ]
     }
   ]
 }

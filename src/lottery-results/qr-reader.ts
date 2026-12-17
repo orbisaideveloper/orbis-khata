@@ -37,17 +37,17 @@ export class TicketQrReader extends BrowserQRCodeReader {
       catch { /* A moving QR can be outside the guide: try the full frame too. */ }
     }
     try { return super.decodeFromCanvas(canvas) }
-    catch (original) {
+    catch (error_) {
       const now = performance.now()
       // Both normal scans found nothing usable. Recover a dim centered image at most
       // once per second, and never process an unbounded full-resolution frame again.
-      if (!context || side < 1 || side > 800 || now < this.nextContrastAt) throw original
+      if (!context || side < 1 || side > 800 || now < this.nextContrastAt) throw error_
       this.nextContrastAt = now + 1000
       try {
         const gray = recoverQrContrast(context.getImageData(0, 0, side, side))
         if (gray) return this.decodeBitmap(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(gray, side, side))))
       } catch { /* Preserve the original failure and normal retry policy. */ }
-      throw original
+      throw error_
     }
   }
 }
