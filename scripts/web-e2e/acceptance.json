@@ -361,7 +361,7 @@
       "spec": "e2e-central/khata-correction.spec.ts",
       "title": "posted Khata payment corrections and reversals require both confirmations and cannot close during save",
       "preconditions": "Built browser artifact with synthetic owner, ledger and gateway.",
-      "expected": "A first or second cancellation does not send a correction. An acknowledged edit posts exact target and replacement once, with Escape and Android-shaped Back blocked while the result is pending. Explicit second-confirmation reversal retains the audit history and removes the original reversal controls. Description can be hidden without writing records.",
+      "expected": "A first or second cancellation does not send a correction. An acknowledged edit posts exact target and replacement once, with Escape and Android-shaped Back blocked while the result is pending. Explicit second-confirmation reversal retains the audit history and removes the original reversal controls. Description can be hidden without writing records. The party link inside an existing payment passes the exact company, party, and upper date to the nested ledger. PDF and Excel exports retain the amount and in-scope reference and exclude the future reference. Back resumes the original voucher without posting any change.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -665,7 +665,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards.",
+      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -681,7 +681,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards.",
+      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -697,7 +697,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards.",
+      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write.",
       "profiles": [
         "central-mobile",
         "central-desktop"

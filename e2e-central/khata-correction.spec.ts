@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { strFromU8, unzipSync } from 'fflate'
 import { expect, test, type Dialog, type Page } from '@playwright/test'
 import { defaultSettings } from '../src/accounting/workspace-contract'
 import { emptyStatementRelay } from './statement-relay-fixture'
@@ -23,8 +25,9 @@ test('posted Khata payment corrections and reversals require both confirmations 
   const first = { id: editId, party_id: party, party_name: parties[0].name, effective_date: '2026-11-25',
     kind: 'payment', amount_minor: '10000', reference: 'P-EDIT', debit_account: 'payable', credit_account: 'cash',
     reversed: false, note: 'Original transfer' }
-  const entries = [first, { ...first, id: removeId, reference: 'P-REMOVE', amount_minor: '7500' }]
+  const entries = [first, { ...first, id: removeId, reference: 'P-REMOVE', effective_date: '2026-11-27', amount_minor: '7500' }]
   const changes: Record<string, unknown>[] = []
+  const reportReads: Record<string, unknown>[] = []
   const allowEditResponse = Promise.withResolvers<void>()
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS',
     'access-control-allow-headers': 'content-type,authorization' }
@@ -32,6 +35,15 @@ test('posted Khata payment corrections and reversals require both confirmations 
   await page.addInitScript(owner => {
     localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer: owner, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }))
     localStorage.setItem('orbis-khata-ui-language-v1', 'en')
+    window.open = () => null
+    document.addEventListener('DOMContentLoaded', () => {
+      const watch = new MutationObserver(() => {
+        const generated = [...document.body.querySelectorAll<HTMLDivElement>('div[style]')].find(el =>
+          el.parentElement === document.body && el.style.left === '-10000px' && el.querySelector('table'))
+        if (generated) Reflect.set(window, '__scopedLedgerPdfText', generated.textContent)
+      })
+      watch.observe(document.body, { childList: true, subtree: true })
+    })
   }, customer)
   await page.route('https://admin.example.test/**', route => route.fulfill({ headers, json: { version: 'orbis.customer.v1', customer } }))
   await page.route('https://data.example.test/**', async route => {
@@ -57,9 +69,12 @@ test('posted Khata payment corrections and reversals require both confirmations 
       original!.reversed = true
       return route.fulfill({ headers, json: { data: { id: input.id } } })
     }
+    if (operation === 'report') reportReads.push(input)
+    const scopedEntries = operation === 'report' ? entries.filter(row =>
+      (!input.party || row.party_id === input.party) && (!input.to || row.effective_date <= input.to)) : entries
     const readData: Record<string, unknown> = {
       companies: [{ id: company, name: 'Correction fixture' }], masters: { parties, items: [] },
-      report: { balances: {}, ledger_balances: {}, parties, entries, count: entries.length, as_of: '2026-11-30' },
+      report: { balances: {}, ledger_balances: {}, parties, entries: scopedEntries, count: scopedEntries.length, as_of: '2026-11-30' },
       'expense-report': { balances: {}, categories: [], bills: [], entries: [], count: 0 },
       'inventory-report': { items: [], warehouses: [], stocks: [], documents: [], count: 0 }, 'retired-companies': [],
     }
@@ -85,6 +100,33 @@ test('posted Khata payment corrections and reversals require both confirmations 
   const dialog = page.getByRole('dialog', { name: 'Entry details' })
   await entriesPage.getByRole('button', { name: 'P-EDIT', exact: true }).click()
   await expect(dialog).toContainText('₹100.00')
+  const savedParty = dialog.getByRole('button', { name: 'Correction fixture supplier', exact: true })
+  await savedParty.click()
+  const scoped = dialog.getByRole('region', { name: 'Ledger', exact: true })
+  await expect(scoped.getByRole('button', { name: 'P-EDIT', exact: true })).toBeVisible()
+  expect(reportReads).toContainEqual({ company, party, from: '0001-01-01', to: '2026-11-25', offset: 0 })
+  await expect(scoped.getByRole('button', { name: 'P-REMOVE', exact: true })).toHaveCount(0)
+  const xlsxEvent = page.waitForEvent('download')
+  await scoped.getByRole('button', { name: 'Excel', exact: true }).click()
+  const xlsx = await xlsxEvent
+  expect(xlsx.suggestedFilename()).toBe('Correction-fixture-supplier.xlsx')
+  const xml = strFromU8(unzipSync(readFileSync((await xlsx.path())!))['xl/worksheets/sheet1.xml'])
+  expect(xml).toContain('P-EDIT')
+  expect(xml).toContain('₹100.00')
+  expect(xml).not.toContain('P-REMOVE')
+  const pdfEvent = page.waitForEvent('download')
+  await scoped.getByRole('button', { name: 'PDF', exact: true }).click()
+  const pdf = await pdfEvent
+  expect(pdf.suggestedFilename()).toBe('Correction-fixture-supplier-ledger.pdf')
+  expect(readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe('%PDF-')
+  const pdfSource = await page.evaluate(() => String(Reflect.get(window, '__scopedLedgerPdfText')))
+  expect(pdfSource).toContain('P-EDIT')
+  expect(pdfSource).toContain('₹100.00')
+  expect(pdfSource).not.toContain('P-REMOVE')
+  await scoped.getByRole('button', { name: 'Back to list', exact: true }).click()
+  await expect(scoped).toHaveCount(0)
+  await expect(savedParty).toBeVisible()
+  expect(changes).toHaveLength(0)
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await entriesPage.getByRole('button', { name: 'Edit: P-EDIT', exact: true }).click()

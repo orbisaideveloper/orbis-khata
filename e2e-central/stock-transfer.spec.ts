@@ -11,6 +11,8 @@ for(const language of ['en','bn','hi'] as const){
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
  let stock=20000000n,moved=0n;const warehouses=[{id:warehouse,name:'Main',code:'M'}],items=[{id:item,company,name:'Feed',code:'F',unit:'kg'}],parties=[{id:party,name:'Trader',kind:'both',receivable:'10000',payable:'5000'}];
  const documents=[{id:'88888888-8888-4888-8888-888888888888',company,kind:'purchase',date:'2026-11-01',total:'60000',reversed:false,lines:[{item,warehouse,to:null,quantity:'20000000',rate:'3000'}]}];
+ let failScopedRead=false, failedReads=0, writes=0;
+ const initialReads:unknown[]=[];
  const profiles={categories:[{id:category,name:'Salary'}],profiles:[{id:profileId,categoryId:category,name:'Worker',opening:'0',openingDate:'2026-11-01',schedule:{kind:'SALARY',mode:'CALENDAR',start:'2026-11-01',amount:'100000',changes:[]}}],payments:[]};
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date('2026-11-30T10:00:00Z'));
@@ -25,28 +27,47 @@ for(const language of ['en','bn','hi'] as const){
   if(operation==='masters')data={parties,items};
   if(operation==='report')data={balances:{},ledger_balances:{},parties,entries:[],count:0,as_of:'2026-11-30'};
   if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:[],count:0};
+  if(operation==='inventory-report'&&input.company===company&&input.from==='0001-01-01'&&input.offset===0&&stock===20000000n){
+   initialReads.push(input);
+   if(failScopedRead){failedReads++;await route.fulfill({headers,status:503,json:{error:'stock temporarily unavailable'}});return;}
+  }
   if(operation==='inventory-report')data={items,warehouses,stocks:[{item,warehouse,closing:String(stock),incoming:String(stock),outgoing:'0',opening:'0'},...warehouses.slice(1).map(w=>({item,warehouse:w.id,closing:String(moved),incoming:String(moved),outgoing:'0',opening:'0'}))],documents,count:documents.length};
   if(operation==='retired-companies')data=[];
   if(operation==='party-balance')data=input.kind==='sale'?'10000':'5000';
   if(operation==='expense-profiles')data=profiles;
   if(operation==='workspace'){
    data={...defaultSettings(),production:true};
-   if(input.action==='production'){expect(input.kind).toBe('input');expect(input.quantity).toBe('15000000');stock-=BigInt(input.quantity);documents.push({id:input.id,company,kind:'production-input',date:input.date,total:'0',reversed:false,lines:[{item,warehouse,to:null,quantity:input.quantity,rate:'0'}]});data={};}
+   if(input.action==='production'){writes++;expect(input.kind).toBe('input');expect(input.quantity).toBe('15000000');stock-=BigInt(input.quantity);documents.push({id:input.id,company,kind:'production-input',date:input.date,total:'0',reversed:false,lines:[{item,warehouse,to:null,quantity:input.quantity,rate:'0'}]});data={};}
   }
   if(operation==='inventory-post'){
+   writes++;
    if(input.kind==='warehouse'){warehouses.push({id:input.id,name:input.name,code:input.code});}
    else{
     expect(moved).toBe(0n);
     expect(input).toMatchObject({company,kind:'transfer',date:'2026-11-29',lines:[{item,warehouse,to:warehouses[1].id,quantity:'2000000',rate:'0'}]});
     moved=2000000n;stock-=moved;
+    // Allow fixture storage to commit before its acknowledgement, as on a slow connection.
+    await new Promise(resolve=>setTimeout(resolve,650));
    }
    data=input.id;
   }
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  const menu=l('আরও বিকল্প','अन्य विकल्प','More options');
- await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();await page.getByLabel(menu).click();await page.locator('.workspace-menu-panel').getByRole('button',{name:l('স্টক ট্রান্সফার','स्टॉक ट्रांसफर','Stock transfer'),exact:true}).click();
- const stockPage=page.locator('.stock-workspace');await expect(stockPage.locator('tfoot')).toContainText('₹600.00');await expect(stockPage.getByRole('cell',{name:'20',exact:true})).toBeVisible();
+ await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();await page.getByLabel(menu).click();failScopedRead=true;await page.locator('.workspace-menu-panel').getByRole('button',{name:l('স্টক ট্রান্সফার','स्टॉक ट्रांसफर','Stock transfer'),exact:true}).click();
+ const stockPage=page.locator('.stock-workspace');
+ const stockError=page.getByRole('alert').filter({hasText:l('সম্পূর্ণ স্টক পড়া যায়নি।','पूरा स्टॉक उपलब्ध नहीं।','Complete stock unavailable.')});
+ await expect(stockError).toBeVisible();
+ await expect(stockPage).toHaveCount(0);
+ expect(failedReads).toBeGreaterThan(0);
+ expect(writes).toBe(0);
+ const beforeRetry=initialReads.length;
+ failScopedRead=false;
+ await stockError.getByRole('button',{name:l('আবার চেষ্টা','फिर कोशिश','Retry'),exact:true}).click();
+ await expect(stockError).toHaveCount(0);
+ await expect(stockPage.locator('tfoot')).toContainText('₹600.00');await expect(stockPage.getByRole('cell',{name:'20',exact:true})).toBeVisible();
+ expect(initialReads.slice(beforeRetry)).toEqual([initialReads[beforeRetry-1]]);
+ expect(writes).toBe(0);
  await stockPage.getByRole('combobox',{name:l('আইটেম','आइटम','Item'),exact:true}).selectOption(item);await stockPage.getByLabel(l('পরিমাণ','मात्रा','Quantity'),{exact:true}).fill('15');await stockPage.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true}).click();await expect(stockPage.locator('tfoot')).toContainText('₹150.00');
  await stockPage.getByText(l('+ গোডাউন তৈরি করুন','+ गोदाम बनाएँ','+ Create godown'),{exact:true}).click();await stockPage.getByLabel(l('গোডাউনের নাম','गोदाम का नाम','Godown name')).fill('Shop');await stockPage.getByRole('button',{name:l('গোডাউন যোগ করুন','गोदाम जोड़ें','Add godown')}).click();await expect(stockPage.getByRole('combobox',{name:l('গোডাউন','गोदाम','Godown'),exact:true}).getByRole('option',{name:'Shop'})).toHaveCount(1);
  const transfer=stockPage.locator('.stock-transfer'),sendTo=transfer.getByLabel(l('কোথায় পাঠাবেন','कहाँ भेजें','Send to')),source=transfer.getByLabel(l('যে গোডাউন থেকে','स्रोत गोदाम','Source godown')),destination=transfer.getByLabel(l('যে গোডাউনে যাবে','गंतव्य गोदाम','Destination godown'));
@@ -59,13 +80,41 @@ for(const language of ['en','bn','hi'] as const){
  await transfer.getByRole('combobox',{name:l('আইটেম','आइटम','Item'),exact:true}).selectOption(item);
  await transfer.getByLabel(l('তারিখ','तारीख','Date'),{exact:true}).fill('2026-11-29');
  await transfer.getByLabel(l('পরিমাণ','मात्रा','Quantity'),{exact:true}).fill('2');
+ const updatedStock=page.waitForResponse(async response=>{
+  if(!response.ok()||response.request().method()!=='POST'||!response.url().startsWith('https://data.example.test/'))return false;
+  const body=response.request().postDataJSON();
+  if(body?.operation!=='inventory-report'||body.input?.company!==company||body.input?.from!=='0001-01-01')return false;
+  const {data}=await response.json();
+  return data?.stocks?.some((row:{item:string;warehouse:string;closing:string})=>row.item===item&&row.warehouse===shop&&row.closing==='2000000')&&
+   data.stocks.some((row:{item:string;warehouse:string;closing:string})=>row.item===item&&row.warehouse===warehouse&&row.closing==='3000000');
+ });
  await transfer.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true}).click();
- await expect.poll(()=>[stock,moved]).toEqual([3000000n,2000000n]);
+ await updatedStock;
+ expect([stock,moved]).toEqual([3000000n,2000000n]);
+ await expect(stockPage.locator('.stock-table').getByRole('cell',{name:'5',exact:true})).toBeVisible();
  const stockGodown=stockPage.getByRole('combobox',{name:l('গোডাউন','गोदाम','Godown'),exact:true});
  await stockGodown.selectOption(shop);
  await expect(stockPage.getByRole('cell',{name:'2',exact:true})).toBeVisible();
  await stockGodown.selectOption(warehouse);
  await expect(stockPage.getByRole('cell',{name:'3',exact:true})).toBeVisible();
+ const findItem=stockPage.getByRole('textbox',{name:l('আইটেম খুঁজুন','आइटम खोजें','Find item'),exact:true});
+ await findItem.fill('No matching fixture item');
+ await expect(stockPage.locator('.stock-table').getByRole('button',{name:'Feed',exact:true})).toHaveCount(0);
+ await findItem.fill('F');
+ await expect(stockPage.locator('.stock-table').getByRole('button',{name:'Feed',exact:true})).toBeVisible();
+ await expect(stockPage.locator('.stock-table').getByRole('cell',{name:'3',exact:true})).toBeVisible();
+ expect([stock,moved]).toEqual([3000000n,2000000n]);
+ const beforeDetail=writes;
+ await stockPage.locator('.stock-table').getByRole('button',{name:'Feed',exact:true}).click();
+ const itemLedger=page.locator('.ledger-explorer');
+ await expect(itemLedger.getByRole('heading',{name:'Feed',exact:true})).toBeVisible();
+ const itemStocks=itemLedger.locator('.item-stock');
+ await expect(itemStocks.getByRole('row').filter({hasText:'Main'})).toContainText('3 kg');
+ await expect(itemStocks.getByRole('row').filter({hasText:'Shop'})).toContainText('2 kg');
+ await itemLedger.getByRole('button',{name:l('তালিকায় ফিরুন','सूची पर लौटें','Back to list'),exact:true}).click();
+ await expect(itemLedger).toHaveCount(0);
+ await expect(stockPage.locator('.stock-table').getByRole('cell',{name:'5',exact:true})).toBeVisible();
+ expect(writes).toBe(beforeDetail);
  await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('stock-values-'+language+'.png'),fullPage:true});
  await page.getByLabel(menu).click();await page.locator('.workspace-menu-panel').getByRole('button',{name:booksLabels[language].ledger,exact:true}).click();
  const payment=page.locator('.workspace-settings').filter({has:page.getByRole('heading',{name:l('জমা / পেমেন্ট','जमा / भुगतान','Receive / pay'),exact:true})});
