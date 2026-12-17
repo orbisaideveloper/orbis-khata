@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BookServicesContext, type BookServices } from '../books-services';
 import { RecordDetail } from './RecordDetail';
 import { defaultSettings } from './workspace-contract';
+import { requestBooksBack } from '../books-navigation';
 const company = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
 const voucher = { id, party_id: id, party_name: 'Trader', kind: 'payment', effective_date: '2026-10-20', amount_minor: '10000', reference: 'P1', note: 'Original', debit_account: 'payable', credit_account: 'bank', reversed: false };
 let request: ReturnType<typeof vi.fn>;
@@ -86,6 +87,20 @@ it('retains the legacy discount and blocks concurrent save/delete during one exa
     fireEvent.click(save);
     await waitFor(()=>expect(save).toBeDisabled());
     expect(screen.getByRole('button',{name:'Delete'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Close'})).toBeDisabled();
+    const dialog = screen.getByRole('dialog',{name:'Entry details'});
+    const cancel = new Event('cancel',{cancelable:true});
+    fireEvent(dialog,cancel);
+    const background = vi.fn();
+    window.addEventListener('khata-back', background);
+    try {
+        expect(requestBooksBack()).toBe(true);
+        expect(background).not.toHaveBeenCalled();
+    } finally {
+        window.removeEventListener('khata-back', background);
+    }
+    expect(cancel.defaultPrevented).toBe(true);
+    expect(close).not.toHaveBeenCalled();
     expect(request.mock.calls.filter(([,p])=>p.action==='correct')).toHaveLength(1);
     expect(request).toHaveBeenCalledWith('workspace',expect.objectContaining({
       replacement:expect.objectContaining({roundoff:'-250',paid:'2500',account:'bank',

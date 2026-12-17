@@ -50,7 +50,10 @@ async function receive(ports: RelayPorts,cache: Cache,link: Link) {
 async function publish(ports: RelayPorts,cache: Cache,link: Link) {
   if (link.revision!==link.acknowledged && !link.resync) return // Never overwrite an unreceived delta.
   const local = cache.links[link.id]
-  const next = await ports.source(link)
+  // A Link also carries routing/status fields. The snapshot contract accepts only the ledger scope.
+  const { module, company, party, companyName, partyName } = link
+  const scope: Scope = { module, company, party, companyName, partyName }
+  const next = await ports.source(scope)
   if (!sameScope(next.scope,link)) throw new Error('SHARE_SCOPE_CHANGED')
   const previous = !link.resync && local.publishedRevision===link.revision ? local.published : undefined
   const patch = difference(next,previous)

@@ -110,3 +110,32 @@ it('R7 isolates the selected expense payee through its date and returns to origi
  expect(screen.queryByText('MATCH-EXP')).toBeNull()
  expect(request.mock.calls.some(([,input])=>input.action==='correct')).toBe(false)
 })
+
+it('blocks dismissal during an expense correction and allows closing after a failed response', async () => {
+    let rejectResponse!: (reason: Error) => void;
+    const response = new Promise<unknown>((_resolve, reject) => { rejectResponse = reject; });
+    const close = vi.fn();
+    const original = request.getMockImplementation() as (op: string, input: { action: string }) => Promise<unknown>;
+    request.mockImplementation((op, input) => input.action === 'correct' ? response : original(op, input));
+    render(<BookServicesContext.Provider value={{ request } as unknown as BookServices}>
+        <ExpenseRecordDetail company={company} id={id} mode="edit" language="en" onClose={close} onChanged={changed}/>
+    </BookServicesContext.Provider>);
+    const save = await screen.findByRole('button', { name: 'Review & save' });
+    fireEvent.click(save);
+    expect(save).toBeDisabled();
+    const dialog = screen.getByRole('dialog', { name: 'Expense details' });
+    const cancel = new Event('cancel', { cancelable: true });
+    fireEvent(dialog, cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    const nativeBack = new Event('khata-back', { bubbles: true, cancelable: true });
+    fireEvent(document, nativeBack);
+    expect(nativeBack.defaultPrevented).toBe(true);
+    expect(close).not.toHaveBeenCalled();
+    expect(request.mock.calls.filter(([, input]) => input.action === 'correct')).toHaveLength(1);
+    await act(async () => rejectResponse(new Error('offline')));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(changed).not.toHaveBeenCalled();
+    expect(save).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(close).toHaveBeenCalledOnce();
+});

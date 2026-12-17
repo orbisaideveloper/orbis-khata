@@ -1,5 +1,113 @@
 {
   "files": {
+      "src/customer-view/relay/RelaySender.tsx": {
+        "blob": "a7831c751c639ecfb15473e372098d70a074fee1",
+        "behavior": "Keep a deliberately chosen ledger keyed by module/company/party, never the current array position. If it disappears, require a fresh selection without issuing an invitation.",
+        "scenarios": [
+          "central-statement-relay-invite-01"
+        ],
+        "tests": [
+          "src/customer-view/relay/RelayPanel.test.tsx"
+        ],
+        "syncImpact": "NONE",
+        "syncReason": "UI selection only; unchanged payload schema, validated identity, server and accounting rules."
+      },
+      "src/customer-view/relay/sync.ts": {
+        "blob": "0761cfee2a852a7feb4a1b1069a574a95f788553",
+        "behavior": "Pass only the five authorized scope fields into the source projection; transport metadata remains on the link and outside the validated snapshot.",
+        "scenarios": [
+          "central-statement-relay-publish-01",
+          "central-statement-relay-01"
+        ],
+        "tests": [
+          "src/native-local/runtime.test.ts",
+          "src/customer-view/relay/sync.test.ts",
+          "src/customer-view/relay/source.test.ts"
+        ],
+        "syncImpact": "NONE",
+        "syncReason": "Link, exact schema, tenant checks, relay wire protocol, journal, storage and Sync v2 unchanged."
+      },
+      "src/accounting/ExpensePayment.tsx": {
+        "blob": "60b713774002e437f2e07287f8cead433f6705cc",
+        "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen.",
+        "scenarios": [
+          "central-expense-payment-recovery-01"
+        ],
+        "tests": [
+          "src/accounting/ExpensePayment.test.tsx",
+          "src/expense-profiles/ExpenseProfiles.test.tsx",
+          "src/accounting/expense-contract.test.ts"
+        ],
+        "syncImpact": "NONE",
+        "syncReason": "No gateway, schema, storage key or payment posting contract changes. Valid abandoned payment replay stays byte-equivalent and unrelated draft is untouched."
+      },
+      "src/accounting/ExpenseRecordDetail.tsx": {
+        "blob": "c56800c764519dd1cbe88e3f9eedca629bb6ab09",
+        "behavior": "Block native dismissal and duplicate submissions during a posted expense correction, retaining existing retry and acknowledgement behavior.",
+        "scenarios": [
+          "central-khata-expense-correction-01"
+        ],
+        "tests": [
+          "src/accounting/ExpenseRecordDetail.test.tsx",
+          "src/accounting/expense-contract.test.ts",
+          "src/accounting/workspace.test.ts"
+        ],
+        "syncImpact": "NONE",
+        "syncReason": "Only guards modal and request lifecycle; exact reversal/replacement request, money and persistence rules unchanged."
+      },
+    "src/books-navigation.tsx": {
+      "blob": "bb607ee517fd0851dcd1cbc0971002e1cda23a59",
+      "behavior": "Dispatch the existing cancelable Back event from document so modal capture has priority over underlying Khata routes.",
+      "scenarios": [
+        "central-khata-correction-01"
+      ],
+      "tests": [
+        "src/accounting/RecordDetail.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Event routing only; no amount, correction, persistence, data access or Sync v2 change."
+    },
+    "src/accounting/RecordDetail.tsx": {
+      "blob": "7883a28a44dc7354f9717e63080ac0cd1e352cf9",
+      "behavior": "Prevent native cancel, Android Back and concurrent submissions from leaving a posted-entry correction while its existing request is in flight.",
+      "scenarios": [
+        "central-khata-correction-01"
+      ],
+      "tests": [
+        "src/accounting/RecordDetail.test.tsx",
+        "src/accounting/workspace.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Correction IDs, company, command, confirmation wording, stored accounting and Sync v2 contracts remain unchanged."
+    },
+    "src/accounting/PaymentEntry.tsx": {
+      "blob": "e9b39481977d7fee8a527c76b70f22195b34b570",
+      "behavior": "Show validated original payment details before retry and suppress concurrent UI submissions without changing the command.",
+      "scenarios": [
+        "central-payment-recovery-01"
+      ],
+      "tests": [
+        "src/accounting/PaymentEntry.test.tsx",
+        "src/accounting/workspace.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "No changed schema, session storage format, payment gateway, posting or Sync v2 behavior."
+    },
+    "src/billing/recovery.ts": {
+      "blob": "132a31202e200ce5914b5e2546eaaa4b407c64ba",
+      "behavior": "Restore the same validated invoice-save envelope after an unacknowledged request, allow historical bill formats and reject other workspace operations.",
+      "scenarios": [
+        "central-bill-advance-01"
+      ],
+      "tests": [
+        "src/billing/recovery.test.ts",
+        "src/billing/recovery-ui.test.tsx",
+        "src/accounting/invoice-save.test.ts",
+        "src/accounting/workspace.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Same client sessionStorage key, company and owner boundaries, exact request payload and unchanged posting path. No new backend contract, sync rollout or database write."
+    },
     "scripts/lottery-results/api_schedule.py": {
         "behavior": "Recheck due government draw PDFs without a commercial-provider row; preserve existing links, skip unpublished slots, and cap each check.",
         "blob": "836a991d34e82d595e283ef0b8820a532a5ebd49",
@@ -1615,17 +1723,18 @@
       "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "src/lottery-results/results.css": {
-      "blob": "4d731e8260519812bd584084b994a98ebacb15a3",
-      "behavior": "Keep top and bottom bars around the separately scrolling content, account for native inset/zero fullscreen, and preserve result actions and print layout.",
+      "blob": "c08e5983ad39d864a7a5d9c8d7e8378d310333b8",
+      "behavior": "Keep the Results-specific grid in the compiled CSS cascade so the content fills the available height above bottom shortcuts; preserve safe area and print.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-results-03"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
       "blob": "5c5acb832c88f7f2a07d067c4bd9170248fdd050",

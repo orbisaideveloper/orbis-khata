@@ -169,6 +169,8 @@
         "central-bill-advance-01"
       ],
       "boundary": [
+        "central-khata-correction-01",
+        "central-payment-recovery-01",
         "central-bill-advance-01",
         "DB-KHATA-02",
         "DB-KHATA-03"
@@ -188,10 +190,17 @@
       "positive": [
         "central-optional-expenses-01",
         "central-optional-expenses-02",
-        "central-optional-expenses-03"
+        "central-optional-expenses-03",
+        "central-khata-expense-correction-01",
+        "central-expense-payment-recovery-01"
       ],
-      "negative": [],
+      "negative": [
+        "central-khata-expense-correction-01",
+        "central-expense-payment-recovery-01"
+      ],
       "boundary": [
+        "central-khata-expense-correction-01",
+        "central-expense-payment-recovery-01",
         "central-optional-expenses-01"
       ],
       "status": "PARTIAL",
@@ -256,7 +265,9 @@
       "negative": [
         "central-lottery-results-01"
       ],
-      "boundary": [],
+      "boundary": [
+        "central-lottery-results-03"
+      ],
       "status": "PARTIAL",
       "blocker": "Physical camera and document viewer, delayed live publication, and the prior accounting evidence gaps remain separately open."
     },
@@ -335,13 +346,19 @@
       "backend": "Relay is acknowledged only after persistence",
       "positive": [
         "central-pwa-01",
-        "central-statement-relay-01"
+        "central-statement-relay-01",
+        "central-statement-relay-publish-01",
+        "central-statement-relay-invite-01"
       ],
       "negative": [
-        "central-statement-relay-01"
+        "central-statement-relay-01",
+        "central-statement-relay-publish-01",
+        "central-statement-relay-invite-01"
       ],
       "boundary": [
-        "central-pwa-01"
+        "central-pwa-01",
+        "central-statement-relay-publish-01",
+        "central-statement-relay-invite-01"
       ],
       "status": "PARTIAL",
       "blocker": "Multi-device sync, backup restore and physical Android acceptance pending."

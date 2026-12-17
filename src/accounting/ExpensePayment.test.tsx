@@ -30,13 +30,15 @@ it('requires explicit confirmation before advance and keeps cancellation write-f
 });
 it('recovers an uncertain scheduled payment using the original operation and clears a rejected command',async()=>{
  const command:ProfileCommand={company,action:'pay',operationId:crypto.randomUUID(),payment:{id:crypto.randomUUID(),profileId:id,date:'2026-11-30',amount:'200000',method:'cash'}};
- const key=`orbis.expense-profiles.pending.v1:owner:${company}`;sessionStorage.setItem(key,JSON.stringify(command));const f=mount();await screen.findByRole('option',{name:'Worker · Salary'});
+ const key=`orbis.expense-profiles.pending.v1:owner:${company}`;sessionStorage.setItem(key,JSON.stringify(command));const f=mount();
+ const pending=await screen.findByText('Unconfirmed expense payment',{exact:true});
+ await waitFor(()=>expect(pending.closest('output')).toHaveTextContent('Worker · Salary · Cash · 2026-11-30 · ₹2,000.00'));
  f.request.mockRejectedValueOnce(Object.assign(Error('rejected'),{code:'P0001'}));fireEvent.click(screen.getByRole('button',{name:'Retry same payment'}));await waitFor(()=>expect(sessionStorage.getItem(key)).toBeNull());expect(f.request).toHaveBeenCalledWith('expense-profiles',command);
 });
 it('recovers an ordinary expense and keeps corrupted recovery data from executing',async()=>{
  sessionStorage.setItem(`orbis.expense-profiles.pending.v1:owner:${company}`,'bad-json');const f=mount();await screen.findByRole('option',{name:'Worker · Salary'});expect(screen.getByRole('button',{name:'Review & save'})).toBeVisible();expect(f.post).not.toHaveBeenCalled();cleanup();sessionStorage.clear();
  const command={id:crypto.randomUUID(),company,date:'2026-11-30',kind:'charge',amount:'5000',category:'Fuel',payee:'Driver',method:'bank',parent:null,reference:'',note:''};
- sessionStorage.setItem(`khata-expense-pending-v1:owner:${company}`,JSON.stringify(command));const g=mount();await screen.findByRole('option',{name:'Worker · Salary'});fireEvent.click(screen.getByRole('button',{name:'Retry same payment'}));await screen.findByText('Payment saved.');expect(g.post).toHaveBeenCalledExactlyOnceWith(command);
+ sessionStorage.setItem(`khata-expense-pending-v1:owner:${company}`,JSON.stringify(command));const g=mount();const retry=screen.getByRole('button',{name:'Retry same payment'});await waitFor(()=>expect(retry).toBeEnabled());fireEvent.click(retry);await screen.findByText('Payment saved.');expect(g.post).toHaveBeenCalledExactlyOnceWith(command);
 });
 it('retries a failed account read and supports ordinary bank payments with explicit dates',async()=>{
  let fail=true;const request=vi.fn(async(operation:string)=>{if(operation==='expense-profiles'){if(fail){fail=false;throw Error('offline');}return {profiles:[],categories:[],payments:[]};}return {};});
@@ -62,4 +64,33 @@ it('guards concurrent submissions and removes an ordinary recovery record after 
  let reject!:(error:Error)=>void;f.request.mockImplementationOnce(()=>new Promise((_yes,no)=>{reject=no;}));
  const form=screen.getByLabelText('Amount').closest('form')!;fireEvent.submit(form);fireEvent.submit(form);expect(f.request.mock.calls.filter(([op])=>op==='expense-post')).toHaveLength(1);
  await act(async()=>reject(Object.assign(Error('reject'),{code:'P0001'})));expect(sessionStorage.getItem(`khata-expense-pending-v1:owner:${company}`)).toBeNull();
+});
+
+it('shows the retained ordinary expense before retry instead of default amount and method', async () => {
+ const command={id:crypto.randomUUID(),company,date:'2026-11-29',kind:'charge',amount:'2550',category:'Fuel',payee:'Driver',method:'bank',parent:null,reference:'',note:''};
+ const key=`khata-expense-pending-v1:owner:${company}`;
+ sessionStorage.setItem(key,JSON.stringify(command));
+ const fixture=mount();
+ const pending=await screen.findByText('Unconfirmed expense payment', {exact:true});
+ for (const detail of ['Driver','Fuel','Bank','2026-11-29','₹25.50']) expect(pending.closest('output')).toHaveTextContent(detail);
+ expect(screen.queryByLabelText('Settlement')).not.toBeInTheDocument();
+ expect(fixture.post).not.toHaveBeenCalled();
+ const retry=screen.getByRole('button',{name:'Retry same payment'});
+ await waitFor(()=>expect(retry).toBeEnabled());
+ fireEvent.click(retry);
+ await screen.findByText('Payment saved.');
+ expect(fixture.post).toHaveBeenCalledExactlyOnceWith(command);
+ expect(sessionStorage.getItem(key)).toBeNull();
+});
+
+it('leaves a pending salary or bill setup command on its own screen without posting it as a payment', async () => {
+ const key=`orbis.expense-profiles.pending.v1:owner:${company}`;
+ const raw=JSON.stringify({company,action:'bill',operationId:crypto.randomUUID(),bill:{id:crypto.randomUUID(),profileId:id,date:'2026-11-25',amount:'1500'}});
+ sessionStorage.setItem(key,raw);
+ const fixture=mount();
+ await screen.findByText('A previous save is pending. Open Salary and bills to finish it.');
+ expect(screen.queryByRole('button',{name:'Retry same payment'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Review & save'})).not.toBeInTheDocument();
+ expect(fixture.request.mock.calls.every(([,value])=>(value as ProfileCommand).action==='list')).toBe(true);
+ expect(sessionStorage.getItem(key)).toBe(raw);
 });

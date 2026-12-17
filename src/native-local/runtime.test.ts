@@ -1,4 +1,5 @@
 import type { DeviceLocalSnapshot } from '../demo/store'
+import type { RelayPorts } from '../customer-view/relay/sync'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
@@ -656,4 +657,57 @@ it('rejects malformed native master changes without touching durable accounting'
   await expect(runtime.nativeLocalBooksServices.previous('bad/shop','party','2026-12-09','sale')).rejects.toThrow('ANDROID_LOCAL_PREVIOUS_INVALID')
   expect(fixture.rows).toEqual(before)
   expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('publishes the first accepted Android seller statement from local records without leaking link metadata', async () => {
+  const runtime = await import('./runtime')
+  const { runLottery } = await import('../lottery/service')
+  const { exchange } = await import('../customer-view/relay/sync')
+  const { relayCommand } = await import('../customer-view/relay/model')
+  await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+  const organization = await runLottery({}, { method: 'createOrganization', operationId: crypto.randomUUID(), payload: { name: 'Local delivery books' } }, actor)
+  const company = organization.result.id
+  const seller = await runLottery(organization.state, { method: 'createParty', operationId: crypto.randomUUID(), payload: {
+    organizationId: company, name: 'Local seller', partyType: 'SELLER', ticketRatePaise: '1000',
+  } }, actor)
+  const stockist = await runLottery(seller.state, { method: 'createParty', operationId: crypto.randomUUID(), payload: {
+    organizationId: company, name: 'Local supplier', partyType: 'STOCKIST', ticketRatePaise: '900',
+  } }, actor)
+  const stock = await runLottery(stockist.state, { method: 'saveDailyStockistEntry', operationId: crypto.randomUUID(), payload: {
+    organizationId: company, partyId: stockist.result.id, occurredAt: '2026-11-21', purchaseQuantity: '20',
+    morningReturnQuantity: '0', dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionPaise: '0',
+  } }, actor)
+  const draft = await runLottery(stock.state, { method: 'createDailySellerDraft', operationId: crypto.randomUUID(), payload: {
+    organizationId: company, partyId: seller.result.id, occurredAt: '2026-11-21', dispatchQuantity: '10',
+    morningReturnQuantity: '0', dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionPaise: '0',
+  } }, actor)
+  const posted = await runLottery(draft.state, { method: 'postDailySellerDraft', operationId: crypto.randomUUID(), payload: {
+    organizationId: company, saleId: draft.result.sale.id,
+  } }, actor)
+  await runtime.syncNativeLottery(actor, { actor, version: 1, state: posted.state })
+  const scope = { module: 'lottery' as const, company, party: seller.result.id, companyName: 'Local delivery books', partyName: 'Local seller' }
+  const link = { ...scope, id: '33333333-3333-4333-8333-333333333333', recipient: 'ORB-U-23456789',
+    status: 'accepted', outgoing: true, revision: 0, acknowledged: 0, resync: true }
+  const request = vi.fn(async (command: unknown) => {
+    if (!relayCommand(command)) throw new Error('INVALID_RELAY_COMMAND')
+    if (command.action === 'list') return [link]
+    expect(command).toMatchObject({ action: 'publish', id: link.id, base: 0 })
+    if (command.action !== 'publish') throw new Error('UNEXPECTED_RELAY_COMMAND')
+    expect(command.patch.scope).toEqual(scope)
+    expect(command.patch.upsert).toEqual([expect.objectContaining({ id: 'sale-' + draft.result.sale.id,
+      date: '2026-11-21', kind: 'POSTED', amount: '10000', value: '10000' })])
+    return { revision: 1 }
+  })
+  const read: RelayPorts['read'] = async () => await runtime.readNativeStatementRelay(actor) as Awaited<ReturnType<RelayPorts['read']>> ?? { version: 1, links: {} }
+  const ports: RelayPorts = {
+    read, save: cache => runtime.saveNativeStatementRelay(actor, cache),
+    request: request as unknown as RelayPorts['request'],
+    source: requested => runtime.readNativeStatementSource(actor, requested),
+    active: () => true,
+  }
+  const snapshot = structuredClone(fixture.state.workspaceEvents['android-lottery:state'])
+  await exchange(ports)
+  expect(request.mock.calls.map(([command]) => (command as { action: string }).action)).toEqual(['list', 'publish'])
+  expect((await read()).links[link.id].publishedRevision).toBe(1)
+  expect(fixture.state.workspaceEvents['android-lottery:state']).toEqual(snapshot)
 })

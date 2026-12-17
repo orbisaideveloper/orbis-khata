@@ -23,6 +23,6 @@ it('uses actor-bound storage and source ports for an outgoing accepted link',asy
  vi.mocked(readSource).mockResolvedValue({scope,rows:[]})
  vi.mocked(requestStatementRelay).mockImplementation(async(_actor,command)=>(command.action==='list'?[link]:{revision:1}) as never)
  await syncStatements('sender',()=>true)
- expect(readSource).toHaveBeenCalledWith('sender',link)
+ expect(readSource).toHaveBeenCalledExactlyOnceWith('sender',scope)
  expect(saveRelayCache).toHaveBeenCalledWith('sender',expect.objectContaining({version:1}))
 })

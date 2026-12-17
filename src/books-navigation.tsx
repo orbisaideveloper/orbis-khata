@@ -15,7 +15,8 @@ export const booksLabels = {
     hi: { production:'उत्पादन', reports:'रिपोर्ट', themes:'थीम', company: 'कंपनी', settings: 'सेटिंग्स', home: 'होम', overview: 'विवरण', bills: 'बिल', ledger: 'हिसाब', 'all-ledgers': 'लेजर', stock: 'बिल और स्टॉक', parties: 'पार्टी', items: 'आइटम', expenses: 'खर्च', back: 'हिसाब पर लौटें', expense: 'खर्च / Expense' },
 };
 
-export function requestBooksBack() { return !window.dispatchEvent(new Event('khata-back', { cancelable: true })); }
+// Start below window so its modal capture listener runs before underlying bubble handlers.
+export function requestBooksBack() { return !document.dispatchEvent(new Event('khata-back', { bubbles: true, cancelable: true })); }
 export function useBooksBack(active: boolean, back: () => void) {
  useEffect(() => {
   if (!active) { return; }

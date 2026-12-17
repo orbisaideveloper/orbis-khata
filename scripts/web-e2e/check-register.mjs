@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { suites } from './evidence.mjs'
+import { checkAndroidRegister } from './android-register.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'))
 const { scenarios } = read('acceptance.json')
 const { features } = read('features.json')
+const android = read('../../tests/registry/android-acceptance.json')
 const khata = read('khata-database-cases.json')
 const database = [...read('database-cases.json'), ...khata]
 for (const item of khata) {
@@ -28,4 +30,7 @@ for (const feature of features) {
     throw new Error('Invalid feature mapping for ' + feature.id)
   }
 }
-console.log('Validated %d browser scenario IDs, %d database IDs and %d feature groups', scenarios.length, database.length, features.length)
+const androidFindings = checkAndroidRegister(android, new Set(scenarios.map(row => row.id)), existsSync)
+if (androidFindings.length) throw new Error(androidFindings.join('\n'))
+console.log('Validated %d browser scenario IDs, %d database IDs, %d feature groups and %d Android acceptance IDs',
+  scenarios.length, database.length, features.length, android.cases.length)

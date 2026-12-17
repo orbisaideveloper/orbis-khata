@@ -6,7 +6,8 @@ body:has(.results-shell) { padding:0; }
   padding-block:var(--results-safe-top) var(--results-safe-bottom);
   box-sizing:border-box;border:0;border-radius:0;background:#f8fafc;box-shadow:none;
 }
-.results-shell .results-page {
+/* The shared .scene.active display rule can follow this stylesheet in the built app. */
+.phone.results-shell > .results-page {
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;flex:1 1 0;
   width:100%;min-height:0;min-width:0;margin:0;padding:0;color:#183354;font-size:.875rem;
 }
@@ -99,7 +100,7 @@ body:has(.results-shell) { padding:0; }
 .ticket-camera .ticket-manual { width: 100%; }
 @media (max-width: 360px) { .results-scroll { gap:.55rem; } .results-source { font-size: .7rem; gap: .2rem; padding-inline: .4rem; } }
 @media (min-width: 760px) { .results-scroll { gap:1rem; } .results-source { font-size: .9rem; } .ticket-fields input { font-size: 1rem; } }
-@media print { .results-header, .results-bottom, .results-controls, .results-ad-slot, .results-network, .ticket-search, .ticket-camera { display:none; } .phone.results-shell { height:auto;background:white; } .results-shell .results-page { display:block; } .results-scroll { display:block;overflow:visible; } }
+@media print { .results-header, .results-bottom, .results-controls, .results-ad-slot, .results-network, .ticket-search, .ticket-camera { display:none; } .phone.results-shell { height:auto;background:white; } .phone.results-shell > .results-page { display:block; } .results-scroll { display:block;overflow:visible; } }
 .results-controls label > svg { position: absolute; left: .7rem; pointer-events: none; }
 .results-controls input:focus-visible, .results-controls select:focus-visible { outline: none; }
 .results-controls label:focus-within { outline: 3px solid #315eac; outline-offset: 2px; }

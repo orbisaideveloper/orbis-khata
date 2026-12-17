@@ -50,3 +50,21 @@ it('R7 uses the selected payment date in the single confirmed posting', async ()
         ['workspace', expect.objectContaining({ company, party, date: '2026-10-18', amount: '10000' })],
     ]);
 });
+
+it('shows the original bank payment details before retrying a restored pending settlement', async () => {
+    const payload = { company, action: 'payment', id: '33333333-3333-4333-8333-333333333333',
+        party, kind: 'payment', date: '2026-10-20', amount: '2550', account: 'bank',
+        reference: 'PAY-1', note: 'Original settlement' };
+    saveWorkspacePending('owner', company, payload);
+    mount();
+    const notice = await screen.findByText('Unconfirmed payment', { exact: true });
+    const summary = notice.closest('output')!;
+    for (const expected of ['Pay money', 'Trader', 'Bank', '2026-10-20', '₹25.50', 'PAY-1', 'Original settlement']) {
+        expect(summary).toHaveTextContent(expected);
+    }
+    expect(request.mock.calls.filter(([, body]) => body.action === 'payment')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry same payment' }));
+    await screen.findByText('Payment saved.');
+    expect(request.mock.calls.filter(([, body]) => body.action === 'payment')).toEqual([['workspace', payload]]);
+    expect(readWorkspacePending('owner', company)).toBeNull();
+});

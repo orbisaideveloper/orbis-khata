@@ -1,4 +1,10 @@
 import { khataOperation, type KhataOperation } from '../accounting/server-gateway';
+function recoverableBill(value: KhataOperation): boolean {
+    if (value.operation === 'workspace') {
+        return value.input.action === 'invoice-save' || value.input.action === 'bill';
+    }
+    return value.operation === 'inventory-post' || value.operation === 'expense-bill';
+}
 const key = (user: string) => `khata-bill-recovery-v1:${user}`;
 export function restoreBill(user: string): KhataOperation | null {
     try {
@@ -7,14 +13,14 @@ export function restoreBill(user: string): KhataOperation | null {
             return null;
         }
         const value = khataOperation(JSON.parse(decodeURIComponent(raw)));
-        return value && ['inventory-post', 'expense-bill', 'workspace'].includes(value.operation) && (value.operation !== 'workspace' || value.input.action === 'bill') ? value : null;
+        return value && recoverableBill(value) ? value : null;
     }
     catch {
         return null;
     }
 }
 export function retainBill(user: string, value: KhataOperation) {
-    if (!['inventory-post', 'expense-bill', 'workspace'].includes(value.operation) || !khataOperation({ version: 'orbis.khata.data.v1', ...value })) {
+    if (!recoverableBill(value) || !khataOperation({ version: 'orbis.khata.data.v1', ...value })) {
         throw new Error('INVALID_BILL');
     }
     sessionStorage.setItem(key(user), encodeURIComponent(JSON.stringify({ version: 'orbis.khata.data.v1', ...value })));

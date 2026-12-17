@@ -114,14 +114,30 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "central-payment-recovery-01",
+      "suite": "central",
+      "module": "business-billing",
+      "file": "payment-recovery.spec.ts",
+      "spec": "e2e-central/payment-recovery.spec.ts",
+      "title": "Khata payment cancellation and unconfirmed retry preserve the exact settlement",
+      "preconditions": "Compiled UI with mocked single-company accounting gateway and simulated transport interruption.",
+      "expected": "Cancellation sends no command. Confirmed bank payment uses exact date, amount, party and account. After an uncertain response, reload displays the original details, hides the misleading empty form and retries the identical command before clearing recovery.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Mocked service tests UI/protocol; live and installed Android acceptance are separate."
+    },
+    {
       "id": "central-bill-advance-01",
       "suite": "central",
       "module": "business-billing",
       "file": "bill-advance.spec.ts",
       "spec": "e2e-central/bill-advance.spec.ts",
       "title": "negative stock and excess bill receipt remain valid, with compact company/modules and precise errors",
-      "preconditions": "Synthetic browser protocol fixture",
-      "expected": "negative stock and excess bill receipt remain valid, with compact company/modules and precise errors",
+      "preconditions": "Compiled browser preview, synthetic scoped accounting gateway and simulated transport interruption",
+      "expected": "negative stock and excess bill receipt remain valid, with compact company/modules and precise errors Back to bill makes no write and preserves the amount; the busy confirm cannot issue a second save. On unconfirmed transport, Back keeps recovery, reload still restores the same invoice, and an acknowledged retry resends the identical command before clearing recovery.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -290,6 +306,22 @@
       "dependency": "Real Android renderer, native cache and physical devices are verified separately"
     },
     {
+      "id": "central-lottery-results-03",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "production Results footer stays above the system inset on tall and short screens",
+      "preconditions": "Built Vite preview; synthetic signed-in session and simulated Android gesture inset",
+      "expected": "On tall tablet the blue bar meets the bottom safe inset even with short content. On short landscape the content scrolls without moving the four-shortcut bar. A zero-inset phone fills the viewport. The compiled PWA notice expands via keyboard and can be dismissed without moving the footer. Print hides the chrome, and Home still returns to the workspace.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android WebView and its real system insets are verified separately"
+    },
+    {
       "id": "central-lottery-01",
       "suite": "central",
       "module": "lottery",
@@ -306,20 +338,68 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "central-khata-correction-01",
+      "suite": "central",
+      "module": "masters",
+      "file": "khata-correction.spec.ts",
+      "spec": "e2e-central/khata-correction.spec.ts",
+      "title": "posted Khata payment corrections and reversals require both confirmations and cannot close during save",
+      "preconditions": "Built browser artifact with synthetic owner, ledger and gateway.",
+      "expected": "A first or second cancellation does not send a correction. An acknowledged edit posts exact target and replacement once, with Escape and Android-shaped Back blocked while the result is pending. Explicit second-confirmation reversal retains the audit history and removes the original reversal controls. Description can be hidden without writing records.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic proof covers request boundaries and rendered behavior; database, hosted and installed Android are separate."
+    },
+    {
       "id": "central-masters-01",
       "suite": "central",
       "module": "masters",
       "file": "masters.spec.ts",
       "spec": "e2e-central/masters.spec.ts",
       "title": "cloud masters survive reload and require two delete confirmations",
-      "preconditions": "Synthetic browser protocol fixture",
-      "expected": "cloud masters survive reload and require two delete confirmations",
+      "preconditions": "Compiled release preview with a synthetic company and browser gateway",
+      "expected": "Cloud masters survive reload, require two delete confirmations, and retain exact opening balance side, date and amount plus the selected item unit and telephone link.",
       "profiles": [
         "central-mobile",
         "central-desktop"
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-khata-expense-correction-01",
+      "suite": "central",
+      "module": "expenses",
+      "file": "khata-expense-correction.spec.ts",
+      "spec": "e2e-central/khata-expense-correction.spec.ts",
+      "title": "Khata expense correction and reversal preserve details and block dismissal while saving",
+      "preconditions": "Compiled browser with synthetic expense ledger, owner, and delayed gateway.",
+      "expected": "Expense filtering and search locate the same payee, and Back returns to the list. Both correction and reversal honor confirmation cancellation without a write. The accepted correction uses its original company and target, a new ID, unchanged category and payment method, and exact minor units. Escape and Android-shaped Back cannot dismiss the pending dialog. Confirmed reversal has no replacement, retains the visible original in audit history, and removes its active delete control.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic fixtures, not installed Android or hosted data."
+    },
+    {
+      "id": "central-expense-payment-recovery-01",
+      "suite": "central",
+      "module": "expenses",
+      "file": "expense-payment-recovery.spec.ts",
+      "spec": "e2e-central/expense-payment-recovery.spec.ts",
+      "title": "Khata expense payments confirm advances and show the exact pending bank payment before retry",
+      "preconditions": "Compiled browser with synthetic Khata owner, bank/cash expense, salary profile and controlled responses.",
+      "expected": "A failed account read can be retried. Cancellation sends no command. An unconfirmed bank expense shows its exact payee, category, date, amount and method after reload, then resends an identical request. Approved advance changes the mock schedule by the exact cash posting. An unrelated pending bill stays in its original storage and cannot be sent as a payment.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic browser and contract fixtures. Installed Android and hosted data acceptance remain separate."
     },
     {
       "id": "central-optional-expenses-01",
@@ -489,13 +569,45 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "statement is durably saved before ACK and survives reload when relay is unavailable",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "statement is durably saved before ACK and survives reload when relay is unavailable",
+      "expected": "Explicit consent precedes pull. Durable save precedes ACK; saved statement is filterable by date and survives reload when the relay is unavailable.",
       "profiles": [
         "central-mobile",
         "central-desktop"
       ],
       "evidence": "central.json",
       "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-statement-relay-publish-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "statement-relay.spec.ts",
+      "spec": "e2e-central/statement-relay.spec.ts",
+      "title": "an accepted Lottery link publishes its first valid scoped statement before delivery is shown",
+      "preconditions": "Compiled artifact with synthetic owner, accepted link and gateway. Native component suite covers real local projection using mock device ports.",
+      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Mock protocol and viewport coverage; physical Android and hosted first delivery are separate."
+    },
+    {
+      "id": "central-statement-relay-invite-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "statement-relay.spec.ts",
+      "spec": "e2e-central/statement-relay.spec.ts",
+      "title": "refreshed party choices keep the selected ledger and require confirmation to close a link",
+      "preconditions": "Compiled mocked gateway, reordered and removed same-organization parties, no live sharing.",
+      "expected": "Reloaded lists preserve the exact selected company/party across reordering, require reselection when absent, and send the normalized recipient ID only with the selected ledger. Cancelling Close link makes no write; explicit confirmation closes the exact link.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic fixtures; installed Android and hosted controls not certified."
     },
     {
       "id": "central-stock-transfer-01",

@@ -19,6 +19,13 @@ Only the mobile viewport simulation is declared non-applicable on tablet and des
 - [JSX inventory](../scripts/web-e2e/controls.json) fingerprints functional candidates and counts repeated equivalents. It includes conditional candidates and distinguishes known native entrypoints. Capturing a JSX event does not establish acceptance or identify dynamically rendered and external UI. CI fails if the inventory drifts. For a planned UI change, inspect the diff, add or update assertions and feature links, then regenerate with `node scripts/web-e2e/inventory.mjs --record`. Do not re-record merely to clear CI.
 - The job annotation and GitHub Actions status are the single failure signal per run. The workflow does not send separate email or create duplicate issues. External notification depends on GitHub subscriptions.
 
+
+### Coverage boundaries
+
+Keep three distinct evidence sets: source-control dispositions, compiled-browser scenarios, and installed-Android acceptance. The source inventory scans `src/` TSX only; it does not certify the vendored Lottery interface, Android-native PDF/update/restore controls, or rendering states. A registered control, screenshot, or mock does not on its own demonstrate that an installed device passes. Record gaps separately instead of relabelling them as covered.
+
+For a shared shell or layout regression, add a negative check against the old production build and a positive check against the same compiled entry point. Cover the affected screens, short and tall content, rotation, safe areas, notice banners, scrolling, and the supported language and font modes as relevant. Keep the containing app's integrated checks separate from standalone previews. The Android register check also rejects duplicate IDs, missing source paths and stale browser-scenario references; it does not run native instrumentation.
+
 ## Test-with-Change
 
 Run `node scripts/web-e2e/test-with-change.mjs BASE_SHA --run-tests` with the full ancestor SHA. CI selects the previous push SHA, PR target base or merge-base with main for a manual feature run. Nightly reruns the complete registered suites. Pull requests reuse this workflow.

@@ -7,7 +7,7 @@ import { RecordLines } from './RecordLines';
 import {lineAmount,settlementMinor} from './record-line-amount';
 import { useRecordDialog } from './use-record-dialog';
 import type { RecordDetailProps } from './record-detail-props';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { inLanguage } from '../localize';
 import { confirmDelete } from '../confirm-delete';
 import { money, minor, type Voucher } from './model';
@@ -35,7 +35,13 @@ type Detail = {
 function recordAdjustment(value:string,legacy:string){try{return value===''?BigInt(legacy):-BigInt(minor(value));}catch{return 0n;}}
 export function RecordDetail({ company, id, mode, language, onClose, onChanged }: RecordDetailProps) {
     const [ledger,setLedger] = useState<LedgerEntity|null>(null);
-    const dialog = useRecordDialog(ledger ? () => setLedger(null) : onClose);
+    const inFlight = useRef(false);
+    const tryClose = () => { if (!inFlight.current) onClose(); };
+    const dialog = useRecordDialog(() => {
+        if (inFlight.current) return;
+        if (ledger) setLedger(null);
+        else tryClose();
+    });
     const { request, settings } = useWorkspaceSettings(company), [data, setData] = useState<Detail | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [editing, setEditing] = useState(mode === 'edit'), [paid, setPaid] = useState('0'),[discount,setDiscount]=useState(''), [amount, setAmount] = useState(''), [date, setDate] = useState(''), [reference, setReference] = useState(''), [note, setNote] = useState(''), [account, setAccount] = useState('cash'), [lines, setLines] = useState<{
         key: string;
         item: string;
@@ -70,7 +76,7 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
         return () => { alive = false; };
     }, [company, id, request, t.failed]);
     async function mutate(remove: boolean) {
-        if (!data?.voucher || busy) {
+        if (!data?.voucher || inFlight.current) {
             return;
         }
         const v = data.voucher;
@@ -94,6 +100,7 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
                     return;
                 }
             }
+            inFlight.current = true;
             setBusy(true);
             setError('');
             await request('workspace', { company, action: 'correct', id: operationId, target: id, type: 'voucher', reason: remove ? 'Deleted by owner' : 'Edited by owner', replacement });
@@ -103,12 +110,13 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
             setError(billError(e, language, t.failed));
         }
         finally {
+            inFlight.current = false;
             setBusy(false);
         }
     }
     const v = data?.voucher;
 
-    return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onClose(); }} className="record-detail record-page books-card" aria-modal="true" aria-label={inLanguage(language, 'এন্ট্রির বিস্তারিত', 'एंट्री विवरण', 'Entry details')}><button disabled={busy} type="button" onClick={onClose}>{t.close}</button>{error && <output role="alert">{error}</output>}{!v && !error && <p>…</p>}{v && ledger && <LedgerExplorer key={ledger.id} company={company} language={language} from="0001-01-01" to={v.effective_date} version={0} parties={[]} initialSelection={ledger} onBack={()=>setLedger(null)}/>}<span className="record-ledger-hint">{v && ledger && inLanguage(language,'বিলের তারিখ পর্যন্ত হিসাব','बिल की तारीख तक हिसाब','Ledger as of the bill date')}</span>{v && !ledger && <><h2 className="record-company">{data?.company_name}</h2><h3><button type="button" className="record-entity-link" onClick={()=>setLedger({id:v.party_id,name:data?.party_name||v.party_name,type:'party'})}>{data?.party_name || v.party_name || reference}</button></h3><p>{v.effective_date} · {v.reference} · {money(v.amount_minor)}</p>{editing ? <><div className="record-header-fields"><label>{inLanguage(language, 'তারিখ', 'तारीख', 'Date')}<input type="date" value={date} onChange={e => setDate(e.target.value)}/></label><label>{inLanguage(language, 'বিল নম্বর', 'बिल नंबर', 'Bill number')}<input maxLength={80} value={reference} onChange={e => setReference(e.target.value)}/></label></div>{data?.bill ? <RecordLines lines={lines} names={data.item_names ?? {}} language={language} onChange={(index,field,value)=>setLines(old=>old.map((row,i)=>i===index?{...row,[field]:value}:row))}/> : <label>{inLanguage(language, 'টাকা', 'रकम', 'Amount')}<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)}/></label>}{data?.bill && <><label className="record-discount">{inLanguage(language,'লেস / ডিসকাউন্ট','छूट','Less / discount')}<input inputMode="decimal" value={discount} placeholder="0.00" onChange={e=>setDiscount(e.target.value)}/></label><RecordSettlement total={lines.reduce((sum,line)=>sum+lineAmount(line),0n)+recordAdjustment(discount,data.bill.roundoff??'0')} paid={paid} onPaid={setPaid} language={language}/></>}<label>{inLanguage(language, 'অ্যাকাউন্ট', 'खाता', 'Account')}<select value={account} onChange={e => setAccount(e.target.value)}>{settings.accounts.filter(a => a.active).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label>{inLanguage(language, 'বিবরণ', 'विवरण', 'Description')}<input maxLength={500} value={note} onChange={e => setNote(e.target.value)}/></label><button disabled={busy} type="button" onClick={() => { void mutate(false); }}>{t.save}</button></> : <RecordPreview data={data} settings={settings} language={language} onLedger={setLedger}/>}{v.kind !== 'reversal' && <div className="books-buttons"><button disabled={busy} type="button" onClick={() => setEditing(true)}>{t.edit}</button><button disabled={busy} type="button" onClick={() => { void mutate(true); }}>{t.remove}</button></div>}</>}</dialog>;
+    return <dialog ref={dialog} onCancel={event => { event.preventDefault(); tryClose(); }} className="record-detail record-page books-card" aria-modal="true" aria-label={inLanguage(language, 'এন্ট্রির বিস্তারিত', 'एंट्री विवरण', 'Entry details')}><button disabled={busy} type="button" onClick={tryClose}>{t.close}</button>{error && <output role="alert">{error}</output>}{!v && !error && <p>…</p>}{v && ledger && <LedgerExplorer key={ledger.id} company={company} language={language} from="0001-01-01" to={v.effective_date} version={0} parties={[]} initialSelection={ledger} onBack={()=>setLedger(null)}/>}<span className="record-ledger-hint">{v && ledger && inLanguage(language,'বিলের তারিখ পর্যন্ত হিসাব','बिल की तारीख तक हिसाब','Ledger as of the bill date')}</span>{v && !ledger && <><h2 className="record-company">{data?.company_name}</h2><h3><button type="button" className="record-entity-link" onClick={()=>setLedger({id:v.party_id,name:data?.party_name||v.party_name,type:'party'})}>{data?.party_name || v.party_name || reference}</button></h3><p>{v.effective_date} · {v.reference} · {money(v.amount_minor)}</p>{editing ? <><div className="record-header-fields"><label>{inLanguage(language, 'তারিখ', 'तारीख', 'Date')}<input type="date" value={date} onChange={e => setDate(e.target.value)}/></label><label>{inLanguage(language, 'বিল নম্বর', 'बिल नंबर', 'Bill number')}<input maxLength={80} value={reference} onChange={e => setReference(e.target.value)}/></label></div>{data?.bill ? <RecordLines lines={lines} names={data.item_names ?? {}} language={language} onChange={(index,field,value)=>setLines(old=>old.map((row,i)=>i===index?{...row,[field]:value}:row))}/> : <label>{inLanguage(language, 'টাকা', 'रकम', 'Amount')}<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)}/></label>}{data?.bill && <><label className="record-discount">{inLanguage(language,'লেস / ডিসকাউন্ট','छूट','Less / discount')}<input inputMode="decimal" value={discount} placeholder="0.00" onChange={e=>setDiscount(e.target.value)}/></label><RecordSettlement total={lines.reduce((sum,line)=>sum+lineAmount(line),0n)+recordAdjustment(discount,data.bill.roundoff??'0')} paid={paid} onPaid={setPaid} language={language}/></>}<label>{inLanguage(language, 'অ্যাকাউন্ট', 'खाता', 'Account')}<select value={account} onChange={e => setAccount(e.target.value)}>{settings.accounts.filter(a => a.active).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label><label>{inLanguage(language, 'বিবরণ', 'विवरण', 'Description')}<input maxLength={500} value={note} onChange={e => setNote(e.target.value)}/></label><button disabled={busy} type="button" onClick={() => { void mutate(false); }}>{t.save}</button></> : <RecordPreview data={data} settings={settings} language={language} onLedger={setLedger}/>}{v.kind !== 'reversal' && <div className="books-buttons"><button disabled={busy} type="button" onClick={() => setEditing(true)}>{t.edit}</button><button disabled={busy} type="button" onClick={() => { void mutate(true); }}>{t.remove}</button></div>}</>}</dialog>;
 }
 
 function RecordPreview({data,settings,language,onLedger}:Readonly<{data:Detail|null;settings:WorkspaceSettings;language:Language;onLedger:(entity:LedgerEntity)=>void}>){

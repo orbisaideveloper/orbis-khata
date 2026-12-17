@@ -262,3 +262,84 @@ test('Android bridge opens exact draw PDFs without a browser while keeping the s
   await expect(page.getByLabel('Draw date')).toHaveValue(date)
   await expect(page.getByLabel('Draw time (IST)')).toHaveValue('6pm')
 })
+
+test('production Results footer stays above the system inset on tall and short screens', async ({ page }, info) => {
+  const tablet = { width: 800, height: 1280 }
+  await page.setViewportSize(tablet)
+  await page.clock.setFixedTime(new Date('2026-11-21T04:00:00Z'))
+  await page.addInitScript(() => {
+    const registration = Object.assign(new EventTarget(), { waiting: {}, installing: null })
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { register: async () => registration },
+    })
+    const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
+    localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }))
+    localStorage.setItem('orbis-khata-ui-language-v1', 'en')
+  })
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type' }
+  await page.route('https://admin.example.test/**', route => route.fulfill({
+    headers,
+    json: { version: 'orbis.customer.v1', customer: { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' } },
+  }))
+  await page.route('https://data.example.test/**', route => route.fulfill({ headers, json: { data: null } }))
+  await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ headers, json: { schema: 1, results: [], documents: [] } }))
+  await page.goto('http://127.0.0.1:4188/')
+  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  const nav = page.getByRole('navigation', { name: 'Results navigation' })
+  const shell = page.locator('.results-page')
+  const scroll = page.locator('.results-scroll')
+  await expect(nav.getByRole('button')).toHaveText(['Home', 'Lottery', 'Customer View', 'Khata Boi'])
+  const bounds = () => page.evaluate(() => ({
+    viewport: innerHeight,
+    footerBottom: document.querySelector('.results-bottom')!.getBoundingClientRect().bottom,
+    contentBottom: document.querySelector('.results-scroll')!.getBoundingClientRect().bottom,
+    footerTop: document.querySelector('.results-bottom')!.getBoundingClientRect().top,
+    layout: getComputedStyle(document.querySelector('.results-page')!).display,
+  }))
+  // Model an Android gesture inset; the 1280px canvas leaves plenty of room after the last item.
+  const inset = await page.addStyleTag({ content: '.phone.results-shell{--results-safe-bottom:24px}' })
+  // Exercise the shared update banner in the compiled UI, not just a fake sibling.
+  const update = page.locator('.pwa-update-notice')
+  const updateDetails = update.getByText('Update ready', { exact: true })
+  await expect(updateDetails).toBeVisible()
+  await updateDetails.press('Enter')
+  await expect(update.getByText(/Finish pending work/)).toBeVisible()
+  const expanded = await bounds()
+  expect(expanded.footerBottom).toBeCloseTo(expanded.viewport - 24, 0)
+  await update.getByRole('button', { name: 'Dismiss update notice', exact: true }).click()
+  await expect(update).toHaveCount(0)
+  const tall = await bounds()
+  console.log('Results footer tablet geometry:', JSON.stringify(tall))
+  expect(tall.footerBottom).toBeCloseTo(tall.viewport - 24, 0)
+  expect(tall.contentBottom).toBeCloseTo(tall.footerTop, 0)
+  await expect(shell).toHaveCSS('display', 'grid')
+  // Mirror the normal-flow status banner seen above Results on Android.
+  await shell.evaluate(node => {
+    const banner = document.createElement('output')
+    banner.className = 'books-hint sync-conflict'
+    banner.setAttribute('data-footer-test-banner', '')
+    banner.textContent = 'Local changes detected. Sync paused.'
+    node.before(banner)
+  })
+  const withBanner = await bounds()
+  expect(withBanner.footerBottom).toBeCloseTo(withBanner.viewport - 24, 0)
+  await page.screenshot({ path: info.outputPath('results-tablet-footer.png'), scale: 'css' })
+  await page.locator('[data-footer-test-banner]').evaluate(node => node.remove())
+  await page.setViewportSize({ width: 1280, height: 460 })
+  expect(await scroll.evaluate(node => { node.scrollTop = node.scrollHeight; return node.scrollTop })).toBeGreaterThan(0)
+  const landscape = await bounds()
+  expect(landscape.footerBottom).toBeCloseTo(landscape.viewport - 24, 0)
+  const last = (await page.locator('.results-privacy').boundingBox())!
+  expect(last.y + last.height).toBeLessThanOrEqual(landscape.footerTop)
+  await inset.evaluate(node => node.remove())
+  await page.setViewportSize({ width: 393, height: 852 })
+  const phone = await bounds()
+  expect(phone.footerBottom).toBeCloseTo(phone.viewport, 0)
+  await page.emulateMedia({ media: 'print' })
+  await expect(nav).toBeHidden()
+  await expect(shell).toHaveCSS('display', 'block')
+  await page.emulateMedia({ media: 'screen' })
+  await nav.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(page.locator('main')).toHaveAttribute('data-view', 'workspace')
+})

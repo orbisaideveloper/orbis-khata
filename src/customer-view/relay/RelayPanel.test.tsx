@@ -47,7 +47,7 @@ it('selects one account and sends a validated ORBIS invitation without financial
  vi.mocked(sourceChoices).mockResolvedValue([scope])
  fireEvent.click(screen.getByRole('button',{name:'Choose account'}))
  await screen.findByRole('combobox')
- fireEvent.change(screen.getByLabelText('Party account'),{target:{value:'0'}})
+ fireEvent.change(screen.getByLabelText('Party account'),{target:{value:[scope.module,scope.company,scope.party].join(':')}})
  fireEvent.change(screen.getByLabelText('ORBIS ID'),{target:{value:'orb-u-23456789'}})
  fireEvent.click(screen.getByRole('button',{name:'Send invitation'}))
  await waitFor(()=>expect(requestStatementRelay).toHaveBeenCalledWith('actor',expect.objectContaining({action:'invite',scope,recipient:'ORB-U-23456789'})))
