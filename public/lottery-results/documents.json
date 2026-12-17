@@ -34,6 +34,26 @@
       "slot": "8pm",
       "sambadUrl": "https://sambad.com/api-files/lottery-sambad-8pm-21-11-2026-nccplP.pdf",
       "officialUrl": "https://nagalandlotteries.com/old_results/EN211126.PDF"
+    },
+    {
+      "date": "2026-12-17",
+      "slot": "8pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/EN171226.PDF"
+    },
+    {
+      "date": "2026-12-17",
+      "slot": "1pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/MN171226.PDF"
+    },
+    {
+      "date": "2026-12-16",
+      "slot": "8pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/EN161226.PDF"
+    },
+    {
+      "date": "2026-12-16",
+      "slot": "6pm",
+      "officialSource": "sikkim-6pm"
     }
   ]
 }
