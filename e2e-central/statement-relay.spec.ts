@@ -1,5 +1,6 @@
-import {expect,test} from '@playwright/test'
-import {relayCommand} from '../src/customer-view/relay/model'
+import {expect,test,type Page} from '@playwright/test'
+import {runLottery,type LotteryInput} from '../src/lottery/service'
+import {relayCommand,type Envelope,type Link,type Scope} from '../src/customer-view/relay/model'
 test('statement is durably saved before ACK and survives reload when relay is unavailable',async({page})=>{
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
  const scope={module:'khata',company:'22222222-2222-4222-8222-222222222222',party:'33333333-3333-4333-8333-333333333333',companyName:'Synthetic shared books',partyName:'Synthetic recipient'}
@@ -88,7 +89,10 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  const workspace={organization:{id:scope.company,name:scope.companyName},parties:[{id:scope.party,name:scope.partyName,partyType:'SELLER'}],
    sales:[sale,{...sale,id:'other',partyId:'55555555-5555-4555-8555-555555555555',reference:'NOT-SHARED'}],
    draftSales:[{...sale,id:'draft',status:'DRAFT',reference:'NOT-POSTED'}],customerBills:[],stockistEntries:[],payments:[]}
- let published=0
+ const supplierScope={...scope,company:'66666666-6666-4666-8666-666666666666',companyName:'Synthetic supplier agency',partyName:'Incoming party'}
+ const supplier={...supplierScope,id:'77777777-7777-4777-8777-777777777777',recipient:customer.displayId,status:'accepted',outgoing:false,revision:1,acknowledged:0,resync:false}
+ const receivedRow={id:'received-1',date:'2026-11-19',reference:'INCOMING-FIXTURE',kind:'POSTED',account:'payable',amount:'810',value:'810'}
+ let received=0,published=0
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'authorization,content-type','cache-control':'no-store'}
  await page.clock.setFixedTime(new Date('2026-11-21T10:00:00Z'))
  await page.addInitScript(customer=>{
@@ -106,7 +110,17 @@ test('an accepted Lottery link publishes its first valid scoped statement before
   }
   expect(body.operation).toBe('customer-relay')
   expect(relayCommand(body.input)).toBe(true)
-  if(body.input.action==='list')return route.fulfill({headers,json:{data:[link]}})
+  if(body.input.action==='list')return route.fulfill({headers,json:{data:[link,supplier]}})
+  if(body.input.action==='pull'){
+    expect(body.input.id).toBe(supplier.id)
+    const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow],remove:[]}}
+    return route.fulfill({headers,json:{data}})
+  }
+  if(body.input.action==='ack'){
+    expect(body.input).toEqual({action:'ack',id:supplier.id,revision:1})
+    received++;supplier.acknowledged=1
+    return route.fulfill({headers,json:{data:{saved:true}}})
+  }
   expect(body.input).toEqual({action:'publish',id:link.id,base:0,patch:{reset:true,scope,remove:[],
    upsert:[{id:'sale-s-1',date:'2026-11-21',reference:'POSTED-FIXTURE',kind:'POSTED',account:'receivable',amount:'25150',value:'25150'}]}})
   published++;link.revision=1;link.resync=false
@@ -118,10 +132,28 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  await page.getByText('Share my account',{exact:true}).click()
  if (!published) await page.getByRole('button',{name:'Sync statements',exact:true}).click()
  await expect.poll(()=>published).toBe(1)
- await expect(page.getByText(/accepted · Awaiting delivery/)).toBeVisible()
+ await expect(page.getByText(/accepted · Sent, awaiting receipt/)).toBeVisible()
+ await expect.poll(()=>received).toBe(1)
+ await page.locator('.lottery-customer-management > summary').click()
+ const home=page.locator('.lottery-customer-home')
+ const incoming=home.getByRole('button',{name:'Incoming party'})
+ await expect(home.getByRole('heading',{name:supplierScope.companyName})).toBeVisible()
+ await incoming.click();await expect(home.getByText('INCOMING-FIXTURE',{exact:true})).toBeVisible()
+ await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'Sent by me',exact:true}).click()
+ await expect(home.getByRole('heading',{name:scope.companyName})).toBeVisible()
+ const sent=home.getByRole('button',{name:'Synthetic seller Sent, awaiting receipt'})
+ await sent.click();await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toBeVisible()
+ await expect(home.getByText('INCOMING-FIXTURE',{exact:true})).toHaveCount(0)
+ await expect(home.getByText('NOT-SHARED',{exact:true})).toHaveCount(0)
+ await expect(home.getByText('NOT-POSTED',{exact:true})).toHaveCount(0)
+ await sent.click();await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
+ await page.locator('.lottery-customer-management > summary').click()
  link.acknowledged=1
  await page.getByRole('button',{name:'Sync statements',exact:true}).click()
  await expect(page.getByText(/accepted · Delivered/)).toBeVisible()
+ await expect(home.getByRole('button',{name:'Synthetic seller Delivered'})).toBeVisible()
+ await expect.poll(()=>received).toBe(1)
  expect(published).toBe(1)
 })
 
@@ -192,7 +224,7 @@ test('refreshed party choices keep the selected ledger and require confirmation 
  await expect(send).toBeDisabled()
  await account.selectOption({label:'Lottery · '+companyName+' · Alpha seller'})
  await send.click()
- await expect(page.getByText(/pending · Awaiting delivery/)).toBeVisible()
+ await expect(page.getByText(/pending · Invitation pending/)).toBeVisible()
  const close=page.getByRole('button',{name:'Close link',exact:true})
  page.once('dialog',dialog=>dialog.dismiss())
  await close.click()
@@ -200,7 +232,139 @@ test('refreshed party choices keep the selected ledger and require confirmation 
  await expect(close).toBeVisible()
  page.once('dialog',dialog=>dialog.accept())
  await close.click()
- await expect(page.getByText(/revoked · Awaiting delivery/)).toBeVisible()
+ await expect(page.getByText(/revoked · Link closed/)).toBeVisible()
  await expect(close).toHaveCount(0)
  expect(revoked).toBe(1)
+})
+
+test('a saved Lottery bill reaches the same accepted link on a second account',async({page,browser})=>{
+ test.setTimeout(60_000)
+ const sender={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
+ const recipient={orbisIdentityId:'22222222-2222-7222-8222-222222222222',displayId:'ORB-U-ABCDEFGH'}
+ const date=new Date('2026-11-21T10:00:00Z')
+ let state:unknown={}
+ async function run(input:LotteryInput) {
+  const result=await runLottery(state,{operationId:crypto.randomUUID(),...input},sender.orbisIdentityId,()=>date)
+  state=structuredClone(result.state)
+  return result.result
+ }
+ const company=await run({method:'createOrganization',payload:{name:'Fixture sending company'}})
+ const party=await run({method:'createParty',payload:{organizationId:company.id,name:'Fixture buyer',partyType:'CUSTOMER'}})
+ const scope:Scope={module:'lottery',company:company.id,party:party.id,companyName:company.name,partyName:party.name}
+ const link:Link={...scope,id:'44444444-4444-4444-8444-444444444444',recipient:recipient.displayId,status:'accepted',outgoing:true,revision:0,acknowledged:0,resync:true}
+ const second=await run({method:'createOrganization',payload:{name:'Unshared company'}})
+ const other=await run({method:'createParty',payload:{organizationId:second.id,name:party.name,partyType:'CUSTOMER'}})
+ await run({method:'recordCustomerBill',payload:{organizationId:second.id,partyId:other.id,occurredAt:'2026-11-21',quantity:'1',unitRatePaise:'9900',receivedPaise:'0',reference:'UNSHARED-BILL'}})
+ const receiverContext=await browser.newContext({viewport:page.viewportSize()!})
+ const receiving=await receiverContext.newPage()
+ let mailbox:Envelope|undefined,ref='',saves=0,sourceReads=0,acknowledged=0
+ const published:Envelope[]=[]
+ const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'authorization,content-type','cache-control':'no-store'}
+ async function mock(target:Page,account:typeof sender,fromSender:boolean) {
+  const access=fromSender?'fixture.sender':'fixture.recipient'
+  await target.clock.setFixedTime(date)
+  await target.addInitScript(({account,access})=>{
+   localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer:account,accessToken:access,refreshToken:'fixture.refresh',expiresAt:Date.now()+3600000}))
+   localStorage.setItem('orbis-khata-ui-language-v1','en')
+  },{account,access})
+  await target.route('https://admin.example.test/**',route=>route.fulfill({headers,json:{version:'orbis.customer.v1',customer:account}}))
+  await target.route('https://data.example.test/**',async route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({headers,status:204})
+   expect(route.request().headers().authorization).toBe('Bearer '+access)
+   const {operation,input}=route.request().postDataJSON()
+   if(['party-sharing','companies','retired-companies'].includes(operation))return route.fulfill({headers,json:{data:[]}})
+   if(operation==='lottery'){
+    expect(fromSender).toBe(true)
+    if(input.method==='getWorkspace' && !input.payload.view) sourceReads++
+    const data=await run(input as LotteryInput)
+    if(input.method==='recordCustomerBill'){
+     expect(input.operationId).toMatch(/^[0-9a-f-]{36}$/u)
+     expect(input.payload).toMatchObject({organizationId:scope.company,partyId:scope.party,quantity:'3',unitRatePaise:'1050'})
+     saves++
+     ref=(await run({method:'getWorkspace',payload:{organizationId:scope.company}})).customerBills[0].reference
+    }
+    return route.fulfill({headers,json:{data}})
+   }
+   expect(operation).toBe('customer-relay')
+   if(!relayCommand(input))throw new Error('invalid fixture relay command')
+   let data:unknown
+   if(input.action==='list')data=[{...link,outgoing:fromSender}]
+   else if(input.action==='publish'){
+    expect(fromSender).toBe(true)
+    expect(saves).toBe(1)
+    expect(input).toMatchObject({id:link.id,base:0,patch:{reset:true,scope}})
+    expect(input.patch.upsert).toEqual([expect.objectContaining({reference:ref,amount:'3150',value:'3150',kind:'bill'})])
+    mailbox={revision:1,base:0,patch:input.patch};published.push(mailbox);link.revision=1;link.resync=false
+    data={revision:1}
+   } else if(input.action==='pull'){
+    expect(fromSender).toBe(false)
+    expect(input.id).toBe(link.id)
+    data=mailbox??null
+   } else if(input.action==='ack'){
+    expect(fromSender).toBe(false)
+    expect(input).toEqual({action:'ack',id:link.id,revision:1})
+    const record=await receiving.evaluate(async actor=>{
+      const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+        const open=indexedDB.open('orbis-customer-relay-v1',1)
+        open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error)
+      })
+      try {
+       const request=db.transaction('sealed').objectStore('sealed').get(actor)
+       const sealed=await new Promise<{key:CryptoKey;iv:ArrayBuffer;data:ArrayBuffer}>((resolve,reject)=>{
+        request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)
+       })
+       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.iv},sealed.key,sealed.data)))
+      } finally {db.close()}
+    },recipient.orbisIdentityId)
+    expect(record.links[link.id].dataset).toEqual({scope,rows:published[0].patch.upsert})
+    expect(record.links[link.id].revision).toBe(1)
+    mailbox=undefined;link.acknowledged=1;acknowledged++;data={saved:true}
+   } else throw new Error('unexpected fixture relay mutation')
+   await route.fulfill({headers,json:{data}})
+  })
+ }
+ try {
+  await mock(page,sender,true)
+  await mock(receiving,recipient,false)
+  await test.step('empty source does not fill the delivery slot',async()=>{
+   await page.goto('http://127.0.0.1:4188/')
+   await page.locator('[data-workspace-card="lottery"] button.module').click()
+   await expect(page.getByLabel('Accounting organization')).toContainText(scope.companyName)
+   await page.getByLabel('Accounting organization').selectOption(scope.company)
+   await expect.poll(()=>sourceReads).toBeGreaterThan(0)
+   expect(published).toHaveLength(0)
+  })
+  await test.step('real bill entry saves and publishes without opening Customer View',async()=>{
+   await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click()
+   await page.getByRole('button',{name:'Cash Customer',exact:true}).click()
+   await page.getByLabel('Cash Customer',{exact:true}).selectOption(scope.party)
+   await page.getByLabel('Quantity',{exact:true}).fill('3')
+   await page.getByLabel('Rate ₹',{exact:true}).fill('10.50')
+   await page.getByRole('button',{name:'Save Cash Customer Sale',exact:true}).click()
+   await expect.poll(()=>saves).toBe(1)
+   await expect.poll(()=>published.length).toBe(1)
+  })
+  await test.step('sender opens the posted, scoped bill',async()=>{
+   await page.getByText('Modules',{exact:false,selector:'summary'}).click()
+   await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Customer view/}).click()
+   await page.getByRole('button',{name:'Sent by me',exact:true}).click()
+   await page.getByRole('button',{name:'Fixture buyer Sent, awaiting receipt',exact:true}).click()
+   await expect(page.locator('.lottery-customer-home').getByRole('row',{name:new RegExp(ref)})).toContainText('₹31.50')
+   await expect(page.locator('.lottery-customer-home')).not.toContainText('UNSHARED-BILL')
+  })
+  await test.step('receiving account saves before ACK and can reopen the exact same bill',async()=>{
+   await receiving.goto('http://127.0.0.1:4188/')
+   await receiving.getByRole('button',{name:/Customer view/}).click()
+   const home=receiving.locator('.lottery-customer-home')
+   for(const reload of [false,true]){
+    if(reload)await receiving.reload()
+    await home.getByRole('button',{name:'Fixture buyer',exact:true}).click()
+    await expect(home.getByRole('row',{name:new RegExp(ref)})).toContainText('₹31.50')
+    await expect(home).not.toContainText('UNSHARED-BILL')
+   }
+   await expect.poll(()=>acknowledged).toBe(1)
+   expect(published).toHaveLength(1)
+   expect(mailbox).toBeUndefined()
+  })
+ } finally { await receiverContext.close() }
 })

@@ -127,3 +127,42 @@ it('continues other recipients after one isolated source fails and refuses chang
  f.ports.source=async()=>({scope:{...scope,party:'wrong'},rows:[]})
  await expect(exchange(f.ports)).rejects.toThrow('SHARE_SCOPE_CHANGED')
 })
+
+it('never fills the first Lottery delivery slot with an empty copy, but clears a previously received copy',async()=>{
+ const f=setup()
+ const outgoing:Link={...link,module:'lottery',outgoing:true,revision:0,resync:true}
+ const empty={scope:{...scope,module:'lottery' as const},rows:[]}
+ f.ports.source=async()=>empty
+ f.request.mockImplementation(async command=>command.action==='list'?[outgoing]:{revision:2})
+ await exchange(f.ports)
+ expect(f.request.mock.calls.map(([c])=>c.action)).toEqual(['list'])
+ outgoing.revision=1;outgoing.acknowledged=1
+ await exchange(f.ports)
+ expect(f.request).toHaveBeenLastCalledWith({action:'publish',id:link.id,base:1,patch:difference(empty)})
+})
+
+it('reports only the failing link and stage, while another organization publishes successfully',async()=>{
+ const f=setup()
+ const failing={...link,outgoing:true,revision:0,resync:true}
+ const other={...failing, id:'44444444-4444-4444-8444-444444444444',company:'55555555-5555-4555-8555-555555555555'}
+ const issue=vi.fn()
+ f.ports.issue=issue
+ f.ports.source=async requested=>{
+  if(requested.company===scope.company) throw new Error('private synthetic error text')
+  return {scope:requested,rows:[row]}
+ }
+ f.request.mockImplementation(async command=>command.action==='list'?[failing,other]:{revision:1})
+ await expect(exchange(f.ports)).rejects.toThrow('private synthetic error text')
+ expect(issue.mock.calls).toEqual([[failing.id,'source']])
+ expect(f.disk().links[other.id].published?.rows).toEqual([row])
+})
+
+it('distinguishes a byte limit from network failure and does not send the oversized copy',async()=>{
+ const f=setup(),issue=vi.fn()
+ f.ports.issue=issue
+ f.request.mockResolvedValue([{...link,outgoing:true,revision:0,resync:true}])
+ f.ports.source=async()=>({scope,rows:Array.from({length:4999},(_,i)=>({...row,id:String(i),reference:'ব'.repeat(120)}))})
+ await expect(exchange(f.ports)).rejects.toThrow('SHARE_PAYLOAD_LIMIT')
+ expect(issue.mock.calls).toEqual([[link.id,'limit']])
+ expect(f.request.mock.calls.map(([c])=>c.action)).toEqual(['list'])
+})

@@ -94,7 +94,9 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     expect(requestedParties).toContain(parties[1].id);
     await page.screenshot({ path: test.info().outputPath('overview-party-ledger.png'), fullPage: true });
     await page.getByRole('button', { name: 'Back to list', exact: true }).click();
+    await expect(page.locator('.overview-ledger-row')).toHaveCount(2);
     await page.getByRole('button', { name: /Back to home/ }).click();
+    await expect(page.getByRole('heading', { name: 'At a glance' })).toBeVisible();
     await page.getByRole('button', { name: 'To pay', exact: true }).click();
     await expect(page.locator('.overview-ledger-row')).toHaveCount(2);
     await expect(page.getByRole('button', { name: /Rent owner/ })).toBeVisible();
@@ -103,6 +105,12 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     await expect(page.getByRole('columnheader', { name: 'Money in', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Customer A', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rent owner', exact: true })).toBeVisible();
+    await page.locator('.overview-transactions').getByRole('button', { name: 'Customer A', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Customer A', exact: true })).toBeVisible();
+    await expect(page.getByText('Party-specific entry', { exact: false })).toBeVisible();
+    expect(requestedParties.at(-1)).toBe(parties[0].id);
+    await page.getByRole('button', { name: 'Back to list', exact: true }).click();
+    await expect(page.getByRole('columnheader', { name: 'Money in', exact: true })).toBeVisible();
     await page.locator('.kh-brand').click();
     await expect(page.getByRole('button', { name: 'To receive', exact: true })).toBeVisible();
     await expect(page.locator('.kh-summary-grid>.kh-metric')).toHaveCount(4);

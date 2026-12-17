@@ -1785,7 +1785,16 @@ test('Daily Ledger R3 food: four categories and optional description', async ({p
 test('Daily Ledger party statement: compact preview and selected-party PDF', async ({page}, info) => {
     const daily = await openDailyShell(page);
     await page.getByRole('navigation').getByRole('button',{name:'Debts & Dues',exact:true}).click();
-    const party = page.getByRole('button',{name:/Fixture Person/});
+    const party = page.locator('.daily-party-list').getByRole('button',{name:/Fixture Person/});
+    await expect(party).toContainText('₹100.00');
+    const payable = page.locator('.daily-people-summary[data-direction=borrow]');
+    await expect(payable).toContainText('₹30.00');
+    await payable.click();
+    await expect(payable).toHaveAttribute('aria-pressed','true');
+    await expect(party).toContainText('₹30.00');
+    await expect(party).not.toContainText('₹100.00');
+    await payable.click();
+    await expect(payable).toHaveAttribute('aria-pressed','false');
     await expect(party).toContainText('₹100.00');
     await party.click();
     const statement = page.locator('.daily-person-page');
@@ -1814,6 +1823,9 @@ test('Daily Ledger party statement: compact preview and selected-party PDF', asy
     const output = info.outputPath('party-statement.pdf');
     await pdf.saveAs(output);
     expect(readFileSync(output).subarray(0,5).toString()).toBe('%PDF-');
+    await statement.getByRole('button',{name:'People',exact:true}).click();
+    await expect(statement).toHaveCount(0);
+    await expect(party).toBeVisible();
     expect(daily.writes).toEqual([]);
 });
 
@@ -2432,7 +2444,16 @@ test('Daily Ledger approved shell: real routes, period and safe shortcuts', asyn
     await expect(form.locator('.daily-loan-party-summary')).toContainText('₹100.00');
     await expect(form.locator('.daily-loan-party-summary')).toContainText('₹30.00');
     await expect(form.getByRole('button',{name:'Save'})).toBeDisabled();
-    await form.locator('select').nth(1).selectOption('04755555-3457-4cb6-b362-df8dbee4bf95');
+    const outstanding = form.getByRole('combobox',{name:'Outstanding',exact:true});
+    const receivableId = '04755555-3457-4cb6-b362-df8dbee4bf95';
+    await expect(outstanding).toHaveValue('');
+    await expect(outstanding.locator('option')).toHaveCount(2);
+    await expect(outstanding.locator('option').nth(1)).toHaveAttribute('value',receivableId);
+    await outstanding.selectOption(receivableId);
+    await outstanding.selectOption('');
+    await expect(form.getByRole('button',{name:'Save',exact:true})).toBeDisabled();
+    expect(daily.writes).toHaveLength(0);
+    await outstanding.selectOption(receivableId);
     await form.locator('[name=amount]').fill('25');
     await form.getByRole('button',{name:'Save',exact:true}).click();
     await expect(form).toHaveCount(0);

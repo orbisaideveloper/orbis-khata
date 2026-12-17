@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { BarcodeFormat, QRCodeWriter } from '@zxing/library'
 const sample = JSON.parse(readFileSync('src/lottery-results/sample-2026-11-20.json', 'utf8'))
 const documents = { schema: 1, documents: [{ date: '2026-11-20', slot: '8pm', officialUrl: 'https://nagalandlotteries.com/old_results/EN201126.PDF', sambadUrl: 'https://sambad.com/api-files/fixture.pdf' }] }
 
@@ -342,4 +343,65 @@ test('production Results footer stays above the system inset on tall and short s
   await page.emulateMedia({ media: 'screen' })
   await nav.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(page.locator('main')).toHaveAttribute('data-view', 'workspace')
+})
+
+
+test('a QR entering the camera frame fills the ticket without a result lookup', async ({ page }) => {
+  const qr = new QRCodeWriter().encode('36B 12345', BarcodeFormat.QR_CODE, 160, 160, new Map())
+  const qrRows = Array.from({ length: 160 }, (_, y) =>
+    Array.from({ length: 160 }, (_, x) => qr.get(x, y) ? '1' : '0').join(''))
+  let resultChecks = 0
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' }
+  await page.clock.setFixedTime(new Date('2026-11-21T04:00:00Z'))
+  await page.addInitScript(qrRows => {
+    const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
+    localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }))
+    localStorage.setItem('orbis-khata-ui-language-v1', 'en')
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async (constraints: MediaStreamConstraints) => {
+      document.documentElement.dataset.cameraPreferences = JSON.stringify(constraints.video)
+      const canvas = document.createElement('canvas'); canvas.width = 300; canvas.height = 300
+      const stream = canvas.captureStream(15)
+      const context = canvas.getContext('2d')!
+      context.fillRect(0, 0, 300, 300)
+      document.addEventListener('show-fixture-qr', () => {
+        context.fillStyle = 'rgb(94, 94, 94)'
+        context.fillRect(0, 0, 300, 300)
+        context.fillStyle = 'rgb(82, 82, 82)'
+        qrRows.forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) if (row[x] === '1') context.fillRect(70 + x, 70 + y, 1, 1)
+        })
+      }, { once: true })
+      document.addEventListener('read-fixture-camera-state', () => {
+        document.documentElement.dataset.fixtureCameraState = stream.getVideoTracks()[0].readyState
+      })
+      return stream
+    } })
+  }, qrRows)
+  await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ json: route.request().url().endsWith('/documents.json') ? documents : { schema: 1, results: [sample] } }))
+  await page.route('https://admin.example.test/**', route => route.fulfill({ headers, json: { version: 'orbis.customer.v1', customer: { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' } } }))
+  await page.route('https://data.example.test/**', route => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (new URL(route.request().url()).pathname.endsWith('/orbis-lottery-ticket') && route.request().method() === 'POST') {
+      if (route.request().postDataJSON()?.action !== 'document') resultChecks++
+    }
+    return route.fulfill({ headers, json: { data: [] } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: 'Scan QR' }).click()
+  const scanner = page.getByRole('dialog', { name: 'Scan your ticket' })
+  const trackState = () => page.evaluate(() => {
+    document.dispatchEvent(new Event('read-fixture-camera-state'))
+    return document.documentElement.dataset.fixtureCameraState
+  })
+  await expect(scanner).toBeVisible()
+  await expect.poll(trackState).toBe('live')
+  await expect(page.locator('html')).toHaveAttribute('data-camera-preferences', /"focusMode":"continuous".*"exposureMode":"continuous"/u)
+  await expect(page.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('')
+  await page.evaluate(() => document.dispatchEvent(new Event('show-fixture-qr')))
+  await expect(page.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('12345')
+  await expect(page.getByRole('textbox', { name: 'Ticket series' })).toHaveValue('36B')
+  await expect(scanner).toHaveCount(0)
+  await expect.poll(trackState).toBe('ended')
+  expect(resultChecks).toBe(0)
 })

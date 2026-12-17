@@ -4,6 +4,7 @@ import {androidLocalFirst} from '../native-local/route';
 import {isLotteryRead} from './protocol';
 import {workspaceDiagnosticFrom} from './workspace-diagnostic';
 import {compactWorkspace} from './workspace-history';
+import {notifyLotteryStatement} from '../customer-view/relay/wake';
 async function lotteryOwner() {
  if (androidLocalFirst()) return (await import('../native-local/runtime')).nativeLocalActor();
  const session = await authClient?.auth.getSession();
@@ -85,7 +86,10 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
  try{
   const result=await requestKhata<unknown>('lottery',{...route,...(operationId?{operationId}:{})});
   const response=lotteryResponse(route.method,result);
-  if(response.ok&&!read)sessionStorage.removeItem(key);
+  if(response.ok&&!read){
+   sessionStorage.removeItem(key);
+   notifyLotteryStatement(owner,route.method);
+  }
   return response;
  }catch(error){
   const diagnostic=route.method==='getWorkspace'?workspaceDiagnosticFrom(error):undefined;

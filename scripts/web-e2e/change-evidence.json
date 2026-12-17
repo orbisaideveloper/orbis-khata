@@ -1,32 +1,99 @@
 {
   "files": {
-      "src/customer-view/relay/RelaySender.tsx": {
-        "blob": "a7831c751c639ecfb15473e372098d70a074fee1",
-        "behavior": "Keep a deliberately chosen ledger keyed by module/company/party, never the current array position. If it disappears, require a fresh selection without issuing an invitation.",
-        "scenarios": [
-          "central-statement-relay-invite-01"
-        ],
-        "tests": [
-          "src/customer-view/relay/RelayPanel.test.tsx"
-        ],
-        "syncImpact": "NONE",
-        "syncReason": "UI selection only; unchanged payload schema, validated identity, server and accounting rules."
-      },
-      "src/customer-view/relay/sync.ts": {
-        "blob": "0761cfee2a852a7feb4a1b1069a574a95f788553",
-        "behavior": "Pass only the five authorized scope fields into the source projection; transport metadata remains on the link and outside the validated snapshot.",
-        "scenarios": [
-          "central-statement-relay-publish-01",
-          "central-statement-relay-01"
-        ],
-        "tests": [
-          "src/native-local/runtime.test.ts",
-          "src/customer-view/relay/sync.test.ts",
-          "src/customer-view/relay/source.test.ts"
-        ],
-        "syncImpact": "NONE",
-        "syncReason": "Link, exact schema, tenant checks, relay wire protocol, journal, storage and Sync v2 unchanged."
-      },
+    "src/lottery-results/qr-contrast.ts": {
+      "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
+      "behavior": "Recover a weak luminance range without accepting flat or high contrast frames or bypassing the QR decoder.",
+      "scenarios": [
+        "central-lottery-qr-local-01"
+      ],
+      "tests": [
+        "src/lottery-results/qr-contrast.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
+    },
+    "src/customer-view/relay/RelayPanel.tsx": {
+      "blob": "242178bc02a4bf2145873d323c6b101570876195",
+      "behavior": "Refresh cached views after a manual exchange and avoid misdiagnosing all failures as connectivity.",
+      "tests": [
+        "src/customer-view/relay/RelayPanel.test.tsx"
+      ],
+      "scenarios": [
+        "central-statement-relay-publish-01",
+        "central-statement-relay-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
+    "src/customer-view/relay/status.ts": {
+      "blob": "ed6cb11cd5ba29e25bc7028c3d744dd66fb8d386",
+      "behavior": "Keep only transient actor-scoped allowlisted stages; distinguish sent from acknowledged without logging personal data.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/LotteryStatementHome.test.tsx",
+        "src/customer-view/relay/client.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
+    "src/customer-view/relay/client.ts": {
+      "blob": "3bfa25b0d91dda5d5e4f6ef497e43870bcbb43ef",
+      "behavior": "Retain only sanitized per-link stages for the active actor after the serial exchange.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/client.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
+    "src/customer-view/relay/wake.ts": {
+      "blob": "0abfd5007a7667b5eaf57ebda04168db09a6426d",
+      "behavior": "Trigger an actor-bound foreground refresh only after a posted Lottery mutation, never on a draft.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/lottery/transport.test.ts",
+        "src/customer-view/relay/foreground.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
+    "src/customer-view/relay/RelaySender.tsx": {
+      "blob": "c6c749ee59041c0463389e4a4cb97402941abeae",
+      "behavior": "Preserve stable exact invitations and show pending consent, publication, ACK or the specific failed stage.",
+      "scenarios": [
+        "central-statement-relay-invite-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/RelayPanel.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
+    "src/customer-view/relay/sync.ts": {
+      "blob": "94ad61b5ffb5ec52bf2347ea83349dcf326a8fad",
+      "behavior": "Do not reserve the first Lottery mailbox with an empty snapshot. Localize failed stages while maintaining backpressure, tenant and durable ACK rules.",
+      "scenarios": [
+        "central-statement-relay-publish-01",
+        "central-statement-relay-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/sync.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/customer-view/relay/source.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+    },
       "src/accounting/ExpensePayment.tsx": {
         "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",
         "behavior": "Show exact validated expense payment before retry and leave unrelated recovery commands to the original Salary and bills screen. Render the same localized pending-payment notice using a dedicated read-only formatter, including the scheduled-profile fallback.",
@@ -247,16 +314,17 @@
       "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
-      "behavior": "Reuse the existing default-locale numeric collation once per render; preserve the full visible filtered statement, stable row ordering and exact minor-unit output.",
-      "scenarios": [
-        "central-statement-relay-01"
-      ],
+      "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
+      "behavior": "Optional latest twenty row preview preserves exact per-account opening and closing balances without altering unbounded details.",
       "tests": [
         "src/customer-view/relay/RelayStatement.test.tsx"
       ],
+      "scenarios": [
+        "central-statement-relay-publish-01",
+        "central-statement-relay-01"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Render-only comparator resource; does not change customer scope, statement protocol, storage or Sync v2.",
-      "blob": "cf04811970d5b751ed6a444ad23ba548ca17c1dd"
+      "syncReason": "Read-only statement presentation. No changes to Sync v2, balances, schema, authorization or publishing."
     },
     "src/accounting/ledger-model.ts": {
       "behavior": "Index explicit bill IDs and exact legacy date, kind, party and reference; missing explicit IDs never fall back, and ambiguous legacy links remain unmatched. Preserve posting identity, display order and exact closing.",
@@ -288,17 +356,20 @@
       "syncReason": "Only controls when the existing browse-only card subtree is mounted; no financial, data, schema or Sync v2 contract changes."
     },
     "src/lottery-results/qr-reader.ts": {
-      "blob": "24148ec770551205d81f125cdcd96e6d9458f5b6",
-      "behavior": "Reuse one scratch crop per reader. Preserve centered and full-frame decode fallback and resize only when frame geometry changes.",
+      "blob": "6fa68c31ab87c7cdc642f8b532b414140509888f",
+      "behavior": "Preserve the serial retry and full frame; ask for optional continuous focus/exposure and try one bounded contrast recovery after normal misses.",
       "scenarios": [
-        "central-lottery-results-01"
+        "central-lottery-results-01",
+        "central-lottery-qr-local-01"
       ],
       "tests": [
         "src/lottery-results/qr-reader.test.ts",
+        "src/lottery-results/qr-retry.test.ts",
+        "src/lottery-results/qr-contrast.test.ts",
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Per-reader image scratch storage only; no identity, data, persistence, prize lookup, or synchronization contract changes."
+      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
     },
     "vitest.config.ts": {
       "blob": "898d2e5ddb0187eb3d5a54fa7d8d852b55c82382",
@@ -425,13 +496,16 @@
       "syncReason": "Separate statement permissions only; no financial writer or feed"
     },
     "src/customer-view/relay/foreground.ts": {
-      "blob": "4c89093fe1668d811cd9480f313b7307ff31d5eb",
+      "blob": "7f2b9c690ab3c2c6f1b83f8c53c916e58afe234e",
       "tests": [
         "src/customer-view/relay/foreground.test.tsx"
       ],
-      "behavior": "Wake foreground delivery on Khata refresh and reconcile once after an overlapping exchange",
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Customer View projection delivery only; no owner commands, operation IDs, receipts or unified feed writes"
+      "behavior": "Coalesce posted-entry refreshes on the current owner and avoid hidden/offline/logout work.",
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ]
     },
     "src/TutorialGuide.tsx": {
       "blob": "18e0f419d0075e087f397595bd19e87bcc6fd913",
@@ -1779,16 +1853,17 @@
       "blob": "ce1748568c4e84b859488f6636a5e90ca796aeb4"
     },
     "src/lottery-results/TicketSearch.tsx": {
-      "behavior": "Strict rule fixes keep current-request guard, exact ticket, offline/busy/unavailable outcomes and cancellation.",
+      "blob": "53da60b402e1ae00845f6cd01ec4502bc59c4d92",
+      "behavior": "Pass optional camera preferences to the existing scanner and keep valid local stop and separate result confirmation.",
       "scenarios": [
-        "central-lottery-results-01"
+        "central-lottery-results-01",
+        "central-lottery-qr-local-01"
       ],
       "tests": [
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Presentation or tooling only; no authoritative write, storage contract, tenant scope or Sync v2 activation.",
-      "blob": "fabb6f3379e48ced3a12f8da021b44c67b457417"
+      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
     },
     "src/lottery-results/TicketResultDialog.tsx": {
       "behavior": "Localized result modal, label and exact draw/ticket; close and return focus. Prize tier is visually separate from the unchanged amount, without modifying exact draw identity, copy for unresolved outcomes or closing behavior.",
@@ -2318,21 +2393,18 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "578198c100328a588ce22a2b94e948f6c2a61143",
-      "behavior": "Keep one visual shell for all first-page states. Connect the shared Daily Ledger style menu; preserve capability-based statement routing and relay. Home or Back from a selected statement returns to Customer View list without leaving the module; Home from that list returns to main App. Ignore late responses after leaving detail. No network contract change. A successful PDF viewer launch moves the underlying app back to the customer list. Download-only and failure preserve the statement.",
-      "scenarios": [
-        "central-customer-lottery-01",
-        "central-customer-statement-01",
-        "central-customer-statement-02",
-        "central-customer-statement-03"
-      ],
+      "blob": "bc1ad6da74be28e2f5d1171d30325fce02a250ee",
+      "behavior": "Display device-saved Lottery copies in the main tabs with stable scope deduplication over the unchanged legacy statement path.",
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts",
-        "src/customer-view/RecentLotteryStatement.test.tsx"
+        "src/customer-view/LotteryStatementHome.test.tsx"
+      ],
+      "scenarios": [
+        "central-statement-relay-publish-01",
+        "central-customer-lottery-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+      "syncReason": "Read-only statement presentation. No changes to Sync v2, balances, schema, authorization or publishing."
     },
     "src/customer-view/ShareList.tsx": {
       "blob": "89024e8cde431de85ee95d26127cd13821172254",
@@ -2352,18 +2424,18 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "c2e489a94231e048984bdc61a6b65d68f5d22349",
-      "behavior": "Use clearly separated Received and Sent status tabs; do not synthesize unverifiable recipient-facing copies.",
-      "scenarios": [
-        "central-customer-lottery-01"
-      ],
+      "blob": "7f56f3709ee3c3076c230c5a60da1711f9742da2",
+      "behavior": "Show exact sent/received Lottery scope and per-link failed stage without mixing with Khata or reading other actors.",
       "tests": [
-        "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts",
-        "src/customer-view/RecentLotteryStatement.test.tsx"
+        "src/customer-view/LotteryStatementHome.test.tsx"
+      ],
+      "scenarios": [
+        "central-statement-relay-publish-01",
+        "central-customer-lottery-01",
+        "central-statement-relay-save-receive-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "src/customer-view/RecentLotteryStatement.tsx": {
       "blob": "0c0105600bb579924930e8a3775fa8ed0ad27ef5",
@@ -2480,17 +2552,20 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "src/lottery/transport.ts": {
-      "blob": "266b1489e603f6524ada70b8468a855f84083d74",
-      "behavior": "Use PATCH status for reversible party lifecycle; retain idempotent operation IDs and no DELETE route. Extract the existing party subroute; preserve method validation, route party identity and write/retry operation IDs.",
+      "blob": "9a924a3ca0fd06fe178a4f9a704d28399acd738f",
+      "behavior": "Emit an actor-bound refresh only after successful durable response for an eligible posted write. No financial writer, payload or idempotency change.",
       "scenarios": [
         "central-lottery-01",
-        "DB-PARTY-SHARING-01"
+        "DB-PARTY-SHARING-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-01"
       ],
       "tests": [
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/lottery/service.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncImpact": "NONE",
+      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
       "blob": "12e80f172c427d3379dbed1b682e730517b8ee90",

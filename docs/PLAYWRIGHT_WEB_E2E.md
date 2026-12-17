@@ -80,3 +80,27 @@ selects another Khata checkout with its own dependencies. An independently
 verified local Chromium from the same Playwright revision may be selected with
 `KHATA_CHROMIUM_EXECUTABLE`. These are local synthetic IndexedDB/WebCrypto
 checks with disposable profiles, not a hosted gate or Sync v2 activation.
+
+The compiled Lottery relay scenario also checks the primary Customer View tabs. A server-accepted publication appears under its exact seller organization in Sent by me, and a locally saved incoming snapshot appears under its supplier in Sent to me. Opening either row reads that snapshot only; no other party or draft is displayed. Recipient acknowledgement remains a separate state from publication and does not cause a duplicate. Owner changes and last-twenty running-balance boundaries are covered by focused component tests. Installed-device acceptance remains separate.
+
+The Lottery Save → Same Copy scenario uses a genuine posted Customer Sale through the application and the actual accounting service behind the synthetic gateway. No empty first delivery, no unposted draft trigger, no duplicate publication or cross-organization row; neither an existing pre-seeded incoming statement nor an ACK alone counts as a successful end-to-end test. The independently signed-in second browser must store and open the exact transmitted revision, then reopen it after reload. The registry maps this to the existing Android acceptance plan without claiming device execution.
+
+Lottery QR: the pinned ZXing loop re-attempts 200 ms after a failed frame (previously 500 ms). The timer-only unit test uses the real scan loop: two misses account for 400 ms of scheduled waiting instead of 1,000 ms, without claiming camera or device speed. The dedicated mobile/desktop Results case decodes a generated QR from a previously blank synthetic stream and asserts exact values, camera teardown and no result lookup. Real Android focus, CPU/battery and printed-ticket success still require physical acceptance.
+
+Lottery QR follow-up: continuous focus and exposure are optional capture preferences. The 200 ms retry remains, with normal center and full-frame reads first. Only after normal failure, a low-contrast center may get a single extra decode per second at a bounded size. A generated barely contrasting QR has an explicit normal-decoder negative and an exact recovered payload; a flat/noisy frame does not produce a ticket. Compiled browser proof requires exact numbers, camera release and no result lookup. Physical focus/latency and behavior in dim conditions still require Android testing.
+
+### Khata business report and overview control evidence
+
+The overview scenario asserts receivable and cash movement drill-down by exact party IDs, Back to list restores the original scope, and Back to home reopens the overview. The business reports scenario checks Today and both custom bounds against the exact read request, plus ordinary expense category, subcategory, payee, date, reference and note against the posted command. The exact ledger fixture remains synthetic. Shared control IDs are not a claim that every caller, all date presets, or a physical Android device was tested.
+
+Batch 09 adds 12 previously unmapped controls from optional expenses and stock transfer. Chromium mobile and desktop in English, Bengali and Hindi verify stored schedule mode and dates, saved-profile list/edit/cancel, bank posting, exact stock transfer route/date/quantity, destination reset/exclusion and source/destination counts. This is synthetic browser evidence, not physical-device acceptance.
+
+Batch 10 adds four verified Daily Ledger controls from Debts & Dues. Fixed-context Receive rejects a cleared obligation without writing, then settles the exact receivable and moves fixture cash from ₹1,080 to ₹1,105. The party list toggles payable-only amounts, opens the selected statement, downloads its named PDF, and returns to the same list without writes. Both cases use authenticated synthetic records in Chromium mobile and desktop (development shell, compiled PDF); no physical Android acceptance.
+
+Batch 11 maps the production form, type, item, receiving godown, quantity, note, Save and expandable history to the existing synthetic Chromium scenario. It checks exact output identity and values, a zero-quantity no-write, exactly one output write and history expansion/collapse. This is not physical device, production data, or accounting correction coverage.
+
+Batch 12 exercises the exact production date, Edit after a definite rejection, and Retry after acknowledgement is lost. The synthetic gateway retains one posted record, and browser reload resumes the same immutable command without a duplicate write. The remaining Production report-read Retry is not covered by this evidence.
+
+Batch 13 adds executable Masters mapping for item Edit, Cancel, code, rate and search. The shared search identity is promoted only after both Items and Parties hide a nonmatch and restore the matching row; neither search writes. The item proof asserts exact stable item/company identity, code and minor-unit price, zero writes on cancellation and persistence after reload. Synthetic compiled Chromium only.
+
+Batch 14 maps the party address, email, credit-limit, credit-days and Cancel controls. On both compiled browser profiles, synthetic changes are first discarded without a write, then saved to the same exact party and company with the correct credit in minor units and no change to opening balance semantics. Reopen after reload proves persistence.

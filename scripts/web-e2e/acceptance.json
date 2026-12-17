@@ -290,6 +290,22 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "central-lottery-qr-local-01",
+      "suite": "central",
+      "module": "lottery-results",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "a QR entering the camera frame fills the ticket without a result lookup",
+      "preconditions": "Browser camera stream synthesized from black frames and a real low-contrast encoded ticket QR. No live network or physical camera.",
+      "expected": "Requests optional continuous camera preferences, decodes the dim QR locally, fills exact values without a result request, and releases the camera.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android acquisition and focus are separate."
+    },
+    {
       "id": "central-lottery-results-02",
       "suite": "central",
       "module": "lottery",
@@ -361,7 +377,7 @@
       "spec": "e2e-central/masters.spec.ts",
       "title": "cloud masters survive reload and require two delete confirmations",
       "preconditions": "Compiled release preview with a synthetic company and browser gateway",
-      "expected": "Cloud masters survive reload, require two delete confirmations, and retain exact opening balance side, date and amount plus the selected item unit and telephone link.",
+      "expected": "Cloud masters survive reload, require two delete confirmations, and retain exact opening balance side, date and amount plus the selected item unit and telephone link. Item Edit/Cancel leaves the original scoped record and makes no write. Reopen and save code and integer-minor rate against the same item and company; the persisted row survives reload. Both Items and Parties searches hide nonmatches and restore the correct row with no write. Party address/email/credit limit/days are cancelled without writing, then explicitly saved to the same company and party ID alongside the prior opening balance assertions. The persisted values are reopened after reload.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -489,7 +505,23 @@
       "spec": "e2e-central/production.spec.ts",
       "title": "company production mode routes purchases and receives own milk without duplicate posting",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "company production mode routes purchases and receives own milk without duplicate posting",
+      "expected": "Production mode remains gated by company settings. Changing from Input to Output clears the previous item and excludes raw feed. A zero quantity makes no production write. Save posts one exact milk item, company, receiving godown, quantity and note, and yields exact unit cost. History expands and collapses to show the correct batch, quantity and godown without a new write. Original invoice, settings rollback and appearance persistence assertions still apply.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-production-recovery-01",
+      "suite": "central",
+      "module": "dairy-production",
+      "file": "production.spec.ts",
+      "spec": "e2e-central/production.spec.ts",
+      "title": "production restores an uncertain dated entry and retries the same immutable command",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "After a definite gateway rejection, Edit reopens the form without writing. An ambiguous response retains the posted command, hides Edit, restores exact date and item after reload, and retries the same ID and command without a duplicate fixture record.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -585,13 +617,29 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "an accepted Lottery link publishes its first valid scoped statement before delivery is shown",
       "preconditions": "Compiled artifact with synthetic owner, accepted link and gateway. Native component suite covers real local projection using mock device ports.",
-      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate.",
+      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate. The primary Lottery tabs group the sent and received snapshots by organization, open only the corresponding copy, and exclude drafts and other parties.",
       "profiles": [
         "central-mobile",
         "central-desktop"
       ],
       "evidence": "central.json",
       "dependency": "Mock protocol and viewport coverage; physical Android and hosted first delivery are separate."
+    },
+    {
+      "id": "central-statement-relay-save-receive-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "statement-relay.spec.ts",
+      "spec": "e2e-central/statement-relay.spec.ts",
+      "title": "a saved Lottery bill reaches the same accepted link on a second account",
+      "preconditions": "Compiled browser app with two separate accounts and a synthetic relay, using the actual Lottery service for bill writes and source projection.",
+      "expected": "No empty first delivery. A posted Lottery bill auto-publishes from Daily Entry, before opening Customer View. Sender and recipient open the same bill identity, amount and scope. Recipient encrypted storage is committed before ACK; reload retains the same copy. No leak across duplicate party names or duplicate publication.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser with a synthetic gateway; separate real Android and hosted acceptance remains pending."
     },
     {
       "id": "central-statement-relay-invite-01",
@@ -1138,7 +1186,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger party statement: compact preview and selected-party PDF",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "Selected party opens with exact closing, compact cash rows and authorized edit/delete controls, no row balance column or mobile overflow, real named PDF download fallback, and no write.",
+      "expected": "Payable-only filter changes the displayed row amounts and reverses on deselect; selected party opens with exact closing, compact cash rows and authorized edit/delete controls, no row balance column or mobile overflow, real named PDF download fallback, explicit return to the same people list, and no write.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1218,7 +1266,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger approved shell: real routes, period and safe shortcuts",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "R3 frozen texture chrome, white body, four shortcuts including Business without a duplicate Modules toolbar, combined Reports with separate Budget, Debts & Dues, and Simple Business Accounts and collapsible weekly detail, period and account totals, actual history and modal keyboard focus, canonical quick and linked party entry, single searchable stable-ID party row below the exact R3 arrow tabs, exact directional dues and receipt tabs, dedicated dues and ordinary entry routes, one live preview, exactly one Add another write, single category plus conditional child, Add at the top of existing authorized dropdowns, action-row visibility and focused captures, exact synthetic write count and retained records.",
+      "expected": "R3 frozen texture chrome, white body, four shortcuts including Business without a duplicate Modules toolbar, combined Reports with separate Budget, Debts & Dues, and Simple Business Accounts and collapsible weekly detail, period and account totals, actual history and modal keyboard focus, canonical quick and linked party entry, single searchable stable-ID party row below the exact R3 arrow tabs, exact directional dues and receipt tabs, dedicated dues routes with exact receivable obligation, no write when selection is cleared, exact settlement and resulting cash, ordinary entry routes, one live preview, exactly one Add another write, single category plus conditional child, Add at the top of existing authorized dropdowns, action-row visibility and focused captures, exact synthetic write count and retained records.",
       "profiles": [
         "central-mobile",
         "central-desktop"

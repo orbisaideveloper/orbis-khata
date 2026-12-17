@@ -64,10 +64,10 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
     const scan = ++scanGeneration.current
     setScanning(true)
     try {
-      const { TicketQrReader } = await import('./qr-reader')
+      const { TicketQrReader, ticketCameraConstraints } = await import('./qr-reader')
       if (scan !== scanGeneration.current) return
       if (!video.current) throw new Error('CAMERA_NOT_READY')
-      const controls = await new TicketQrReader().decodeFromConstraints({ audio: false, video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: { ideal: 'environment' } } }, video.current, (result, _error, control) => {
+      const controls = await new TicketQrReader().decodeFromConstraints(ticketCameraConstraints(), video.current, (result, _error, control) => {
         if (!result || scan !== scanGeneration.current) return
         const ticket = ticketFromQr(result.getText())
         if (!ticket) { setMessage('qrFormat'); return }

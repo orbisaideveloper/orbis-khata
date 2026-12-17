@@ -32,7 +32,22 @@ for(const language of ['en','bn','hi'] as const)test(`one-row optional expense s
  await toggle.check();await expect(expenses.getByLabel('Expense schedule',{exact:true})).toBeVisible();await expect(category).toHaveValue('Delivery');await expect(subcategory).toHaveValue('Milk');await expect(payee).toHaveValue('Worker');
  const size=await toggle.boundingBox();expect(size!.width).toBeLessThanOrEqual(20);expect(size!.height).toBeLessThanOrEqual(20);expect((await expenses.locator('.expense-schedule-toggle').boundingBox())!.height).toBeLessThan(44);
  await toggle.uncheck();await expect(expenses.getByLabel('Expense schedule',{exact:true})).toHaveCount(0);await expect(payee).toHaveValue('Worker');expect(journal).toHaveLength(0);await toggle.check();
- await expenses.getByLabel('Expense type',{exact:true}).selectOption('SALARY');await expenses.getByLabel('Profile amount',{exact:true}).fill('100');await expenses.getByLabel('Schedule start',{exact:true}).fill('2026-11-01');await page.screenshot({path:test.info().outputPath('optional-schedule.png'),fullPage:true});await expenses.getByRole('button',{name:l('সেভ','सहेजें','Save'),exact:true}).click();await expenses.getByRole('button',{name:/Worker/}).click();expect(journal).toHaveLength(0);
- await expenses.getByLabel('Profile payment amount').fill('150');accept=false;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();expect(journal).toHaveLength(0);accept=true;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹50.00',{exact:true})).toBeVisible();expect(journal).toHaveLength(1);expect(journal[0]).toMatchObject({amount:'15000',category:'Delivery › Milk',payee:'Worker',method:'cash'});await expect(expenses.getByRole('button',{name:l('ডিলিট','मिटाएँ','Delete'),exact:true})).toBeDisabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await expenses.getByLabel('Expense type',{exact:true}).selectOption('SALARY');await expenses.getByLabel('Profile amount',{exact:true}).fill('100');await expenses.getByLabel('Schedule start',{exact:true}).fill('2026-11-01');
+ const mode=expenses.getByLabel('Expense schedule',{exact:true}), end=expenses.getByLabel('Schedule end',{exact:true});
+ await mode.selectOption('ANNIVERSARY');await end.fill(day);
+await page.screenshot({path:test.info().outputPath('optional-schedule.png'),fullPage:true});await expenses.getByRole('button',{name:l('সেভ','सहेजें','Save'),exact:true}).click();await expenses.getByRole('button',{name:/Worker/}).click();expect(journal).toHaveLength(0);
+ expect(state.profiles).toHaveLength(1);
+ const saved=state.profiles[0];
+ expect(saved.schedule).toMatchObject({kind:'SALARY',mode:'ANNIVERSARY',start:'2026-11-01',end:day,amount:'10000'});
+ await expenses.getByRole('button',{name:l('← তালিকা','← सूची','← List'),exact:true}).click();
+ await expect(expenses.getByLabel('Profile payment amount')).toHaveCount(0);
+ await expenses.getByRole('button',{name:/Worker/}).click();
+ await expenses.getByRole('button',{name:l('সংশোধন','सुधार','Edit'),exact:true}).click();
+ await expect(end).toHaveValue(day);await end.fill('');
+ await expenses.getByRole('button',{name:l('বাতিল','रद्द','Cancel'),exact:true}).click();
+ await expect(expenses.getByLabel('Profile payment amount')).toBeVisible();
+ expect(state.profiles[0]).toEqual(saved);
+
+ await expenses.getByLabel('Profile payment amount').fill('150');await expenses.getByLabel('Profile payment method').selectOption('bank');accept=false;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();expect(journal).toHaveLength(0);accept=true;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹50.00',{exact:true})).toBeVisible();expect(journal).toHaveLength(1);expect(journal[0]).toMatchObject({amount:'15000',category:'Delivery › Milk',payee:'Worker',method:'bank'});await expect(expenses.getByRole('button',{name:l('ডিলিট','मिटाएँ','Delete'),exact:true})).toBeDisabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.reload();await openExpenses();await category.fill('Delivery');await toggle.check();await expect(expenses.getByRole('button',{name:/Worker/})).toBeVisible();expect(journal).toHaveLength(1);
 });

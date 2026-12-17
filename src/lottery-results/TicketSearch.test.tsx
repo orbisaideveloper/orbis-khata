@@ -287,3 +287,19 @@ it('checks a scanned exact historical draw once and shows its winning receipt in
   act(() => { expect(window.dispatchEvent(back)).toBe(false) })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('requests non-required focus preferences, then stops the camera only after a valid QR', async () => {
+  view()
+  const decoded = await openScanner()
+  expect(qr.decode.mock.calls[0][0]).toMatchObject({
+    audio: false,
+    video: { advanced: [{ focusMode: 'continuous' }, { exposureMode: 'continuous' }] },
+  })
+  const before = qr.stop.mock.calls.length
+  act(() => decoded({ getText: () => 'unrecognized' }, null, { stop: qr.stop }))
+  expect(qr.stop).toHaveBeenCalledTimes(before)
+  act(() => decoded({ getText: () => '36B12345' }, null, { stop: qr.stop }))
+  expect(qr.stop).toHaveBeenCalledTimes(before + 1)
+  expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('12345')
+  expect(checkTicket).not.toHaveBeenCalled()
+})

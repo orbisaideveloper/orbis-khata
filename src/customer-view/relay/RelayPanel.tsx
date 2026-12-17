@@ -25,14 +25,17 @@ export function RelayPanel({actor,language}: Readonly<{actor:string;language:Lan
     setBusy(true);setError(false)
     try {await work();setCache(await syncStatements(actor,()=>mounted.current))}
     catch {if(mounted.current){setError(true);setCache(await readRelayCache(actor).catch(()=>cache))}}
-    finally {setBusy(false)}
+    finally {
+      if(mounted.current) window.dispatchEvent(new Event('khata-statements-received'))
+      setBusy(false)
+    }
   }
   const current=opened?cache.links[opened]:undefined
   return <section className="customer-relay" aria-label={t('ফোনে সেভ করা হিসাব','फोन में सहेजे खाते','Statements on this device')}>
     <h2>{t('ফোনে সেভ করা হিসাব','फोन में सहेजे खाते','Statements on this device')}</h2>
     <p>{t('প্রাপ্ত হিসাব ফোনে সেভ হলে সার্ভারের পাঠানো কপি মুছে যাবে। নতুন আপডেট অ্যাপ খোলা থাকলে আসবে।','प्राप्त विवरण फोन में सहेजने पर सर्वर की भेजी प्रति मिटेगी। ऐप खुला रहने पर नए अपडेट मिलेंगे।','Received statements save on this device before the server delivery is cleared. Updates arrive while the app is open.')}</p>
     <button type="button" disabled={busy} onClick={()=>void perform(async()=>{})}>{t('আপডেট নিন','अपडेट लें','Sync statements')}</button>
-    {error && <p role="alert">{t('আপডেট হয়নি। সেভ করা হিসাব অক্ষত আছে; সংযোগ পেলে আবার চেষ্টা করুন।','अपडेट नहीं हुआ। सहेजा हिसाब सुरक्षित है; कनेक्शन पर पुनः प्रयास करें।','Update unavailable. Saved statements are preserved; retry when connected.')}</p>}
+    {error && <p role="alert">{t('সব হিসাব আপডেট হয়নি। সেভ করা কপি অক্ষত আছে।','सभी विवरण अपडेट नहीं हुए। सहेजी गई प्रतियाँ सुरक्षित हैं।','Some statements could not refresh. Saved copies are preserved.')}</p>}
     <RelayIncoming cache={cache} language={language} busy={busy} perform={perform} actor={actor} onOpen={setOpened}/>
     {current?.dataset && current.link.status==='accepted' && <section>
       <p>{t('শেষ আপডেট','अंतिम अपडेट','Last received')}: {current.receivedAt ? new Date(current.receivedAt).toLocaleString(undefined,{timeZone:'Asia/Kolkata'})+' IST':'—'}</p>

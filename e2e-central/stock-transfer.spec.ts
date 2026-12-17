@@ -9,7 +9,7 @@ for(const language of ['en','bn','hi'] as const){
  const l=(bn:string,hi:string,en:string)=>({bn,hi,en})[language];
  const company='22222222-2222-4222-8222-222222222222',item='33333333-3333-4333-8333-333333333333',warehouse='44444444-4444-4444-8444-444444444444',party='55555555-5555-4555-8555-555555555555',profileId='66666666-6666-4666-8666-666666666666',category='77777777-7777-4777-8777-777777777777';
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
- let stock=20000000n;const warehouses=[{id:warehouse,name:'Main',code:'M'}],items=[{id:item,company,name:'Feed',code:'F',unit:'kg'}],parties=[{id:party,name:'Trader',kind:'both',receivable:'10000',payable:'5000'}];
+ let stock=20000000n,moved=0n;const warehouses=[{id:warehouse,name:'Main',code:'M'}],items=[{id:item,company,name:'Feed',code:'F',unit:'kg'}],parties=[{id:party,name:'Trader',kind:'both',receivable:'10000',payable:'5000'}];
  const documents=[{id:'88888888-8888-4888-8888-888888888888',company,kind:'purchase',date:'2026-11-01',total:'60000',reversed:false,lines:[{item,warehouse,to:null,quantity:'20000000',rate:'3000'}]}];
  const profiles={categories:[{id:category,name:'Salary'}],profiles:[{id:profileId,categoryId:category,name:'Worker',opening:'0',openingDate:'2026-11-01',schedule:{kind:'SALARY',mode:'CALENDAR',start:'2026-11-01',amount:'100000',changes:[]}}],payments:[]};
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
@@ -25,7 +25,7 @@ for(const language of ['en','bn','hi'] as const){
   if(operation==='masters')data={parties,items};
   if(operation==='report')data={balances:{},ledger_balances:{},parties,entries:[],count:0,as_of:'2026-11-30'};
   if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:[],count:0};
-  if(operation==='inventory-report')data={items,warehouses,stocks:[{item,warehouse,closing:String(stock),incoming:String(stock),outgoing:'0',opening:'0'}],documents,count:documents.length};
+  if(operation==='inventory-report')data={items,warehouses,stocks:[{item,warehouse,closing:String(stock),incoming:String(stock),outgoing:'0',opening:'0'},...warehouses.slice(1).map(w=>({item,warehouse:w.id,closing:String(moved),incoming:String(moved),outgoing:'0',opening:'0'}))],documents,count:documents.length};
   if(operation==='retired-companies')data=[];
   if(operation==='party-balance')data=input.kind==='sale'?'10000':'5000';
   if(operation==='expense-profiles')data=profiles;
@@ -33,7 +33,15 @@ for(const language of ['en','bn','hi'] as const){
    data={...defaultSettings(),production:true};
    if(input.action==='production'){expect(input.kind).toBe('input');expect(input.quantity).toBe('15000000');stock-=BigInt(input.quantity);documents.push({id:input.id,company,kind:'production-input',date:input.date,total:'0',reversed:false,lines:[{item,warehouse,to:null,quantity:input.quantity,rate:'0'}]});data={};}
   }
-  if(operation==='inventory-post'){expect(input.kind).toBe('warehouse');warehouses.push({id:input.id,name:input.name,code:input.code});data=input.id;}
+  if(operation==='inventory-post'){
+   if(input.kind==='warehouse'){warehouses.push({id:input.id,name:input.name,code:input.code});}
+   else{
+    expect(moved).toBe(0n);
+    expect(input).toMatchObject({company,kind:'transfer',date:'2026-11-29',lines:[{item,warehouse,to:warehouses[1].id,quantity:'2000000',rate:'0'}]});
+    moved=2000000n;stock-=moved;
+   }
+   data=input.id;
+  }
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  const menu=l('আরও বিকল্প','अन्य विकल्प','More options');
@@ -41,6 +49,23 @@ for(const language of ['en','bn','hi'] as const){
  const stockPage=page.locator('.stock-workspace');await expect(stockPage.locator('tfoot')).toContainText('₹600.00');await expect(stockPage.getByRole('cell',{name:'20',exact:true})).toBeVisible();
  await stockPage.getByRole('combobox',{name:l('আইটেম','आइटम','Item'),exact:true}).selectOption(item);await stockPage.getByLabel(l('পরিমাণ','मात्रा','Quantity'),{exact:true}).fill('15');await stockPage.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true}).click();await expect(stockPage.locator('tfoot')).toContainText('₹150.00');
  await stockPage.getByText(l('+ গোডাউন তৈরি করুন','+ गोदाम बनाएँ','+ Create godown'),{exact:true}).click();await stockPage.getByLabel(l('গোডাউনের নাম','गोदाम का नाम','Godown name')).fill('Shop');await stockPage.getByRole('button',{name:l('গোডাউন যোগ করুন','गोदाम जोड़ें','Add godown')}).click();await expect(stockPage.getByRole('combobox',{name:l('গোডাউন','गोदाम','Godown'),exact:true}).getByRole('option',{name:'Shop'})).toHaveCount(1);
+ const transfer=stockPage.locator('.stock-transfer'),sendTo=transfer.getByLabel(l('কোথায় পাঠাবেন','कहाँ भेजें','Send to')),source=transfer.getByLabel(l('যে গোডাউন থেকে','स्रोत गोदाम','Source godown')),destination=transfer.getByLabel(l('যে গোডাউনে যাবে','गंतव्य गोदाम','Destination godown'));
+ const shop=await source.getByRole('option',{name:'Shop'}).getAttribute('value');
+ if(!shop) throw new Error('Missing Shop warehouse ID');
+ await sendTo.selectOption('warehouse');await expect(destination).toBeVisible();
+ await destination.selectOption(shop);
+ await source.selectOption(shop);await expect(destination).toHaveValue('');await expect(destination.getByRole('option',{name:'Shop'})).toHaveCount(0);
+ await source.selectOption(warehouse);await destination.selectOption(shop);
+ await transfer.getByRole('combobox',{name:l('আইটেম','आइटम','Item'),exact:true}).selectOption(item);
+ await transfer.getByLabel(l('তারিখ','तारीख','Date'),{exact:true}).fill('2026-11-29');
+ await transfer.getByLabel(l('পরিমাণ','मात्रा','Quantity'),{exact:true}).fill('2');
+ await transfer.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true}).click();
+ await expect.poll(()=>[stock,moved]).toEqual([3000000n,2000000n]);
+ const stockGodown=stockPage.getByRole('combobox',{name:l('গোডাউন','गोदाम','Godown'),exact:true});
+ await stockGodown.selectOption(shop);
+ await expect(stockPage.getByRole('cell',{name:'2',exact:true})).toBeVisible();
+ await stockGodown.selectOption(warehouse);
+ await expect(stockPage.getByRole('cell',{name:'3',exact:true})).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({path:test.info().outputPath('stock-values-'+language+'.png'),fullPage:true});
  await page.getByLabel(menu).click();await page.locator('.workspace-menu-panel').getByRole('button',{name:booksLabels[language].ledger,exact:true}).click();
  const payment=page.locator('.workspace-settings').filter({has:page.getByRole('heading',{name:l('জমা / পেমেন্ট','जमा / भुगतान','Receive / pay'),exact:true})});

@@ -10,6 +10,7 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  const trade={balances:{cash:{opening:'0',movement:'-1000',closing:'-1000'},bank:{opening:'0',movement:'-500',closing:'-500'}},ledger_balances:{},parties:[party],entries:[entry,{...entry,id:sale.id,kind:'sale',reference:'2',amount_minor:'8000',debit_account:'receivable',credit_account:'sales'},{...entry,id:'r',kind:'receipt',amount_minor:'2000',debit_account:'cash',credit_account:'receivable'},{...entry,id:'p',kind:'payment',amount_minor:'3000',debit_account:'payable',credit_account:'cash'}],count:4,as_of:day};
  const expenses={balances:{expenses:{opening:'0',movement:'500',closing:'500'}},categories:[],bills:[],entries:[{id:'e',kind:'charge',amount:'500',effective_date:day,payee:'Rent owner',category:'Rent',method:'bank',reversed:false,reference:'E1',note:'',parent_id:null,reverses_id:null}],count:1};
  let expensePosts=0, reportReads=0;
+ const reportRanges: { from: string; to: string }[] = [];
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date('2026-10-29T10:00:00Z'));
  await page.addInitScript(customer=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1','en');},customer);
@@ -21,11 +22,11 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
   const {operation,input}=route.request().postDataJSON();let data:unknown;
   if(operation==='companies')data=[company];
   if(operation==='masters')data={parties:[party],items:[item]};
-  if(operation==='report'){reportReads++;data=trade;}
+  if(operation==='report'){reportReads++;reportRanges.push({from:input.from,to:input.to});data=trade;}
   if(operation==='expense-report')data=expenses;
   if(operation==='inventory-report')data={items:[item],warehouses:[],stocks:[],documents:[purchase,sale],count:2};
   if(operation==='workspace')data=input.action==='accounts'?[{id:'cash',name:'Cash',kind:'cash',balance:'-1000',entry_ids:['r','p']},{id:'bank',name:'Bank',kind:'bank',balance:'-500',entry_ids:[]}]:null;
-  if(operation==='expense-post'){expensePosts++;expect(input).toMatchObject({category:'Salary › Permanent',payee:'Arko',amount:'15000',method:'bank'});expenses.entries.push({...expenses.entries[0],...input,effective_date:input.date,parent_id:null,reverses_id:null,reversed:false});expenses.count++;data=input.id;}
+  if(operation==='expense-post'){expensePosts++;expect(input).toMatchObject({category:'Salary › Permanent',payee:'Arko',amount:'15000',method:'bank',date:'2026-10-28',reference:'EXP-1028',note:'October salary'});expenses.entries.push({...expenses.entries[0],...input,effective_date:input.date,parent_id:null,reverses_id:null,reversed:false});expenses.count++;data=input.id;}
   if(operation==='retired-companies')data=[];
   expect(data).toBeDefined();await route.fulfill({headers,json:{data}});
  });
@@ -37,7 +38,22 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  await page.getByRole('switch',{name:'Tutorials'}).check();
  await page.getByRole('button',{name:'Khata guide',exact:true}).click();
  await expect(guide).toBeVisible();
- await page.getByRole('button',{name:/Daily summary/}).click();await page.getByRole('button',{name:'Today',exact:true}).click();
+ await page.getByRole('button',{name:/Daily summary/}).click();
+ const period=page.getByRole('group',{name:'Choose period',exact:true});
+ await period.getByRole('button',{name:'Today',exact:true}).click();
+ await expect(period.getByRole('button',{name:'Today',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect.poll(()=>reportRanges.at(-1)).toEqual({from:day,to:day});
+ await period.getByRole('button',{name:'Custom',exact:true}).click();
+ await expect(period.getByRole('button',{name:'Custom',exact:true})).toHaveAttribute('aria-pressed','true');
+ const from=page.getByLabel('From',{exact:true}),to=page.getByLabel('To',{exact:true});
+ await expect(from).toHaveValue(day);await expect(to).toHaveValue(day);
+ await from.fill('2026-10-26');
+ await expect.poll(()=>reportRanges.at(-1)).toEqual({from:'2026-10-26',to:day});
+ await to.fill('2026-10-28');
+ await expect.poll(()=>reportRanges.at(-1)).toEqual({from:'2026-10-26',to:'2026-10-28'});
+ await period.getByRole('button',{name:'Today',exact:true}).click();
+ await expect(from).toHaveCount(0);
+ await expect.poll(()=>reportRanges.at(-1)).toEqual({from:day,to:day});
  const report=page.getByRole('region',{name:'Business reports'});await expect(report.getByText('Net profit / loss')).toBeVisible();await expect(report.locator('.profit-total')).toHaveText('Net profit / loss₹35.00');
  await page.screenshot({path:test.info().outputPath('daily-profit.png'),fullPage:true});
  await report.getByRole('button',{name:'Bill register'}).click();await expect(report.locator('.report-count')).toContainText('Bill count: 3');
@@ -68,6 +84,8 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
    await expenseForm.getByLabel('Paid to / owed to',{exact:true}).fill('Arko');
    await expenseForm.getByLabel('Amount',{exact:true}).fill(amount);
    await expenseForm.getByLabel('Settlement',{exact:true}).selectOption('bank');
+   await expenseForm.locator('input[name="date"]').fill('2026-10-28');
+   await expenseForm.locator('input[name="reference"]').fill('EXP-1028');
    await expenseForm.getByLabel('Description / correction reason',{exact:true}).fill('October salary');
  }
  const reviewExpense=expenseForm.getByRole('button',{name:'Review & save',exact:true});

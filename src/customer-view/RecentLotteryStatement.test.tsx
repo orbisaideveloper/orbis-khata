@@ -75,11 +75,11 @@ it('reports missing native viewer or PDF failure and releases the reserved windo
 })
 
 it('switches between received statements and the honest Sent empty state', () => {
-  render(<LotteryStatementHome language="en" received={<p>Received copy</p>}/>)
+  render(<LotteryStatementHome language="en" received={() => <p>Received copy</p>}/>)
   expect(screen.getByText('Received copy')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Sent by me' }))
   expect(screen.queryByText('Received copy')).not.toBeInTheDocument()
-  expect(screen.getByText(/No verifiable recipient-facing Lottery/)).toBeVisible()
+  expect(screen.getByText(/No outgoing Lottery statements/)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Sent to me' }))
   expect(screen.getByText('Received copy')).toBeVisible()
 })

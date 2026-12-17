@@ -212,6 +212,7 @@
         "central-lottery-01",
         "central-statement-relay-01",
         "central-statement-relay-publish-01",
+        "central-statement-relay-save-receive-01",
         "central-statement-relay-invite-01"
       ],
       "blocker": "Physical Android and two isolated signed-in identities required. Mocked UI and disposable SQLite are not physical acceptance."
@@ -219,10 +220,11 @@
     {
       "id": "KH-AND-LOT-003",
       "area": "Results and Lottery Chrome",
-      "flow": "Physical Android, gesture and three-button modes, status bar and zero-inset fullscreen, portrait and rotation, wide and compact fonts, all four Results shortcuts, scroll to page end, QR and native PDF back to exact draw, separated Lottery wordmark without changing accounting body. On a tall tablet with short content, confirm the full blue Results bar meets the gesture inset without a white gap.",
+      "flow": "Physical Android, gesture and three-button modes, status bar and zero-inset fullscreen, portrait and rotation, wide and compact fonts, all four Results shortcuts, scroll to page end, QR and native PDF back to exact draw; separately measure camera-ready and first valid QR decode before result lookup, with representative printed tickets (bright, low light, near, far) and the network off; separated Lottery wordmark without changing accounting body. On a tall tablet with short content, confirm the full blue Results bar meets the gesture inset without a white gap.",
       "status": "planned",
       "browserEvidence": [
         "central-lottery-results-01",
+        "central-lottery-qr-local-01",
         "central-lottery-results-02",
         "central-lottery-results-03",
         "central-lottery-01"

@@ -147,3 +147,19 @@ it('keeps status routes strict and binds both party writes to the route identity
   });
  }
 });
+
+it('wakes only the relevant signed-in relay after a posted write succeeds, not a draft or rejected write',async()=>{
+ const observe=vi.fn()
+ window.addEventListener('khata-lottery-statement-committed',observe)
+ try {
+  const payload={organizationId:'org',partyId:'party'}
+  await api.saveDailySellerDraft(payload)
+  expect(observe).not.toHaveBeenCalled()
+  bridge.request.mockResolvedValueOnce({lotteryError:'INVALID_PAYMENT'})
+  await expect(api.recordPayment(payload)).rejects.toThrow()
+  expect(observe).not.toHaveBeenCalled()
+  await api.recordCustomerBill(payload)
+  expect(observe).toHaveBeenCalledOnce()
+  expect(observe.mock.calls[0][0].detail).toBe('owner')
+ } finally {window.removeEventListener('khata-lottery-statement-committed',observe)}
+})

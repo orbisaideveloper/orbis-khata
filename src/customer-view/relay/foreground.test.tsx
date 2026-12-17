@@ -42,3 +42,13 @@ it('coalesces refreshes during an exchange and reconciles the new source after i
  window.dispatchEvent(new Event('khata-refresh'))
  expect(syncStatements).toHaveBeenCalledTimes(2)
 })
+
+it('ignores other actors’ posted writes',async()=>{
+ vi.mocked(syncStatements).mockResolvedValue({version:1,links:{}})
+ renderHook(()=>useStatementRelay('active-actor'))
+ await waitFor(()=>expect(syncStatements).toHaveBeenCalledOnce())
+ act(()=>window.dispatchEvent(new CustomEvent('khata-lottery-statement-committed',{detail:'other-actor'})))
+ expect(syncStatements).toHaveBeenCalledOnce()
+ act(()=>window.dispatchEvent(new CustomEvent('khata-lottery-statement-committed',{detail:'active-actor'})))
+ await waitFor(()=>expect(syncStatements).toHaveBeenCalledTimes(2))
+})

@@ -33,3 +33,17 @@ it('keeps numeric reference order, stable ties, date bounds and integer-exact ba
   rerender(<RelayStatement dataset={dataset} from="2026-11-07" to="2026-11-10" language="bn"/>)
   expect(container.querySelectorAll('tbody tr')).toHaveLength(5)
 })
+
+it('shows at most twenty latest rows across accounts without dropping opening balance', () => {
+  const dataset: Dataset = { scope:{ module:'lottery', company:'synthetic', party:'party', companyName:'Agency', partyName:'Customer' },
+    rows: Array.from({length:23}, (_, index) => ({
+      id:String(index), date:'2026-11-20', reference:'Bill '+String(index), kind:'posted',
+      account:index % 2 === 0 ? 'receivable' : 'payable', amount:'100',
+    })) }
+  const { container } = render(<RelayStatement dataset={dataset} from="0001-01-01" to="2026-11-20" language="en" rowLimit={20}/>)
+  expect(container.querySelectorAll('tbody tr')).toHaveLength(20)
+  const sections = [...container.querySelectorAll('.customer-statement > section')]
+  expect(sections[0]).toHaveTextContent('Opening: ₹2.00 · Closing: ₹12.00')
+  expect(sections[1]).toHaveTextContent('Opening: ₹1.00 · Closing: ₹11.00')
+  expect(container.querySelector('tbody')).not.toHaveTextContent(/Bill [012]\b/u)
+})
