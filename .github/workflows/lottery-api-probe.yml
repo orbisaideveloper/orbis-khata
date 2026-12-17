@@ -1,14 +1,25 @@
 name: Lottery official PDF recheck
 on:
-  # Automatic result collection now belongs to Supabase Cron and the shared private cache.
+  # Number/QR validation remains in Supabase; official PDF links are independent.
   workflow_dispatch:
+  schedule:
+    - cron: '40 7,12,14 * * *'  # IST 13:10 / 18:10 / 20:10
+    - cron: '0 8,13,15 * * *'   # IST 13:30 / 18:30 / 20:30
+    - cron: '30 8,13,15 * * *'  # IST 14:00 / 19:00 / 21:00
+    - cron: '35 16 * * *'       # IST 22:05 catch-up
+
 permissions:
   contents: write
 concurrency:
-  group: lottery-api-pdf-check
+  group: lottery-result-publications
   cancel-in-progress: false
 jobs:
   probe:
+    if: >-
+      github.repository_id == '1370801123' &&
+      github.repository_owner_id == '300326162' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || vars.ORBIS_OFFICIAL_GAZETTE_SCHEDULE_ENABLED == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

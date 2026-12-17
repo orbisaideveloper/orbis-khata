@@ -30,6 +30,8 @@ def official_pending(date, slot, reason):
 def attach_official_link(date, slot):
     """Attach only an actual same-draw publication indexed by the government."""
     parsed = dt.datetime.strptime(date, '%d-%m-%Y').date()
+    if slot not in ('1pm', '6pm', '8pm') or parsed.strftime('%d-%m-%Y') != date:
+        return official_pending(date, slot, 'INVALID_OFFICIAL_DRAW')
     try:
         if slot == '6pm':
             if not verify_sikkim_pdf(date):
@@ -46,10 +48,17 @@ def attach_official_link(date, slot):
         from pathlib import Path
         path = Path('public/lottery-results/documents.json')
         feed = json.loads(path.read_text())
-        row = next(row for row in feed['documents'] if row['date'] == parsed.isoformat() and row['slot'] == slot)
+        matches = [row for row in feed['documents'] if row['date'] == parsed.isoformat() and row['slot'] == slot]
+        if len(matches) > 1:
+            return official_pending(date, slot, 'DUPLICATE_DRAW_DOCUMENT')
+        row = matches[0] if matches else {'date': parsed.isoformat(), 'slot': slot}
+        if not matches:
+            feed['documents'].append(row)
         row.pop('officialUrl', None)
         row.pop('officialSource', None)
         row.update(official)
+        cutoff = (india_today() - dt.timedelta(days=29)).isoformat()
+        feed['documents'] = [entry for entry in feed['documents'] if entry['date'] >= cutoff]
         temporary = path.with_suffix('.tmp')
         temporary.write_text(json.dumps(feed, indent=2) + '\n')
         temporary.replace(path)
@@ -130,17 +139,36 @@ def collect_manual(token, date, slots):
     return {'state': 'MANUAL_CHECK_COMPLETE', 'results': results}
 
 
-def refresh_missing_official():
+def official_retry_candidates(rows, now):
+    """Check recent due slots without relying on a commercial-provider entry."""
+    local = now.astimezone(IST)
+    today = local.date()
+    earliest = today - dt.timedelta(days=29)
+    yesterday = today - dt.timedelta(days=1)
+    draw_slots = ((13, '1pm'), (18, '6pm'), (20, '8pm'))
+    hours = {slot: hour for hour, slot in draw_slots}
+    known = {(row['date'], row['slot']): row for row in rows}
+    recent = [(day.isoformat(), slot)
+              for day in (today, yesterday)
+              for hour, slot in draw_slots
+              if dt.datetime.combine(day, dt.time(hour, 10), tzinfo=IST) <= local]
+    backlog = [(row['date'], row['slot']) for row in rows
+               if earliest.isoformat() <= row['date'] < yesterday.isoformat()
+               and row['slot'] in hours]
+    remaining = [key for key in set(recent + backlog)
+                 if not (known.get(key, {}).get('officialUrl') or known.get(key, {}).get('officialSource'))]
+    return sorted(remaining, key=lambda key: (key[0], hours[key[1]]), reverse=True)
+
+
+def refresh_missing_official(now=None):
     """Independent bounded government-only reconciliation; never calls paid provider API."""
     from pathlib import Path
     feed = json.loads(Path('public/lottery-results/documents.json').read_text())
-    minimum = (india_today() - dt.timedelta(days=29)).isoformat()
-    pending = [row for row in feed['documents'] if minimum <= row['date'] <= india_today().isoformat() and row.get('sambadUrl') and not (row.get('officialUrl') or row.get('officialSource'))]
-    pending.sort(key=lambda row: (row['date'], row['slot']), reverse=True)
+    pending = official_retry_candidates(feed['documents'], now or dt.datetime.now(IST))
     results = []
-    for row in pending[:6]:
-        date = dt.date.fromisoformat(row['date']).strftime('%d-%m-%Y')
-        results.append({'date': row['date'], 'slot': row['slot'], 'official_link_found': attach_official_link(date, row['slot'])})
+    for iso_date, slot in pending[:6]:
+        date = dt.date.fromisoformat(iso_date).strftime('%d-%m-%Y')
+        results.append({'date': iso_date, 'slot': slot, 'official_link_found': attach_official_link(date, slot)})
     return {'state': 'OFFICIAL_RECHECK_COMPLETE', 'results': results, 'remaining_candidates': max(0, len(pending) - 6)}
 
 

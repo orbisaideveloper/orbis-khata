@@ -79,7 +79,7 @@ class ScheduleSafety(unittest.TestCase):
             self.assertNotIn('state', result['results'][1])
 
     def test_verified_sikkim_form_marker_preserves_other_draws_and_sambad_link(self):
-        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder), patch.object(module, 'india_today', return_value=dt.date(2026, 11, 21)):
             path = Path('public/lottery-results/documents.json')
             path.parent.mkdir(parents=True)
             original = {'schema': 1, 'documents': [{'date': '2026-11-20', 'slot': '6pm', 'sambadUrl': 'https://sambad.com/draw.pdf'}, {'date': '2026-11-20', 'slot': '8pm', 'officialUrl': 'existing'}]}
@@ -138,10 +138,39 @@ class IndependentOfficialRetry(unittest.TestCase):
             path.write_text(json.dumps({'schema': 1, 'documents': rows}))
             before = path.read_bytes()
             with patch.object(module, 'attach_official_link', return_value=False) as official, patch.object(module, 'probe') as probe:
-                result = module.refresh_missing_official()
+                result = module.refresh_missing_official(dt.datetime(2026, 11, 21, 12, 0, tzinfo=module.IST))
                 self.assertEqual(official.call_count, 6)
-                self.assertEqual(result['remaining_candidates'], 3)
+                self.assertEqual(result['remaining_candidates'], 6)
                 probe.assert_not_called()
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_government_only_creates_a_row_without_a_secondary_link(self):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder), patch.object(module, 'india_today', return_value=dt.date(2026, 11, 21)):
+            path = Path('public/lottery-results/documents.json')
+            path.parent.mkdir(parents=True)
+            existing = {'date': '2026-11-20', 'slot': '8pm', 'sambadUrl': 'https://sambad.com/previous.pdf'}
+            expired = {'date': '2026-10-01', 'slot': '8pm', 'sambadUrl': 'https://sambad.com/expired.pdf'}
+            path.write_text(json.dumps({'schema': 1, 'documents': [existing, expired]}))
+            with patch.object(module, 'verify_sikkim_pdf', return_value=True), patch.object(module, 'probe') as provider:
+                self.assertTrue(module.attach_official_link('21-11-2026', '6pm'))
+                provider.assert_not_called()
+            self.assertEqual(json.loads(path.read_text())['documents'], [
+                existing, {'date': '2026-11-21', 'slot': '6pm', 'officialSource': 'sikkim-6pm'}])
+
+    def test_new_due_slots_and_yesterday_without_a_provider_row(self):
+        now = dt.datetime(2026, 11, 21, 18, 11, tzinfo=module.IST)
+        rows = [{'date': '2026-11-21', 'slot': '1pm', 'officialUrl': 'already verified'}]
+        self.assertEqual(module.official_retry_candidates(rows, now), [
+            ('2026-11-21', '6pm'), ('2026-11-20', '8pm'), ('2026-11-20', '6pm'), ('2026-11-20', '1pm')])
+
+    def test_no_gazette_after_publication_deadline_does_not_create_any_row(self):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            path = Path('public/lottery-results/documents.json')
+            path.parent.mkdir(parents=True)
+            path.write_text('{"schema":1,"documents":[]}')
+            before = path.read_bytes()
+            with patch.object(module, 'download', return_value=b'<html>not available</html>'):
+                self.assertFalse(module.attach_official_link('21-11-2026', '1pm'))
             self.assertEqual(path.read_bytes(), before)
 
     def test_government_404_does_not_publish_placeholder_or_damage_provider_link(self):
