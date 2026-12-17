@@ -11,6 +11,7 @@ on:
       - 'capacitor.config.json'
       - 'package*.json'
       - 'scripts/khata*.py'
+      - 'scripts/test_khata_android_sdk.py'
       - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
@@ -37,6 +38,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
+      KHATA_EMULATOR_API: '35'
+      KHATA_EMULATOR_TARGET: google_apis
+      KHATA_EMULATOR_ARCH: x86_64
       VITE_ORBIS_CUSTOMER_API_URL: ${{ vars.VITE_ORBIS_CUSTOMER_API_URL || 'https://orbis-admin-staging.onrender.com' }}
       VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL || 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-data' }}
     steps:
@@ -68,12 +72,16 @@ jobs:
           test -c /dev/kvm
           sudo chown "$(id -un)" /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
+      - name: Verify and provision the Android emulator system image
+        run: |
+          python3 scripts/test_khata_android_sdk.py
+          python3 scripts/khata-android-sdk.py "$KHATA_EMULATOR_API" "$KHATA_EMULATOR_TARGET" "$KHATA_EMULATOR_ARCH"
       - name: Android emulator package and startup tests
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
+          api-level: ${{ env.KHATA_EMULATOR_API }}
+          arch: ${{ env.KHATA_EMULATOR_ARCH }}
+          target: ${{ env.KHATA_EMULATOR_TARGET }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |

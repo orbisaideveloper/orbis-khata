@@ -601,7 +601,7 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "statement is durably saved before ACK and survives reload when relay is unavailable",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Explicit consent precedes pull. Durable save precedes ACK; saved statement is filterable by date and survives reload when the relay is unavailable.",
+      "expected": "Explicit consent precedes pull. Durable save precedes ACK; saved statement is filterable by date and survives reload when the relay is unavailable. Same-link resync preserves the saved copy without re-ACK. Dismissing Close never sends revoke; confirming sends one revoke and removes the displayed copy. Management and Close remain inside the phone viewport, with the wide table independently scrollable.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -836,7 +836,7 @@
       "spec": "e2e-ledger/accounting.spec.ts",
       "title": "household bill rejects excess payment and reconciles cancel, partial and exact settlement",
       "preconditions": "Isolated Daily Ledger preview with synthetic household bill",
-      "expected": "Reject an excess payment without posting, cancel without posting, then reconcile partial and exact settlements against outstanding, paid progress and Home cash balance in the isolated preview. Returning from all categories restores the same selected month and persisted partial progress.",
+      "expected": "Reject an excess payment without posting, cancel without posting, then reconcile partial and exact settlements against outstanding, paid progress and Home cash balance in the isolated preview. Returning from all categories restores the same selected month and persisted partial progress. Monthly summary opens/closes at exact billed total; canceled one-off and recurring bill forms do not alter it. Date bounds disable settlement export when empty and include both exact integer amounts for the same bill ID on the inclusive date. CSV contains only those two rows and cash balance is unchanged by filtering or export.",
       "profiles": [
         "mobile",
         "tablet",

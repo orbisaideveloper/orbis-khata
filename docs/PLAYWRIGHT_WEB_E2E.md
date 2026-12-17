@@ -116,3 +116,7 @@ Batch 16 / Quality #415: a slow transfer acknowledgement reproduces the old test
 - Wide mapping checkpoint: reviewed exact source positions and handlers for the remaining registered scope before testing. Business reports, inventory and expense selector now verify inventory disclosure, actual item selection and the expense picker’s toggle, keyboard dismissal, focus exit, catalog-only add and option selection. No posting from these flows. Open controls remain open; static inventory is not acceptance.
 
 - Quality #416 remediation: scope-preserving Customer View fallback and same-company/party deduplication; QR camera capture, error preservation, no unexpected result lookup. No check or threshold changed.
+
+- Recipient recovery journey: save-before-ACK and offline view remain intact. The saved table scrolls independently while the Close link action remains in viewport. Same-link resync preserves copy; canceled revoke sends nothing and confirmed revoke hides the copy.
+
+- Daily Ledger Household journey: summary open/close, one-off/recurring form cancellation, selected month/group, date-scoped settlement export and exact paise/obligation identity run on phone/tablet/desktop preview. No physical or production claim.

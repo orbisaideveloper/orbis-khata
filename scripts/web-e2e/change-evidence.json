@@ -2455,13 +2455,14 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "ab62fbd1a80873416de2532e4115c3b75b1531d9",
-      "behavior": "Apply shared light R3 dialog surfaces and retain top/bottom textures; remove obsolete footer popover and inherited navy menu color. Detail/table and export style unchanged. Keep compact phone layout and use available viewport width for the 15-column statement and first page at tablet or desktop widths. Do not change PDF source or viewer. Ensure the closing balance is visible at normal tablet width using an even, compact full-column table. Wide list home uses a left-aligned statement heading, separate top-right tabs and separate received/invitation columns with phone stacking unchanged. Consolidate duplicate Customer View shell selector without changing any CSS values or other rules.",
+      "blob": "52389a608181f6b99f29dc576c1d914ea6676e76",
+      "behavior": "Constrain Customer View management to its available width so recipient actions stay in the phone viewport while saved statement table scrolls within its own container. Desktop styling and data unchanged.",
       "scenarios": [
         "central-customer-lottery-01",
         "central-customer-statement-01",
         "central-customer-statement-02",
-        "central-customer-statement-03"
+        "central-customer-statement-03",
+        "central-statement-relay-01"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",

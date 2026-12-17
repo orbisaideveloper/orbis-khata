@@ -87,7 +87,7 @@
 }
 .lottery-customer-avatar { background:#eaf2ff;color:#174681;border-radius:.5rem;padding:.4rem .65rem; }
 .lottery-customer-chevron { margin-inline-start:auto;color:#174681;font-size:1.4rem; }
-.lottery-customer-management { max-width:42.5rem;margin:1.2rem auto 1rem;color:#4f6787; }
+.lottery-customer-management { width:100%;max-width:42.5rem;margin:1.2rem auto 1rem;color:#4f6787; }
 .lottery-customer-management summary { cursor:pointer;padding:.4rem 0; }
 
 .lottery-customer-empty {

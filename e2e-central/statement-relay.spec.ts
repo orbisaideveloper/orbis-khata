@@ -8,6 +8,7 @@ test('statement is durably saved before ACK and survives reload when relay is un
  const row={id:'synthetic-bill',date:'2026-11-21',reference:'RELAY-FIXTURE-BILL',kind:'sale',account:'receivable',amount:'120',value:'120'}
  let pending:unknown={revision:1,base:0,patch:{reset:true,scope,upsert:[row],remove:[]}}
  let acknowledgements=0,acceptances=0,pulls=0,available=true
+ const recoveryActions:unknown[]=[]
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'authorization,content-type','cache-control':'no-store'}
  await page.clock.setFixedTime(new Date('2026-11-21T10:00:00Z'))
  await page.addInitScript(customer=>{
@@ -35,6 +36,12 @@ test('statement is durably saved before ACK and survives reload when relay is un
     acceptances++;link.status='accepted';data={saved:true};break
    case 'pull':
     expect(link.status).toBe('accepted');expect(command.id).toBe(link.id);pulls++;data=pending;break
+   case 'resync':
+    expect(command).toEqual({action:'resync',id:link.id})
+    recoveryActions.push(command);link.resync=true;data={saved:true};break
+   case 'revoke':
+    expect(command).toEqual({action:'revoke',id:link.id})
+    recoveryActions.push(command);link.status='revoked';data={saved:true};break
    case 'ack':{
     expect(command).toEqual({action:'ack',id:link.id,revision:1})
     // Inspect the browser's committed encrypted record at the instant ACK arrives.
@@ -79,6 +86,39 @@ test('statement is durably saved before ACK and survives reload when relay is un
  await expect(page.getByText(row.reference,{exact:true})).toBeVisible()
  expect(acknowledgements).toBe(1)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ available=true
+ const relay=page.getByRole('region',{name:'Statements on this device',exact:true})
+ const requestAgain=relay.getByRole('button',{name:'Request full statement again',exact:true})
+ await requestAgain.click()
+ await expect.poll(()=>recoveryActions).toEqual([{action:'resync',id:link.id}])
+ await expect(requestAgain).toBeEnabled()
+ await expect(page.getByText(row.reference,{exact:true})).toBeVisible()
+ expect(acknowledgements).toBe(1)
+ const close=relay.getByRole('button',{name:'Close link',exact:true})
+ await close.scrollIntoViewIfNeeded()
+ const measured=await close.evaluate(el=>{
+   const b=el.getBoundingClientRect()
+   const parent=el.closest('.lottery-customer-management')!.getBoundingClientRect()
+   const table=document.querySelector('.customer-relay .customer-table')!
+   return {left:b.left,right:b.right,panelRight:parent.right,viewport:innerWidth,
+    scrollable:table.scrollWidth>table.clientWidth, narrow:innerWidth<760}
+ })
+ expect(measured.left).toBeGreaterThanOrEqual(0)
+ expect(measured.right).toBeLessThanOrEqual(measured.viewport+1)
+ expect(measured.panelRight).toBeLessThanOrEqual(measured.viewport+1)
+ if(measured.narrow)expect(measured.scrollable).toBe(true)
+ await page.screenshot({path:test.info().outputPath('recipient-actions-in-viewport.png'),fullPage:true})
+ page.once('dialog',async dialog=>{expect(dialog.message()).toBe('Close this link?');await dialog.dismiss()})
+ await close.click()
+ expect(recoveryActions).toHaveLength(1)
+ await expect(page.getByText(row.reference,{exact:true})).toBeVisible()
+ page.once('dialog',async dialog=>{expect(dialog.message()).toBe('Close this link?');await dialog.accept()})
+ await close.click()
+ await expect.poll(()=>recoveryActions).toEqual([{action:'resync',id:link.id},{action:'revoke',id:link.id}])
+ await expect(page.getByText(row.reference,{exact:true})).toHaveCount(0)
+ await expect(relay.getByRole('button',{name:'View saved statement',exact:true})).toHaveCount(0)
+ expect(acknowledgements).toBe(1)
+
 })
 
 test('an accepted Lottery link publishes its first valid scoped statement before delivery is shown',async({page})=>{
