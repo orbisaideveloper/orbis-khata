@@ -42,15 +42,16 @@
         "syncReason": "No gateway, schema, storage key or payment posting contract changes. Valid abandoned payment replay stays byte-equivalent and unrelated draft is untouched."
       },
       "src/accounting/ExpenseRecordDetail.tsx": {
-        "blob": "c56800c764519dd1cbe88e3f9eedca629bb6ab09",
-        "behavior": "Block native dismissal and duplicate submissions during a posted expense correction, retaining existing retry and acknowledgement behavior.",
+        "blob": "c4c17983ca411c8c8eeb6b593fa3cede6e5e72f1",
+        "behavior": "Block native dismissal and duplicate submissions during a posted expense correction, retaining existing retry and acknowledgement behavior. Use the same pending dismissal guard for expense and voucher details without changing either record-writing path.",
         "scenarios": [
           "central-khata-expense-correction-01"
         ],
         "tests": [
           "src/accounting/ExpenseRecordDetail.test.tsx",
           "src/accounting/expense-contract.test.ts",
-          "src/accounting/workspace.test.ts"
+          "src/accounting/workspace.test.ts",
+          "src/accounting/use-record-dialog.test.tsx"
         ],
         "syncImpact": "NONE",
         "syncReason": "Only guards modal and request lifecycle; exact reversal/replacement request, money and persistence rules unchanged."
@@ -68,14 +69,15 @@
       "syncReason": "Event routing only; no amount, correction, persistence, data access or Sync v2 change."
     },
     "src/accounting/RecordDetail.tsx": {
-      "blob": "7883a28a44dc7354f9717e63080ac0cd1e352cf9",
-      "behavior": "Prevent native cancel, Android Back and concurrent submissions from leaving a posted-entry correction while its existing request is in flight.",
+      "blob": "fca03c9146391a8bcbc51b9f0ded584dd3c7cb3d",
+      "behavior": "Prevent native cancel, Android Back and concurrent submissions from leaving a posted-entry correction while its existing request is in flight. Use the same pending dismissal guard for expense and voucher details without changing either record-writing path.",
       "scenarios": [
         "central-khata-correction-01"
       ],
       "tests": [
         "src/accounting/RecordDetail.test.tsx",
-        "src/accounting/workspace.test.ts"
+        "src/accounting/workspace.test.ts",
+        "src/accounting/use-record-dialog.test.tsx"
       ],
       "syncImpact": "NONE",
       "syncReason": "Correction IDs, company, command, confirmation wording, stored accounting and Sync v2 contracts remain unchanged."
@@ -2651,6 +2653,23 @@
       "syncImpact": "NONE",
       "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched.",
       "reuse": "Existing exact BigInt/cutoff, archived and same-day tie tests exercise identical amounts and order, independently replayed against the old projection."
+    },
+    "src/accounting/use-record-dialog.ts": {
+      "blob": "cc91b248c92cc4d71192010a27a6c478263d26d5",
+      "behavior": "While a posted-record correction is pending the Back event is consumed and Close is ignored. Once settled, Back returns from the nested ledger first, otherwise closes the record. The two existing accounting request writers remain separate.",
+      "scenarios": [
+        "central-khata-expense-correction-01",
+        "central-khata-correction-01",
+        "DB-KHATA-01"
+      ],
+      "tests": [
+        "src/accounting/use-record-dialog.test.tsx",
+        "src/accounting/ExpenseRecordDetail.test.tsx",
+        "src/accounting/RecordDetail.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Shares local modal dismissal guard only; no changes to persisted amounts, product commands, rollback or live protocol.",
+      "reuse": "Existing DB-KHATA-01 checks exact linked reversal and stable retry on the persisted boundary. The new hook test plus both existing detail suites assert dismissal and duplicate-submit behavior without rewriting the correction command."
     }
   }
 }

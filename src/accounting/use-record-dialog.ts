@@ -16,3 +16,17 @@ export function useRecordDialog(onClose: () => void) {
     }, [onClose]);
     return ref;
 }
+
+export type { RecordDetailProps } from './record-detail-props';
+
+/** Keep the posted-record dialog and its nested ledger in place until a correction settles. */
+export function useGuardedRecordDialog(onClose: () => void, onLedgerBack?: () => void) {
+    const pending = useRef(false);
+    const close = () => { if (!pending.current) onClose(); };
+    const dialog = useRecordDialog(() => {
+        if (!pending.current) (onLedgerBack ?? onClose)();
+    });
+    const isPending = () => pending.current;
+    const setPending = (value: boolean) => { pending.current = value; };
+    return { dialog, close, isPending, setPending };
+}

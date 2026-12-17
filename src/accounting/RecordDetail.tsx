@@ -5,9 +5,8 @@ import {LedgerExplorer,type LedgerEntity} from './LedgerExplorer';
 import { RecordSettlement } from './RecordSettlement';
 import { RecordLines } from './RecordLines';
 import {lineAmount,settlementMinor} from './record-line-amount';
-import { useRecordDialog } from './use-record-dialog';
-import type { RecordDetailProps } from './record-detail-props';
-import { useEffect, useRef, useState } from 'react';
+import { useGuardedRecordDialog, type RecordDetailProps } from './use-record-dialog';
+import { useEffect, useState } from 'react';
 import { inLanguage } from '../localize';
 import { confirmDelete } from '../confirm-delete';
 import { money, minor, type Voucher } from './model';
@@ -35,13 +34,9 @@ type Detail = {
 function recordAdjustment(value:string,legacy:string){try{return value===''?BigInt(legacy):-BigInt(minor(value));}catch{return 0n;}}
 export function RecordDetail({ company, id, mode, language, onClose, onChanged }: RecordDetailProps) {
     const [ledger,setLedger] = useState<LedgerEntity|null>(null);
-    const inFlight = useRef(false);
-    const tryClose = () => { if (!inFlight.current) onClose(); };
-    const dialog = useRecordDialog(() => {
-        if (inFlight.current) return;
-        if (ledger) setLedger(null);
-        else tryClose();
-    });
+    const { dialog, close: tryClose, isPending, setPending } = useGuardedRecordDialog(
+        onClose, ledger ? () => setLedger(null) : undefined,
+    );
     const { request, settings } = useWorkspaceSettings(company), [data, setData] = useState<Detail | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [editing, setEditing] = useState(mode === 'edit'), [paid, setPaid] = useState('0'),[discount,setDiscount]=useState(''), [amount, setAmount] = useState(''), [date, setDate] = useState(''), [reference, setReference] = useState(''), [note, setNote] = useState(''), [account, setAccount] = useState('cash'), [lines, setLines] = useState<{
         key: string;
         item: string;
@@ -76,7 +71,7 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
         return () => { alive = false; };
     }, [company, id, request, t.failed]);
     async function mutate(remove: boolean) {
-        if (!data?.voucher || inFlight.current) {
+        if (!data?.voucher || isPending()) {
             return;
         }
         const v = data.voucher;
@@ -100,7 +95,7 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
                     return;
                 }
             }
-            inFlight.current = true;
+            setPending(true);
             setBusy(true);
             setError('');
             await request('workspace', { company, action: 'correct', id: operationId, target: id, type: 'voucher', reason: remove ? 'Deleted by owner' : 'Edited by owner', replacement });
@@ -110,7 +105,7 @@ export function RecordDetail({ company, id, mode, language, onClose, onChanged }
             setError(billError(e, language, t.failed));
         }
         finally {
-            inFlight.current = false;
+            setPending(false);
             setBusy(false);
         }
     }

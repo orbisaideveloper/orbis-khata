@@ -1,436 +1,55 @@
 {
   "schema": 1,
-  "base": "d971d7bd2e9d2db3b4f958e28b9514885c156d9e",
+  "base": "60754325a91fdb720f5f26cdc2f7159cd61d31a7",
   "reviewedObjects": {
-    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:ab95517e1fb8078ea3293b07e7bdc9078475502e",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/bill-advance.spec.ts": "100644:178b68af2db1eef2866e98129ee33e303b82703d",
-    "e2e-central/expense-payment-recovery.spec.ts": "100644:fb2213b8efb94c1eaa7f104f97fe9b7f17873955",
-    "e2e-central/khata-correction.spec.ts": "100644:34425642215e4fe2202caf79586fec9fca618cdb",
-    "e2e-central/khata-expense-correction.spec.ts": "100644:41598c547a93c52c4aec51d2be0930b487cfefa8",
-    "e2e-central/lottery-results.spec.ts": "100644:984a3f9584cc1c5592ef616f4fc99a8cc04e1da5",
-    "e2e-central/masters.spec.ts": "100644:cfad529fb5f8ecedef9302315ad31e50c2566c35",
-    "e2e-central/payment-recovery.spec.ts": "100644:aaa23a72ab6f1fb833eabf37bdf8189f391c483d",
-    "e2e-central/statement-relay.spec.ts": "100644:97d55c5fb46fbe4752d2671745918b9a2ad82f02",
-    "scripts/web-e2e/acceptance.json": "100644:f1dfd29c779ea523d4e0fcad52461c6aa411b24d",
-    "scripts/web-e2e/android-register.mjs": "100644:42e42db6a51e79cf6182f9ba79f1dc9c6af96a4f",
-    "scripts/web-e2e/android-register.test.mjs": "100644:29d0b2147da03b7e1736931e326a7de74ee98163",
-    "scripts/web-e2e/change-evidence.json": "100644:30d1576ada8ca125ea608f8e50eb2a6522c0a4b3",
-    "scripts/web-e2e/check-register.mjs": "100644:1909484e1eeb4e7153ef9f4542b30ba46b41e713",
-    "scripts/web-e2e/control-register.json": "100644:af83df7984cab62eefe9931e24ec196653b337d0",
-    "scripts/web-e2e/controls.json": "100644:1541e3af1e467e483b93dedd7c9bac53ffcf07a1",
-    "scripts/web-e2e/features.json": "100644:306c79c9e4d0357f311e1f9189bb753b75e841bb",
-    "src/accounting/ExpensePayment.test.tsx": "100644:54ec98dc5a042705e5f3c215a0733daa16aa3016",
-    "src/accounting/ExpensePayment.tsx": "100644:60b713774002e437f2e07287f8cead433f6705cc",
-    "src/accounting/ExpenseRecordDetail.test.tsx": "100644:4e23394c432c5e82d152b8b3a2b162264dd13617",
-    "src/accounting/ExpenseRecordDetail.tsx": "100644:c56800c764519dd1cbe88e3f9eedca629bb6ab09",
-    "src/accounting/PaymentEntry.test.tsx": "100644:b5576d7c6794c57e7ad432ea5d6adde21dc82621",
-    "src/accounting/PaymentEntry.tsx": "100644:e9b39481977d7fee8a527c76b70f22195b34b570",
-    "src/accounting/RecordDetail.test.tsx": "100644:2d0e6586195e0efb325ab505361f7c7016991dbe",
-    "src/accounting/RecordDetail.tsx": "100644:7883a28a44dc7354f9717e63080ac0cd1e352cf9",
-    "src/billing/recovery.test.ts": "100644:69b6be40ce467f45fa4386c9f6f2fdd984236539",
-    "src/billing/recovery.ts": "100644:132a31202e200ce5914b5e2546eaaa4b407c64ba",
-    "src/books-navigation.tsx": "100644:bb607ee517fd0851dcd1cbc0971002e1cda23a59",
-    "src/customer-view/relay/RelayPanel.test.tsx": "100644:26e1f8694c0bdc3d2d8cafbfe8d79c3837fc61ee",
-    "src/customer-view/relay/RelaySender.tsx": "100644:a7831c751c639ecfb15473e372098d70a074fee1",
-    "src/customer-view/relay/client.test.ts": "100644:133196f3c93be4cf3a4f25c986b66abb85a0298e",
-    "src/customer-view/relay/sync.ts": "100644:0761cfee2a852a7feb4a1b1069a574a95f788553",
-    "src/lottery-results/results.css": "100644:c08e5983ad39d864a7a5d9c8d7e8378d310333b8",
-    "src/native-local/runtime.test.ts": "100644:0f67d31da43661c8bcc2e79c3effeba8e432e1ae",
-    "tests/registry/android-acceptance.json": "100644:f39f7fc8c4b6a0ff1ef877a60a50e5e6f55fb47d"
+    "scripts/web-e2e/change-evidence.json": "100644:432279f4cfe71b9c5adc87a5bd716f96d990bf11",
+    "src/accounting/ExpenseRecordDetail.tsx": "100644:c4c17983ca411c8c8eeb6b593fa3cede6e5e72f1",
+    "src/accounting/RecordDetail.tsx": "100644:fca03c9146391a8bcbc51b9f0ded584dd3c7cb3d",
+    "src/accounting/use-record-dialog.test.tsx": "100644:d7e1eeac13d6eb66928f09ddab83a98611aae5d7",
+    "src/accounting/use-record-dialog.ts": "100644:cc91b248c92cc4d71192010a27a6c478263d26d5"
   },
   "groups": [
     {
       "paths": [
-        "docs/PLAYWRIGHT_WEB_E2E.md",
         "docs/architecture/change-intent.json",
-        "e2e-central/lottery-results.spec.ts",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/android-register.mjs",
-        "scripts/web-e2e/android-register.test.mjs",
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/check-register.mjs",
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/controls.json",
-        "scripts/web-e2e/features.json",
-        "src/lottery-results/results.css",
-        "tests/registry/android-acceptance.json"
+        "src/accounting/ExpenseRecordDetail.tsx",
+        "src/accounting/RecordDetail.tsx",
+        "src/accounting/use-record-dialog.test.tsx",
+        "src/accounting/use-record-dialog.ts"
       ],
       "features": [
-        "LOT-RESULTS",
-        "KB-SALE",
-        "KB-PURCHASE",
-        "KB-EXPENSES",
-        "KB-RECEIVE-PAY",
         "KB-CORRECTION",
-        "KB-REPORTS",
-        "KB-MASTERS"
-      ],
-      "controls": [],
-      "views": [
-        "B01",
-        "B10"
-      ],
-      "tests": [
-        "e2e-central/lottery-results.spec.ts",
-        "src/lottery-results/LotteryResults.test.tsx",
-        "scripts/web-e2e/android-register.test.mjs"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "tests/registry/android-acceptance.json",
-        "docs/PLAYWRIGHT_WEB_E2E.md"
-      ],
-      "problem": "The built app places the full Results footer immediately after short content, leaving a large gap above Android navigation on a tall screen. The shared update banner had two unmapped controls, and the Android registry accepted duplicate IDs.",
-      "intent": "Keep the existing Results grid and safe-area layout immune to the later generic scene display rule. Bind real compiled banner interactions and prevent ambiguous Android evidence.",
-      "behavior": "Header and four existing shortcuts stay outside the scrollable content; footer meets the usable bottom edge and does not print. Existing checks now also fail on duplicate Android IDs or stale evidence.",
-      "contract": "No change to navigation targets, styles/assets, persisted state, draw selection, scanner, PDFs, or Gazette publication.",
-      "persistence": "None; CSS selector specificity only.",
-      "verification": "Negative and positive compiled Results regression; actual PWA expand and dismiss checks; Android registry duplicate and stale-reference regressions; same-range Test-with-Change, inventory, stylelint, and OLAB.",
-      "reviewNotes": "The two newly mapped PWA actions are tested in the built browser; no physical Android acceptance or full-app coverage claim.",
-      "scopeReason": "Scoped Results CSS, compiled notice and Android registry checks; shared UI registries also cover the separately tested bill, payment, correction, and masters batches.",
-      "testReason": "The production asset exposed a cascade defect not present in the dev server; the browser and Android registry assertions cover distinct failure modes.",
-      "syncV2": "NONE",
-      "syncReason": "Display-only CSS change. No activation, storage or order-processing changes."
-    },
-    {
-      "paths": [
-        "e2e-central/bill-advance.spec.ts",
-        "src/billing/recovery.test.ts",
-        "src/billing/recovery.ts"
-      ],
-      "features": [
-        "KB-SALE",
-        "KB-PURCHASE",
         "KB-EXPENSES"
       ],
-      "controls": [
-        "src/demo/InvoicePage.tsx#1b2c02b045ffca04",
-        "src/demo/InvoicePage.tsx#6c028a6af4fb0443",
-        "src/demo/InvoicePage.tsx#52d61803a5c67809"
-      ],
-      "views": [
-        "B05",
-        "B10"
-      ],
-      "tests": [
-        "e2e-central/bill-advance.spec.ts",
-        "src/billing/recovery.test.ts",
-        "src/billing/recovery-ui.test.tsx",
-        "src/accounting/invoice-save.test.ts",
-        "src/accounting/workspace.test.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "Definitive browser repro: after a lost response, an invoice-save command is retained but restoreBill rejects the validated outer envelope before it can offer the original invoice back.",
-      "intent": "Recover the same serialized invoice under the same owner and company; reject actions unrelated to bill recovery.",
-      "behavior": "Back to bill writes nothing; in-flight confirm cannot send again, and after an unconfirmed transport interruption re-entry can retry the identical invoice payload. Clear only after confirmed response or pre-existing definitive rejection handling.",
-      "contract": "Persist and replay byte-equivalent command fields with the same identifiers; keep accepted older bill forms, input/company validation, posting, totals and reference logic.",
-      "persistence": "Current owner-scoped sessionStorage only; same key, envelope and protected scope. No migration.",
-      "verification": "Negative browser control on both profiles with original restore guard; positive compiled scenario, target unit tests, control and evidence preflight.",
-      "reviewNotes": "Mocked browser gateway tests UI and command identity, not a real ledger posting, physical Android or production safety certificate.",
-      "scopeReason": "Fix only the recovery allowlist and add targeted browser and unit evidence for the same UI mapping batch.",
-      "testReason": "Existing legacy recovery tests used an inventory-post fixture, not the invoice-save envelope the live UI emits. Exercise real action shape for sale, purchase and expense.",
-      "syncV2": "NONE",
-      "syncReason": "Same session retry contract, no server/database or sync configuration change."
-    },
-    {
-      "paths": [
-        "e2e-central/payment-recovery.spec.ts",
-        "src/accounting/PaymentEntry.test.tsx",
-        "src/accounting/PaymentEntry.tsx"
-      ],
-      "features": [
-        "KB-RECEIVE-PAY"
-      ],
-      "controls": [
-        "src/accounting/PaymentEntry.tsx#428b68afc366b93c",
-        "src/accounting/PaymentEntry.tsx#6286ac345afeacfa",
-        "src/accounting/PaymentEntry.tsx#6baa61a49a6b6d62",
-        "src/accounting/PaymentEntry.tsx#8e33bebeab54734a",
-        "src/accounting/PaymentEntry.tsx#926bf37f703b8c42",
-        "src/accounting/PaymentEntry.tsx#c6672fecd9f5dea7",
-        "src/accounting/PaymentEntry.tsx#e5d23dfc874f0cdf",
-        "src/accounting/PaymentEntry.tsx#e849c2b55bb370c0",
-        "src/accounting/PaymentEntry.tsx#f3b425cfb70996c4"
-      ],
-      "views": [
-        "B05",
-        "B10"
-      ],
-      "tests": [
-        "e2e-central/payment-recovery.spec.ts",
-        "src/accounting/PaymentEntry.test.tsx",
-        "src/accounting/workspace.test.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json"
-      ],
-      "problem": "After an uncertain payment and a page reload the original retry button was present, but the form showed default receipt controls and did not display the actual saved payment details.",
-      "intent": "Show the retained original settlement before retry, hide unrelated editable values, and block concurrent UI submits.",
-      "behavior": "Cancelled review posts nothing. When acknowledgment is lost, the same validated company-scoped payment command survives reload and is retried with the same ID after showing its details.",
-      "contract": "Unchanged payment gateway, command contents, ownership/company check, cash/bank rules and clearing after acknowledgment. No automatic posting on reload.",
-      "persistence": "Same owner/company session record; ignore unrelated operations in this screen. No new state or migration.",
-      "verification": "Old browser/fixture without summary fails; product compiled mobile/desktop and component cases verify cancellation, exact persisted values and retry; map only exercised controls.",
-      "reviewNotes": "Mocked gateway confirms identical client requests, not production-side postings or device certification.",
-      "scopeReason": "Limit the change to the payment retry screen and existing test/mapping registries.",
-      "testReason": "Required separate browser witness for the dedicated Accounts surface instead of inferring coverage from invoice recovery.",
-      "syncV2": "NONE",
-      "syncReason": "Existing payment contract only, no backend, database, sync or release change."
-    },
-    {
-      "paths": [
-        "e2e-central/khata-correction.spec.ts",
-        "src/accounting/RecordDetail.test.tsx",
-        "src/accounting/RecordDetail.tsx",
-        "src/books-navigation.tsx"
-      ],
-      "features": [
-        "KB-REPORTS",
-        "KB-CORRECTION"
-      ],
-      "controls": [
-        "src/accounting/LedgerExplorer.tsx#5d8e0f774a9759d9",
-        "src/accounting/PartyLedger.tsx#0b7f4390f0b0cf1c",
-        "src/accounting/PartyLedger.tsx#2a72c09330c9da15",
-        "src/accounting/PartyLedger.tsx#45a919992fc9e174",
-        "src/accounting/PartyLedger.tsx#491e3b6a7a619825",
-        "src/accounting/PartyLedger.tsx#539de7a4e4e67c34",
-        "src/accounting/PartyLedger.tsx#678b8a3e41c9811c",
-        "src/accounting/PartyLedger.tsx#6ebeafe640e82f3f",
-        "src/accounting/RecordDetail.tsx#428b68afc366b93c",
-        "src/accounting/RecordDetail.tsx#6286ac345afeacfa",
-        "src/accounting/RecordDetail.tsx#6baa61a49a6b6d62",
-        "src/accounting/RecordDetail.tsx#82f8406e386bb0c4",
-        "src/accounting/RecordDetail.tsx#8e33bebeab54734a",
-        "src/accounting/RecordDetail.tsx#926bf37f703b8c42",
-        "src/accounting/RecordDetail.tsx#d3a8d15787013f32"
-      ],
-      "views": [
-        "B05",
-        "B10"
-      ],
-      "tests": [
-        "e2e-central/khata-correction.spec.ts",
-        "src/accounting/RecordDetail.test.tsx",
-        "src/accounting/workspace.test.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "A posted-record correction dialog could close using native Escape or Android-shaped Back while the existing correction request was in flight even though the visible Close control was disabled. Also, dispatch at window let an earlier underlying ledger handler run before modal capture.",
-      "intent": "Keep the posted-record dialog locked through the in-flight request without changing correction or reversal payloads. Dispatch Back from document for standard capture-before-bubble ordering.",
-      "behavior": "Unconfirmed cancel writes nothing; accepted correction retains its exact target and new values. Escape and Back cannot dismiss while saving; confirmed success returns to the ledger. Separate reversal requires both confirmations and retains the history.",
-      "contract": "Same ownership, command shape, correction/replacement IDs, reversal semantics and finance rules. Does not claim durable pending recovery after a network failure.",
-      "persistence": "No data or schema changes; state and guard only for the dialog requesting a correction.",
-      "verification": "Old desktop witness closes the dialog on Escape; old window dispatch also lets the ledger close it on Back. Replay the compiled browser on mobile and desktop, then unit-test cancel/back, commands and exact inventory mapping.",
-      "reviewNotes": "Synthetic gateway proves UI request behavior and visible fixture history, not a real database write or installed-device behavior.",
-      "scopeReason": "Fix the posted voucher dialog race and its shared Back dispatcher ordering. Keep separate expense correction state unchanged.",
-      "testReason": "Native dismissal bypassed a disabled visible button; exercise both gesture-shaped and Escape paths with a deliberately delayed response.",
-      "syncV2": "NONE",
-      "syncReason": "No backend or Sync v2 change."
-    },
-    {
-      "paths": [
-        "e2e-central/masters.spec.ts"
-      ],
-      "features": [
-        "KB-MASTERS"
-      ],
       "controls": [],
       "views": [
         "B01",
-        "B05"
+        "B10"
       ],
       "tests": [
-        "e2e-central/masters.spec.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "Existing masters flow exercised controls without explicit per-control mapping or exact saved date/unit checks.",
-      "intent": "Bind the already exercised fields and link to their scenario, and assert the precise side/date/amount and unit.",
-      "behavior": "Original masters screens and persistence behavior unchanged; scenario verifies settlement opening fields and item unit in the exact outgoing fixtures.",
-      "contract": "No change to roles or data.",
-      "persistence": "Workspace gateway fixtures only.",
-      "verification": "Run existing central-masters-01 on both browser profiles.",
-      "reviewNotes": "The phone link is verified by href without initiating a call.",
-      "scopeReason": "Evidence and test only.",
-      "testReason": "Demonstrate precise payload values, not a check based on type or label alone.",
-      "syncV2": "NONE",
-      "syncReason": "Mocks and mappings only."
-    },
-    {
-      "paths": [
-        "src/accounting/ExpenseRecordDetail.tsx",
+        "src/accounting/use-record-dialog.test.tsx",
+        "src/accounting/RecordDetail.test.tsx",
         "src/accounting/ExpenseRecordDetail.test.tsx",
+        "e2e-central/khata-correction.spec.ts",
         "e2e-central/khata-expense-correction.spec.ts"
       ],
-      "features": [
-        "KB-EXPENSES",
-        "KB-CORRECTION"
-      ],
-      "controls": [],
-      "views": [
-        "B01",
-        "B05"
-      ],
-      "tests": [
-        "e2e-central/khata-expense-correction.spec.ts",
-        "src/accounting/ExpenseRecordDetail.test.tsx",
-        "src/accounting/expense-contract.test.ts",
-        "src/accounting/workspace.test.ts"
-      ],
       "evidence": [
-        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json"
+        "scripts/web-e2e/acceptance.json"
       ],
-      "problem": "While an expense edit or reversal awaited acknowledgement, Escape and Back still closed the dialog despite the disabled Close button.",
-      "intent": "Guard the existing expense correction modal for the duration of the request; use the existing document-targeted native Back route.",
-      "behavior": "Both confirmations still required. Pending dismissal and overlapping submission blocked; explicit rejection unlocks the dialog and shows feedback; success refreshes existing ledger. Search and filter exercised.",
-      "contract": "No change to expenses, editor fields, company, minor units, gateway payload, reversal or replacement IDs. No claim of durable lost acknowledgement recovery.",
-      "persistence": "No storage or schema changes. All new checks use synthetic fixtures.",
-      "verification": "Old component dispatch calls onClose twice during a held request. New component and compiled Chromium mobile/desktop verify response lifecycle, cancellation and exact audit display.",
-      "reviewNotes": "Physical Android, real writes, nested expense navigation combinations and remaining optional controls stay outside this evidence.",
-      "scopeReason": "Distinct posted expense dialog; avoid altering shared modal routing or finance code.",
-      "testReason": "Exercise delayed response and exact outgoing payload, not merely disabled Close style.",
+      "problem": "Quality #412 stopped before Sonar on one JSCPD clone in voucher and expense details.",
+      "intent": "Share the guarded modal lifecycle in the existing hook, without relaxing the duplicate check.",
+      "behavior": "Close and Android Back stay blocked while the correction is pending. When it settles, Back returns from an open nested ledger first.",
+      "contract": "Confirmation prompts, money, correction and replacement IDs, and workspace writer payloads stay unchanged.",
+      "persistence": "Transient modal state only; no persisted schema, write, data or Edge change.",
+      "verification": "Baseline one clone, candidate zero with unchanged JSCPD; same correction component/browser evidence and new nested Back regression.",
+      "reviewNotes": "Web E2E #114 passed on baseline and needs no workflow change.",
+      "scopeReason": "Two existing callers, their shared modal hook, focused test and exact mappings.",
+      "testReason": "The hook test verifies dismissal order; entrypoint suites assert exact adjustment, reversal and pending retry behavior.",
       "syncV2": "NONE",
-      "syncReason": "No gateway, persistence or Sync v2 change."
-    },
-    {
-      "paths": [
-        "src/accounting/ExpensePayment.tsx",
-        "src/accounting/ExpensePayment.test.tsx",
-        "e2e-central/expense-payment-recovery.spec.ts"
-      ],
-      "features": [
-        "KB-EXPENSES",
-        "KB-RECEIVE-PAY"
-      ],
-      "controls": [],
-      "views": [
-        "B01",
-        "B05"
-      ],
-      "tests": [
-        "e2e-central/expense-payment-recovery.spec.ts",
-        "src/accounting/ExpensePayment.test.tsx",
-        "src/expense-profiles/ExpenseProfiles.test.tsx",
-        "src/accounting/expense-contract.test.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "A pending bank expense was shown as a blank/default Cash form on reload. The shared expense profile draft key also allowed a pending bill setup command to appear as a payment retry.",
-      "intent": "Render the validated stored expense payment as read-only; route unrelated pending work back to the existing Salary and bills screen without changing the stored command.",
-      "behavior": "Users see exact amount/method/date and available beneficiary/category. Retry sends the same validated command. An unrelated stored bill cannot be retried or overwritten in the payment screen. Existing advance, cancellation and confirmations unchanged.",
-      "contract": "Same exact existing IDs, request method, stored keys, scope and money rules. The other screen retains its existing retry behavior.",
-      "persistence": "No schema or storage-format change; solely read/display/guard changes.",
-      "verification": "Compiled previous source misses the exact pending-bank readback. Candidate browser fixture exercises read retry, same-payload reload recovery, no-write cancellation, an exact cash advance and the untouched non-payment draft. Unit tests cover both ordinary and scheduled payment recovery and rejection.",
-      "reviewNotes": "The compile/Chromium gateway is a synthetic fixture. Physical Android and other pending Salary and bills UI combinations remain separate.",
-      "scopeReason": "Only existing ExpensePayment flow, not voucher correction or other screens.",
-      "testReason": "The wrong/default view can mislead the user into retrying the wrong action. Test the route and exact saved draft rather than cosmetic presence.",
-      "syncV2": "NONE",
-      "syncReason": "No posting, database or Sync v2 contract changes."
-    },
-    {
-      "paths": [
-        "src/customer-view/relay/sync.ts",
-        "src/customer-view/relay/client.test.ts",
-        "src/native-local/runtime.test.ts",
-        "e2e-central/statement-relay.spec.ts"
-      ],
-      "features": [
-        "CUST-RELAY"
-      ],
-      "controls": [
-        "src/customer-view/CustomerView.tsx#2937655d8b46991e",
-        "src/customer-view/relay/RelayPanel.tsx#0503e46c9303842c",
-        "src/customer-view/relay/RelaySender.tsx#7944ae5c1ede56a0"
-      ],
-      "views": [
-        "B04",
-        "B05",
-        "B07"
-      ],
-      "tests": [
-        "e2e-central/statement-relay.spec.ts",
-        "src/native-local/runtime.test.ts",
-        "src/customer-view/relay/client.test.ts",
-        "src/customer-view/relay/sync.test.ts",
-        "src/customer-view/relay/source.test.ts"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json",
-        "tests/registry/android-acceptance.json"
-      ],
-      "problem": "Full accepted Link object carries recipient and transport status fields into an exact five-field Scope guard. Native local source throws SHARE_PROJECTION_INVALID before first publish even when journal and server are ready.",
-      "intent": "Copy only the five explicitly authorized scope fields at the transport-to-source boundary. Do not weaken validator or rematch by display names.",
-      "behavior": "Native local publisher succeeds with the existing accepted link, exact scoped posted rows and existing base 0. Web publisher uses the same boundary. Recipient durable save still occurs before acknowledgement and labels only show delivered after ACK.",
-      "contract": "No change to protocol, identity, version, link selector, cache layout, ledger, app approvals, database or Edge packaging.",
-      "persistence": "Only existing statement delivery cache is written in fixtures. Local authoritative Lottery data remains unchanged.",
-      "verification": "Old native path with saved posted Lottery history fails SHARE_PROJECTION_INVALID; old compiled browser sends no first publication. Positive runs compare exact payload and excludes draft/other party; native preserved ledger check and existing ACK-before-release tests.",
-      "reviewNotes": "Native test uses mocked platform/storage ports, not actual phone; code correction is local and shared by both clients. No deploy prerequisites introduced, and prior stale links remain intact.",
-      "scopeReason": "Limit to the relay boundary and test evidence; no design changes or global sync.",
-      "testReason": "Old mocks accepted a scope-shaped value without checking received fields. New native and compiled sender fixtures traverse the actual strict projection.",
-      "syncV2": "NONE",
-      "syncReason": "Separate statement delivery path; no unified sync or journal behavior changes."
-    },
-    {
-      "paths": [
-        "src/customer-view/relay/RelaySender.tsx",
-        "src/customer-view/relay/RelayPanel.test.tsx"
-      ],
-      "features": [
-        "CUST-RELAY"
-      ],
-      "controls": [
-        "src/customer-view/relay/RelaySender.tsx#1085a167afd0e50e",
-        "src/customer-view/relay/RelaySender.tsx#914a33692eea221e",
-        "src/customer-view/relay/RelaySender.tsx#1d425e6b1eaa40e1",
-        "src/customer-view/relay/RelaySender.tsx#65b686d3d835e319",
-        "src/customer-view/relay/RelaySender.tsx#c924cd07cc536176",
-        "src/customer-view/relay/RelaySender.tsx#ddb703809cf8c41a"
-      ],
-      "views": [
-        "B04",
-        "B05",
-        "B07"
-      ],
-      "tests": [
-        "e2e-central/statement-relay.spec.ts",
-        "src/customer-view/relay/RelayPanel.test.tsx"
-      ],
-      "evidence": [
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "Reordering account options changed the selected party because the selected numeric index was reused, risking an invitation for another account.",
-      "intent": "Bind selection to the stable module/company/party tuple and require explicit reselection if it disappears. Check the exact scope before submission.",
-      "behavior": "Refreshing retains the chosen scope if present, otherwise clears it. Verified exact recipient normalization, no mutation on cancelled Close, and exact confirmed revoke. Receiver tests assert consent before pull and local filters.",
-      "contract": "Same validated invite/revoke/accept, ledger access, scope IDs, wire/storage schema, numerical values and sync protocol.",
-      "persistence": "Existing data only, no schema or persistence change.",
-      "verification": "Compiled baseline changes selected synthetic Alpha to Beta when list is reordered. Compiled corrected mobile/desktop verify order changes, removal, explicit reselection, exact outbound scope and cancellation; other relay cases verify first publish and durable receiver.",
-      "reviewNotes": "No real recipients were contacted. Native and live receipt remain separate. Pre-existing Sent by me preview limitation remains unchanged.",
-      "scopeReason": "Tight account-selection fix found during the planned Customer View mapping batch.",
-      "testReason": "An index test alone can appear green unless options reorder or disappear.",
-      "syncV2": "NONE",
-      "syncReason": "No change to financial persistence or Sync v2."
+      "syncReason": "No synchronization, persistence, transport, account data or policy change."
     }
   ]
 }

@@ -2,9 +2,8 @@ import { LedgerDocumentActions } from '../daily-ledger/LedgerDocumentActions';
 import {LedgerExplorer,type LedgerEntity} from './LedgerExplorer';
 import {ExpenseLines} from './ExpenseLines';
 import {settlementMinor} from './record-line-amount';
-import { useRecordDialog } from './use-record-dialog';
-import type { RecordDetailProps } from './record-detail-props';
-import { useEffect, useRef, useState } from 'react';
+import { useGuardedRecordDialog, type RecordDetailProps } from './use-record-dialog';
+import { useEffect, useState } from 'react';
 import { inLanguage } from '../localize';
 import { confirmDelete } from '../confirm-delete';
 import { money, minor } from './model';
@@ -29,9 +28,9 @@ type ExpenseDetail = {
 };
 export function ExpenseRecordDetail({ company, id, mode, language, onClose, onChanged }: RecordDetailProps) {
     const [ledger,setLedger] = useState<LedgerEntity|null>(null);
-    const correcting = useRef(false);
-    const close = () => { if (!correcting.current) onClose(); };
-    const dialog = useRecordDialog(ledger ? () => { if (!correcting.current) setLedger(null); } : close);
+    const { dialog, close, isPending, setPending } = useGuardedRecordDialog(
+        onClose, ledger ? () => setLedger(null) : undefined,
+    );
     const { request } = useWorkspaceSettings(company), [data, setData] = useState<ExpenseDetail | null>(null), [editing, setEditing] = useState(mode === 'edit'), [amount, setAmount] = useState(''),[discount,setDiscount]=useState('0'), [date, setDate] = useState(''), [reference, setReference] = useState(''), [note, setNote] = useState(''), [lines, setLines] = useState<{
         key: string;
         description: string;
@@ -67,7 +66,7 @@ export function ExpenseRecordDetail({ company, id, mode, language, onClose, onCh
         return () => { alive = false; };
     }, [company, id, request]);
     async function correct(remove: boolean) {
-        if (!data || correcting.current) {
+        if (!data || isPending()) {
             return;
         }
         try {
@@ -87,7 +86,7 @@ export function ExpenseRecordDetail({ company, id, mode, language, onClose, onCh
                     return;
                 }
             }
-            correcting.current = true;
+            setPending(true);
             setBusy(true);
             await request('workspace', { company, action: 'correct', id: operation, target: id, type: 'expense', reason: remove ? 'Expense deleted by owner' : 'Expense edited by owner', replacement });
             onChanged();
@@ -96,7 +95,7 @@ export function ExpenseRecordDetail({ company, id, mode, language, onClose, onCh
             setError(billError(e, language, l('সেভ হয়নি। আবার চেষ্টা করুন।', 'सहेजा नहीं गया। फिर कोशिश करें।', 'Not saved. Retry.')));
         }
         finally {
-            correcting.current = false;
+            setPending(false);
             setBusy(false);
         }
     }
