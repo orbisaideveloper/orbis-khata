@@ -1,21 +1,23 @@
 {
   "schema": 1,
-  "base": "3795ee4cc84e9d729cd880f68e251465d5c442b0",
+  "base": "0da425836c3cb1295f7c2aa123ae2e809e0cf30a",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "package-lock.json": "100644:79d1460760724bb56f9506b3175df96f68de4a88",
-    "package.json": "100644:c8bdc2a49f5a539076886b3f85d29a51fdf093a6"
+    "scripts/lottery-results/api_schedule.py": "100644:836a991d34e82d595e283ef0b8820a532a5ebd49",
+    "scripts/web-e2e/change-evidence.json": "100644:bdd75457fc8f0223423f923f8b3f72cc081dce70",
+    "tests/lottery/official-gazette-ci.test.ts": "100644:cc2aba075bd8f338bd8eb83da4c71d279e93d280"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
-        "package-lock.json",
-        "package.json"
+        "scripts/lottery-results/api_schedule.py",
+        "scripts/web-e2e/change-evidence.json",
+        "tests/lottery/official-gazette-ci.test.ts"
       ],
       "features": [
-        "LOT-ORG",
-        "LOT-JOURNAL"
+        "LOT-PUBLISH",
+        "LOT-RESULTS"
       ],
       "controls": [],
       "views": [
@@ -23,27 +25,25 @@
         "B10"
       ],
       "tests": [
-        "central-lottery-01",
-        "central-customer-lottery-01",
-        "scripts/audit-advisory-gate.test.mjs"
+        "tests/lottery/official-gazette-ci.test.ts",
+        "scripts/lottery-results/test_api_schedule.py"
       ],
       "evidence": [
-        "scripts/audit-advisory-gate.mjs",
-        "scripts/audit-advisory-gate.test.mjs",
-        "pwa/worker-check.mjs",
-        "package-lock.json"
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/lottery-results/test_api_schedule.py",
+        ".github/workflows/lottery-api-probe.yml"
       ],
-      "problem": "Khata Quality #408 blocked the existing Vite 8.3.5 pin at the unchanged full npm advisory gate.",
-      "intent": "Take the official Vite 8.3.7 security patch and required lockfile dependencies only.",
-      "behavior": "Vite and its resolved tooling dependencies change; no product source, calculations, controls, or test/gate policies change.",
-      "contract": "Package lock resolves the patched build and test toolchain; application and gateway contracts are untouched.",
-      "persistence": "No storage, migration, data or release changes.",
-      "verification": "Run the existing unchanged advisory gate and policy tests, production/PWA build, Vitest baseline and browser checks.",
-      "reviewNotes": "Rerun hosted Quality (including Strict Sonar), browser, Android and recovery on the new exact SHA before any release.",
-      "scopeReason": "Smallest supported Vite 8.3 security patch; lockfile churn bounded to its required dependency resolution.",
-      "testReason": "This dev-tool-only update uses the existing security gate and relevant build and regression contracts without test changes.",
+      "problem": "Full Web E2E #112 stopped before browser scenarios: no exact-source test declaration for the Gazette collector. OLAB #74 also lacked an exact push-range intent.",
+      "intent": "Bind the collector to its actual Python regression suite via the existing Vitest test runner and declare this exact mapping repair.",
+      "behavior": "No publication logic changes. Full Web E2E executes the Gazette recheck regressions on changed collector source rather than accepting a label-only declaration.",
+      "contract": "Existing official-source allowlist, missing-source behavior, metadata output and scheduled opt-in are unchanged.",
+      "persistence": "No data migration, settings, dispatch, or public feed update.",
+      "verification": "Execute Test-with-Change with its normal mapped test runner, direct Lottery unit suite, and exact-range OLAB preflight.",
+      "reviewNotes": "Historical #74 remains a failed OLAB pilot; verify the successor hosted job and do not enable the schedule solely from this mapping repair.",
+      "scopeReason": "One collector description and actual evidence wiring; no changes to guards, feed handling or workflows.",
+      "testReason": "Run the existing Python assertions covering due draw discovery, official publication, bounded retries plus provider isolation, and verify nonempty unskipped execution.",
       "syncV2": "NONE",
-      "syncReason": "Pinned build-tool dependencies and evidence only; no runtime Sync changes."
+      "syncReason": "Evidence-only integration; the public PDF schedule does not share any financial or user data."
     }
   ]
 }

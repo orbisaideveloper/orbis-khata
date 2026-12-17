@@ -1,5 +1,15 @@
 {
   "files": {
+    "scripts/lottery-results/api_schedule.py": {
+        "behavior": "Recheck due government draw PDFs without a commercial-provider row; preserve existing links, skip unpublished slots, and cap each check.",
+        "blob": "836a991d34e82d595e283ef0b8820a532a5ebd49",
+        "scenarios": [],
+        "tests": [
+            "tests/lottery/official-gazette-ci.test.ts"
+        ],
+        "syncImpact": "NONE",
+        "syncReason": "Public PDF link metadata only. No ledger, user records, balance, backup or Sync v2 contract changes."
+    },
     "src/ModulePicker.tsx": {
       "behavior": "Restore only the currently offered modules; omit the dormant Farming placeholder. Remove the hidden Farming placeholder and references in active module presentation.",
       "blob": "65742b1cdeb4ce434a28ec830788a3582e293c73",

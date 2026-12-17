@@ -161,7 +161,7 @@ def official_retry_candidates(rows, now):
 
 
 def refresh_missing_official(now=None):
-    """Independent bounded government-only reconciliation; never calls paid provider API."""
+    """Check up to six due draws for government PDFs, even without a provider row."""
     from pathlib import Path
     feed = json.loads(Path('public/lottery-results/documents.json').read_text())
     pending = official_retry_candidates(feed['documents'], now or dt.datetime.now(IST))
