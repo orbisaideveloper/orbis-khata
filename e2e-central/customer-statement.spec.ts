@@ -72,16 +72,16 @@ for(const language of ['en','bn','hi'] as const){
  await expect(next).toBeEnabled();
  await expect(entries.first()).toContainText('PAGE-ROW-1');
  await next.click();
- expect(reads.at(-1)).toEqual({action:'statement',id:link.id,from:'2026-10-30',to:'2026-11-01',offset:100});
  await expect(entries).toHaveCount(1);
+ expect(reads.at(-1)).toEqual({action:'statement',id:link.id,from:'2026-10-30',to:'2026-11-01',offset:100});
  await expect(entries.first().locator('td').first()).toHaveText('101');
  await expect(entries.first()).toContainText('PAGE-ROW-101');
  await expect(entries.first()).toContainText('₹111.00');
  await expect(next).toBeDisabled();
  await expect(previous).toBeEnabled();
  await previous.click();
- expect(reads.at(-1)).toEqual({action:'statement',id:link.id,from:'2026-10-30',to:'2026-11-01',offset:0});
  await expect(entries).toHaveCount(100);
+ expect(reads.at(-1)).toEqual({action:'statement',id:link.id,from:'2026-10-30',to:'2026-11-01',offset:0});
  await expect(entries.first().locator('td').first()).toHaveText('1');
  await expect(previous).toBeDisabled();
  expect(requestCount()).toBe(5);

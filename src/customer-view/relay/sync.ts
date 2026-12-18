@@ -41,14 +41,17 @@ async function exchangeLink(ports: RelayPorts, cache: Cache, link: Link,stage: S
   if (link.outgoing) return publish(ports,cache,link,stage)
   return receive(ports,cache,link,stage)
 }
+function needsRichBaseline(link: Link, alreadyRequested: boolean | undefined, rows: Dataset['rows']) {
+  return link.module === 'lottery' && link.detailVersion === 2 && !alreadyRequested &&
+    rows.some(row => row.kind !== 'opening') && !rows.some(row => row.lotteryDetail)
+}
 async function receive(ports: RelayPorts,cache: Cache,link: Link,stage: SetStage) {
   const local = cache.links[link.id]
   if (!local.dataset && link.acknowledged>0 && !link.resync) { await ports.request({action:'resync',id:link.id}); return }
   if(local.dataset && local.revision>=link.revision && link.acknowledged>=local.revision && !link.resync) {
     // An upgraded recipient with a v1 copy may have ACKed a stripped envelope.
     // Request at most one rich baseline per durable link; older senders may still provide only v1.
-    if (link.module==='lottery' && link.detailVersion===2 && !local.requestedRichReset &&
-      local.dataset.rows.some(row=>row.kind!=='opening') && !local.dataset.rows.some(row=>row.lotteryDetail)) {
+    if (needsRichBaseline(link, local.requestedRichReset, local.dataset.rows)) {
       cache.links[link.id] = {...local,requestedRichReset:true}
       stage('save')
       await ports.save(cache)

@@ -165,9 +165,11 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
     const backLabel = compact
         ? inLanguage(language, '‹ স্টেটমেন্ট তালিকা', '‹ विवरण सूची', '‹ Statement list')
         : t('back');
+    const leaveStatement = home ? onBack : closeStatement;
+    const returnToList = relayId ? () => openRelay(null) : leaveStatement;
     return <section className="scene light-scene active customer-view lottery-customer-shell" aria-label={t('title')}>
  <CustomerHeader language={language} menu={menu && <CustomerR3Menu language={language} onHome={onBack} {...menu}/>}
-   backLabel={backLabel} onBack={relayId ? () => openRelay(null) : home ? onBack : closeStatement}/>
+   backLabel={backLabel} onBack={returnToList}/>
  {!home && !compact && <div className="customer-actions lottery-customer-statement-actions">{refreshAction}</div>}
  {showLegacyIntro && <div className="customer-intro"><strong>{t('readonlyTitle')}</strong><p>{t('readonly')}</p></div>}
  {busy && <output>{t('busy')}</output>}{error && <p role="alert">{t('error')}</p>}
@@ -184,6 +186,6 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
  <label>{t('from')}<input type="date" required disabled={busy} value={from} max={to} onChange={event => changePeriod(event.target.value, to)}/></label><label>{t('to')}<input type="date" required disabled={busy} value={to} min={from} onChange={event => changePeriod(from, event.target.value)}/></label><button type="submit" disabled={busy}>{t('apply')}</button><small>{t('periodHint')}</small></form>}
  {statement && <>{!compact && <p className="customer-checked">{t('checked')}: {checkedAt?.toLocaleString({bn:'bn-IN',hi:'hi-IN',en:'en-IN'}[language], {timeZone:'Asia/Kolkata'})} IST · {t('refreshHint')}</p>}{compact ? <RecentLotteryStatement statement={statement} language={language} onPdfOpened={afterPdfOpened}/> : <StatementView statement={statement} language={language} busy={busy} offset={offset} onPage={page => void perform(() => open(active!, page))}/>}</>}
  {!home && relay}
- <CustomerBottom language={language} onHome={relayId ? () => openRelay(null) : home ? onBack : closeStatement} onBooks={onBooks} onSelect={onSelect}/>
+ <CustomerBottom language={language} onHome={returnToList} onBooks={onBooks} onSelect={onSelect}/>
  </section>;
 }

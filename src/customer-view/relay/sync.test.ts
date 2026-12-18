@@ -177,4 +177,6 @@ it('requests one rich baseline for an already acknowledged v1 Lottery copy witho
  await exchange(f.ports);await exchange(f.ports)
  expect(f.request.mock.calls.filter(([command])=>command.action==='resync')).toHaveLength(1)
  expect(disk.links[link.id].dataset?.rows).toEqual([row])
+ expect(disk.links[link.id].requestedRichReset).toBe(true)
+ expect(f.request.mock.calls.map(([command])=>command.action)).toEqual(['list','resync','list'])
 })

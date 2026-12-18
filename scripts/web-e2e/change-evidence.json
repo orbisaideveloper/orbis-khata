@@ -80,8 +80,8 @@
       "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "src/customer-view/relay/sync.ts": {
-      "blob": "97773cac2fd20c59637bc9f87d97e46a82038b5e",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "blob": "c7ff890f4c699ef72fb773d3b65b0c6251ac5277",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01"
@@ -2391,11 +2391,14 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "67b89a21e85e1516826b456cafcb6690a6a7e723",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
+      "blob": "c8905c341110ee87ccdff4868888e52b655d64e0",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
+        "central-statement-relay-publish-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03"
       ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
@@ -2422,8 +2425,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "b2442318699d4b70af91279accde0e4f9a16109f",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
+      "blob": "206270fcccef6d434808bb5501a78cdb1dc5f5da",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01"

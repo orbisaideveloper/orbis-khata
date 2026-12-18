@@ -51,11 +51,13 @@ function OrganizationStatements({ items, language, sent, onOpen }: Readonly<{ite
     entries.push(item)
     groups.set(item.link.company, entries)
   }
-  return <div className="lottery-customer-accepted">{Array.from(groups).sort(([x,a],[y,b])=>
-    byName.compare(a[0].link.companyName,b[0].link.companyName)||x.localeCompare(y)).map(([id,entries])=>
-    <section className="lottery-customer-source customer-relay-group" key={id}>
+  const grouped = Array.from(groups)
+  grouped.sort(([x,a],[y,b])=>byName.compare(a[0].link.companyName,b[0].link.companyName)||x.localeCompare(y))
+  return <div className="lottery-customer-accepted">{grouped.map(([id,entries])=>{
+    entries.sort((a,b)=>byName.compare(a.link.partyName,b.link.partyName)||a.link.id.localeCompare(b.link.id))
+    return <section className="lottery-customer-source customer-relay-group" key={id}>
       <h3>{entries[0].link.companyName}</h3>
-      <ol>{entries.sort((a,b)=>byName.compare(a.link.partyName,b.link.partyName)||a.link.id.localeCompare(b.link.id)).map(item=>{
+      <ol>{entries.map(item=>{
         const status=sent?sentStatus(item,t,Boolean(statementCopy(item))):undefined
         return <li key={item.link.id}>
           <button className="lottery-customer-sender customer-relay-party" type="button" aria-label={status ? item.link.partyName + ' ' + status : item.link.partyName} onClick={()=>onOpen(item.link.id)}>
@@ -65,7 +67,18 @@ function OrganizationStatements({ items, language, sent, onOpen }: Readonly<{ite
           </button>
         </li>
       })}</ol>
-    </section>)}</div>
+    </section>
+  })}</div>
+}
+
+type IncomingLinks = ComponentProps<typeof ShareList>['links']
+function includeStatement(item: LocalLink, sent: boolean, legacy?: IncomingLinks) {
+  const link = item.link
+  if (link.module !== 'lottery' || link.outgoing !== sent) return false
+  if (sent) return link.status !== 'revoked'
+  if (link.status !== 'accepted') return false
+  return Boolean(statementCopy(item)) || !legacy?.some(other =>
+    other.status === 'accepted' && other.organizationId === link.company && other.partyId === link.party)
 }
 
 export function LotteryStatementHome({ actor, language, incoming, selection, onSelect }: Readonly<{
@@ -73,12 +86,15 @@ export function LotteryStatementHome({ actor, language, incoming, selection, onS
 }>) {
   const [sent, setSent] = useState(false)
   const [localSelection,setLocalSelection]=useState<{actor?:string;id:string}|null>(null)
-  const selected = onSelect ? selection : localSelection?.actor===actor ? localSelection?.id : null
-  const select=(id:string|null)=>onSelect?onSelect(id):setLocalSelection(id?{actor,id}:null)
+  const localId = localSelection?.actor === actor ? localSelection?.id : null
+  const selected = onSelect ? selection : localId
+  function select(id: string | null) {
+    if (onSelect) onSelect(id)
+    else setLocalSelection(id ? { actor, id } : null)
+  }
   const { cache, failed } = useLocalStatements(actor)
   const t: Text = (bn, hi, en) => inLanguage(language, bn, hi, en)
-  const items = Object.values(cache.links).filter(item => item.link.module === 'lottery' && item.link.outgoing === sent &&
-    (sent ? item.link.status !== 'revoked' : item.link.status === 'accepted' && (statementCopy(item) || !incoming?.links.some(link=>link.status==='accepted' && link.organizationId===item.link.company && link.partyId===item.link.party))))
+  const items = Object.values(cache.links).filter(item => includeStatement(item, sent, incoming?.links))
   const delivered = new Set(items.filter(statementCopy).map(({ link }) => link.company + ':' + link.party))
   const fallbackLinks = incoming?.links.filter(link =>
     link.status !== 'accepted' || !delivered.has(link.organizationId + ':' + link.partyId))
@@ -90,11 +106,11 @@ export function LotteryStatementHome({ actor, language, incoming, selection, onS
     const older=sent&&entry&&(entry.publishedRevision??0)<entry.link.revision
     return <section className="customer-relay-detail" aria-label={t('পার্টির স্টেটমেন্ট','पार्टी का विवरण','Party statement')}>
       <button type="button" onClick={()=>select(null)}>{t('তালিকায় ফিরুন','सूची पर लौटें','Back to statement list')}</button>
-      {status&&<p>{status}</p>}{stage&&<p role="status">{relayStageText(stage,t)}</p>}
+      {status&&<p>{status}</p>}{stage&&<p><output>{relayStageText(stage,t)}</output></p>}
       {older&&copy&&<p>{t('এই ফোনে থাকা আগের পাঠানো কপি','इस फ़ोन में भेजी गई पिछली प्रति','Earlier sent copy on this device')}</p>}
-      {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()}/>:<p role="status">
+      {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()}/>:<p><output>
         {entry?t('এই ফোনে এখনও স্টেটমেন্টের কপি নেই।','इस फ़ोन में अभी विवरण की प्रति नहीं है।','No statement copy on this device yet.'):t('স্টেটমেন্ট এখন আর পাওয়া যাচ্ছে না।','विवरण अब उपलब्ध नहीं है।','Statement is no longer available.')}
-      </p>}
+      </output></p>}
     </section>
   }
   return <section className="lottery-customer-home">

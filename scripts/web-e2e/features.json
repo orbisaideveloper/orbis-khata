@@ -192,16 +192,19 @@
         "central-optional-expenses-02",
         "central-optional-expenses-03",
         "central-khata-expense-correction-01",
-        "central-expense-payment-recovery-01"
+        "central-expense-payment-recovery-01",
+        "central-khata-expense-line-correction-01"
       ],
       "negative": [
         "central-khata-expense-correction-01",
-        "central-expense-payment-recovery-01"
+        "central-expense-payment-recovery-01",
+        "central-khata-expense-line-correction-01"
       ],
       "boundary": [
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
-        "central-optional-expenses-01"
+        "central-optional-expenses-01",
+        "central-khata-expense-line-correction-01"
       ],
       "status": "PARTIAL",
       "blocker": "Household separation and all expense schedules/corrections need further coverage."

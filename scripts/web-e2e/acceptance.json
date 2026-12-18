@@ -402,6 +402,22 @@
       "dependency": "Synthetic fixtures, not installed Android or hosted data."
     },
     {
+      "id": "central-khata-expense-line-correction-01",
+      "suite": "central",
+      "module": "expenses",
+      "file": "khata-expense-correction.spec.ts",
+      "spec": "e2e-central/khata-expense-correction.spec.ts",
+      "title": "Khata expense detail opens the dated payee ledger and saves exact edited lines and discount",
+      "preconditions": "Compiled browser with synthetic expense ledger, owner, and delayed gateway.",
+      "expected": "Opening the named payee from a dated expense shows the same-company cutoff, no inventory read, no later row, and no write. Back restores the same expense. Editing the exact line from 2.5 × ₹40 to 3 × ₹35 and applying ₹22.50 discount sends precisely ₹82.50 and the same original category/payee/account. Both confirmations and cancellation/delayed response protections remain.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic fixtures, not installed Android or hosted data."
+    },
+    {
       "id": "central-expense-payment-recovery-01",
       "suite": "central",
       "module": "expenses",
