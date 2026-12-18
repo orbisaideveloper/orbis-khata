@@ -6,9 +6,10 @@ import {translations} from '../src/i18n';
 import {inLanguage} from '../src/localize';
 for(const language of ['en','bn','hi'] as const)test(`one-row optional expense schedule and real payments (${language})`,async({page})=>{
  const l=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en),day='2026-11-30',company={id:'22222222-2222-4222-8222-222222222222',name:'Schedule fixture'},customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
- let state=emptyProfiles(),journal:Record<string,unknown>[]=[],accept=true;
+ let state=emptyProfiles(),journal:Record<string,unknown>[]=[],accept=true,confirmations:number|null=null;
+ const mutations:ProfileCommand[]=[];
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
- await page.clock.setFixedTime(new Date(day+'T10:00:00Z'));page.on('dialog',async dialog=>{if(accept)await dialog.accept();else await dialog.dismiss();});
+ await page.clock.setFixedTime(new Date(day+'T10:00:00Z'));page.on('dialog',async dialog=>{if(accept&&(confirmations===null||confirmations-- > 0))await dialog.accept();else await dialog.dismiss();});
  await page.addInitScript(({customer,language})=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1',language);},{customer,language});
  await page.route('https://admin.example.test/**',route=>route.fulfill({headers,json:{version:'orbis.customer.v1',customer}}));
  await page.route('https://data.example.test/**',async route=>{
@@ -20,7 +21,7 @@ for(const language of ['en','bn','hi'] as const)test(`one-row optional expense s
   if(operation==='report')data={parties:[],entries:[],balances:{},ledger_balances:{},count:0,as_of:day};
   if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:journal.map(row=>({...row,effective_date:row.date,parent_id:null,reverses_id:null,reversed:false})),count:journal.length};
   if(operation==='inventory-report')data={items:[],warehouses:[],stocks:[],documents:[],count:0};if(operation==='workspace'&&input.action==='settings')data=defaultSettings();
-  if(operation==='expense-profiles'){expect(input.company).toBe(company.id);expect(profileCommand(input)).toBe(true);state=await runProfiles(state,input as ProfileCommand,async row=>{journal.push(row);});data=state;}
+  if(operation==='expense-profiles'){expect(input.company).toBe(company.id);expect(profileCommand(input)).toBe(true);if(input.action!=='list')mutations.push(input);state=await runProfiles(state,input as ProfileCommand,async row=>{journal.push(row);});data=state;}
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();
@@ -50,4 +51,62 @@ await page.screenshot({path:test.info().outputPath('optional-schedule.png'),full
 
  await expenses.getByLabel('Profile payment amount').fill('150');await expenses.getByLabel('Profile payment method').selectOption('bank');accept=false;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();expect(journal).toHaveLength(0);accept=true;await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹50.00',{exact:true})).toBeVisible();expect(journal).toHaveLength(1);expect(journal[0]).toMatchObject({amount:'15000',category:'Delivery › Milk',payee:'Worker',method:'bank'});await expect(expenses.getByRole('button',{name:l('ডিলিট','मिटाएँ','Delete'),exact:true})).toBeDisabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.reload();await openExpenses();await category.fill('Delivery');await toggle.check();await expect(expenses.getByRole('button',{name:/Worker/})).toBeVisible();expect(journal).toHaveLength(1);
+ const originalJournal=structuredClone(journal);
+ const createSchedule=expenses.getByRole('button',{name:new RegExp(l('নতুন হিসাব','नया खाता','New schedule'))});
+ const beforeDraft=mutations.length;
+ await createSchedule.click();
+ await expect(expenses.getByLabel('Expense schedule',{exact:true})).toBeVisible();
+ await expenses.getByRole('button',{name:l('সংরক্ষিত হিসাব','सहेजे खाते','Saved schedules'),exact:true}).click();
+ await expect(expenses.getByRole('button',{name:/Worker/})).toBeVisible();
+ expect(mutations).toHaveLength(beforeDraft);
+ await createSchedule.click();
+ await payee.fill('Power supplier');
+ await expenses.getByLabel('Expense type',{exact:true}).selectOption('BILL');
+ await expenses.getByLabel('Expense schedule',{exact:true}).selectOption('VARIABLE');
+ await expenses.getByLabel('Schedule start',{exact:true}).fill('2026-11-01');
+ await expenses.getByRole('button',{name:l('সেভ','सहेजें','Save'),exact:true}).click();
+ await expenses.getByRole('button',{name:/Power supplier/}).click();
+ const variable=state.profiles.find(profile=>profile.name==='Power supplier');
+ expect(variable?.schedule).toMatchObject({mode:'VARIABLE',amount:'0'});
+ const billAmount=expenses.getByLabel(l('বিলের টাকা','बिल राशि','Bill amount'),{exact:true});
+ await expect(billAmount).toBeHidden();
+ await expenses.getByText(l('আসল বিল যোগ করুন','वास्तविक बिल जोड़ें','Add actual bill'),{exact:true}).click();
+ await billAmount.fill('80.25');
+ await expenses.getByLabel(l('বিলের তারিখ','बिल की तारीख','Bill date'),{exact:true}).fill('2026-11-28');
+ const saveBill=expenses.getByRole('button',{name:l('বিল সেভ','बिल सहेजें','Save bill'),exact:true});
+ accept=false;
+ await saveBill.click();
+ expect(mutations.filter(entry=>entry.action==='bill')).toHaveLength(0);
+ accept=true;
+ await saveBill.click();
+ const due=(amount:string)=>expenses.getByText(l('বাকি','बकाया','Due')+': ₹'+amount,{exact:true});
+ await expect(due('80.25')).toBeVisible();
+ expect(state.bills).toHaveLength(1);
+ const bill=state.bills![0];
+ expect(bill).toMatchObject({profileId:variable?.id,date:'2026-11-28',amount:'8025'});
+ expect(journal).toEqual(originalJournal);
+ const amount=expenses.getByLabel('Profile payment amount',{exact:true});
+ await amount.fill('30');
+ await expenses.locator('form').filter({has:page.getByLabel('Profile payment amount',{exact:true})}).locator('input[name=date]').fill('2026-11-29');
+ await expenses.getByRole('button',{name:l('পেমেন্ট সেভ','भुगतान सहेजें','Save payment'),exact:true}).click();
+ await expect(due('50.25')).toBeVisible();
+ expect(journal).toHaveLength(2);
+ expect(journal[1]).toMatchObject({amount:'3000',date:'2026-11-29',payee:'Power supplier',method:'cash'});
+ const afterPayment=structuredClone(journal);
+ const cancelBill=expenses.getByRole('button',{name:l('বাতিল','रद्द','Cancel bill'),exact:true});
+ confirmations=1;
+ await cancelBill.click();
+ await expect(due('50.25')).toBeVisible();
+ expect(mutations.filter(entry=>entry.action==='bill-void')).toHaveLength(0);
+ confirmations=null;
+ await cancelBill.click();
+ await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹30.00',{exact:true})).toBeVisible();
+ expect(mutations.filter(entry=>entry.action==='bill-void')).toEqual([expect.objectContaining({company:company.id,id:bill.id,date:day})]);
+ expect(state.bills?.[0]).toMatchObject({id:bill.id,voided:true});
+ await expect(cancelBill).toHaveCount(0);
+ expect(journal).toEqual(afterPayment);
+ await expenses.getByRole('button',{name:l('← তালিকা','← सूची','← List'),exact:true}).click();
+ await expenses.getByRole('button',{name:/Worker/}).click();
+ await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹50.00',{exact:true})).toBeVisible();
+
 });

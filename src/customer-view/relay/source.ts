@@ -6,7 +6,7 @@ import type { DeviceLocalSnapshot } from '../../demo/store'
 import type { LotteryWorkspace } from '../../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes'
 import type { Company, Voucher } from '../../accounting/model'
 import type { DemoParty } from '../../demo/master-model'
-import { validPatch, type Scope, type Dataset, type Row } from './model'
+import { validPatch, billFields, paymentFields, type LotteryDetail, type Scope, type Dataset, type Row } from './model'
 const accounts = ['receivable','payable','expense_payable'] as const
 function checked(scope: Scope,rows: Row[]): Dataset {
   if(!validPatch({reset:true,scope,upsert:rows,remove:[]})) throw new Error('SHARE_PROJECTION_INVALID')
@@ -47,7 +47,23 @@ function addExpenses(snapshot: Pick<DeviceLocalSnapshot,'parties'|'expenses'>,sc
     rows.push({id:'expense:'+entry.id,date:entry.date,reference:entry.reference,kind:sign?entry.kind:'cash_'+entry.kind,account:'expense_payable',value:entry.amount,amount:String(BigInt(entry.amount)*sign*(entry.kind==='reversal'?-1n:1n))})
   }
 }
-export function lotteryProjection(workspace: LotteryWorkspace,scope: Scope): Dataset {
+function lotteryDetail(row: ReturnType<typeof partyStatement>['rows'][number]): LotteryDetail | undefined {
+  if (row.kind==='payment') {
+    const payment = Object.fromEntries(paymentFields.flatMap(key=>{
+      const value=row.split?.[key]
+      return value && /^\d{1,18}$/u.test(value) && BigInt(value)>0n ? [[key,value]] : []
+    }))
+    if (Object.keys(payment).length && Object.values(payment).reduce((sum,value)=>sum+BigInt(value),0n)===BigInt(row.money)) return {payment}
+    return undefined
+  }
+  if (row.kind==='opening' || row.kind==='DRAFT') return undefined
+  const bill=Object.fromEntries(billFields.flatMap(key=>{
+    const value=row[key]
+    return value!==undefined && /^\d{1,18}$/u.test(value) ? [[key,value]] : []
+  }))
+  return Object.keys(bill).length ? {bill} : undefined
+}
+export function lotteryProjection(workspace: LotteryWorkspace,scope: Scope,rich = false): Dataset {
   if(workspace.organization.id!==scope.company) throw new Error('SHARE_SCOPE_CHANGED')
   const posted={...workspace,draftSales:[]}
   const statement=partyStatement(posted,scope.party,'0001-01-01','9999-12-31',0)
@@ -55,13 +71,13 @@ export function lotteryProjection(workspace: LotteryWorkspace,scope: Scope): Dat
   const rows: Row[]=[]
   for(let offset=0;offset<statement.total;offset+=100) {
     const page=partyStatement(posted,scope.party,'0001-01-01','9999-12-31',offset)
-    rows.push(...page.rows.map(row=>({id:row.id,date:row.date,reference:row.reference,kind:row.kind,account:statement.direction==='pay'?'receivable' as const:'payable' as const,amount:String(BigInt(row.business)-BigInt(row.money)),value:row.business!=='0'?row.business:row.money})))
+    rows.push(...page.rows.map(row=>{const detail=rich?lotteryDetail(row):undefined;return {id:row.id,date:row.date,reference:row.reference,kind:row.kind,account:statement.direction==='pay'?'receivable' as const:'payable' as const,amount:String(BigInt(row.business)-BigInt(row.money)),value:row.business!=='0'?row.business:row.money,...(detail?{lotteryDetail:detail}:{})}}))
   }
   return checked({...scope,companyName:statement.source,partyName:statement.party},rows)
 }
-export async function readSource(actor: string,scope: Scope): Promise<Dataset> {
-  if(androidLocalFirst()) return (await import('../../native-local/runtime')).readNativeStatementSource(actor,scope)
-  if(scope.module==='lottery') return lotteryProjection(await requestKhata<LotteryWorkspace>('lottery',{method:'getWorkspace',payload:{organizationId:scope.company}}),scope)
+export async function readSource(actor: string,scope: Scope,rich = false): Promise<Dataset> {
+  if(androidLocalFirst()) return (await import('../../native-local/runtime')).readNativeStatementSource(actor,scope,rich)
+  if(scope.module==='lottery') return lotteryProjection(await requestKhata<LotteryWorkspace>('lottery',{method:'getWorkspace',payload:{organizationId:scope.company}}),scope,rich)
   const data=parseCompanyExport(await readOnlineCompanyExport(actor,scope.company),scope.company,actor)
   return khataProjection({...data,companies:[data.company]},scope)
 }

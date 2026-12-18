@@ -12,7 +12,7 @@ for(const language of ['en','bn','hi'] as const){
  let stock=20000000n,moved=0n;const warehouses=[{id:warehouse,name:'Main',code:'M'}],items=[{id:item,company,name:'Feed',code:'F',unit:'kg'}],parties=[{id:party,name:'Trader',kind:'both',receivable:'10000',payable:'5000'}];
  const documents=[{id:'88888888-8888-4888-8888-888888888888',company,kind:'purchase',date:'2026-11-01',total:'60000',reversed:false,lines:[{item,warehouse,to:null,quantity:'20000000',rate:'3000'}]}];
  let failScopedRead=false, failedReads=0, writes=0;
- const initialReads:unknown[]=[];
+ const initialReads:unknown[]=[],transferAttempts:unknown[]=[];
  const profiles={categories:[{id:category,name:'Salary'}],profiles:[{id:profileId,categoryId:category,name:'Worker',opening:'0',openingDate:'2026-11-01',schedule:{kind:'SALARY',mode:'CALENDAR',start:'2026-11-01',amount:'100000',changes:[]}}],payments:[]};
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date('2026-11-30T10:00:00Z'));
@@ -43,11 +43,21 @@ for(const language of ['en','bn','hi'] as const){
    writes++;
    if(input.kind==='warehouse'){warehouses.push({id:input.id,name:input.name,code:input.code});}
    else{
+    transferAttempts.push(input);
+    if(transferAttempts.length===2){
+     expect(input).toEqual(transferAttempts[0]);
+     data=input.id;
+     await route.fulfill({headers,json:{data}});
+     return;
+    }
+    expect(transferAttempts).toHaveLength(1);
     expect(moved).toBe(0n);
     expect(input).toMatchObject({company,kind:'transfer',date:'2026-11-29',lines:[{item,warehouse,to:warehouses[1].id,quantity:'2000000',rate:'0'}]});
     moved=2000000n;stock-=moved;
-    // Allow fixture storage to commit before its acknowledgement, as on a slow connection.
+    // Commit once in the fixture, but lose the acknowledgement.
     await new Promise(resolve=>setTimeout(resolve,650));
+    await route.abort('failed');
+    return;
    }
    data=input.id;
   }
@@ -88,8 +98,18 @@ for(const language of ['en','bn','hi'] as const){
   return data?.stocks?.some((row:{item:string;warehouse:string;closing:string})=>row.item===item&&row.warehouse===shop&&row.closing==='2000000')&&
    data.stocks.some((row:{item:string;warehouse:string;closing:string})=>row.item===item&&row.warehouse===warehouse&&row.closing==='3000000');
  });
+ const priorWrites=writes;
  await transfer.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true}).click();
+ const retryTransfer=transfer.getByRole('button',{name:l('একই এন্ট্রি আবার পাঠান','वही एंट्री फिर भेजें','Retry same entry'),exact:true});
+ await expect(retryTransfer).toBeEnabled();
+ await expect(transfer.getByRole('button',{name:l('সেভ করুন','सहेजें','Save'),exact:true})).toHaveCount(0);
+ expect(transferAttempts).toHaveLength(1);
+ await retryTransfer.click();
  await updatedStock;
+ await expect(retryTransfer).toHaveCount(0);
+ expect(transferAttempts).toHaveLength(2);
+ expect(transferAttempts[1]).toEqual(transferAttempts[0]);
+ expect(writes).toBe(priorWrites+2);
  expect([stock,moved]).toEqual([3000000n,2000000n]);
  await expect(stockPage.locator('.stock-table').getByRole('cell',{name:'5',exact:true})).toBeVisible();
  const stockGodown=stockPage.getByRole('combobox',{name:l('গোডাউন','गोदाम','Godown'),exact:true});

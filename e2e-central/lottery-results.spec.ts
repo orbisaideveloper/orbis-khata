@@ -405,3 +405,180 @@ test('a QR entering the camera frame fills the ticket without a result lookup', 
   await expect.poll(trackState).toBe('ended')
   expect(resultChecks).toBe(0)
 })
+
+test('official web PDFs open only the selected draw with the right request', async ({ page }) => {
+  const date = '2026-11-20'
+  const direct = 'https://nagalandlotteries.com/old_results/EN201126.PDF'
+  const sikkim = 'https://www.sikkimlotteries.com/old_result.php'
+  const fixture = { schema: 1, documents: [
+    { date, slot: '6pm', officialSource: 'sikkim-6pm' },
+    { date, slot: '8pm', officialUrl: direct },
+  ] }
+  await page.clock.setFixedTime(new Date('2026-11-21T15:00:00Z'))
+  await page.addInitScript(initialDocuments => {
+    const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
+    localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }))
+    localStorage.setItem('orbis-khata-ui-language-v1', 'en')
+    localStorage.setItem('orbis.public-lottery-documents.v1', JSON.stringify(initialDocuments))
+  }, fixture)
+  await page.context().route(/\/lottery-results\/documents\.json(?:\?|$)/, route => route.fulfill({ json: fixture }))
+  await page.route('https://admin.example.test/**', route => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { version: 'orbis.customer.v1', customer: { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' } } }))
+  await page.route('https://data.example.test/**', route => route.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type,authorization' }, json: { data: [], date, slot: '6pm', sambadUrl: null, video: null } }))
+  const requests: { url: string; method: string; form: [string, string][] }[] = []
+  for (const url of [sikkim, direct]) {
+    await page.context().route(url, async route => {
+      const request = route.request()
+      requests.push({ url: request.url(), method: request.method(), form: [...new URLSearchParams(request.postData() ?? '')] })
+      await route.fulfill({ contentType: 'text/plain', body: 'Official endpoint test fixture' })
+    })
+  }
+  // Use the compiled app so the document-feed fixture cannot intercept a Vite JSON module import.
+ await page.goto('http://127.0.0.1:4188/')
+  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  const draw = page.getByLabel('Draw date')
+  const time = page.getByLabel('Draw time (IST)')
+  const sheet = page.getByRole('article', { name: 'Draw result PDFs' })
+  const gazette = 'Original official gazette for this draw'
+  await draw.fill(date)
+  await time.selectOption('1pm')
+  await expect(sheet.getByRole('link', { name: gazette })).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: gazette })).toHaveCount(0)
+  await expect(sheet.getByText('Awaiting publication')).toBeVisible()
+  expect(requests).toEqual([])
+  await time.selectOption('6pm')
+  const [postPopup] = await Promise.all([page.waitForEvent('popup'), sheet.getByRole('button', { name: gazette }).click()])
+  await expect(postPopup.locator('body')).toHaveText('Official endpoint test fixture')
+  await postPopup.close()
+  await expect(time).toHaveValue('6pm')
+  await time.selectOption('8pm')
+  const [getPopup] = await Promise.all([page.waitForEvent('popup'), sheet.getByRole('link', { name: gazette }).click()])
+  await expect(getPopup.locator('body')).toHaveText('Official endpoint test fixture')
+  await getPopup.close()
+  expect(requests).toEqual([
+    { url: sikkim, method: 'POST', form: [['deardbpdf', '20/11/2026'], ['deardb_pdf_btn', 'Download']] },
+    { url: direct, method: 'GET', form: [] },
+  ])
+  await expect(draw).toHaveValue(date)
+  await expect(time).toHaveValue('8pm')
+})
+
+test('the live draw player accepts only current metadata and releases the embedded frame', async ({ page }) => {
+ const now='2026-11-22T07:32:00Z', date='2026-11-22', slot='1pm', videoId='abcdefghijk';
+ const embed='https://www.youtube.com/embed/abcdefghijk?playsinline=1';
+ const fallback='https://www.youtube.com/watch?v=abcdefghijk';
+ const live='https://data.example.test/orbis-lottery-live';
+ const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
+ const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
+ await page.clock.install({time:new Date(now)});
+ await page.addInitScript(customer=>{
+  localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));
+  localStorage.setItem('orbis-khata-ui-language-v1','en');
+ },customer);
+ await page.route('https://admin.example.test/**',r=>r.fulfill({headers,json:{version:'orbis.customer.v1',customer}}));
+ await page.route('https://data.example.test/**',r=>r.fulfill({headers,json:{data:[],date,slot,sambadUrl:null}}));
+ let lookups=0;
+ await page.route(live,r=>{
+  const historical=++lookups===1;
+  return r.fulfill({headers,json:{date,slot,video:{date:historical?'2026-11-21':date,slot,videoId,status:'live',checkedAt:now,actualStart:'2026-11-22T07:31:00Z',scheduledStart:null}}});
+ });
+ let unblock!:()=>void;
+ const frameDelay=new Promise<void>(ok=>{unblock=ok;});
+ let frameCount=0;
+ await page.context().route(embed, async r=>{
+  if(++frameCount===1) await frameDelay;
+  await r.fulfill({contentType:'text/html',body:'<p>Offline player fixture</p>'});
+ });
+ await page.context().route(fallback,r=>r.fulfill({contentType:'text/plain',body:'Verified external link fixture'}));
+ // Exercise production mount and polling; development StrictMode replays effects on initial mount.
+ await page.goto('http://127.0.0.1:4188/');
+ await Promise.all([page.waitForResponse(live),page.getByRole('button',{name:/^Lottery results\s*Check/}).click()]);
+ const watch=page.getByRole('button',{name:/Watch live draw/});
+ await expect(watch).toBeDisabled();
+ await expect(page.getByText('Live video is not confirmed yet.')).toBeVisible();
+ expect(frameCount).toBe(0);
+ // Let the stale response settle, then advance through the refresh interval.
+ await expect.poll(()=>lookups).toBe(1);
+ await page.clock.runFor(61_000);
+ await expect(watch).toBeEnabled();
+ await expect(page.getByText('Broadcast is live')).toBeVisible();
+ await watch.click();
+ const player=page.getByRole('dialog',{name:'Draw broadcast'});
+ await expect(player).toContainText(date+' · 1PM IST');
+ await expect(player.getByText('Loading video…')).toBeVisible();
+ await expect(player.locator('iframe')).toHaveAttribute('src',embed);
+ unblock();
+ await expect(player.frameLocator('iframe').getByText('Offline player fixture')).toBeVisible();
+ await expect(player.getByText('Loading video…')).toHaveCount(0);
+ const [popup]=await Promise.all([page.waitForEvent('popup'),player.getByRole('link',{name:'Open on YouTube'}).click()]);
+ await expect(popup.locator('body')).toHaveText('Verified external link fixture');
+ expect(popup.url()).toBe(fallback);
+ await popup.close();
+ await page.keyboard.press('Escape');
+ await expect(player).toHaveCount(0);
+ await expect(page.locator('iframe[src="'+embed+'"]')).toHaveCount(0);
+ await watch.click();
+ await expect(player).toBeVisible();
+ await player.getByRole('button',{name:'Close broadcast'}).click();
+ await expect(player).toHaveCount(0);
+ await expect(watch).toBeEnabled();
+});
+
+test('the scanner manual fallback and Escape release the camera without checking the ticket', async ({ page }) => {
+ const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
+ const headers={'access-control-allow-origin':'*','access-control-allow-headers':'content-type'};
+ await page.clock.setFixedTime(new Date('2026-11-21T04:00:00Z'));
+ await page.addInitScript(customer=>{
+  localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));
+  localStorage.setItem('orbis-khata-ui-language-v1','en');
+  const streams:MediaStream[]=[];
+  document.addEventListener('read-test-scanner-tracks',()=>{
+   document.documentElement.dataset.testTrackStates=streams.flatMap(stream=>stream.getTracks().map(track=>track.readyState)).join(',');
+  });
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+   const canvas=document.createElement('canvas');canvas.width=300;canvas.height=300;
+   const stream=canvas.captureStream(4);streams.push(stream);
+   canvas.getContext('2d')?.fillRect(0,0,300,300);
+   return stream;
+  }});
+ },customer);
+ const queries:unknown[]=[];
+ await page.route('https://admin.example.test/**',r=>r.fulfill({headers,json:{version:'orbis.customer.v1',customer}}));
+ await page.route('https://data.example.test/**',r=>{
+  if(r.request().method()==='OPTIONS') return r.fulfill({headers,status:204});
+  if(r.request().method()==='POST' && new URL(r.request().url()).pathname==='/orbis-lottery-ticket') queries.push(r.request().postDataJSON());
+  return r.fulfill({headers,json:{data:[],date:'2026-11-20',slot:'8pm',sambadUrl:null}});
+ });
+ await page.route('https://raw.githubusercontent.com/**',r=>r.fulfill({json:r.request().url().includes('/documents.json')?documents:{schema:1,results:[sample]}}));
+ await page.goto('/');
+ await page.getByRole('button',{name:/^Lottery results\s*Check/}).click();
+ await page.getByLabel('Draw date').fill('2026-11-20');
+ await page.getByLabel('Draw time (IST)').selectOption('8pm');
+ const series=page.getByRole('textbox',{name:'Ticket series'});
+ const number=page.getByRole('textbox',{name:'Ticket number'});
+ await series.fill('35B');await number.fill('00220');
+ const scan=page.getByRole('button',{name:'Scan QR'});
+ const modal=page.getByRole('dialog',{name:'Scan your ticket'});
+ const readStates=()=>page.evaluate(()=>{
+  document.dispatchEvent(new Event('read-test-scanner-tracks'));
+  return document.documentElement.dataset.testTrackStates;
+ });
+ await scan.click();
+ await expect(modal).toBeVisible();
+ await expect.poll(readStates).toBe('live');
+ await modal.getByRole('button',{name:'Enter number instead',exact:true}).click();
+ await expect(modal).toHaveCount(0);
+ await expect.poll(readStates).toBe('ended');
+ await expect(scan).toBeFocused();
+ await expect(number).toHaveValue('00220');
+ await scan.click();
+ await expect(modal).toBeVisible();
+ await expect.poll(readStates).toBe('ended,live');
+ await page.keyboard.press('Escape');
+ await expect(modal).toHaveCount(0);
+ await expect.poll(readStates).toBe('ended,ended');
+ await expect(scan).toBeFocused();
+ await expect(series).toHaveValue('35B');
+ await expect(number).toHaveValue('00220');
+ await expect(page.getByLabel('Draw time (IST)')).toHaveValue('8pm');
+ expect(queries).toEqual([]);
+});

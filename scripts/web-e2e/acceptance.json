@@ -153,7 +153,7 @@
       "spec": "e2e-central/bill-share.spec.ts",
       "title": "bill settings stay collapsed and export the selected Bengali invoice as a PDF",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "bill settings stay collapsed and export the selected Bengali invoice as a PDF",
+      "expected": "Bill settings stay collapsed. Retry requests the identical purchase number before any save. Preparation is explicit; the browser share boundary receives the same PDF bytes as the downloaded selected Bengali bill. Canceling share preserves the PDF and does not post the bill twice. Stored purchase print preview opens with the exact item and total, the item ledger is scoped to the company and bill date, and quantity/discount/paid draft shows the exact remaining amount. Escape leaves the original bill unchanged without a correction.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -169,7 +169,7 @@
       "spec": "e2e-central/business-reports.spec.ts",
       "title": "daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials. Bill and payment filter state resets on explicit tab changes without posting. Explicit refresh repeats the scoped read and retains the exact in/out projection without posting. Invalid fractional precision and cancellation post nothing; one valid bank expense remains after reload. Each of the six summary cards opens the correct filtered totals. Bill reference and receipt drill-down read the exact company record and preserve the selection on Close. A mismatched snapshot exposes no totals; Retry rereads the identical company/date range and preserves the selected projection without posting. Closing-stock disclosure opens and closes with the exact 6 litre / ₹60 value. Expense choice verifies select, add-to-catalog, ArrowDown, Escape and focus-out, without an expense post.",
+      "expected": "Daily report reconciles bills, credit profit and cash/bank payments without horizontal overflow. No guide opens by default. Module Home remains clickable with the guide opened manually from Help & Tutorials. Bill and payment filter state resets on explicit tab changes without posting. Explicit refresh repeats the scoped read and retains the exact in/out projection without posting. Invalid fractional precision and cancellation post nothing; one valid bank expense remains after reload. Each of the six summary cards opens the correct filtered totals. Bill reference and receipt drill-down read the exact company record and preserve the selection on Close. A mismatched snapshot exposes no totals; Retry rereads the identical company/date range and preserves the selected projection without posting. Closing-stock disclosure opens and closes with the exact 6 litre / ₹60 value. Expense choice verifies select, add-to-catalog, ArrowDown, Escape and focus-out, without an expense post. In the 51-row expense ledger, both disclosure sections reconcile exact totals, Next/Previous have correct boundaries, search resets to page one, and canceling payment/reversal drafts for the last row produces no writes.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -185,7 +185,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (en)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link; 101-entry pagination keeps exact scope, live serial and balance values and disables boundary controls (en)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -201,7 +201,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (bn)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link; 101-entry pagination keeps exact scope, live serial and balance values and disables boundary controls (bn)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -217,7 +217,7 @@
       "spec": "e2e-central/customer-statement.spec.ts",
       "title": "shared statement refresh, navigation and layout (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link (hi)",
+      "expected": "Shared statement refresh and navigation; exact India-time date predicates and explicit query submission; removal cancellation does not mutate, confirmation changes only the synthetic link; 101-entry pagination keeps exact scope, live serial and balance values and disables boundary controls (hi)",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -345,7 +345,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload.",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -425,7 +425,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "one-row optional expense schedule and real payments (en)",
+      "expected": "Optional expense schedule and real payments (en). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -441,7 +441,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "one-row optional expense schedule and real payments (bn)",
+      "expected": "Optional expense schedule and real payments (bn). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -457,7 +457,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "one-row optional expense schedule and real payments (hi)",
+      "expected": "Optional expense schedule and real payments (hi). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -506,6 +506,38 @@
       "title": "company production mode routes purchases and receives own milk without duplicate posting",
       "preconditions": "Synthetic browser protocol fixture",
       "expected": "Production mode remains gated by company settings. Changing from Input to Output clears the previous item and excludes raw feed. A zero quantity makes no production write. Save posts one exact milk item, company, receiving godown, quantity and note, and yields exact unit cost. History expands and collapses to show the correct batch, quantity and godown without a new write. Original invoice, settings rollback and appearance persistence assertions still apply.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-company-settings-01",
+      "suite": "central",
+      "module": "khata-company-settings",
+      "file": "production.spec.ts",
+      "spec": "e2e-central/production.spec.ts",
+      "title": "company payment and invoice settings save only the validated scoped draft",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "An unnamed account cannot save. Built-in account types remain locked. Exact company settings save one inactive custom cash account plus invoice and all three bill number modes and serials; reopen reads back the draft as saved without accounting postings.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-company-policy-01",
+      "suite": "central",
+      "module": "khata-company-settings",
+      "file": "production.spec.ts",
+      "spec": "e2e-central/production.spec.ts",
+      "title": "company accounting policy opens eight sections and returns without a write",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "All eight named policy sections open and close with corresponding content. Back returns to Settings. Company management opens and closes; a wrong company name after two confirmations sends no retire request.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -617,7 +649,7 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "an accepted Lottery link publishes its first valid scoped statement before delivery is shown",
       "preconditions": "Compiled artifact with synthetic owner, accepted link and gateway. Native component suite covers real local projection using mock device ports.",
-      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate. The primary Lottery tabs group the sent and received snapshots by organization, open only the corresponding copy, and exclude drafts and other parties.",
+      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate. The primary Lottery tabs group the sent and received snapshots by organization, open only the corresponding copy, and exclude drafts and other parties. V1 stays readable without fabricated breakdowns; More dates reveals intentionally bounded history and delivery status updates on the simple list.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -633,7 +665,7 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "a saved Lottery bill reaches the same accepted link on a second account",
       "preconditions": "Compiled browser app with two separate accounts and a synthetic relay, using the actual Lottery service for bill writes and source projection.",
-      "expected": "No empty first delivery. A posted Lottery bill auto-publishes from Daily Entry, before opening Customer View. Sender and recipient open the same bill identity, amount and scope. Recipient encrypted storage is committed before ACK; reload retains the same copy. No leak across duplicate party names or duplicate publication.",
+      "expected": "No empty first delivery. A posted Lottery bill auto-publishes from Daily Entry, before opening Customer View. Sender and recipient open the same bill identity, amount and scope. Recipient encrypted storage is committed before ACK; reload retains the same copy. No leak across duplicate party names or duplicate publication. Both signed-in sample views display the identical scoped saved day card, exact bill, separate Cash/Bank and PWD receipts and running balance. Header Back and Home return to the list. Reload preserves recipient data and the ACK follows durable storage.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -665,7 +697,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
+      "expected": "Stock, godown and payment preview retained (en); settled stock view does not mount inactive inventory history cards. Lose the acknowledgement after a fixture transfer commits. No fresh Save is offered while pending. Retry resends the exact original command and leaves one fixture movement; wait for the scoped report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -681,7 +713,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
+      "expected": "Stock, godown and payment preview retained (bn); settled stock view does not mount inactive inventory history cards. Lose the acknowledgement after a fixture transfer commits. No fresh Save is offered while pending. Retry resends the exact original command and leaves one fixture movement; wait for the scoped report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -697,7 +729,7 @@
       "spec": "e2e-central/stock-transfer.spec.ts",
       "title": "stock values, direct input, optional godown and payment preview (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards. With a delayed transfer acknowledgement, wait for the exact scoped refreshed inventory report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
+      "expected": "Stock, godown and payment preview retained (hi); settled stock view does not mount inactive inventory history cards. Lose the acknowledgement after a fixture transfer commits. No fresh Save is offered while pending. Retry resends the exact original command and leaves one fixture movement; wait for the scoped report before selecting godowns. Source and destination quantities remain exact, and the search hides a nonmatch and restores the row without another posting. When the scoped stock read fails, no totals are displayed; Retry repeats the same request without a write. Opening Feed shows the exact item balances at both godowns; Back restores the unchanged stock total without a write. The actual stock-table item button opens its exact item ledger; both warehouses are asserted before returning without posting.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -819,7 +851,7 @@
       "spec": "e2e-ledger/accounting.spec.ts",
       "title": "History date boundaries and empty periods preserve the correct opening balance",
       "preconditions": "Local sample app with no customer accounts",
-      "expected": "History date boundaries and empty periods preserve the correct opening balance",
+      "expected": "History date boundaries and empty periods preserve the correct opening balance Home month uses the previous month end and restores the current cutoff, date dialog cancels without changing the selection, rejects future dates, and applies the exact historic balance before inclusive History range verification. Direct Home People and Bills shortcuts reach their distinct lists and Home recovers the original balance; Recent opens the full History for the dated receipt.",
       "profiles": [
         "mobile",
         "tablet",
@@ -836,7 +868,7 @@
       "spec": "e2e-ledger/accounting.spec.ts",
       "title": "household bill rejects excess payment and reconciles cancel, partial and exact settlement",
       "preconditions": "Isolated Daily Ledger preview with synthetic household bill",
-      "expected": "Reject an excess payment without posting, cancel without posting, then reconcile partial and exact settlements against outstanding, paid progress and Home cash balance in the isolated preview. Returning from all categories restores the same selected month and persisted partial progress. Monthly summary opens/closes at exact billed total; canceled one-off and recurring bill forms do not alter it. Date bounds disable settlement export when empty and include both exact integer amounts for the same bill ID on the inclusive date. CSV contains only those two rows and cash balance is unchanged by filtering or export.",
+      "expected": "Reject an excess payment without posting, cancel without posting, then reconcile partial and exact settlements against outstanding, paid progress and Home cash balance in the isolated preview. Returning from all categories restores the same selected month and persisted partial progress. Monthly summary opens/closes at exact billed total; canceled one-off and recurring bill forms do not alter it. Date bounds disable settlement export when empty and include both exact integer amounts for the same bill ID on the inclusive date. CSV contains only those two rows and cash balance is unchanged by filtering or export. The nested bill targets the exact electricity bill; its print table starts empty, case-insensitive history search isolates one note and disables empty exports, and a canceled reversal leaves the matched payment intact.",
       "profiles": [
         "mobile",
         "tablet",
@@ -844,6 +876,23 @@
       ],
       "evidence": "ledger.json",
       "dependency": "Native, physical, and production acceptance are separate"
+    },
+    {
+      "id": "ledger-accounting-09",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "Home budget chart and yearly drilldown keep spending in the selected month",
+      "preconditions": "Isolated compiled Daily Ledger base preview with fixed date and synthetic cross-year food expenses.",
+      "expected": "Home chart shows current Food total and closes with focus restored. Month and year switches isolate prior and current amounts, future periods do not apply, and a yearly January drilldown opens the actual monthly rows.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "R3, native, physical, and production acceptance are separate"
     },
     {
       "id": "smoke-smoke-01",
@@ -1147,6 +1196,22 @@
       "dependency": "Physical device keyboard, print renderer and hosted certification are separate."
     },
     {
+      "id": "central-daily-r3-category-master",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "R3 Budget master categories preserve stable IDs and never change prior transactions",
+      "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
+      "expected": "From R3 Budget, cancel a new master category without a save, create a root and two children via both parent paths, rename the historical root without changing its ID, cancel one retirement, then retire a single child with its exact prior revision and verify active choices immediately. Cash, transaction history and financial writes remain unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Fixture gateway verifies UI wiring; production, SQL and native acceptance are separate."
+    },
+    {
       "id": "central-daily-household-category-r3",
       "suite": "central",
       "module": "daily-ledger",
@@ -1186,7 +1251,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Daily Ledger party statement: compact preview and selected-party PDF",
       "preconditions": "Authenticated synthetic Central and Daily Ledger gateway fixtures",
-      "expected": "Payable-only filter changes the displayed row amounts and reverses on deselect; selected party opens with exact closing, compact cash rows and authorized edit/delete controls, no row balance column or mobile overflow, real named PDF download fallback, explicit return to the same people list, and no write.",
+      "expected": "Payable-only filter changes the displayed row amounts and reverses on deselect; selected party opens with exact closing, compact cash rows and authorized edit/delete controls, no row balance column or mobile overflow, real named PDF download fallback, explicit return to the same people list, and no write. Empty party exports disabled. Party search isolates the selection. Real browser PDF and share-download fallback produce a PDF; print receives only selected party, issuer and exact amounts with no journal writes.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1401,6 +1466,86 @@
       ],
       "evidence": "central.json",
       "dependency": "Hosted Edge rollout, physical Android and stable sender grouping are separate checks."
+    },
+    {
+      "id": "central-workspace-menu-return-01",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "workspace menu dismisses without switching and returns to the same signed-in launcher",
+      "preconditions": "Two installed launcher routes under the authenticated synthetic browser protocol fixture",
+      "expected": "Khata and Lottery share actual summary keyboard open, Escape dismiss and focus restoration without navigation; Main home explicitly returns to the launcher retaining the same stored identity, with no logout or create.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "No real identity, native Android or hosted certification"
+    },
+    {
+      "id": "central-lottery-results-gazette-web-01",
+      "suite": "central",
+      "module": "lottery-results",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "official web PDFs open only the selected draw with the right request",
+      "preconditions": "Signed-in synthetic Chromium fixture, with official endpoints intercepted and no live request.",
+      "expected": "Unpublished slot has no enabled gazette action. The selected Sikkim draw posts exact DD/MM/YYYY plus Download to its own popup. The selected direct Gazette opens the matching PDF URL by GET in its own popup without changing the original draw.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser boundary only; live official publication, PDF bytes and Android device acceptance not certified."
+    },
+    {
+      "id": "central-customer-legacy-invitations-01",
+      "suite": "central",
+      "module": "documents",
+      "file": "customer-statement.spec.ts",
+      "spec": "e2e-central/customer-statement.spec.ts",
+      "title": "pending legacy customer invitations affect only the chosen incoming link",
+      "preconditions": "Synthetic signed-in fixture with two incoming links and one unrelated outgoing link.",
+      "expected": "Pending rows do not offer statements. Accept and decline alter only the exact chosen IDs; accepting one permits a statement entry and declining the other removes its invitation. Reload preserves both outcomes without repeating a mutation.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser and mocked legacy sharing boundary only; not hosted authorization or the new relay."
+    },
+    {
+      "id": "central-lottery-broadcast-lifecycle-01",
+      "suite": "central",
+      "module": "lottery-results",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "the live draw player accepts only current metadata and releases the embedded frame",
+      "preconditions": "Fixed India-time draw and synthetic provider, iframe, and external link fixtures. No live calls to video provider.",
+      "expected": "Reject historical metadata, accept matching metadata after polling, open the intended iframe, remove loading on iframe load, and open the exact external URL. Escape releases the iframe and Close dismisses a reopened modal.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "No assurance of live provider timing, playback or physical Android."
+    },
+    {
+      "id": "central-lottery-scanner-exit-01",
+      "suite": "central",
+      "module": "lottery-results",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "the scanner manual fallback and Escape release the camera without checking the ticket",
+      "preconditions": "Synthetic browser camera tracks, fixed draw, prefilled manual ticket fields.",
+      "expected": "Manual fallback and Escape both stop the currently open track and restore focus to Scan QR. Ticket fields and selected draw stay unchanged, and neither exit sends a ticket-check request.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic Chromium camera; physical camera shutdown and native Back are not certified."
     }
   ]
 }

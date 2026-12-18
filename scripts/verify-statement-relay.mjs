@@ -62,6 +62,26 @@ try {
  await as(viewer,'ORB-U-ABCDEFGH');await rpc({action:'revoke',id})
  await assert.rejects(rpc({action:'pull',id}),/SHARE_NOT_AVAILABLE/)
  assert.equal((await db.query('select count(*) as n from orbis_khata.statement_mailbox')).rows[0].n,0)
+ const richId='66bb6666-6666-4666-8666-666666666666'
+ const richScope={...scope,module:'lottery'}
+ const richPatch={reset:true,scope:richScope,remove:[],upsert:[
+  {id:'sale-fixture',date:'2026-12-15',reference:'B1',kind:'POSTED',account:'receivable',amount:'52650',value:'52650',
+   lotteryDetail:{bill:{quantity:'100',returned:'40',gross:'60000',commission:'7500',tds:'150'}}},
+  {id:'receipt-one',date:'2026-12-15',reference:'P1',kind:'payment',account:'receivable',amount:'-20000',value:'20000',
+   lotteryDetail:{payment:{cashPaise:'10000',bankPaise:'10000'}}},
+  {id:'receipt-two',date:'2026-12-15',reference:'P2',kind:'payment',account:'receivable',amount:'-30000',value:'30000',
+   lotteryDetail:{payment:{pwtPaise:'30000'}}},
+ ]}
+ await as(owner,'ORB-U-23456789')
+ await rpc({action:'invite',id:richId,scope:richScope,recipient:'ORB-U-ABCDEFGH'})
+ await as(viewer,'ORB-U-ABCDEFGH');await rpc({action:'accept',id:richId})
+ await as(owner,'ORB-U-23456789');assert.equal((await rpc({action:'publish',id:richId,base:0,patch:richPatch})).revision,1)
+ await as(other,'ORB-U-BCDEFGHJ');await assert.rejects(rpc({action:'pull',id:richId}),/SHARE_NOT_AVAILABLE/)
+ await as(viewer,'ORB-U-ABCDEFGH')
+ assert.deepEqual((await rpc({action:'pull',id:richId})).patch,richPatch,'Rich scoped JSON is stored intact under the existing schema')
+ await rpc({action:'ack',id:richId,revision:1})
+ assert.equal(await rpc({action:'pull',id:richId}),null)
+ await rpc({action:'revoke',id:richId})
  for(const role of ['anon','authenticated']) {
   await db.exec('set role '+role)
   await assert.rejects(db.query('select * from orbis_khata.statement_mailbox'),/permission denied/)

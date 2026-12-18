@@ -9,7 +9,9 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  const entry={id:purchase.id,party_id:party.id,party_name:party.name,effective_date:day,kind:'purchase',amount_minor:'10000',reference:'1',debit_account:'purchases',credit_account:'payable',reversed:false,note:''};
  const trade={balances:{cash:{opening:'0',movement:'-1000',closing:'-1000'},bank:{opening:'0',movement:'-500',closing:'-500'}},ledger_balances:{},parties:[party],entries:[entry,{...entry,id:sale.id,kind:'sale',reference:'2',amount_minor:'8000',debit_account:'receivable',credit_account:'sales'},{...entry,id:'r',kind:'receipt',amount_minor:'2000',debit_account:'cash',credit_account:'receivable'},{...entry,id:'p',kind:'payment',amount_minor:'3000',debit_account:'payable',credit_account:'cash'}],count:4,as_of:day};
  const expenses={balances:{expenses:{opening:'0',movement:'500',closing:'500'}},categories:[],bills:[],entries:[{id:'e',kind:'charge',amount:'500',effective_date:day,payee:'Rent owner',category:'Rent',method:'bank',reversed:false,reference:'E1',note:'',parent_id:null,reverses_id:null}],count:1};
- let expensePosts=0, reportReads=0, mismatchedSnapshot=false;
+ let expensePosts=0, reportReads=0, mismatchedSnapshot=false, pagedExpenses=false;
+ const expensePageReads: {company:string,from:string,to:string,offset:number}[]=[];
+ const extraExpenses=Array.from({length:49},(_,i)=>({...expenses.entries[0],id:'fixture-expense-'+i,amount:'100',payee:'Expense page row '+(i+3),category:'Supplies',method:i===48?null:'cash',reference:'PAGE-'+(i+3)}));
  const detailReads:{company:string,id:string}[]=[];
  const snapshotReads:{company:string,from:string,to:string,offset:number}[]=[];
  const reportRanges: { from: string; to: string }[] = [];
@@ -25,7 +27,14 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
   if(operation==='companies')data=[company];
   if(operation==='masters')data={parties:[party],items:[item]};
   if(operation==='report'){reportReads++;reportRanges.push({from:input.from,to:input.to});data=trade;}
-  if(operation==='expense-report')data=expenses;
+  if(operation==='expense-report'){
+   if(!pagedExpenses)data=expenses;
+   else{
+    expensePageReads.push(input);
+    const rows=[...expenses.entries,...extraExpenses], offset=input.offset??0;
+    data={balances:{expenses:{movement:'20400',closing:'20400'},bank:{movement:'-15500',closing:'-15500'},cash:{movement:'-4800',closing:'-4800'},expense_payable:{movement:'-100',closing:'-100'}},categories:[{name:'Rent',amount:'500'},{name:'Salary › Permanent',amount:'15000'},{name:'Supplies',amount:'4900'}],bills:[{...extraExpenses[48],due:'100'}],entries:rows.slice(offset,offset+50),count:rows.length,revision:'fixture-expense-pages'};
+   }
+  }
   if(operation==='inventory-report'){
    if(input.from==='0001-01-01')snapshotReads.push(input);
    data={items:[item],warehouses:[],stocks:[],documents:[purchase,sale],count:2,...(mismatchedSnapshot&&input.from==='0001-01-01'?{revision:'inconsistent-stock-revision'}:{})};
@@ -201,5 +210,53 @@ test('daily report reconciles bills, credit profit and cash/bank payments withou
  await fillExpense('150');
  await reviewExpense.click();
  await saveExpense.click();
- await expect(expenseForm.getByText('Expense records saved.',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(await expenseForm.locator('.expense-statement').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expenseForm.getByRole('searchbox',{name:'Search expenses'}).fill('Salary Permanent Arko');await expect(expenseForm.getByRole('table').getByText('Rent owner',{exact:true})).toHaveCount(0);await page.screenshot({path:test.info().outputPath('expense-list.png'),fullPage:true});await page.reload();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();await expect(page.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();expect(expensePosts).toBe(1);
+ await expect(expenseForm.getByText('Expense records saved.',{exact:true})).toBeVisible();await expect(expenseForm.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(await expenseForm.locator('.expense-statement').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);await expenseForm.getByRole('searchbox',{name:'Search expenses'}).fill('Salary Permanent Arko');await expect(expenseForm.getByRole('table').getByText('Rent owner',{exact:true})).toHaveCount(0);await page.screenshot({path:test.info().outputPath('expense-list.png'),fullPage:true});pagedExpenses=true;await page.reload();await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Expenses',exact:true}).click();await expect(page.getByRole('table').getByText('Arko',{exact:true})).toBeVisible();expect(expensePosts).toBe(1);
+ const expenseSummary=expenseForm.locator('.expense-summary'), categories=expenseForm.locator('.expense-category-summary');
+ await expect(expenseSummary.locator('dl')).toBeHidden();
+ await expenseSummary.locator('summary').click();
+ await expect(expenseSummary.locator('dd')).toHaveText(['₹204.00','₹203.00','₹1.00']);
+ await expenseSummary.locator('summary').click();
+ await expect(expenseSummary.locator('dl')).toBeHidden();
+ await expect(categories.locator('dl')).toBeHidden();
+ await categories.locator('summary').click();
+ await expect(categories.locator('dt')).toHaveText(['Rent','Salary › Permanent','Supplies']);
+ await expect(categories.locator('dd')).toHaveText(['₹5.00','₹150.00','₹49.00']);
+ await categories.locator('summary').click();
+ await expect(categories.locator('dl')).toBeHidden();
+ const prev=expenseForm.getByRole('button',{name:'Previous',exact:true}),next=expenseForm.getByRole('button',{name:'Next',exact:true});
+ const expenseRows=expenseForm.locator('tbody tr');
+ await expect(expenseRows).toHaveCount(50);
+ await expect(prev).toBeDisabled();
+ await next.click();
+ await expect(expenseRows).toHaveCount(1);
+ await expect(expenseRows.first()).toContainText('Expense page row 51');
+ await expect(next).toBeDisabled();
+ const draft=expenseForm.locator('.expense-entry-form');
+ await expenseRows.first().getByRole('button',{name:'Reverse incorrect entry',exact:true}).click();
+ await expect(draft.getByRole('heading')).toHaveText('Reverse incorrect entry');
+ await expect(draft.getByLabel('Paid to / owed to',{exact:true})).toHaveValue('Expense page row 51');
+ await draft.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(draft).toHaveCount(0);
+ await expenseForm.locator('.books-entry').filter({hasText:'Expense page row 51'}).getByRole('button',{name:'Pay outstanding',exact:true}).click();
+ await expect(draft.getByRole('heading')).toHaveText('Pay outstanding');
+ await expect(draft.getByLabel('Amount',{exact:true})).toHaveValue('1.00');
+ await draft.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(draft).toHaveCount(0);
+ await prev.click();
+ await expect(expenseRows).toHaveCount(50);
+ await expect(expenseRows.first()).toContainText('Rent owner');
+ await expect(prev).toBeDisabled();
+ const search=expenseForm.getByRole('searchbox',{name:'Search expenses'});
+ await next.click();
+ await expect(expenseRows).toHaveCount(1);
+ await search.fill('Salary Permanent Arko');
+ await expect(expenseRows).toHaveCount(1);
+ await expect(expenseRows.first()).toContainText('Arko');
+ await expect(prev).toBeDisabled();await expect(next).toBeDisabled();
+ await search.clear();
+ await expect(expenseRows).toHaveCount(50);
+ await expect(prev).toBeDisabled();
+ expect(expensePageReads.some(read=>read.company===company.id&&read.offset===50&&expensePageReads.some(first=>first.company===read.company&&first.from===read.from&&first.to===read.to&&first.offset===0))).toBe(true);
+ expect(expensePosts).toBe(1);
+
 });

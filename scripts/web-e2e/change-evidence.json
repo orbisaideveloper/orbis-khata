@@ -40,17 +40,18 @@
       "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "src/customer-view/relay/client.ts": {
-      "blob": "3bfa25b0d91dda5d5e4f6ef497e43870bcbb43ef",
-      "behavior": "Retain only sanitized per-link stages for the active actor after the serial exchange.",
+      "blob": "cac82edbfc8df8edc882bc4881081b3e2990e43d",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
       "scenarios": [
-        "central-statement-relay-save-receive-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
       ],
       "tests": [
         "src/customer-view/relay/client.test.ts",
         "src/customer-view/relay/sync.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/relay/wake.ts": {
       "blob": "0abfd5007a7667b5eaf57ebda04168db09a6426d",
@@ -79,20 +80,17 @@
       "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "src/customer-view/relay/sync.ts": {
-      "blob": "94ad61b5ffb5ec52bf2347ea83349dcf326a8fad",
-      "behavior": "Do not reserve the first Lottery mailbox with an empty snapshot. Localize failed stages while maintaining backpressure, tenant and durable ACK rules.",
+      "blob": "97773cac2fd20c59637bc9f87d97e46a82038b5e",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
       "scenarios": [
-        "central-statement-relay-publish-01",
-        "central-statement-relay-01",
-        "central-statement-relay-save-receive-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
       ],
       "tests": [
-        "src/customer-view/relay/sync.test.ts",
-        "src/native-local/runtime.test.ts",
-        "src/customer-view/relay/source.test.ts"
+        "src/customer-view/relay/sync.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/accounting/ExpensePayment.tsx": {
       "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",
@@ -1729,19 +1727,18 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "d1eb358412df6ee2207f806dde92d678efaf5c77",
-      "behavior": "Read native Lottery statement only for the current unlocked account, exact organization and party. Never commit or upload the backing snapshot.",
+      "blob": "9f388eefaee5d47475359ee3b3537ccf4fa130b5",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
       "scenarios": [
-        "central-lottery-01",
-        "central-statement-relay-01",
-        "DB-RELAY-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
       ],
       "tests": [
-        "tests/lottery/native-recurring-sqlite.test.ts",
-        "src/native-local/runtime.test.ts"
+        "src/native-local/runtime.test.ts",
+        "src/customer-view/relay/gateway-wire.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/accounting/api.ts": {
       "blob": "18b9e4006beaca50abe55325b4b5446910aa46f2",
@@ -2394,19 +2391,18 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "5557f0baf35376111f64d4af890d82f3497542f6",
-      "behavior": "Use direct typed data for the received-list fallback. Preserve refresh/accept/open, suppression while busy/error, and accurate organization/party deduplication.",
+      "blob": "67b89a21e85e1516826b456cafcb6690a6a7e723",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
+      ],
       "tests": [
         "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/LotteryStatementHome.test.tsx",
-        "src/customer-view/RecentLotteryStatement.test.tsx"
-      ],
-      "scenarios": [
-        "central-statement-relay-publish-01",
-        "central-customer-lottery-01"
+        "src/customer-view/LotteryStatementHome.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only statement presentation. No changes to Sync v2, balances, schema, authorization or publishing."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/ShareList.tsx": {
       "blob": "89024e8cde431de85ee95d26127cd13821172254",
@@ -2426,19 +2422,17 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "8d87dc070ca0be836d0227ae88c5d7129192d4b2",
-      "behavior": "Render received fallback through a top-level ShareList; reject unpublished outgoing data before choosing the sent or received copy. Scope matching unchanged.",
-      "tests": [
-        "src/customer-view/LotteryStatementHome.test.tsx",
-        "src/customer-view/RecentLotteryStatement.test.tsx"
-      ],
+      "blob": "b2442318699d4b70af91279accde0e4f9a16109f",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
       "scenarios": [
-        "central-statement-relay-publish-01",
-        "central-customer-lottery-01",
-        "central-statement-relay-save-receive-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
+      ],
+      "tests": [
+        "src/customer-view/LotteryStatementHome.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/RecentLotteryStatement.tsx": {
       "blob": "0c0105600bb579924930e8a3775fa8ed0ad27ef5",
@@ -2455,22 +2449,17 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "52389a608181f6b99f29dc576c1d914ea6676e76",
-      "behavior": "Constrain Customer View management to its available width so recipient actions stay in the phone viewport while saved statement table scrolls within its own container. Desktop styling and data unchanged.",
+      "blob": "32d616262d59f94261c27469b4e98f5f95812ae2",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
       "scenarios": [
-        "central-customer-lottery-01",
-        "central-customer-statement-01",
-        "central-customer-statement-02",
-        "central-customer-statement-03",
-        "central-statement-relay-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
       ],
       "tests": [
-        "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts",
-        "src/customer-view/RecentLotteryStatement.test.tsx"
+        "src/customer-view/LotteryStatementHome.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/contract.ts": {
       "blob": "4304af2b6aa87f205760c717edc6eba3b8080453",
@@ -2527,19 +2516,18 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "supabase/functions/orbis-khata-data/index.ts": {
-      "blob": "43676d49b06afbe461cec3b31c6e54c9e366f91a",
-      "behavior": "Add read-only recent Lottery projection behind existing authenticated same-owner party-sharing SQL consent and advertise API support additively.",
+      "blob": "75cb551dc8cbe5e21355a2af253d253676e6b453",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
       "scenarios": [
-        "central-customer-lottery-01",
-        "DB-PARTY-SHARING-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01",
+        "DB-RELAY-01"
       ],
       "tests": [
-        "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/statement.test.ts",
-        "src/customer-view/party-sharing-gateway.test.ts"
+        "src/customer-view/relay/gateway-wire.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/protocol.ts": {
       "blob": "7fe43b24ff1733d35f2c1b602ef6ec74e71e6713",
@@ -2625,20 +2613,18 @@
       "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
     },
     "src/customer-view/relay/source.ts": {
-      "blob": "779e257f257a7a652bff6431b770e62a5bbffee1",
-      "behavior": "Forward native Lottery projection through unlocked actor-scoped local storage; share only posted statement rows for the permitted account.",
+      "blob": "0879671b917646335de4dcdd93583ffaf1da8919",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
       "scenarios": [
-        "central-lottery-01",
-        "central-statement-relay-01",
-        "DB-RELAY-01"
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
       ],
       "tests": [
-        "tests/lottery/native-recurring-sqlite.test.ts",
         "src/customer-view/relay/source.test.ts",
-        "src/customer-view/relay/sync.test.ts"
+        "src/customer-view/relay/gateway-wire.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/CustomerChrome.tsx": {
       "blob": "4f60b326102406ddf01175defa5fa3bd33828496",
@@ -2749,6 +2735,46 @@
       "syncImpact": "NONE",
       "syncReason": "Shares local modal dismissal guard only; no changes to persisted amounts, product commands, rollback or live protocol.",
       "reuse": "Existing DB-KHATA-01 checks exact linked reversal and stable retry on the persisted boundary. The new hook test plus both existing detail suites assert dismissal and duplicate-submit behavior without rewriting the correction command."
+    },
+    "src/customer-view/relay/LotteryRelayLedger.tsx": {
+      "blob": "7f2bd5a184831f5f89b17c1f713a883e74813e14",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+    },
+    "src/customer-view/relay/model.ts": {
+      "blob": "736aefe3ec2e1e1f8ef0715887bb32e93cc0828c",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/gateway-wire.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+    },
+    "src/customer-view/relay/gateway-wire.ts": {
+      "blob": "2b95c3934d1a497afd73df4d3d56bba1463be817",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/gateway-wire.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     }
   }
 }

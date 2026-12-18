@@ -1,3 +1,4 @@
+import { relayDatabaseInput, relayGatewayOutput } from '../../../src/customer-view/relay/gateway-wire.ts';
 import { readSellerRecovery } from './seller-recovery-read.ts';
 import type { SellerRecoveryRequest } from '../../../src/lottery/seller-recovery-contract.ts';
 import { exportCompany } from './company-export.ts';
@@ -117,8 +118,8 @@ const handler = createKhataGateway({ origins: (env('KHATA_ORIGINS') || 'https://
         // The gateway parses/validates JSON before execute. These JSONValue annotations
         // preserve the existing postgres serializer, parameters and transaction behavior.
         if(operation.operation==='customer-relay') {
-            const rows=await tx`select orbis_khata.statement_relay_v1(${tx.json(input as postgres.JSONValue)}::jsonb) as data`;
-            return rows[0].data;
+            const rows=await tx`select orbis_khata.statement_relay_v1(${tx.json(relayDatabaseInput(input) as postgres.JSONValue)}::jsonb) as data`;
+            return relayGatewayOutput(input, rows[0].data);
         }
         if(operation.operation==='party-sharing') {
             const recent = input.action === 'recent-statement';

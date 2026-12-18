@@ -609,6 +609,36 @@ test('each module stays quiet until its own guide is manually opened', async ({ 
     expect(state.data.some(row => row.operation === 'create')).toBe(false);
 });
 
+test('workspace menu dismisses without switching and returns to the same signed-in launcher', async ({ page }) => {
+    const state = await backend(page);
+    await login(page);
+    const khata = page.getByRole('button', { name: /Khata Boi.*Open/u });
+    const lottery = page.locator('[data-workspace-card="lottery"] button.module');
+    for (const launch of [khata, lottery]) {
+        await launch.click();
+        const menu = page.locator('.workspace-module-menu');
+        const summary = menu.getByLabel('More options', { exact: true });
+        const home = menu.getByRole('button', { name: 'Main home', exact: true });
+        await expect(menu).not.toHaveAttribute('open', '');
+        await summary.press('Enter');
+        await expect(menu).toHaveAttribute('open', '');
+        await expect(home).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).not.toHaveAttribute('open', '');
+        await expect(summary).toBeFocused();
+        await expect(lottery).toHaveCount(0);
+        await summary.click();
+        await expect(home).toBeVisible();
+        await home.click();
+        await expect(menu).toHaveCount(0);
+        await expect(khata).toBeVisible();
+        await expect(lottery).toBeVisible();
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('orbis.central.customer.v1') ?? '{}').customer?.orbisIdentityId)).toBe(customer.orbisIdentityId);
+    }
+    expect(state.paths).not.toContain('logout');
+    expect(state.data.filter(row => row.operation === 'create')).toHaveLength(0);
+});
+
 test('main menu has one ordered route per settings page', async ({ page }) => {
     await backend(page);
     await login(page);
@@ -914,12 +944,13 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
     const records:ReceiptFixture[]=source.map((row,i)=>({revision:String(i+1),entry:post(row),...(i===3?{categoryId}:{})}));
     const before=structuredClone(records);
     const writes:Command[]=[];
+    const categoryWrites: CategoryChange[] = [];
     const categories: CategoryRecord[] = [
         {id:categoryId,name:'Fixture groceries',parentId:null,revision:1,retired:false},
         {id:'da915555-3457-4cb6-b362-df8dbee4bf95',name:'Fixture produce',parentId:categoryId,revision:1,retired:false},
     ];
     let loseNextReceipt = false;
-    return { before, records, writes, personId, categories,
+    return { before, records, writes, personId, categories, categoryWrites,
         loseNextBusinessReceipt() { loseNextReceipt = true; },
         dropReceipt(input: Record<string, unknown>) {
             const next = input.action === 'savePartyCorrection' ? input.replacement : input.command;
@@ -942,7 +973,9 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
         }
         if (input.action==='categoryList') return {version:1,records:categories};
         if (input.action==='categorySave') {
-            const row=applyCategoryChange(categories,input.change as CategoryChange);
+            const change=input.change as CategoryChange;
+            const row=applyCategoryChange(categories,change);
+            categoryWrites.push(structuredClone(change));
             categories.splice(0,categories.length,...categories.filter(item=>item.id!==row.id),row);
             return row;
         }
@@ -1548,6 +1581,88 @@ test('Daily Ledger R3 EMI card opens monthly instalments and isolated statements
     await expect(detail.getByText(/Appliance EMI|Scooter EMI|Phone instalment/)).toHaveCount(0);
 });
 
+test('R3 Budget master categories preserve stable IDs and never change prior transactions', async ({page}) => {
+    const seed = await openDailyShell(page);
+    const shell = page.locator('.module-shell');
+    const nav = shell.locator('.ms-bottom');
+    await nav.getByRole('button', {name:'Budget',exact:true}).click();
+    const budget = shell.locator('.daily-budget-dashboard');
+    const manage = budget.getByRole('region', {name:'Manage categories'});
+    const row = (caption:string) => manage.locator('li').filter({has:page.getByText(caption,{exact:true})});
+    const add = manage.getByRole('button',{name:'Add master category',exact:true});
+    const form = manage.locator('form');
+    const name = form.getByRole('textbox',{name:'Category name'});
+    const parent = form.getByRole('combobox',{name:'Parent category'});
+    const save = form.getByRole('button',{name:'Save category',exact:true});
+    const oldRoot = seed.categories[0];
+    const history = structuredClone(seed.records);
+
+    await add.click();
+    await expect(parent).toHaveValue('');
+    await name.fill('Canceled category');
+    await form.getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(form).toHaveCount(0);
+    expect(seed.categoryWrites).toHaveLength(0);
+    expect(seed.categories).toHaveLength(2);
+
+    await add.click();
+    await name.fill('Mapping travel');
+    await save.click();
+    await expect(row('Mapping travel')).toBeVisible();
+    const root = seed.categories.find(r=>r.name==='Mapping travel')!;
+    expect(root).toMatchObject({revision:1,parentId:null,retired:false});
+    await row('Mapping travel').getByRole('button',{name:'Add subcategory',exact:true}).click();
+    await expect(parent).toHaveValue(root.id);
+    await name.fill('Bus');
+    await save.click();
+    await expect(row('Mapping travel › Bus')).toBeVisible();
+    const bus = seed.categories.find(r=>r.name==='Bus')!;
+    expect(bus).toMatchObject({parentId:root.id,revision:1});
+
+    await add.click();
+    await parent.selectOption(root.id);
+    await name.fill('Rail');
+    await save.click();
+    await expect(row('Mapping travel › Rail')).toBeVisible();
+    const rail = seed.categories.find(r=>r.name==='Rail')!;
+    expect(rail.parentId).toBe(root.id);
+    expect(rail.id).not.toBe(bus.id);
+
+    await row(oldRoot.name).getByRole('button',{name:'Rename',exact:true}).click();
+    await expect(name).toHaveValue(oldRoot.name);
+    await name.fill('Renamed groceries');
+    await save.click();
+    await expect(row('Renamed groceries')).toBeVisible();
+    expect(seed.categories.find(r=>r.id===oldRoot.id)).toMatchObject({name:'Renamed groceries',revision:2});
+
+    const busRow = row('Mapping travel › Bus');
+    await busRow.getByRole('button',{name:'Retire',exact:true}).click();
+    await busRow.getByRole('button',{name:'Back',exact:true}).click();
+    await expect(busRow.getByRole('button',{name:'Confirm retire'})).toHaveCount(0);
+    expect(seed.categoryWrites).toHaveLength(4);
+    await busRow.getByRole('button',{name:'Retire',exact:true}).click();
+    await busRow.getByRole('button',{name:'Confirm retire',exact:true}).click();
+    const retired = row('Mapping travel › Bus (Retired)');
+    await expect(retired).toBeVisible();
+    await expect(retired.getByRole('button',{name:'Rename'})).toHaveCount(0);
+    expect(seed.categoryWrites.at(-1)).toEqual({id:bus.id,parentId:root.id,name:'Bus',expectedRevision:1,retire:true});
+
+    await shell.getByRole('button',{name:'Back',exact:true}).click();
+    await expect(shell.locator('.ms-cash')).toHaveText('₹1,080.00');
+    await shell.locator('.dl-r3-tile[data-action=today]').click();
+    await shell.getByRole('region',{name:'Today’s transactions'}).getByRole('button',{name:'Money paid',exact:true}).click();
+    const expense = shell.locator('form[data-flow=expense]');
+    const choice = expense.getByRole('combobox',{name:'Category',exact:true});
+    await expect(choice.getByRole('option',{name:'Renamed groceries'})).toHaveAttribute('value','master:'+oldRoot.id);
+    await choice.selectOption('master:'+root.id);
+    const children = expense.getByRole('combobox',{name:'Sub-category',exact:true});
+    await expect(children.getByRole('option',{name:'Rail',exact:true})).toHaveAttribute('value',rail.id);
+    await expect(children.getByRole('option',{name:'Bus',exact:true})).toHaveCount(0);
+    await expense.getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(seed.writes).toHaveLength(0);
+    expect(seed.records).toEqual(history);
+});
+
 test('Daily Ledger R3 Household creates and keeps a category card without posting money', async ({page}, info) => {
     const seed=await openDailyShell(page);
     const shell=page.locator('.module-shell');
@@ -1783,9 +1898,32 @@ test('Daily Ledger R3 food: four categories and optional description', async ({p
 });
 
 test('Daily Ledger party statement: compact preview and selected-party PDF', async ({page}, info) => {
-    const daily = await openDailyShell(page);
+    test.setTimeout(60_000);
+    const seed = dailyFixture();
+    const emptyId = '73caa444-3457-4cb6-b362-df8dbee4bf95';
+    seed.records.push({revision:String(seed.records.length+1),entry:post({
+        version:1,id:emptyId,kind:'person',name:'Unrelated fixture',date:'2026-12-01',note:'',
+    })});
+    const original = structuredClone(seed.records);
+    const daily = await openDailyShell(page,false,undefined,seed);
     await page.getByRole('navigation').getByRole('button',{name:'Debts & Dues',exact:true}).click();
-    const party = page.locator('.daily-party-list').getByRole('button',{name:/Fixture Person/});
+    const list = page.locator('.daily-party-list');
+    const party = list.getByRole('button',{name:/Fixture Person/});
+    const unrelated = list.getByRole('button',{name:/Unrelated fixture/});
+    const search = list.getByRole('searchbox');
+    await search.fill('unrelated');
+    await expect(party).toHaveCount(0);
+    await unrelated.click();
+    const empty = page.locator('.daily-person-page');
+    for (const action of ['Share statement','Download PDF','Print']) {
+        await expect(empty.getByRole('button',{name:action,exact:true})).toBeDisabled();
+    }
+    await empty.getByRole('button',{name:'People',exact:true}).click();
+    await search.fill('fixture person');
+    await expect(unrelated).toHaveCount(0);
+    await expect(party).toBeVisible();
+    await search.clear();
+    await expect(unrelated).toBeVisible();
     await expect(party).toContainText('₹100.00');
     const payable = page.locator('.daily-people-summary[data-direction=borrow]');
     await expect(payable).toContainText('₹30.00');
@@ -1823,10 +1961,33 @@ test('Daily Ledger party statement: compact preview and selected-party PDF', asy
     const output = info.outputPath('party-statement.pdf');
     await pdf.saveAs(output);
     expect(readFileSync(output).subarray(0,5).toString()).toBe('%PDF-');
+    await page.evaluate(() => {
+        Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+        const original = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow')!.get!;
+        Object.defineProperty(HTMLIFrameElement.prototype,'contentWindow',{configurable:true,get() {
+            const frame=original.call(this) as Window | null;
+            if (frame) frame.print=()=>{ document.body.dataset.partyPrint=frame.document.body.textContent ?? ''; };
+            return frame;
+        }});
+    });
+    const shared = page.waitForEvent('download');
+    await statement.getByRole('button',{name:'Share statement',exact:true}).click();
+    const sharedFile = await shared;
+    expect(sharedFile.suggestedFilename()).toBe(pdf.suggestedFilename());
+    expect(readFileSync((await sharedFile.path())!).subarray(0,5).toString()).toBe('%PDF-');
+    const print = statement.getByRole('button',{name:'Print',exact:true});
+    await print.click();
+    await expect.poll(()=>page.locator('body').getAttribute('data-party-print')).toContain('Fixture Person');
+    const printText = (await page.locator('body').getAttribute('data-party-print'))!;
+    for (const fragment of ['Sample customer','₹100.00','₹30.00','₹70.00']) expect(printText).toContain(fragment);
+    expect(printText).not.toContain('Unrelated fixture');
+    await expect(print).toBeEnabled();
+    await expect(page.locator('iframe')).toHaveCount(0);
     await statement.getByRole('button',{name:'People',exact:true}).click();
     await expect(statement).toHaveCount(0);
     await expect(party).toBeVisible();
     expect(daily.writes).toEqual([]);
+    expect(daily.records).toEqual(original);
 });
 
 test('Daily Ledger A4 fills available row space and numbers every page', async ({page}, info) => {

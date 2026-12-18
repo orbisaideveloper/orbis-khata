@@ -166,3 +166,15 @@ it('distinguishes a byte limit from network failure and does not send the oversi
  expect(issue.mock.calls).toEqual([[link.id,'limit']])
  expect(f.request.mock.calls.map(([c])=>c.action)).toEqual(['list'])
 })
+
+it('requests one rich baseline for an already acknowledged v1 Lottery copy without discarding it',async()=>{
+ const f=setup()
+ const richLink:Link={...link,module:'lottery',detailVersion:2,acknowledged:1}
+ let disk:Cache={version:1,links:{[link.id]:{link:richLink,revision:1,dataset:{scope:richLink,rows:[row]}}}}
+ f.ports.read=async()=>structuredClone(disk)
+ f.ports.save=async cache=>{disk=structuredClone(cache)}
+ f.request.mockImplementation(async command=>command.action==='list'?[richLink]:{revision:1})
+ await exchange(f.ports);await exchange(f.ports)
+ expect(f.request.mock.calls.filter(([command])=>command.action==='resync')).toHaveLength(1)
+ expect(disk.links[link.id].dataset?.rows).toEqual([row])
+})

@@ -3,6 +3,7 @@ import seed from '../../public/lottery-results/documents.json'
 import { cachedDocuments, parseDocuments, refreshDocuments, rememberDocument } from './document-feed'
 
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); vi.useRealTimers() })
+const cachedKey = 'orbis.public-lottery-documents.v1'
 const record = { date: '2026-11-20', slot: '8pm', officialUrl: 'https://nagalandlotteries.com/old_results/EN201126.PDF', sambadUrl: 'https://sambad.com/api-files/draw.pdf' }
 
 it('keeps only safe exact-draw link metadata in the thirty-day window', () => {
@@ -34,7 +35,7 @@ it('caches only validated metadata and preserves it on failed or malformed downl
   vi.mocked(fetch).mockResolvedValueOnce(new Response('{}'))
   await expect(refreshDocuments(new AbortController().signal)).rejects.toThrow()
   expect(cachedDocuments()).toEqual([record])
-  localStorage.setItem('orbis.public-lottery-documents.v1', 'bad')
+  localStorage.setItem(cachedKey, 'bad')
   expect(cachedDocuments()).toEqual(parseDocuments(seed))
 })
 
@@ -48,9 +49,11 @@ it('supports verified Sikkim archive forms only for the six PM draw and never mi
 it('retains a recovered selected-draw link when the older public manifest has not caught up', async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-21T12:00:00Z'))
   const recovered = { date: '2026-11-21', slot: '6pm', sambadUrl: 'https://sambad.com/new.pdf' }
+  const publishedOfficial = { date: recovered.date, slot: recovered.slot, officialSource: 'sikkim-6pm' }
+  localStorage.setItem(cachedKey, JSON.stringify({ schema: 1, documents: [record, publishedOfficial] }))
   rememberDocument(recovered)
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ schema: 1, documents: [record] })))
-  expect(await refreshDocuments(new AbortController().signal)).toEqual(expect.arrayContaining([record, recovered]))
+  expect(await refreshDocuments(new AbortController().signal)).toEqual(expect.arrayContaining([record, { ...recovered, officialSource: publishedOfficial.officialSource }]))
   expect(cachedDocuments().find(row => row.date === recovered.date && row.slot === recovered.slot)?.sambadUrl).toBe(recovered.sambadUrl)
   expect(cachedDocuments().find(row => row.date === recovered.date && row.slot === '8pm')).toBeUndefined()
 })
@@ -60,6 +63,7 @@ it('prefers corrected publisher metadata over recovered history on Android witho
   vi.setSystemTime(new Date('2026-11-21T12:00:00Z'))
   const old = {...record, sambadUrl: 'https://sambad.com/older.pdf'}
   const recovered = {date:'2026-11-21', slot:'6pm', sambadUrl:'https://sambad.com/recovered.pdf'}
+  localStorage.setItem(cachedKey, JSON.stringify({ schema: 1, documents: [record] }))
   rememberDocument(old)
   rememberDocument(recovered)
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({schema: 1, documents:[record]})))

@@ -11,7 +11,7 @@ export function syncStatements(actor: string,active: ()=>boolean) {
   const stages=new Map<string,RelayStage>()
   const task=exchange({read:()=>readRelayCache(actor),save:async cache=>{if(!active()){throw new Error('SHARE_ACTOR_CHANGED')}
     await saveRelayCache(actor,cache)},request:command=>{if(!active()){throw new Error('SHARE_ACTOR_CHANGED')}
-    return requestStatementRelay(actor,command)},source:scope=>readSource(actor,scope),active,issue:(id,stage)=>stages.set(id,stage)}).finally(()=>{
+    return requestStatementRelay(actor,command)},source:(scope,rich)=>rich ? readSource(actor,scope,true) : readSource(actor,scope),active,issue:(id,stage)=>stages.set(id,stage)}).finally(()=>{
       pending.delete(actor)
       if (active()) rememberRelayStages(actor,stages)
     })

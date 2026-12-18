@@ -153,7 +153,7 @@ test('an accepted Lottery link publishes its first valid scoped statement before
   if(body.input.action==='list')return route.fulfill({headers,json:{data:[link,supplier]}})
   if(body.input.action==='pull'){
     expect(body.input.id).toBe(supplier.id)
-    const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow],remove:[]}}
+    const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow,...Array.from({length:20},(_,i)=>({...receivedRow,id:'history-'+i,date:'2026-10-'+String(i+1).padStart(2,'0'),reference:'fixture history',amount:'0',value:'0'}))],remove:[]}}
     return route.fulfill({headers,json:{data}})
   }
   if(body.input.action==='ack'){
@@ -178,20 +178,24 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  const home=page.locator('.lottery-customer-home')
  const incoming=home.getByRole('button',{name:'Incoming party'})
  await expect(home.getByRole('heading',{name:supplierScope.companyName})).toBeVisible()
- await incoming.click();await expect(home.getByText('INCOMING-FIXTURE',{exact:true})).toBeVisible()
+ await incoming.click();await expect(page.getByRole('region',{name:'Party statement'})).toContainText('₹8.10')
+ const ledger=page.getByRole('region',{name:'Lottery ledger'})
+ await expect(ledger.getByRole('button',{name:'01/10/26'})).toHaveCount(0)
+ await ledger.getByRole('button',{name:'More dates'}).click()
+ await expect(ledger.getByRole('button',{name:'01/10/26'})).toBeVisible()
  await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'Back to statement list'}).click()
  await page.getByRole('button',{name:'Sent by me',exact:true}).click()
  await expect(home.getByRole('heading',{name:scope.companyName})).toBeVisible()
  const sent=home.getByRole('button',{name:'Synthetic seller Sent, awaiting receipt'})
- await sent.click();await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toBeVisible()
+ await sent.click();await expect(page.getByRole('region',{name:'Party statement'})).toContainText('₹251.50')
  await expect(home.getByText('INCOMING-FIXTURE',{exact:true})).toHaveCount(0)
  await expect(home.getByText('NOT-SHARED',{exact:true})).toHaveCount(0)
  await expect(home.getByText('NOT-POSTED',{exact:true})).toHaveCount(0)
- await sent.click();await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'Back to statement list'}).click();await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
  await page.locator('.lottery-customer-management > summary').click()
  link.acknowledged=1
  await page.getByRole('button',{name:'Sync statements',exact:true}).click()
- await expect(page.getByText(/accepted · Delivered/)).toBeVisible()
  await expect(home.getByRole('button',{name:'Synthetic seller Delivered'})).toBeVisible()
  await expect.poll(()=>received).toBe(1)
  expect(published).toBe(1)
@@ -320,6 +324,10 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
     if(input.method==='recordCustomerBill'){
      expect(input.operationId).toMatch(/^[0-9a-f-]{36}$/u)
      expect(input.payload).toMatchObject({organizationId:scope.company,partyId:scope.party,quantity:'3',unitRatePaise:'1050'})
+     for (const [index,split] of [{cashPaise:'200',bankPaise:'300'},{pwtPaise:'600'}].entries()) {
+      await run({method:'recordPayment',payload:{organizationId:scope.company,partyId:scope.party,direction:'RECEIPT',
+       occurredAt:'2026-11-21',reference:'FIXTURE-RECEIPT-'+index,totalAmountPaise:index?'600':'500',methodSplit:split}})
+     }
      saves++
      ref=(await run({method:'getWorkspace',payload:{organizationId:scope.company}})).customerBills[0].reference
     }
@@ -328,17 +336,22 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
    expect(operation).toBe('customer-relay')
    if(!relayCommand(input))throw new Error('invalid fixture relay command')
    let data:unknown
-   if(input.action==='list')data=[{...link,outgoing:fromSender}]
+   if(input.action==='list')data=[{...link,outgoing:fromSender,detailVersion:2}]
    else if(input.action==='publish'){
     expect(fromSender).toBe(true)
     expect(saves).toBe(1)
     expect(input).toMatchObject({id:link.id,base:0,patch:{reset:true,scope}})
-    expect(input.patch.upsert).toEqual([expect.objectContaining({reference:ref,amount:'3150',value:'3150',kind:'bill'})])
+    expect(input.patch.upsert).toHaveLength(3)
+    expect(input.patch.upsert).toEqual(expect.arrayContaining([
+     expect.objectContaining({reference:ref,amount:'3150',value:'3150',kind:'bill',lotteryDetail:{bill:{quantity:'3',rate:'1050'}}}),
+     expect.objectContaining({kind:'payment',amount:'-500',lotteryDetail:{payment:{cashPaise:'200',bankPaise:'300'}}}),
+     expect.objectContaining({kind:'payment',amount:'-600',lotteryDetail:{payment:{pwtPaise:'600'}}}),
+    ]))
     mailbox={revision:1,base:0,patch:input.patch};published.push(mailbox);link.revision=1;link.resync=false
     data={revision:1}
    } else if(input.action==='pull'){
     expect(fromSender).toBe(false)
-    expect(input.id).toBe(link.id)
+    expect(input).toEqual({action:'pull',id:link.id,detailVersion:2})
     data=mailbox??null
    } else if(input.action==='ack'){
     expect(fromSender).toBe(false)
@@ -362,6 +375,20 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
    } else throw new Error('unexpected fixture relay mutation')
    await route.fulfill({headers,json:{data}})
   })
+ }
+ let sentCard = ''
+ async function assertCard(target: Page) {
+   const ledger=target.getByRole('region',{name:'Lottery ledger'})
+   await expect(ledger.getByRole('row',{name:/21\/11\/26/}).locator('td')).toHaveText(['₹31.50','—','₹11.00','₹20.50'])
+   await expect(ledger).not.toContainText('₹99.00')
+   await ledger.getByRole('button',{name:'21/11/26'}).click()
+   const card=target.getByRole('dialog',{name:'Day details'})
+   await expect(card.getByText('Tickets dispatched')).toBeVisible()
+   await expect(card.getByRole('heading',{name:/Payment 1/})).toContainText('₹5.00')
+   await expect(card.getByRole('heading',{name:/Payment 2/})).toContainText('₹6.00')
+   for(const field of ['Cash','Bank','PWD','Today’s bill']) await expect(card.getByText(field,{exact:true})).toBeVisible()
+   await expect(card.getByText('Balance',{exact:true}).locator('..')).toContainText('₹20.50')
+   return (await card.textContent()) ?? ''
  }
  try {
   await mock(page,sender,true)
@@ -389,18 +416,22 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
    await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Customer view/}).click()
    await page.getByRole('button',{name:'Sent by me',exact:true}).click()
    await page.getByRole('button',{name:'Fixture buyer Sent, awaiting receipt',exact:true}).click()
-   await expect(page.locator('.lottery-customer-home').getByRole('row',{name:new RegExp(ref)})).toContainText('₹31.50')
-   await expect(page.locator('.lottery-customer-home')).not.toContainText('UNSHARED-BILL')
+   sentCard=await assertCard(page)
+   await page.getByRole('dialog',{name:'Day details'}).getByRole('button',{name:'Close',exact:true}).click()
+   await expect(page.getByRole('dialog',{name:'Day details'})).toHaveCount(0)
+   await page.getByRole('button',{name:'Back',exact:true}).click()
+   await expect(page.getByRole('button',{name:'Sent by me',exact:true})).toBeVisible()
   })
   await test.step('receiving account saves before ACK and can reopen the exact same bill',async()=>{
    await receiving.goto('http://127.0.0.1:4188/')
    await receiving.getByRole('button',{name:/Customer view/}).click()
-   const home=receiving.locator('.lottery-customer-home')
    for(const reload of [false,true]){
     if(reload)await receiving.reload()
-    await home.getByRole('button',{name:'Fixture buyer',exact:true}).click()
-    await expect(home.getByRole('row',{name:new RegExp(ref)})).toContainText('₹31.50')
-    await expect(home).not.toContainText('UNSHARED-BILL')
+    await receiving.getByRole('button',{name:'Fixture buyer',exact:true}).click()
+    expect(await assertCard(receiving)).toEqual(sentCard)
+    await receiving.getByRole('dialog',{name:'Day details'}).getByRole('button',{name:'Close',exact:true}).click()
+    await receiving.getByRole('button',{name:'Home',exact:true}).click()
+    await expect(receiving.getByRole('button',{name:'Sent to me',exact:true})).toBeVisible()
    }
    await expect.poll(()=>acknowledged).toBe(1)
    expect(published).toHaveLength(1)

@@ -120,3 +120,47 @@ Batch 16 / Quality #415: a slow transfer acknowledgement reproduces the old test
 - Recipient recovery journey: save-before-ACK and offline view remain intact. The saved table scrolls independently while the Close link action remains in viewport. Same-link resync preserves copy; canceled revoke sends nothing and confirmed revoke hides the copy.
 
 - Daily Ledger Household journey: summary open/close, one-off/recurring form cancellation, selected month/group, date-scoped settlement export and exact paise/obligation identity run on phone/tablet/desktop preview. No physical or production claim.
+
+- Home date → History journey: freeze fixture on Jan 15. Previous month selects Dec 31 and exact backdated ₹12.34; cancel preserves it, invalid future date is rejected, Dec 30 shows zero, and returning to January shows Jan 15 and ₹2,062.34. Mobile/tablet/desktop preview; no financial writes from date controls.
+
+**Daily Ledger base-preview budget journey** (`ledger-accounting-09`): Home Budget chart and focus return; month/year selectors including a prior-year expense; disabled future year month; real January detail at ₹350 versus December at ₹42.25. This does not certify R3-specific controls or Android.
+
+**Daily Ledger R3 Budget master taxonomy** (`central-daily-r3-category-master`): cancel, explicit parent vs subcategory shortcut, historical ID preservation on rename, retirement confirmation and immediate active picker refresh. Synthetic authenticated Central only; no journal writes.
+
+**Party statement export** (`central-daily-party-statement-01`): disabled exports with an empty party, exact PDF and share-download fallback, and selected-party print with verified issuer and closing ₹70.00. Browser print is intercepted at the print boundary; no OS sharing/printing, journal write, or physical Android implied.
+
+**Base-preview Home shortcuts** (`ledger-accounting-07`): direct People and Bills cards select the proper lists, Home keeps ₹2,050 at baseline, and date/Recent callbacks reach the verified historic receipt and range. R3/native shortcuts are separate.
+
+**Household bill exact selection and search**: `ledger-accounting-08` verifies the nested bill, selected bill’s initially empty print table, case-insensitive settlement search, empty-result export guard and canceled reversal. The shared search signature also has the independent People instance in `central-daily-party-statement-01`.
+
+**Lottery Customer View sent/received parity:** flat ordered list -> scoped ledger -> day card. The same published bytes drive both parties; one receipt has no number, multiple receipts are separate, unavailable historical splits are not assumed, and old clients receive the v1-stripped envelope. Local Edge implementation requires separate approved deployment; no SQL migration or Sync v2.
+
+### Workspace menu return boundary
+
+`central-workspace-menu-return-01` exercises the compiled Khata Boi and Lottery module menus on phone-sized and desktop Chromium. Enter opens the menu, Escape closes it and returns focus without switching modules, and Main home explicitly returns to the launcher with the same central customer identity (no logout or create). The Books routes and demo-only tutorial toggle are not inferred to be covered.
+
+**Official Gazette on the web** (central-lottery-results-gazette-web-01): mobile and desktop Chromium verify a pending slot has no action, the Sikkim button POSTs the exact selected date and Download fields, and the direct Gazette link opens by GET. Official endpoints are intercepted; live publication and native PDF handling are separate.
+
+**Legacy Customer View statement pages** (central-customer-statement-01 to -03): the exact same party and date range are requested at offsets 0, 100 and 0, on mobile and desktop Chromium in Bengali, Hindi and English. End-of-list controls are disabled correctly; row 101 retains the ₹111.00 closing balance. This is not the newer synced statement card path or hosted acceptance.
+
+**Legacy Customer View invitations** (central-customer-legacy-invitations-01): two same-agency pending links are tested individually; pending and outgoing data do not open statements, and only exact accepted or declined IDs change in the browser fixture. Reload does not repeat a mutation. Hosted and current relay authorization remain separate.
+
+**Results broadcast** (central-lottery-broadcast-lifecycle-01): current-draw metadata gates the player, iframe load clears the loading state, fallback opens the exact verified ID, and Escape/Close unmount playback. Mobile and desktop browser fixtures do not contact YouTube or certify real broadcasts.
+
+**Scanner exit paths** (central-lottery-scanner-exit-01): manual fallback and Escape both release synthetic browser camera tracks, restore focus, preserve manual ticket fields and draw, and make no lookup request. This does not replace physical Android camera acceptance.
+
+**Lottery master account links** (central-lottery-01): normalize the typed Orbis ID, invite the exact seller, cancel without sending, confirm one exact link revocation, and reopen with the link gone. An unrelated pending link remains pending; the seller is still present and subsequent daily and payment totals reconcile. Browser fixture only, not live or native relay certification.
+
+**Stock transfer lost acknowledgement** (central-stock-transfer-01 to -03): after the synthetic store commits once, drop the response. Retry sends the identical command, the report shows exactly 3 kg and 2 kg in the two godowns, and the item ledger opens and returns without another posting. Three languages and two browser profiles; this is browser request evidence, not hosted inventory persistence or native certification.
+
+**Bill number retry and PDF share** (central-bill-share-01): repeat the exact purchase number request without posting, prepare on demand, and confirm the browser share fixture receives the same PDF digest as the download. Cancellation preserves the prepared file and does not create a second posting. Real browser/device share delivery is not asserted.
+
+**Variable scheduled expense: actual bill and void** (central-optional-expenses-01 to -03): draft-to-list makes no write; a dated ₹80.25 bill creates due without a cash or expense posting. A separately dated ₹30.00 payment leaves ₹50.25 due. Canceling the second confirmation keeps that state; confirming void retains the payment and restores ₹30.00 advance without touching the other schedule. The real model runs in the synthetic browser gateway; no hosted mutation or Android certification.
+
+**Expense disclosures and paging** (central-business-reports-01): open and close exact total/category breakouts; page through a 51-row synthetic ledger and verify search resets pagination. Open precisely scoped final-row payment and reversal drafts and cancel without posting; the only expense write remains the earlier intentionally saved bank expense.
+
+**Company payment and invoice settings** (central-company-settings-01): open and close both panels; Cash and Bank types stay locked, and an unnamed new account emits no write. Save an exact company-scoped inactive custom cash account, invoice header and modern template, plus Sales/Purchase/Expense number modes and next serials. Return and reopen to verify values without invoices or accounting movement. Compiled mobile and desktop Chromium fixtures only.
+
+**Accounting policy and company management** (central-company-policy-01): exact policy text for all eight sections expands and collapses, and Back returns to Settings. The company management disclosure opens and closes; two confirmations with a mismatched typed company name emit no retirement request. Successful retire/restore remains separately unmapped.
+
+**Stored purchase bill detail** (central-bill-share-01): expand and collapse the exact printed bill, follow its item to the scoped ledger, and return to the same record. Edit quantity to 3 at ₹50.00, apply ₹5.00 discount and ₹40.00 settlement; remaining is ₹105.00. Escape leaves the original ₹100.00 and sends no correction.

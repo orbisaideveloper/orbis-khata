@@ -2,6 +2,7 @@ import { emptyStatementRelay } from './statement-relay-fixture';
 import {defaultSettings} from '../src/accounting/workspace-contract';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { strFromU8, unzipSync } from 'fflate';
 test('bill settings stay collapsed and export the selected Bengali invoice as a PDF', async ({ page }) => {
     test.setTimeout(60000);
@@ -12,11 +13,23 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
     const warehouse = { id: '55555555-5555-4555-8555-555555555555', name: 'Main' };
     const headers = { 'access-control-allow-origin': 'http://127.0.0.1:4187', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' };
     await page.addInitScript(({ customer }) => {
+        const shares: { title?: string; name: string; type: string; sha: string }[] = [];
+        Object.defineProperty(window, 'orbisTestBillShares', { value: shares });
+        Object.defineProperty(navigator, 'canShare', { configurable: true, value: (data: ShareData) => data.files?.length === 1 && data.files[0].type === 'application/pdf' });
+        Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
+            const file = data.files?.[0];
+            if (!file) throw new Error('No PDF file received');
+            const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+            shares.push({title:data.title,name:file.name,type:file.type,sha:Array.from(new Uint8Array(digest)).map(n=>n.toString(16).padStart(2,'0')).join('')});
+            throw new DOMException('Cancelled by fixture', 'AbortError');
+        } });
         localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }));
         localStorage.setItem('orbis-khata-ui-language-v1', 'en');
     }, { customer });
     await page.route('https://admin.example.test/**', route => route.fulfill({ headers, json: { version: 'orbis.customer.v1', customer } }));
     let savedBill: Record<string, any> | null = null
+    const numberRequests: unknown[] = [], inventoryReads: unknown[] = [], corrections:unknown[]=[];
+    let saveRequests = 0;
   await page.route('https://data.example.test/**', async (route) => {
         if(await emptyStatementRelay(route)) return;
 
@@ -25,7 +38,16 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
             return;
         }
         const { operation, input } = route.request().postDataJSON()
-    if(operation==='workspace'&&input.action==='invoice-save')savedBill=input.command.bill;
+    if(operation==='inventory-report')inventoryReads.push(input);
+    if(operation==='workspace'&&input.action==='correct'){corrections.push(input);return route.fulfill({headers,status:400,json:{code:'UNEXPECTED_CORRECTION'}});}
+    if(operation==='workspace'&&input.action==='number-preview'){
+        numberRequests.push(input);
+        if(numberRequests.length===1){
+            await route.fulfill({headers,status:503,json:{error:'number temporarily unavailable'}});
+            return;
+        }
+    }
+    if(operation==='workspace'&&input.action==='invoice-save'){saveRequests++;savedBill=input.command.bill;}
         const results: Record<string, unknown> = {
             companies: [company], masters: { parties: [party], items: [item] },
             report: { balances: {}, ledger_balances: {}, parties: [party], entries: [], count: 0 },
@@ -43,7 +65,17 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
     await page.getByRole('button', { name: 'Purchase', exact: true }).click();
     await expect(page.getByLabel('Modern')).not.toBeVisible();
     await expect(page.getByText('Bill settings',{exact:true})).toHaveCount(0);
+    const numberAlert = page.getByRole('alert').filter({hasText:'Bill number or settings unavailable.'});
+    await expect(numberAlert).toBeVisible();
+    await expect(page.getByLabel('Bill number',{exact:true})).toHaveValue('');
+    expect(numberRequests).toHaveLength(1);
+    expect(saveRequests).toBe(0);
+    await numberAlert.getByRole('button',{name:'Retry number',exact:true}).click();
     await expect(page.getByLabel('Bill number',{exact:true})).toHaveValue('1');
+    await expect(numberAlert).toHaveCount(0);
+    expect(numberRequests).toEqual([numberRequests[0],numberRequests[0]]);
+    expect(numberRequests[0]).toMatchObject({company:company.id,kind:'purchase',action:'number-preview'});
+    expect(saveRequests).toBe(0);
     await expect(page.getByLabel('Bill number',{exact:true})).toHaveAttribute('readonly','');
     await page.getByRole('combobox', { name: 'Party', exact: true }).selectOption(party.id);
     await page.getByLabel('Item name 1', { exact: true }).selectOption(item.id);
@@ -55,6 +87,8 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
     await expect(page.locator('.bill-template-modern')).toBeVisible();
     await page.getByRole('button', { name: 'Confirm & save', exact: true }).click();
     await expect(page.getByText('Bill saved.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share bill', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Open PDF', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Prepare bill PDF', exact: true }).click();
     const button = page.getByRole('button', { name: 'Open PDF', exact: true });
     await expect(button).toBeVisible({ timeout: 30000 });
@@ -63,7 +97,19 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
     await button.click();
     const file = await downloaded;
     expect(file.suggestedFilename()).toMatch(/\.pdf$/u);
-    await file.saveAs(test.info().outputPath('bill.pdf'));
+    const pdfPath=test.info().outputPath('bill.pdf');
+    await file.saveAs(pdfPath);
+    const pdf=await readFile(pdfPath);
+    expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+    await page.getByRole('button',{name:'Share bill',exact:true}).click();
+    const shareCalls=()=>page.evaluate(()=>Reflect.get(window,'orbisTestBillShares'));
+    await expect.poll(shareCalls).toEqual([{
+        title:expect.any(String),name:file.suggestedFilename(),type:'application/pdf',
+        sha:createHash('sha256').update(pdf).digest('hex'),
+    }]);
+    await expect(button).toBeEnabled();
+    await expect(page.getByText('Could not prepare or share the PDF.',{exact:false})).toHaveCount(0);
+    expect(saveRequests).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.getByLabel('More options').click()
   await page.locator('.workspace-menu-panel').getByRole('button',{name:'Ledger',exact:true}).click()
@@ -83,6 +129,25 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
   await page.locator('.professional-ledger tbody td:nth-child(2) button').click()
   const dialog=page.getByRole('dialog',{name:'Entry details'})
   await expect(dialog.locator('.record-items table')).toBeVisible()
+  const preview=dialog.getByText('Print preview',{exact:true});
+  const paper=dialog.locator('.record-print-preview .bill-template-modern');
+  await expect(paper).toBeHidden();
+  await preview.click();
+  await expect(paper).toBeVisible();
+  await expect(paper).toContainText('Purchase invoice');
+  await expect(paper).toContainText(item.name);
+  await expect(paper).toContainText('₹100.00');
+  await preview.click();
+  await expect(paper).toBeHidden();
+  const stockLink=dialog.getByRole('button',{name:item.name,exact:true});
+  await stockLink.click();
+  const drilled=dialog.getByRole('region',{name:'Ledger',exact:true});
+  await expect(drilled.getByRole('heading',{name:item.name,exact:true})).toBeVisible();
+  await expect(drilled.getByText('Unit: litre',{exact:true})).toBeVisible();
+  expect(inventoryReads).toContainEqual({company:company.id,from:'0001-01-01',to:savedBill?.date,offset:0});
+  await drilled.getByRole('button',{name:'Back to list',exact:true}).click();
+  await expect(stockLink).toBeVisible();
+  await expect(drilled).toHaveCount(0);
   const pageBox=await dialog.boundingBox();expect(pageBox?.x).toBe(0);expect(pageBox?.width).toBe(page.viewportSize()?.width)
   await expect(page.locator('.professional-ledger thead th').last()).toHaveText('Actions')
   await expect(page.locator('.professional-ledger tbody td').first()).toHaveText(/\d{2}\.\d{2}\.\d{2}/)
@@ -92,9 +157,20 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
   await expect(dialog.getByLabel('Quantity',{exact:true})).toBeVisible()
   await expect(dialog.locator('fieldset')).toHaveCount(0)
   await expect(dialog.getByLabel('Received / paid',{exact:true})).toBeVisible()
+  await dialog.getByLabel('Quantity',{exact:true}).fill('3');
+  await expect(dialog.locator('.record-edit-lines tbody tr')).toContainText('₹150.00');
+  await dialog.getByLabel('Less / discount',{exact:true}).fill('5');
+  const settlement=dialog.locator('.record-settlement');
+  await expect(settlement.getByText('₹145.00',{exact:true}).first()).toBeVisible();
+  await dialog.getByLabel('Received / paid',{exact:true}).fill('40');
+  await expect(settlement).toContainText(/Remaining\s*₹105\.00/);
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(dialog).not.toBeVisible()
+  expect(corrections).toHaveLength(0);expect(saveRequests).toBe(1);
+  await page.locator('.professional-ledger tbody td:nth-child(2) button').click();
+  await expect(dialog.locator('.record-items tfoot')).toContainText('₹100.00');
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
   expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden')
   await page.getByRole('button',{name:'Back',exact:true}).click()
   await expect(page.getByRole('heading',{name:'At a glance'})).toBeVisible()

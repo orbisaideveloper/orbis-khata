@@ -679,7 +679,7 @@ export function saveNativeStatementRelay(actor: string, value: unknown): Promise
     restoreDeviceLocalSnapshot(snapshot)
   })
 }
-export function readNativeStatementSource(actor: string, scope: import('../customer-view/relay/model').Scope): Promise<import('../customer-view/relay/model').Dataset> {
+export function readNativeStatementSource(actor: string, scope: import('../customer-view/relay/model').Scope, rich = false): Promise<import('../customer-view/relay/model').Dataset> {
   return ordered(async () => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const snapshot = readDeviceLocalSnapshot()
@@ -689,6 +689,6 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
     const state = snapshot.workspaceEvents['android-lottery:state']?.result
     const workspace = await runLottery(state, {method:'getWorkspace',payload:{organizationId:scope.company,view:'compact-v1'}},actor)
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    return projection.lotteryProjection(workspace.result, scope)
+    return projection.lotteryProjection(workspace.result, scope, rich)
   })
 }

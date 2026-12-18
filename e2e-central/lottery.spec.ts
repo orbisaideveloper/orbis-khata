@@ -128,6 +128,7 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  test.setTimeout(90000);
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};let state:unknown={};const methods:string[]=[];let failNextDraft=false;
  const shares:Record<string,unknown>[]=[];
+ const revocations:unknown[]=[];
  const replies=new Map<string,{request:string;result:unknown}>();
  let requestQueue=Promise.resolve();
  const headers={'access-control-allow-origin':new URL(baseURL!).origin,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
@@ -140,6 +141,13 @@ test('independent lottery creates masters, saves daily formulas, receives split 
   if(route.request().method()==='OPTIONS'){await route.fulfill({headers,status:204});return;}
   const {operation,input}=route.request().postDataJSON();if(operation==='companies'||operation==='retired-companies'){await route.fulfill({headers,json:{data:[]}});return;}if(operation==='party-sharing'){
    if(input.action==='list'){await route.fulfill({headers,json:{data:shares}});return;}
+   if(input.action==='revoke'){
+    revocations.push(input);
+    const share=shares.find(row=>row.id===input.id);
+    expect(share).toBeDefined();
+    share!.status='revoked';
+    await route.fulfill({headers,json:{data:{saved:true}}});return;
+   }
    expect(input.action).toBe('invite');expect(input.recipient).toBe('ORB-U-ABCDEFGH');
    const source=await runLottery(state,{method:'getWorkspace',payload:{organizationId:input.organization}},customer.orbisIdentityId,()=>new Date('2026-10-30T10:00:00Z'));
    const party=source.result.parties.find((row:{id:string})=>row.id===input.party);expect(party).toBeDefined();
@@ -179,10 +187,36 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await page.getByRole('button',{name:'Lottery accounts guide',exact:true}).click();
  await expect(guide).toBeVisible();
  const tabs=page.getByLabel('Accounting workspace sections');await tabs.getByRole('button',{name:'Masters',exact:true}).click();
- async function party(type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
+ async function party(type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
  await expect(guide).toBeVisible();
  await party('Seller','Test seller','10');await party('Stockist','Test stockist','9');
  expect(shares).toHaveLength(1);await page.getByRole('button',{name:'Seller',exact:true}).click();await page.getByRole('button',{name:'Test seller',exact:true}).click();await expect(page.getByText('Pending acceptance',{exact:true})).toBeVisible();await expect(page.getByText('ORB-U-ABCDEFGH',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
+ const sellerLink=shares[0];
+ shares.push({...sellerLink,id:'unrelated-link',partyId:'unrelated-party',recipient:'ORB-U-23456789'});
+ await page.getByRole('button',{name:'Test seller',exact:true}).click();
+ const linkPanel=page.locator('.master-party-link');
+ await expect(linkPanel.getByText('ORB-U-ABCDEFGH',{exact:true})).toBeVisible();
+ await expect(linkPanel.getByText('ORB-U-23456789',{exact:true})).toHaveCount(0);
+ await linkPanel.getByRole('button',{name:'Remove link',exact:true}).click();
+ const confirmation=linkPanel.getByRole('alertdialog');
+ await expect(confirmation).toBeVisible();
+ expect(revocations).toEqual([]);
+ await confirmation.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(confirmation).toHaveCount(0);
+ await expect(linkPanel.getByText('Pending acceptance',{exact:true})).toBeVisible();
+ expect(revocations).toEqual([]);
+ await linkPanel.getByRole('button',{name:'Remove link',exact:true}).click();
+ await confirmation.getByRole('button',{name:'Remove link',exact:true}).click();
+ await expect(linkPanel.getByLabel('Customer Orbis ID')).toBeEnabled();
+ await expect(linkPanel.getByLabel('Customer Orbis ID')).toHaveValue('');
+ expect(revocations).toEqual([{action:'revoke',id:sellerLink.id}]);
+ expect(shares[1].status).toBe('pending');
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await page.getByRole('button',{name:'Test seller',exact:true}).click();
+ await expect(linkPanel.getByLabel('Customer Orbis ID')).toBeEnabled();
+ await expect(linkPanel.getByText('ORB-U-ABCDEFGH',{exact:true})).toHaveCount(0);
+ expect(revocations).toHaveLength(1);
+ await page.getByRole('button',{name:'Close',exact:true}).click();
  await tabs.getByRole('button',{name:'Daily entry',exact:true}).click();await page.getByRole('button',{name:'Stockist Purchase',exact:true}).click();
  await page.getByLabel('Test stockist purchase', {exact:true}).fill('100');await page.getByLabel('Test stockist commission amount').fill('40');await page.getByRole('button',{name:'Save table',exact:true}).click();
  await expect.poll(()=>methods.filter(m=>m==='saveDailyStockistEntry').length).toBeGreaterThan(0);

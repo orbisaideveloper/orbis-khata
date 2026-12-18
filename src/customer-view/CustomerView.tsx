@@ -33,6 +33,9 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
     const recentFrom = recent.toISOString().slice(0, 10);
     const [from, setFrom] = useState(recentFrom), [to, setTo] = useState(today), [offset, setOffset] = useState(0);
     const [compact, setCompact] = useState(false);
+    const [relaySelection,setRelaySelection]=useState<{actor?:string;id:string}|null>(null);
+    const relayId=relaySelection?.actor===actor ? relaySelection?.id ?? null : null;
+    const openRelay=(id:string|null)=>{setRelaySelection(id?{actor,id}:null); window.scrollTo(0,0);};
     const [checkedAt, setCheckedAt] = useState<Date | null>(null);
     const revision = useRef(0), pending = useRef(false);
     async function perform(action: () => Promise<void>) {
@@ -164,13 +167,13 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
         : t('back');
     return <section className="scene light-scene active customer-view lottery-customer-shell" aria-label={t('title')}>
  <CustomerHeader language={language} menu={menu && <CustomerR3Menu language={language} onHome={onBack} {...menu}/>}
-   backLabel={backLabel} onBack={home ? onBack : closeStatement}/>
+   backLabel={backLabel} onBack={relayId ? () => openRelay(null) : home ? onBack : closeStatement}/>
  {!home && !compact && <div className="customer-actions lottery-customer-statement-actions">{refreshAction}</div>}
  {showLegacyIntro && <div className="customer-intro"><strong>{t('readonlyTitle')}</strong><p>{t('readonly')}</p></div>}
  {busy && <output>{t('busy')}</output>}{error && <p role="alert">{t('error')}</p>}
- {home && <LotteryStatementHome key={actor} actor={actor} language={language}
+ {home && <LotteryStatementHome key={actor} actor={actor} language={language} selection={relayId} onSelect={openRelay}
    incoming={{ ...shareProps, showEmpty: !busy && !error }}/>}
- {home && <details className="lottery-customer-management">
+ {home && !relayId && <details className="lottery-customer-management">
  <summary>{inLanguage(language, 'লিঙ্ক ও অন্যান্য অপশন', 'लिंक और अन्य विकल्प', 'Links and other options')}</summary>
  <div className="customer-actions">{refreshAction}</div>
  <ShareList {...shareProps} links={links.filter(link => link.status !== 'pending')}/>{relay}
@@ -181,6 +184,6 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
  <label>{t('from')}<input type="date" required disabled={busy} value={from} max={to} onChange={event => changePeriod(event.target.value, to)}/></label><label>{t('to')}<input type="date" required disabled={busy} value={to} min={from} onChange={event => changePeriod(from, event.target.value)}/></label><button type="submit" disabled={busy}>{t('apply')}</button><small>{t('periodHint')}</small></form>}
  {statement && <>{!compact && <p className="customer-checked">{t('checked')}: {checkedAt?.toLocaleString({bn:'bn-IN',hi:'hi-IN',en:'en-IN'}[language], {timeZone:'Asia/Kolkata'})} IST · {t('refreshHint')}</p>}{compact ? <RecentLotteryStatement statement={statement} language={language} onPdfOpened={afterPdfOpened}/> : <StatementView statement={statement} language={language} busy={busy} offset={offset} onPage={page => void perform(() => open(active!, page))}/>}</>}
  {!home && relay}
- <CustomerBottom language={language} onHome={home ? onBack : closeStatement} onBooks={onBooks} onSelect={onSelect}/>
+ <CustomerBottom language={language} onHome={relayId ? () => openRelay(null) : home ? onBack : closeStatement} onBooks={onBooks} onSelect={onSelect}/>
  </section>;
 }
