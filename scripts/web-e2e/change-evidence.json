@@ -31,8 +31,8 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/seller-finalize.ts": {
-      "blob": "95d20b471120ae17c1f0cd5482c64ae06d592b05",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "dab50703314e7f82ba660e0eca02710ecdd48cff",
+      "behavior": "Use the explicit shared type for the existing void predicate; a voided Seller draft remains ineligible for Final Save.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",

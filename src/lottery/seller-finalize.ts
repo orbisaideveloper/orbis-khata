@@ -1,7 +1,10 @@
 import { accountingBusinessDate } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingBusinessDate.ts'
-import { wasVoided } from '../../vendor/foundation-lottery/runtime/accounting-transaction-voids.js'
+import type { wasVoided as WasVoided } from '../../vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts'
+import { wasVoided as wasVoidedRuntime } from '../../vendor/foundation-lottery/runtime/accounting-transaction-voids.js'
 import type { createLotteryAccountingService } from '../../vendor/foundation-lottery/runtime/lottery-accounting-service.js'
 import type { createLotteryStore } from './domain-store.ts'
+
+const wasVoided: typeof WasVoided = wasVoidedRuntime
 
 type Client = ReturnType<typeof createLotteryStore>['client']
 type Service = ReturnType<typeof createLotteryAccountingService>

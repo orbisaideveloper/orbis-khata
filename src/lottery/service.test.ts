@@ -302,3 +302,20 @@ it('posts a new seller entry without waiting for autosave and rejects a stale NE
  expect(books.sales.map((sale:{id:string})=>sale.id)).toEqual([posted.sale.id])
  expect(books.draftSales.map((sale:{id:string})=>sale.id)).toEqual([lateDraft.sale.id])
 })
+
+it('rejects final Save for a voided Seller draft without resurrecting the bill', async () => {
+  const {org, seller} = await fixture()
+  const values = {organizationId:org, partyId:seller.id, occurredAt:'2026-10-30', dispatchQuantity:'10',
+    morningReturnQuantity:'0', dayReturnQuantity:'0', eveningReturnQuantity:'0', commissionPaise:'0'}
+  const draft = await run('createDailySellerDraft', values)
+  const target = {organizationId:org, entityType:'SELLER_SALE', entityId:draft.sale.id}
+  const {previewToken} = await run('previewAccountingVoid', target)
+  await run('voidAccountingTransaction', {...target, previewToken, operationId:'void-seller-before-final'})
+  const before = structuredClone(state)
+  await expect(run('finalizeDailySellerEntry', {...values, saleId:draft.sale.id, expectedStatus:'DRAFT',
+    expectedVersion:draft.sale.syncVersion})).rejects.toThrow('SELLER_FINAL_CONFLICT')
+  expect(state).toEqual(before)
+  const books = await run('getWorkspace', {organizationId:org})
+  expect(books.sales).toEqual([])
+  expect(books.draftSales).toEqual([])
+})
