@@ -350,6 +350,40 @@ test('tablet first open and Android re-entry use the existing wide sign-in layou
     await expect(page.locator('input[name="password"]')).toBeFocused();
 });
 
+test('optional profile details save only on confirmation and survive reload', async ({ page }) => {
+    const updates: unknown[] = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/profile')) updates.push(request.postDataJSON());
+    });
+    await backend(page);
+    await login(page);
+    const openEdit = async () => {
+        await page.getByLabel('More options', { exact: true }).click();
+        await page.getByRole('button', { name: 'Profile', exact: true }).click();
+        await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+    };
+    const phone = page.locator('input[name="alternatePhone"]');
+    const birth = page.locator('input[name="dateOfBirth"]');
+    const gender = page.locator('select[name="gender"]');
+    await openEdit();
+    await phone.fill('+12025550123');
+    await birth.fill('1994-05-12');
+    await gender.selectOption('prefer-not-to-say');
+    expect(updates).toEqual([]);
+    await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(page.getByText('Profile saved to your central account.', { exact: true })).toBeVisible();
+    expect(updates).toEqual([{
+        name: 'Sample customer', address: null, alternatePhone: '+12025550123', dateOfBirth: '1994-05-12', gender: 'prefer-not-to-say',
+    }]);
+    await page.reload();
+    await openEdit();
+    await expect(phone).toHaveValue('+12025550123');
+    await expect(birth).toHaveValue('1994-05-12');
+    await expect(gender).toHaveValue('prefer-not-to-say');
+    await expect(page.getByText('ORBIS ID: ' + customer.displayId, { exact: true })).toBeVisible();
+    expect(updates).toHaveLength(1);
+});
+
 test('shared profile save and reload preserve the central ID', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(navigator,'clipboard',{value:{writeText:async (value:string)=>{
         if(value!=='ORB-U-23456789') throw new Error('Unexpected ID');

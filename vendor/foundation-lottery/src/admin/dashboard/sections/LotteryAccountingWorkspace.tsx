@@ -1,3 +1,4 @@
+import { OwnerLotteryStatement } from '../../../../../../src/lottery/OwnerLotteryStatement';
 import { expenseProfileLabel, lotteryPriorityBalances, type PriorityRow } from "../../../../../../src/lottery/priority-balances";
 import {recoverSellerEntry, readSellerRecoveryWorkspace} from '../../../../../../src/lottery/seller-recovery';
 import {LotterySyncDetails} from "../../../../../../src/lottery/LotterySyncDetails";
@@ -259,21 +260,32 @@ function sumPartySaleQuantity(
 
 function LedgerTransactionHeader({
   includeAccount = false,
+  category,
+  subtype,
 }: {
   includeAccount?: boolean;
+  category?: LedgerBookType;
+  subtype?: string;
 }) {
+  const [business, money, balance] = ledgerAmountHeaders(category, subtype);
   return (
     <thead className="bg-emerald-50/60 text-[7px] uppercase text-slate-500">
       <tr>
         {includeAccount && <th className="px-2 py-2">Account</th>}
         <th className="px-2 py-2">Date</th>
-        <th className="px-2 py-2">Business / Bill</th>
-        <th className="px-2 py-2">Paid / Received / TDS</th>
-        <th className="px-2 py-2">Balance / Net</th>
+        <th className="px-2 py-2">{business}</th>
+        <th className="px-2 py-2">{money}</th>
+        <th className="px-2 py-2">{balance}</th>
         <th className="px-2 py-2">Details</th>
       </tr>
     </thead>
   );
+}
+
+function ledgerAmountHeaders(category?: LedgerBookType, subtype?: string) {
+  if (category === "sale" && subtype === "seller") return ["Gross", "Net bill", "Tickets"];
+  if (category === "seller") return ["Net bill", "Received", "Balance"];
+  return ["Business / Bill", "Paid / Received / TDS", "Balance / Net"];
 }
 
 function paiseInput(value: bigint) {
@@ -2847,7 +2859,7 @@ function LedgerCombinedStatement({
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-100">
         <table className="min-w-[760px] border-collapse text-left text-[9px]">
-          <LedgerTransactionHeader includeAccount />
+          <LedgerTransactionHeader includeAccount category={books[0]?.category} subtype={books[0]?.subtype} />
           <LedgerDateGroupedBody
             groups={dateGroups}
             colSpan={6}
@@ -2920,7 +2932,7 @@ function LedgerDayDetail({
 
       <div className="overflow-x-auto rounded-xl border border-slate-100">
         <table className="min-w-[760px] border-collapse text-left text-[9px]">
-          <LedgerTransactionHeader includeAccount />
+          <LedgerTransactionHeader includeAccount category={books[0]?.category} subtype={books[0]?.subtype} />
           <tbody>
             {rows.map(({ book, transaction }) => (
               <LedgerClickableTransactionRow
@@ -3157,6 +3169,22 @@ function LedgerSelectionContent({
   }
 
   if (!allSelected && selected) {
+    if(selected.category==="seller"&&selected.accountId) {
+      const partyId=selected.accountId;
+      const party=workspace.parties.find(item=>item.id===partyId);
+      const workingBook=party?{
+        ...selected,...makePartyLedgerTransactions(workspace,party,bounds.from,bounds.to,true),
+        typeLabel:"Seller working ledger (includes drafts)",
+      }:null;
+      return <div className="space-y-3">
+        <OwnerLotteryStatement workspace={workspace} partyId={partyId} from={bounds.from} to={bounds.to}/>
+        {workingBook&&<details className="rounded-xl border border-slate-200 px-3 py-2">
+          <summary className="cursor-pointer py-2 font-semibold">Working entries &amp; corrections (includes drafts)</summary>
+          <LedgerStatement book={workingBook} bounds={bounds} onOpenDate={onOpenDate} onOpenTransaction={onOpenTransaction}
+            onEdit={()=>editLedgerSelection({workspace,selected,editParty,editExpense})}/>
+        </details>}
+      </div>;
+    }
     return (
       <LedgerStatement
         book={selected}
@@ -3310,6 +3338,7 @@ function LedgerPanel({
       subtype,
       selectedDate,
       selectedDate,
+      bookType==="seller"&&!allSelected,
     );
     if (allSelected) return dailyBooks;
     return selected
@@ -3598,16 +3627,18 @@ function sellerPartyLedgerEvents(
   workspace: LotteryWorkspace,
   partyId: string,
   to: string,
+  includeDrafts: boolean,
 ) {
   const events: PartyLedgerEvent[] = [];
-  for (const sale of [...workspace.sales, ...workspace.draftSales]) {
+  const sales = includeDrafts ? [...workspace.sales, ...workspace.draftSales] : workspace.sales;
+  for (const sale of sales) {
     if (sale.partyId !== partyId || !throughDate(sale.occurredAt, to)) continue;
     events.push({
       id: `sale-${sale.id}`,
       date: sale.occurredAt,
       business: BigInt(sale.netPayablePaise),
       money: 0n,
-      detail: `${sale.netTickets} tickets · Gross ${formatPaise(
+      detail: `${sale.status==="DRAFT"?"Draft · ":""}${sale.netTickets} tickets · Gross ${formatPaise(
         sale.grossSalesPaise,
       )} · Commission ${formatPaise(sale.commissionPaise)} · TDS ${formatPaise(
         sale.tdsPaise,
@@ -3683,10 +3714,11 @@ function partyLedgerEvents(
   workspace: LotteryWorkspace,
   party: LotteryParty,
   to: string,
+  includeDrafts: boolean,
 ) {
   switch (party.partyType) {
     case "SELLER":
-      return sellerPartyLedgerEvents(workspace, party.id, to);
+      return sellerPartyLedgerEvents(workspace, party.id, to, includeDrafts);
     case "STOCKIST":
     case "SERVICE_STOCKIST":
       return stockistPartyLedgerEvents(workspace, party.id, to);
@@ -3695,13 +3727,22 @@ function partyLedgerEvents(
   }
 }
 
-function partyLedgerTimeline(workspace: LotteryWorkspace, party: LotteryParty, to: string) {
-  const events = partyLedgerEvents(workspace, party, to);
+function partyLedgerTimeline(workspace: LotteryWorkspace, party: LotteryParty, to: string, includeDrafts = true) {
+  const events = partyLedgerEvents(workspace, party, to, includeDrafts);
   const opening = lotteryOpening(party, to);
   if (opening !== 0n && party.openingBalanceDate) {
     events.push({ id: `opening-${party.id}`, date: party.openingBalanceDate, business: opening, money: 0n, detail: "Opening balance" });
   }
-  return events.sort((left, right) => left.date.localeCompare(right.date));
+  return events.sort(party.partyType === "SELLER"
+    ? compareSellerLedgerEvents
+    : (left, right) => left.date.localeCompare(right.date));
+}
+
+function compareSellerLedgerEvents(left: PartyLedgerEvent, right: PartyLedgerEvent) {
+  const dayOrder = dateKey(left.date).localeCompare(dateKey(right.date));
+  if (dayOrder) return dayOrder;
+  const openingOrder = Number(right.id.startsWith("opening-")) - Number(left.id.startsWith("opening-"));
+  return openingOrder || left.date.localeCompare(right.date) || left.id.localeCompare(right.id);
 }
 
 function makePartyLedgerTransactions(
@@ -3709,8 +3750,9 @@ function makePartyLedgerTransactions(
   party: LotteryParty,
   from: string,
   to: string,
+  includeSellerDrafts = false,
 ): { summary: Array<[string, string]>; transactions: LedgerTxn[] } {
-  const allEvents = partyLedgerTimeline(workspace, party, to);
+  const allEvents = partyLedgerTimeline(workspace, party, to, includeSellerDrafts);
   let balance = 0n;
   const transactions: LedgerTxn[] = [];
   for (const event of allEvents) {
@@ -3758,6 +3800,7 @@ function buildPartyLedgerBooks(
   type: Extract<LedgerBookType, "seller" | "stockist" | "customer">,
   from: string,
   to: string,
+  includeSellerDrafts: boolean,
 ): LedgerBook[] {
   const parties = workspace.parties.filter((party) =>
     type === "seller"
@@ -3768,7 +3811,7 @@ function buildPartyLedgerBooks(
         : party.partyType === "CUSTOMER",
   );
   return parties.map((party) => {
-    const ledger = makePartyLedgerTransactions(workspace, party, from, to);
+    const ledger = makePartyLedgerTransactions(workspace, party, from, to, includeSellerDrafts);
     return {
       id: party.id,
       category: type,
@@ -3776,7 +3819,7 @@ function buildPartyLedgerBooks(
       accountId: party.id,
       accountKind: "party",
       name: party.name,
-      typeLabel: ledgerBookLabel(type),
+      typeLabel: type==="seller"&&includeSellerDrafts?"Seller working ledger (includes drafts)":ledgerBookLabel(type),
       summary: ledger.summary,
       transactions: ledger.transactions,
     };
@@ -3829,14 +3872,14 @@ function buildSaleLedgerBooks(
             business: formatPaise(sale.grossSalesPaise),
             money: formatPaise(sale.netPayablePaise),
             balance: `${sale.netTickets} tickets`,
-            detail: `Gross ${formatPaise(sale.grossSalesPaise)} · Commission ${formatPaise(
+            detail: `${sale.status==="DRAFT"?"Draft · ":""}Gross ${formatPaise(sale.grossSalesPaise)} · Commission ${formatPaise(
               sale.commissionPaise,
             )} · TDS ${formatPaise(sale.tdsPaise)}`,
           })),
           summary: [
             ["Tickets", rows.reduce((total, sale) => total + sale.netTickets, 0).toString()],
             ["Gross", formatPaise(sumBigInt(rows.map((sale) => sale.grossSalesPaise)))],
-            ["Net Due", formatPaise(sumBigInt(rows.map((sale) => sale.netPayablePaise)))],
+            ["Net bills", formatPaise(sumBigInt(rows.map((sale) => sale.netPayablePaise)))],
           ],
         });
       });
@@ -4456,12 +4499,13 @@ export function buildLedgerBooks(
   subtype: string,
   from: string,
   to: string,
+  includeSellerDrafts = false,
 ): LedgerBook[] {
   switch (type) {
     case "seller":
     case "stockist":
     case "customer":
-      return buildPartyLedgerBooks(workspace, type, from, to);
+      return buildPartyLedgerBooks(workspace, type, from, to, includeSellerDrafts);
     case "sale":
       return buildSaleLedgerBooks(workspace, subtype, from, to);
     case "purchase":
@@ -4572,7 +4616,7 @@ function LedgerStatement({
 
       <div className="overflow-x-auto rounded-xl border border-slate-100">
         <table className="min-w-[640px] border-collapse text-left text-[9px]">
-          <LedgerTransactionHeader />
+          <LedgerTransactionHeader category={book.category} subtype={book.subtype} />
           <LedgerDateGroupedBody
             groups={dateGroups}
             colSpan={5}

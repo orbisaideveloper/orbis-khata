@@ -195,3 +195,33 @@
 .customer-relay-day-heading button {min-height:44px}
 .customer-relay-day dd {margin:0;text-align:end}
 .customer-relay-day article,.customer-relay-day dl>div,.customer-relay-day .receipt-balance {border-block-end:1px solid #d2ddeb;padding:.34rem 0}
+
+/* Date rows stay compact on phones; money is always the last column. */
+.customer-relay-ledger .customer-table {border:1px solid #c8d9ed;border-radius:10px}
+.customer-relay-ledger .customer-table table {min-width:0;table-layout:fixed;font-size:clamp(.63rem,2.8vw,.95rem);font-variant-numeric:tabular-nums}
+.customer-relay-ledger caption {padding:.45rem .3rem;font-weight:600}
+.customer-relay-ledger :is(td,th) {padding:.38rem .22rem}
+.customer-relay-ledger thead th {background:#e7f0fc;color:#173e75;overflow-wrap:normal;word-break:normal}
+.customer-relay-ledger :is(td,th):not(:first-child) {text-align:end}
+.customer-relay-ledger :is(td,th):last-child {width:25%;font-weight:700;background:#e9f2ff;color:#173e75}
+.customer-relay-ledger tbody th button {padding:.1rem 0;border:0;background:transparent;color:#173e75;text-decoration:underline;font-weight:650;font-size:inherit}
+.customer-relay-ledger .customer-relay-closing {display:flex;justify-content:space-between;gap:.45rem;background:#124780;color:#fff;border-radius:8px;padding:.6rem .65rem}
+.customer-relay-period {font-size:.85rem;color:#385672}
+.customer-relay-day .customer-relay-day-heading button {background:#eef5fd;color:#123b70;border:1px solid #bdd2e8;border-radius:8px;font-weight:700}
+.customer-relay-day .receipt-balance:last-child {background:#e9f2ff;color:#173e75;border-radius:6px;padding:.55rem .45rem}
+.customer-relay-local-time {display:block;color:#385672;text-align:end;font-size:.8rem;font-variant-numeric:tabular-nums}
+
+.customer-relay-statement-heading {display:flex;justify-content:space-between;align-items:start;gap:.45rem}
+.customer-relay-statement-heading>div {min-width:0}
+.customer-relay-statement-heading button {flex-shrink:0;min-height:44px;padding:.35rem .55rem;border:1px solid #9dbbd6;border-radius:8px;background:#f5faff;color:#173e75;font-size:.8rem;font-weight:650}
+.customer-relay-ledger {scroll-margin-block-start:65px}
+.customer-relay-ledger .customer-table thead th {overflow-wrap:anywhere}
+.customer-relay-day {font-size:.87rem;line-height:1.24}
+.customer-relay-day :is(h3,h4) {margin:0;font-size:1em}
+.customer-relay-day :is(dl,p) {margin:.15rem 0}
+.customer-relay-day :is(article,dl>div,.receipt-balance) {padding:.22rem .18rem}
+.customer-relay-day article dl>div {padding-inline:0}
+.customer-relay-day .receipt-balance:last-child {padding:.4rem .3rem}
+.customer-relay-ledger th abbr {text-decoration:none}
+.customer-relay-ledger .customer-table :is(td,th) {padding:.32rem .19rem;vertical-align:middle}
+.customer-relay-ledger .customer-table thead th {font-size:clamp(.61rem,2.65vw,.9rem)}

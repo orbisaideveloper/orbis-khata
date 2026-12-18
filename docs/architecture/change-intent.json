@@ -1,98 +1,218 @@
 {
   "schema": 1,
-  "base": "5db26dc7156b7df7201a682baa94877599b35aa8",
+  "base": "9b84b56ae827144f513c6eb909f822d3143e5151",
   "reviewedObjects": {
-    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:aefd0015a9c79b315324a455238806685c92a8b6",
+    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:3ea9fab8c68e2375988e8dda3c87c9d97ea3592a",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/overview.spec.ts": "100644:08b7b179d553f3584cb6d4c96b3b559afd19045e",
-    "scripts/web-e2e/acceptance.json": "100644:de97db2e7654dfdb3603a91496fdc26a424e90b1",
-    "scripts/web-e2e/change-evidence.json": "100644:bc92644630ffc1d6746fd35dce15313c37f1d42f",
-    "scripts/web-e2e/control-register.json": "100644:687b0bd60f937d70e4c9a8710ad1318fe6c6d66d",
-    "scripts/web-e2e/features.json": "100644:5f8466eebc41848c3974a0ebdf5ee5bb9edb8032",
-    "src/customer-view/relay/sync.test.ts": "100644:881aa140b1e36a5dd1e23fcffc47e8dd6dc17438",
-    "src/customer-view/relay/sync.ts": "100644:8343f39fbd0c8e34ff48519ae46bf7d9701d748f"
+    "e2e-central/account.spec.ts": "100644:4735df6c283acff51b23a8e99f67db0ab7b8573b",
+    "e2e-central/expense-opening.spec.ts": "100644:6eae28088dcacbeb201ab713302750f4c112ec65",
+    "e2e-central/lottery.spec.ts": "100644:d431668177f46be7339f72f07868a7968228e8e3",
+    "e2e-central/masters.spec.ts": "100644:785e5778ad55f02c671a16094b1ceff90559994c",
+    "e2e-central/seller-statement-parity.spec.ts": "100644:d52ed51616ac5001ab2748ed6e64239737fb4e23",
+    "e2e-central/statement-relay.spec.ts": "100644:c2b9dce94420425140c17aadb7ffffeb272a6d8f",
+    "scripts/web-e2e/acceptance.json": "100644:0bfb1fc47c58fa997893eeee7231375d1d0d7163",
+    "scripts/web-e2e/change-evidence.json": "100644:607fe2a2f19f6b482379c82d80835bff4a1a6895",
+    "scripts/web-e2e/control-register.json": "100644:87bc1324194984893d64f7732e588a81bb2686e9",
+    "scripts/web-e2e/controls.json": "100644:eeb664285811393a74c40b6b499022aea273e75a",
+    "scripts/web-e2e/features.json": "100644:05df20decc5f1c4beb2971cf20b98175edb8be61",
+    "src/customer-view/LotteryStatementHome.tsx": "100644:b3c1f054a0ff7d0eb1b5a688903d1d3cb35ad441",
+    "src/customer-view/recent-lottery-statement.css": "100644:622fc2b8f66b1c3c730b09f7dc195a7e302d0092",
+    "src/customer-view/relay/LotteryRelayLedger.test.tsx": "100644:abdc898afde8d0650c966bcadca9eb07c1021e7d",
+    "src/customer-view/relay/LotteryRelayLedger.tsx": "100644:416f46681f20168eff844725f517b2ea85fbf796",
+    "src/lottery/OwnerLotteryStatement.tsx": "100644:c1f27a0ff65a6f5655b33951a2bb3c3735ff7372",
+    "src/lottery/seller-ledger.test.ts": "100644:8e1f51eba9dab0e9a9109c176aad7693b0292746",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:3c08e09c657afd50de1b3e68bf8cdc23bcdc8f20"
   },
   "groups": [
     {
       "paths": [
-        "docs/PLAYWRIGHT_WEB_E2E.md",
         "docs/architecture/change-intent.json",
-        "e2e-central/overview.spec.ts",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/features.json"
+        "e2e-central/account.spec.ts"
       ],
       "features": [
-        "KB-REPORTS",
-        "ROOT-ROUTES"
+        "AUTH-SESSION"
       ],
       "controls": [
-        "src/WorkspaceCards.tsx#7dac067c026a4d1a",
-        "src/accounting/AccountBreakdown.tsx#b272dca82f702da7",
-        "src/accounting/OverviewDetails.tsx#cd8241b03de8eabe",
-        "src/accounting/OverviewDetails.tsx#9e82af42bf8cfac3"
+        "src/profile/CommonAccountProfile.tsx#57418ad08e53a273",
+        "src/profile/CommonAccountProfile.tsx#93aa7ba4754e895e",
+        "src/profile/CommonAccountProfile.tsx#808ec3bc5e3a950d"
       ],
       "views": [
         "B03",
-        "B08"
-      ],
-      "tests": [
-        "e2e-central/overview.spec.ts",
-        "src/WorkspaceCards.test.tsx",
-        "src/accounting/AccountBreakdown.test.tsx",
-        "src/accounting/overview-model.test.ts",
-        "src/accounting/report-pages.test.ts"
-      ],
-      "evidence": [
-        "docs/PLAYWRIGHT_WEB_E2E.md",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "Cash overview Retry and all-account reset had no proven scenario association; the shared launcher also needed an exact Khata example.",
-      "intent": "Bind four existing UI controls to executed overview evidence without changing the app.",
-      "behavior": "Open the exact company, suppress partial cash movement on revision mismatch, retry the same range, select Reserve cash and reset to All accounts.",
-      "contract": "Synthetic same-company controlled report at offset 50 requires the original journal revision; no production connection.",
-      "persistence": "Read-only browser fixture for the new assertions. No changes to accounting writers or storage.",
-      "verification": "Execute both compiled central profiles, cash model and related tests; ensure mappings only changed for proved controls.",
-      "reviewNotes": "Khata callback is one proven launcher variant only. Real Android and other open control variants are not inferred.",
-      "scopeReason": "Owner authorized continued local mapping while Actions run without a new push.",
-      "testReason": "Prove a concrete same-scope recovery and account-boundary behavior rather than counting JSX existence.",
-      "syncV2": "NONE",
-      "syncReason": "Test and registry only. No change to financial engine, storage, network or sync."
-    },
-    {
-      "paths": [
-        "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/relay/sync.test.ts",
-        "src/customer-view/relay/sync.ts"
-      ],
-      "features": [
-        "CUST-RELAY"
-      ],
-      "controls": [],
-      "views": [
-        "B05",
         "B07",
         "B08"
       ],
       "tests": [
-        "src/customer-view/relay/sync.test.ts",
-        "e2e-central/statement-relay.spec.ts"
+        "e2e-central/account.spec.ts",
+        "src/profile/common-profile.test.ts",
+        "src/profile/common-profile-ui.test.tsx"
       ],
       "evidence": [
+        "docs/PLAYWRIGHT_WEB_E2E.md",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/features.json"
+      ],
+      "problem": "Three optional account fields lacked explicit executable mapping.",
+      "intent": "Verify existing optional profile field behavior without changing runtime.",
+      "behavior": "No write while editing; one exact scoped Save, same identity, all values survive reload.",
+      "contract": "Synthetic central-account requests only; immutable contact fields and actor identity remain outside the write.",
+      "persistence": "Test fixture only. No production data or database writes.",
+      "verification": "Two Chromium profiles, focused account profile units, register validation and exact local OLAB.",
+      "reviewNotes": "Physical Android and live account services are not claimed.",
+      "scopeReason": "Continuation of owner-requested local UI mapping; no push.",
+      "testReason": "Counts the three inputs only when exact Save and reload assertions pass.",
+      "syncV2": "NONE",
+      "syncReason": "Test and metadata only."
+    },
+    {
+      "paths": [
+        "e2e-central/masters.spec.ts"
+      ],
+      "features": [
+        "KB-MASTERS",
+        "ROOT-ROUTES"
+      ],
+      "views": [
+        "B03",
+        "B04",
+        "B08"
+      ],
+      "controls": [
+        "src/demo/Masters.tsx#9a79be2e2bc7ce2c",
+        "src/demo/Masters.tsx#f7e01335c1800c74",
+        "src/demo/Masters.tsx#07a6f7ec3f1a2b1a",
+        "src/WorkspaceMenu.tsx#22fe837307e109ad",
+        "src/demo/Masters.tsx#c47dd86f0451b4fc"
+      ],
+      "tests": [
+        "e2e-central/masters.spec.ts",
+        "src/demo/Masters.test.tsx",
+        "src/books-services-api.test.ts",
+        "src/master-input.test.ts"
+      ],
+      "evidence": [
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "docs/PLAYWRIGHT_WEB_E2E.md",
+        "scripts/web-e2e/features.json"
+      ],
+      "problem": "Saved party selection, selectable relationship and shared navigation lacked direct control associations.",
+      "intent": "Record exact test-backed mappings without app changes.",
+      "behavior": "Reuse same party without new write; save and reload the intended supplier opening direction and exact values; open three expected routes. Item removal uses two confirmations; cancellations send nothing and exact removal survives reload.",
+      "contract": "Synthetic company and identity only.",
+      "persistence": "Existing UI logic unchanged; no production writes.",
+      "verification": "Both Chromium profiles, scoped Masters component suites, register and clean local OLAB.",
+      "reviewNotes": "No claim for every menu item or physical Android. Shared registry paths also retain the prior profile associations; the profile test and intent are separately bound above.",
+      "scopeReason": "Owner requested continued local mapping.",
+      "testReason": "A complete handler-to-outcome association with negative and readback assertions. Item branch asserts both cancellation boundaries and exact company/item deletion.",
+      "syncV2": "NONE",
+      "syncReason": "Test and registry only."
+    },
+    {
+      "paths": [
+        "e2e-central/expense-opening.spec.ts",
+        "scripts/web-e2e/features.json"
+      ],
+      "features": [
+        "KB-EXPENSES"
+      ],
+      "controls": [
+        "src/expense-profiles/ExpenseProfiles.tsx#8e4cd1c363d76e29",
+        "src/expense-profiles/ExpenseProfiles.tsx#eb7230141a98a5e2",
+        "src/expense-profiles/ExpenseProfiles.tsx#49c04266d1a1df0c",
+        "src/expense-profiles/ExpenseProfiles.tsx#b5d538884d1b417d"
+      ],
+      "views": [
+        "B03",
+        "B04",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/expense-opening.spec.ts",
+        "src/expense-profiles/ExpenseProfiles.test.tsx",
+        "src/expense-profiles/model.test.ts",
+        "src/expense-profiles/optional-expenses.test.tsx"
+      ],
+      "evidence": [
+        "docs/PLAYWRIGHT_WEB_E2E.md",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/features.json"
+      ],
+      "problem": "The pre-existing expense opening disclosure, direction, amount and date lacked direct executable mapping.",
+      "intent": "Bind only proven UI behavior; no product changes.",
+      "behavior": "Open and collapse, save one signed historical amount and exact date, reopen after reload, and discard an edit with no journal activity.",
+      "contract": "Exact synthetic company and profile with signed integer minor units; no cross-company read or write.",
+      "persistence": "Fixture invokes the real expense profile model, never a production write.",
+      "verification": "Compiled Central mobile and desktop, adjacent components/model, register, reviewed tree and exact OLAB.",
+      "reviewNotes": "Physical Android and hosted accounts stay outside this evidence; previous mapping evidence is preserved.",
+      "scopeReason": "Continue owner-requested local UI mapping without publication.",
+      "testReason": "Each promoted control is traced to exact stored state and a no-write cancellation or disclose boundary.",
+      "syncV2": "NONE",
+      "syncReason": "Test and registry only."
+    },
+    {
+      "paths": [
+        "docs/PLAYWRIGHT_WEB_E2E.md",
+        "e2e-central/lottery.spec.ts",
+        "e2e-central/seller-statement-parity.spec.ts",
+        "e2e-central/statement-relay.spec.ts",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "src/customer-view/LotteryStatementHome.tsx",
+        "src/customer-view/recent-lottery-statement.css",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.tsx",
+        "src/lottery/OwnerLotteryStatement.tsx",
+        "src/lottery/seller-ledger.test.ts",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx"
+      ],
+      "features": [
+        "LOT-ORG",
+        "CUST-RELAY"
+      ],
+      "controls": [
+        "src/customer-view/relay/LotteryRelayLedger.tsx#804dac7ab752c5b5",
+        "src/customer-view/relay/LotteryRelayLedger.tsx#25e351496588c0c2",
+        "src/customer-view/relay/LotteryRelayLedger.tsx#e28e0fe042d71f84",
+        "src/customer-view/relay/LotteryRelayLedger.tsx#baf56809bead6a1e",
+        "src/customer-view/relay/LotteryRelayLedger.tsx#64ff5f438f5347cb"
+      ],
+      "views": [
+        "B03",
+        "B04",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/seller-statement-parity.spec.ts",
+        "e2e-central/statement-relay.spec.ts",
+        "e2e-central/lottery.spec.ts",
+        "src/lottery/seller-ledger.test.ts",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/customer-view/LotteryStatementHome.test.tsx"
+      ],
+      "evidence": [
+        "docs/PLAYWRIGHT_WEB_E2E.md",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
         "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Quality #420 Sonar S3776 flags receive cognitive complexity 17, limit 15.",
-      "intent": "Name and extract the existing one-time rich reset and actor gate without changing control flow or financial results.",
-      "behavior": "Keep existing save-then-active-then-resync; failed saves and actor changes never send a reset. Existing pull/save/ACK and exact party/owner scope remain unchanged.",
-      "contract": "No wire/DB/API/production settings changes; no extra request. All data and examples are synthetic.",
-      "persistence": "Keep durable link marker and exact projection; existing acknowledged v1 data remains. Preserve crash and retry semantics.",
-      "verification": "Focused unit tests for failed persistence and actor switch, existing exact request sequence and hosted mapping; independent compact compiled browser scenarios for relay and cash overview.",
-      "reviewNotes": "Do not weaken the Sonar gate or claim hosted Sonar green from local evidence.",
-      "scopeReason": "Owner approved one combined main update including the four existing mapped views; no application deployment warranted.",
-      "testReason": "Prove meaningful order and forbidden network effects instead of relying on mere control activation.",
+      "problem": "Sales-only projections appear under paid and balance headers; automated statement is visually different from the compact approved reference and recipient could show unbounded history.",
+      "intent": "Share one compact dated statement renderer with owner posted ledger and customer read-only copy without auto-posting saved drafts.",
+      "behavior": "Sales labels map to gross, net bill and count; Seller shows exact posted bill minus scoped receipts and past carry. Operational saved drafts stay available in a separate owner disclosure. Recipient shows latest 20 calendar dates only; owner can select period and see real timestamps. Both use scoped PDF and date detail.",
+      "contract": "No data/wire or Edge schema changes. Owner-local timestamps are never included in shared copy. Canonical posted party projection remains stable.",
+      "persistence": "No accounting record changes or new client writes. PDF contains selected scoped data only.",
+      "verification": "Covered in compiled mobile/desktop, exact amount units, scoped PDF, register and exact cold OLAB. Independent phone preview synthetic only.",
+      "reviewNotes": "Historical Seller Sales headers predate Dec 8. The approved previous compact linked view is separate; receipt recovery and actual device test remain outside.",
+      "scopeReason": "User authorized local phone preview and accounting verification, not push.",
+      "testReason": "Tests cover same-party/different-account amounts, draft exclusion and preservation, time/window bounds, PDF and misleading seller columns.",
       "syncV2": "NONE",
-      "syncReason": "Read-only linked-statement protocol remains as-is, no full-book Sync v2 activation."
+      "syncReason": "Display and canonical read-only owner projection; no transport writer, activation, persistence or migration."
     }
   ]
 }

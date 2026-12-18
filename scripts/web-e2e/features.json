@@ -13,7 +13,8 @@
       "positive": [
         "central-account-01",
         "central-account-02",
-        "central-account-06"
+        "central-account-06",
+        "central-profile-optional-fields-01"
       ],
       "negative": [
         "central-account-03"
@@ -145,10 +146,12 @@
       "ui": "Master survives reload and delete confirmation is required",
       "backend": "Scoped mutation targets the selected master",
       "positive": [
-        "central-masters-01"
+        "central-masters-01",
+        "central-masters-item-removal-01"
       ],
       "negative": [
-        "central-masters-01"
+        "central-masters-01",
+        "central-masters-item-removal-01"
       ],
       "boundary": [],
       "status": "PARTIAL",
@@ -190,6 +193,7 @@
       "ui": "Show exact amounts and distinguish optional schedule",
       "backend": "Payments are allocated to the designated expense",
       "positive": [
+        "central-scheduled-opening-01",
         "central-optional-expenses-01",
         "central-optional-expenses-02",
         "central-optional-expenses-03",
@@ -198,11 +202,13 @@
         "central-khata-expense-line-correction-01"
       ],
       "negative": [
+        "central-scheduled-opening-01",
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
         "central-khata-expense-line-correction-01"
       ],
       "boundary": [
+        "central-scheduled-opening-01",
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
         "central-optional-expenses-01",

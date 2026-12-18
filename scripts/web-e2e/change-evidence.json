@@ -298,18 +298,20 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "99ed0c683486c3c48fed8eb2a7112a2bc4027dd1",
-      "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes.",
-      "scenarios": [
-        "central-lottery-01",
-        "DB-PARTY-SHARING-01"
-      ],
+      "blob": "3c08e09c657afd50de1b3e68bf8cdc23bcdc8f20",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
       "tests": [
+        "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
         "src/lottery/service.test.ts"
       ],
+      "scenarios": [
+        "central-lottery-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only in-memory priority projection on the existing owner-scoped workspace; backup, writes, Edge and Sync v2 untouched."
+      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -2425,17 +2427,18 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "206270fcccef6d434808bb5501a78cdb1dc5f5da",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
-      "scenarios": [
-        "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
-      ],
+      "blob": "b3c1f054a0ff7d0eb1b5a688903d1d3cb35ad441",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
       "tests": [
         "src/customer-view/LotteryStatementHome.test.tsx"
       ],
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01",
+        "central-seller-statement-parity-01"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/customer-view/RecentLotteryStatement.tsx": {
       "blob": "0c0105600bb579924930e8a3775fa8ed0ad27ef5",
@@ -2452,17 +2455,18 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "32d616262d59f94261c27469b4e98f5f95812ae2",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
+      "blob": "622fc2b8f66b1c3c730b09f7dc195a7e302d0092",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "tests": [
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx"
+      ],
       "scenarios": [
         "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
-      ],
-      "tests": [
-        "src/customer-view/LotteryStatementHome.test.tsx"
+        "central-statement-relay-publish-01",
+        "central-seller-statement-parity-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/customer-view/contract.ts": {
       "blob": "4304af2b6aa87f205760c717edc6eba3b8080453",
@@ -2740,17 +2744,18 @@
       "reuse": "Existing DB-KHATA-01 checks exact linked reversal and stable retry on the persisted boundary. The new hook test plus both existing detail suites assert dismissal and duplicate-submit behavior without rewriting the correction command."
     },
     "src/customer-view/relay/LotteryRelayLedger.tsx": {
-      "blob": "7f2bd5a184831f5f89b17c1f713a883e74813e14",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail.",
-      "scenarios": [
-        "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
-      ],
+      "blob": "416f46681f20168eff844725f517b2ea85fbf796",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-publish-01",
+        "central-seller-statement-parity-01"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/customer-view/relay/model.ts": {
       "blob": "736aefe3ec2e1e1f8ef0715887bb32e93cc0828c",
@@ -2778,6 +2783,18 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+    },
+    "src/lottery/OwnerLotteryStatement.tsx": {
+      "blob": "c1f27a0ff65a6f5655b33951a2bb3c3735ff7372",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "tests": [
+        "src/lottery/seller-ledger.test.ts"
+      ],
+      "scenarios": [
+        "central-seller-statement-parity-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     }
   }
 }

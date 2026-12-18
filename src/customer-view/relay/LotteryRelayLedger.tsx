@@ -3,16 +3,25 @@ import { money } from '../../accounting/model'
 import { inLanguage } from '../../localize'
 import type { Language } from '../../i18n'
 import { paymentFields, type Dataset, type Row } from './model'
+import { reservePdfWindow } from '../../native/open-document'
+import '../recent-lottery-statement.css'
 
 type T = (bn:string, hi:string, en:string)=>string
 type Day = { date:string; bills:Row[]; payments:Row[]; billed:bigint; paid:bigint; balance:bigint; commission?:bigint }
+type OwnerView = Readonly<{from?:string; times?:Readonly<Record<string,string>>}>
+const customerWindow = 20
+function lotteryStatementFrom(through:string,days:number) {
+  const date=new Date(through+'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate()-days+1)
+  return date.toISOString().slice(0,10)
+}
 const compare = new Intl.Collator('en', {numeric:true}).compare
 
 export function lotteryRelayDays(dataset: Dataset, through: string) {
   const accounts = new Map<Row['account'],Map<string,Day>>()
   const balances = new Map<Row['account'],bigint>()
   const ordered = dataset.rows.filter(row=>row.date<=through).sort((a,b)=>
-    a.date.localeCompare(b.date) || compare(a.reference,b.reference) || a.id.localeCompare(b.id))
+    a.date.localeCompare(b.date) || Number(b.kind==='opening')-Number(a.kind==='opening') || compare(a.reference,b.reference) || a.id.localeCompare(b.id))
   for (const row of ordered) {
     const balance=(balances.get(row.account)??0n)+BigInt(row.amount)
     balances.set(row.account,balance)
@@ -77,39 +86,99 @@ function DayPayment({row,number,t,language}: Readonly<{row:Row;number?:number;t:
   </article>
 }
 
-export function LotteryRelayLedger({dataset,through,language}: Readonly<{dataset:Dataset;through:string;language:Language}>) {
+export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{dataset:Dataset;through:string;language:Language;owner?:OwnerView}>) {
   const [selected,setSelected]=useState<{account:Row['account'];date:string}>()
-  const [limit,setLimit]=useState(20)
+  const [limit,setLimit]=useState(customerWindow)
   const dialog=useRef<HTMLDialogElement>(null)
+  const exporting=useRef(false)
+  const [pdfFailed,setPdfFailed]=useState(false)
   const t:T=(bn,hi,en)=>inLanguage(language,bn,hi,en)
   const {sections,balances}=lotteryRelayDays(dataset,through)
-  const day=sections.find(section=>section.account===selected?.account)?.days.find(item=>item.date===selected?.date)
+  const from=owner?owner.from??'0001-01-01':lotteryStatementFrom(through,customerWindow)
+  // Restrict the dates shown, not the input used to carry earlier balances forward.
+  const visible=sections.map(section=>({...section,days:section.days.filter(item=>item.date>=from)}))
+  const day=visible.find(section=>section.account===selected?.account)?.days.find(item=>item.date===selected?.date)
+  const ownerTime=(row:Row)=>{
+    const timestamp=owner?.times?.[row.id]
+    if(!timestamp || !timestamp.includes('T')) return null
+    const date=new Date(timestamp)
+    if(Number.isNaN(date.getTime())) return null
+    return <time className="customer-relay-local-time" dateTime={timestamp}>{new Intl.DateTimeFormat(language+'-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(date)} IST</time>
+  }
   const balance=t('ব্যালেন্স','शेष','Balance')
   const netBill=t('নেট বিল','नेट बिल','Net bill')
   const caption=t('লটারির লেজার','लॉटरी का खाता','Lottery ledger')
+  const accountText=(account:Row['account'])=>account==='receivable'
+    ?t('দিতে হবে / অগ্রিম','देना है / अग्रिम','Due / advance')
+    :t('পাওনা / অগ্রিম','पाना है / अग्रिम','Receivable / advance')
+  const headings=[t('তারিখ','तारीख','Date'),netBill,t('নেট কমিশন','शुद्ध कमीशन','Net commission'),t('পেমেন্ট','भुगतान','Payment'),balance]
+  const closing=t('শেষ ব্যালেন্স','अंतिम शेष','Closing balance')
+  function dayAmounts(item:Day) {
+    return [item.bills.length?moneyText(item.billed,language):'—',
+      item.commission===undefined?'—':moneyText(item.commission,language),
+      item.payments.length?moneyText(item.paid,language):'—',moneyText(item.balance,language)]
+  }
+  async function savePdf() {
+    if (exporting.current) return
+    exporting.current=true
+    setPdfFailed(false)
+    const target=reservePdfWindow()
+    try {
+      const {exportLedger}=await import('../../accounting/ledger-export')
+      const showAccount=visible.length>1
+      const rows=visible.flatMap(({account,days})=>days.map(item=>[
+        ...(showAccount?[accountText(account)]:[]),localized(compact(item.date),language),...dayAmounts(item),
+      ]))
+      const result=await exportLedger({
+        name:dataset.scope.partyName,
+        statementHeading:{issuer:dataset.scope.companyName,partyLabel:caption},
+        from:localized(compact(from==='0001-01-01'?(dataset.rows.map(row=>row.date).filter(date=>date<=through).sort()[0]??through):from),language),
+        to:localized(compact(through),language),
+        headings:[...(showAccount?[t('হিসাব','खाता','Account')]:[]),...headings],
+        rows,totals:balances.flatMap(([account,value])=>[showAccount?closing+' · '+accountText(account):closing,moneyText(value,language)]),
+        numberedA4:true,landscape:true,
+      },'pdf',target)
+      if(result==='no-viewer')setPdfFailed(true)
+    } catch {
+      target?.close()
+      setPdfFailed(true)
+    } finally {exporting.current=false}
+  }
   return <section className="customer-relay-ledger" aria-label={caption}>
-    <h2>{caption}</h2><p>{dataset.scope.companyName} · {dataset.scope.partyName}</p>
-    {sections.length===0&&<p>{t('লেনদেন নেই।','कोई लेन-देन नहीं।','No transactions.')}</p>}
-    {sections.map(({account,days})=><div className="customer-table" key={account}><table>
-      <caption>{account==='receivable'?t('আপনার দিতে হবে / অগ্রিম','आपको देना है / अग्रिम','You owe / advance'):t('আপনার পাওনা / অগ্রিম','आपको मिलेगा / अग्रिम','You receive / advance')}</caption>
-      <thead><tr>{[t('তারিখ','तारीख','Date'),netBill,t('নেট কমিশন','शुद्ध कमीशन','Net commission'),t('পেমেন্ট','भुगतान','Payment'),balance].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{days.slice(0,limit).map(item=><tr key={item.date}>
+    <header className="customer-relay-statement-heading">
+      <div><h2>{caption}</h2><p>{dataset.scope.companyName} · {dataset.scope.partyName}</p></div>
+      <button type="button" onClick={()=>{void savePdf()}}>{t('PDF সংরক্ষণ করুন','PDF सहेजें','Save PDF')}</button>
+    </header>
+    {pdfFailed&&<p role="alert">{t('PDF খোলা যায়নি।','PDF नहीं खुल सका।','PDF could not be opened.')}</p>}
+    <p className="customer-relay-period">{owner
+      ?owner.from&&owner.from!=='0001-01-01'
+        ?localized(owner.from===through?compact(through):compact(owner.from)+' – '+compact(through),language)
+        :t('এই তারিখ পর্যন্ত সব হিসাব','इस तारीख तक सभी लेन-देन','All entries through')+' '+localized(compact(through),language)
+      :t('শেষ ২০ দিনের হিসাব','पिछले २० दिनों का विवरण','Last 20 days')}</p>
+    {!visible.some(section=>section.days.length>0)&&<p>{t('এই সময়ে লেনদেন নেই।','इस अवधि में कोई लेन-देन नहीं।','No transactions in this period.')}</p>}
+    {visible.filter(({days})=>days.length>0).map(({account,days})=><div className="customer-table" key={account}><table>
+      <caption>{accountText(account)}</caption>
+      <thead><tr>{headings.map((label,index)=><th key={label} scope="col" aria-label={label}>
+        {index===2&&language==='en'?<abbr title={label}>Net comm.</abbr>:label}
+      </th>)}</tr></thead>
+      <tbody>{(owner?days.slice(0,limit):days).map(item=><tr key={item.date}>
         <th scope="row"><button type="button" onClick={()=>{setSelected({account,date:item.date});dialog.current?.showModal()}}>{localized(compact(item.date),language)}</button></th>
-        <td>{item.bills.length?moneyText(item.billed,language):'—'}</td><td>{item.commission===undefined?'—':moneyText(item.commission,language)}</td>
-        <td>{item.payments.length?moneyText(item.paid,language):'—'}</td><td>{moneyText(item.balance,language)}</td>
+        {dayAmounts(item).map((value,index)=><td key={headings[index]}>{value}</td>)}
       </tr>)}</tbody>
     </table></div>)}
-    {sections.some(({days})=>days.length>limit)&&<button type="button" onClick={()=>setLimit(limit+20)}>{t('আরও তারিখ','और तारीखें','More dates')}</button>}
-    {balances.map(([account,value])=><p key={account} className="receipt-balance">{t('শেষ ব্যালেন্স','अंतिम शेष','Closing balance')}: <strong>{moneyText(value,language)}</strong></p>)}
+    {owner&&visible.some(({days})=>days.length>limit)&&<button type="button" onClick={()=>setLimit(limit+customerWindow)}>{t('আরও তারিখ','और तारीखें','More dates')}</button>}
+    {balances.map(([account,value])=><p key={account} className="receipt-balance customer-relay-closing">{closing}: <strong>{moneyText(value,language)}</strong></p>)}
     <dialog ref={dialog} className="customer-relay-day" aria-label={t('দিনের বিস্তারিত','दिन का विवरण','Day details')} onClose={()=>setSelected(undefined)}>
       <div className="customer-relay-day-heading"><h3>{selected&&localized(compact(selected.date),language)}</h3><button type="button" onClick={()=>dialog.current?.close()}>{t('বন্ধ করুন','बंद करें','Close')}</button></div>
       {day&&<>
         {day.bills.map((row,index)=><article key={row.id}>
           {day.bills.length>1&&<h4>{t('বিল','बिल','Bill')} {localized(String(index+1),language)} <span>{moneyText(row.amount,language)}</span></h4>}
-          <DayBill row={row} t={t} language={language}/>
+          {ownerTime(row)}<DayBill row={row} t={t} language={language}/>
         </article>)}
         <p className="receipt-balance"><span>{t('আজকের বিল','आज का बिल','Today’s bill')}</span> <strong>{moneyText(day.billed,language)}</strong></p>
-        {day.payments.map((row,index)=><DayPayment key={row.id} row={row} number={day.payments.length>1?index+1:undefined} t={t} language={language}/>)}
+        {day.payments.map((row,index)=><div className="customer-relay-payment" key={row.id}>
+          <DayPayment row={row} number={day.payments.length>1?index+1:undefined} t={t} language={language}/>{ownerTime(row)}
+        </div>)}
         <p className="receipt-balance"><span>{t('আজ মোট পেমেন্ট','आज का कुल भुगतान','Total payments that day')}</span> <strong>{moneyText(day.paid,language)}</strong></p>
         <p className="receipt-balance"><span>{t('সেদিনের পার্থক্য','दिन का अंतर','Day difference')}</span> <strong>{moneyText(day.billed-day.paid,language)}</strong></p>
         <p className="receipt-balance"><span>{balance}</span> <strong>{moneyText(day.balance,language)}</strong></p>

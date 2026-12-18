@@ -114,6 +114,22 @@
       "dependency": "Hosted production acceptance is separate"
     },
     {
+      "id": "central-profile-optional-fields-01",
+      "suite": "central",
+      "module": "identity",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "optional profile details save only on confirmation and survive reload",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Alternate phone, birth date and privacy gender choice do not post during editing. One exact profile update preserves identity and restores all three values after reload.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
       "id": "central-payment-recovery-01",
       "suite": "central",
       "module": "business-billing",
@@ -345,7 +361,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact.",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact. Populated Seller Sales identifies gross, net bill and ticket count as separate fields and never labels tickets as payable balance.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -370,6 +386,22 @@
       "dependency": "Synthetic proof covers request boundaries and rendered behavior; database, hosted and installed Android are separate."
     },
     {
+      "id": "central-masters-item-removal-01",
+      "suite": "central",
+      "module": "masters",
+      "file": "masters.spec.ts",
+      "spec": "e2e-central/masters.spec.ts",
+      "title": "item removal requires both confirmations and persists only the exact deletion",
+      "preconditions": "Compiled release preview with a synthetic company and browser gateway",
+      "expected": "Cancel either confirmation without a write. Approve both and submit one exact company/item deletion. The other item stays; the deleted item remains absent after reload.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
       "id": "central-masters-01",
       "suite": "central",
       "module": "masters",
@@ -377,7 +409,7 @@
       "spec": "e2e-central/masters.spec.ts",
       "title": "cloud masters survive reload and require two delete confirmations",
       "preconditions": "Compiled release preview with a synthetic company and browser gateway",
-      "expected": "Cloud masters survive reload, require two delete confirmations, and retain exact opening balance side, date and amount plus the selected item unit and telephone link. Item Edit/Cancel leaves the original scoped record and makes no write. Reopen and save code and integer-minor rate against the same item and company; the persisted row survives reload. Both Items and Parties searches hide nonmatches and restore the correct row with no write. Party address/email/credit limit/days are cancelled without writing, then explicitly saved to the same company and party ID alongside the prior opening balance assertions. The persisted values are reopened after reload.",
+      "expected": "Cloud masters survive reload, require two delete confirmations, and retain exact opening balance side, date and amount plus the selected item unit and telephone link. Item Edit/Cancel leaves the original scoped record and makes no write. Reopen and save code and integer-minor rate against the same item and company; the persisted row survives reload. Both Items and Parties searches hide nonmatches and restore the correct row with no write. Party address/email/credit limit/days are cancelled without writing, then explicitly saved to the same company and party ID alongside the prior opening balance assertions. The persisted values are reopened after reload. The existing-party suggestion opens the exact saved party without an extra write. Changing category to Customer & supplier and selecting Supplier opening balance persists the same ID and direction through reload. The More menu routes to Items, Parties, and Themes.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -432,6 +464,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Synthetic browser and contract fixtures. Installed Android and hosted data acceptance remain separate."
+    },
+    {
+      "id": "central-scheduled-opening-01",
+      "suite": "central",
+      "module": "optional-expenses",
+      "file": "expense-opening.spec.ts",
+      "spec": "e2e-central/expense-opening.spec.ts",
+      "title": "scheduled expense opening advance saves exactly without a cash posting",
+      "preconditions": "Compiled release preview with authenticated synthetic company and actual expense profile model",
+      "expected": "Open and close the opening balance section without losing draft values. Save a ₹250.75 opening advance on the exact date as -25075 minor units without any cash or expense posting. Reopen the exact values after reload and cancel an edit without a mutation.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic test only; never writes to a real company."
     },
     {
       "id": "central-optional-expenses-01",
@@ -665,7 +713,7 @@
       "spec": "e2e-central/statement-relay.spec.ts",
       "title": "an accepted Lottery link publishes its first valid scoped statement before delivery is shown",
       "preconditions": "Compiled artifact with synthetic owner, accepted link and gateway. Native component suite covers real local projection using mock device ports.",
-      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate. The primary Lottery tabs group the sent and received snapshots by organization, open only the corresponding copy, and exclude drafts and other parties. V1 stays readable without fabricated breakdowns; More dates reveals intentionally bounded history and delivery status updates on the simple list.",
+      "expected": "Revision zero publishes a strictly scoped first statement; no transport metadata, unposted draft or other-party entry in the payload. A link shows delivered only after acknowledgement; refreshing does not publish a duplicate. The primary Lottery tabs group the sent and received snapshots by organization, open only the corresponding copy, and exclude drafts and other parties. V1 stays readable without fabricated breakdowns; More dates reveals intentionally bounded history and delivery status updates on the simple list. Recipient shows only the latest 20 business-calendar dates (earlier amounts carry forward); sender can open older posted dates.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1562,6 +1610,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Synthetic Chromium camera; physical camera shutdown and native Back are not certified."
+    },
+    {
+      "id": "central-seller-statement-parity-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "seller-statement-parity.spec.ts",
+      "spec": "e2e-central/seller-statement-parity.spec.ts",
+      "title": "seller and customer see the same posted daily amounts and only owner times",
+      "preconditions": "Compiled web, real Lottery service and isolated fake statement gateway with two synthetic accounts",
+      "expected": "Exact posted bill ₹526.50 minus two receipts totaling ₹500 gives the day difference ₹26.50; the opening ₹100 gives closing ₹126.50 in both views. Draft remains owner-only. Balance is visible without sideways scroll. Owner-only timestamps do not appear on the customer copy. The scoped download is a landscape PDF.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic host; installed Android/device download and production recipient behavior are separate."
     }
   ]
 }

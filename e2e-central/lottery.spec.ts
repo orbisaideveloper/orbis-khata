@@ -340,8 +340,13 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await expect(saleSummary).toContainText('₹800.00');
  await expect(saleSummary).toContainText('₹760.80');
  await expect(page.getByRole('table').getByText('80 tickets',{exact:true})).toBeVisible();
+ const salesTable = page.getByRole('table').filter({has: page.getByText('80 tickets',{exact:true})});
+ await expect(salesTable.getByRole('columnheader',{name:'Gross',exact:true})).toBeVisible();
+ await expect(salesTable.getByRole('columnheader',{name:'Net bill',exact:true})).toBeVisible();
+ await expect(salesTable.getByRole('columnheader',{name:'Tickets',exact:true})).toBeVisible();
+ await expect(salesTable.getByRole('columnheader',{name:/Paid|Balance/})).toHaveCount(0);
  await sellerBook.selectOption({label:'Missing seller'});
- await expect(saleSummary).toHaveText(/Tickets0Gross₹0\.00Net Due₹0\.00/);
+ await expect(saleSummary).toHaveText(/Tickets0Gross₹0\.00Net bills₹0\.00/);
  await book.selectOption(priorBook);
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'TDS',exact:true}).click();const tdsSettings=page.getByRole('region',{name:'TDS settings',exact:true});await expect(tdsSettings).toBeVisible();await tdsSettings.getByLabel('TDS percentage').fill('3');await tdsSettings.getByLabel('TDS effective from').fill('2026-11-01');await tdsSettings.getByRole('button',{name:'Save',exact:true}).click();await expect(tdsSettings.getByRole('status')).toHaveText('Saved');await expect(tdsSettings.getByRole('cell',{name:'2026-11-01',exact:true})).toBeVisible();await tdsSettings.getByRole('button',{name:/Back/}).click();
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'Payment methods',exact:true}).click();const methodsSettings=page.getByRole('region',{name:'Payment settings',exact:true});await methodsSettings.getByLabel('Bank folders').fill('GPay\nPhonePe');await methodsSettings.getByRole('button',{name:'Save',exact:true}).click();await expect(methodsSettings.getByRole('status')).toHaveText('Saved');await methodsSettings.getByRole('button',{name:/Back/}).click();

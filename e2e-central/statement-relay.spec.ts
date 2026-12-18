@@ -126,8 +126,10 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  const scope={module:'lottery',company:'22222222-2222-4222-8222-222222222222',party:'33333333-3333-4333-8333-333333333333',companyName:'Synthetic Lottery sender',partyName:'Synthetic seller'}
  const link={...scope,id:'44444444-4444-4444-8444-444444444444',recipient:'ORB-U-ABCDEFGH',status:'accepted',outgoing:true,revision:0,acknowledged:0,resync:true}
  const sale={id:'s-1',partyId:scope.party,occurredAt:'2026-11-21T06:00:00.000Z',reference:'POSTED-FIXTURE',status:'POSTED',netPayablePaise:'25150',dispatchQuantity:10,returnQuantity:0,netTickets:10,grossSalesPaise:'25150',ticketRatePaise:'2515',commissionPaise:'0',tdsPaise:'0'}
+ const oldSales=Array.from({length:20},(_,i)=>({...sale,id:'old-'+i,reference:'OLD-'+i,
+   occurredAt:'2026-10-'+String(i+1).padStart(2,'0')+'T06:00:00Z',netPayablePaise:'100',grossSalesPaise:'100'}))
  const workspace={organization:{id:scope.company,name:scope.companyName},parties:[{id:scope.party,name:scope.partyName,partyType:'SELLER'}],
-   sales:[sale,{...sale,id:'other',partyId:'55555555-5555-4555-8555-555555555555',reference:'NOT-SHARED'}],
+   sales:[sale,...oldSales,{...sale,id:'other',partyId:'55555555-5555-4555-8555-555555555555',reference:'NOT-SHARED'}],
    draftSales:[{...sale,id:'draft',status:'DRAFT',reference:'NOT-POSTED'}],customerBills:[],stockistEntries:[],payments:[]}
  const supplierScope={...scope,company:'66666666-6666-4666-8666-666666666666',companyName:'Synthetic supplier agency',partyName:'Incoming party'}
  const supplier={...supplierScope,id:'77777777-7777-4777-8777-777777777777',recipient:customer.displayId,status:'accepted',outgoing:false,revision:1,acknowledged:0,resync:false}
@@ -153,7 +155,11 @@ test('an accepted Lottery link publishes its first valid scoped statement before
   if(body.input.action==='list')return route.fulfill({headers,json:{data:[link,supplier]}})
   if(body.input.action==='pull'){
     expect(body.input.id).toBe(supplier.id)
-    const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow,...Array.from({length:20},(_,i)=>({...receivedRow,id:'history-'+i,date:'2026-10-'+String(i+1).padStart(2,'0'),reference:'fixture history',amount:'0',value:'0'}))],remove:[]}}
+    const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow,
+     {...receivedRow,id:'carry',date:'2026-11-01',reference:'Prior bill',amount:'100',value:'100'},
+     ...Array.from({length:19},(_,i)=>({...receivedRow,id:'history-'+i,date:'2026-11-'+String(i+2).padStart(2,'0'),reference:'fixture history',amount:'0',value:'0'})),
+     {...receivedRow,id:'today',date:'2026-11-21',reference:'Today',amount:'0',value:'0'},
+    ],remove:[]}}
     return route.fulfill({headers,json:{data}})
   }
   if(body.input.action==='ack'){
@@ -162,7 +168,8 @@ test('an accepted Lottery link publishes its first valid scoped statement before
     return route.fulfill({headers,json:{data:{saved:true}}})
   }
   expect(body.input).toEqual({action:'publish',id:link.id,base:0,patch:{reset:true,scope,remove:[],
-   upsert:[{id:'sale-s-1',date:'2026-11-21',reference:'POSTED-FIXTURE',kind:'POSTED',account:'receivable',amount:'25150',value:'25150'}]}})
+   upsert:[...[...oldSales].sort((a,b)=>a.id.localeCompare(b.id)).map(s=>({id:'sale-'+s.id,date:s.occurredAt.slice(0,10),reference:s.reference,kind:'POSTED',account:'receivable',amount:'100',value:'100'})),
+    {id:'sale-s-1',date:'2026-11-21',reference:'POSTED-FIXTURE',kind:'POSTED',account:'receivable',amount:'25150',value:'25150'}]}})
   published++;link.revision=1;link.resync=false
   return route.fulfill({headers,json:{data:{revision:1}}})
  })
@@ -178,17 +185,26 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  const home=page.locator('.lottery-customer-home')
  const incoming=home.getByRole('button',{name:'Incoming party'})
  await expect(home.getByRole('heading',{name:supplierScope.companyName})).toBeVisible()
- await incoming.click();await expect(page.getByRole('region',{name:'Party statement'})).toContainText('₹8.10')
+ await incoming.click()
  const ledger=page.getByRole('region',{name:'Lottery ledger'})
- await expect(ledger.getByRole('button',{name:'01/10/26'})).toHaveCount(0)
- await ledger.getByRole('button',{name:'More dates'}).click()
- await expect(ledger.getByRole('button',{name:'01/10/26'})).toBeVisible()
+ await expect(ledger.getByText('Last 20 days',{exact:true})).toBeVisible()
+ await expect(ledger.getByRole('button',{name:'01/11/26'})).toHaveCount(0)
+ await expect(ledger.getByRole('button',{name:'02/11/26'}).locator('xpath=ancestor::tr')).toContainText('₹1.00')
+ await expect(ledger.getByRole('button',{name:'21/11/26'})).toBeVisible()
+ await expect(ledger.locator('tbody tr')).toHaveCount(20)
+ await expect(ledger.getByText('Closing balance:').locator('..')).toContainText('₹9.10')
+ await expect(ledger.getByRole('button',{name:'More dates'})).toHaveCount(0)
  await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)
  await page.getByRole('button',{name:'Back to statement list'}).click()
  await page.getByRole('button',{name:'Sent by me',exact:true}).click()
  await expect(home.getByRole('heading',{name:scope.companyName})).toBeVisible()
  const sent=home.getByRole('button',{name:'Synthetic seller Sent, awaiting receipt'})
  await sent.click();await expect(page.getByRole('region',{name:'Party statement'})).toContainText('₹251.50')
+ const sentLedger=page.getByRole('region',{name:'Lottery ledger'})
+ await expect(sentLedger.getByText('Closing balance:').locator('..')).toContainText('₹271.50')
+ await expect(sentLedger.getByRole('button',{name:'01/10/26'})).toHaveCount(0)
+ await sentLedger.getByRole('button',{name:'More dates'}).click()
+ await expect(sentLedger.getByRole('button',{name:'01/10/26'})).toBeVisible()
  await expect(home.getByText('INCOMING-FIXTURE',{exact:true})).toHaveCount(0)
  await expect(home.getByText('NOT-SHARED',{exact:true})).toHaveCount(0)
  await expect(home.getByText('NOT-POSTED',{exact:true})).toHaveCount(0)
@@ -380,6 +396,9 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
  async function assertCard(target: Page) {
    const ledger=target.getByRole('region',{name:'Lottery ledger'})
    await expect(ledger.getByRole('row',{name:/21\/11\/26/}).locator('td')).toHaveText(['₹31.50','—','₹11.00','₹20.50'])
+   await expect(ledger.getByRole('columnheader',{name:'Balance',exact:true})).toBeVisible()
+   const table=ledger.getByRole('table')
+   expect(await table.evaluate(el=>el.scrollWidth<=el.parentElement!.clientWidth+2)).toBe(true)
    await expect(ledger).not.toContainText('₹99.00')
    await ledger.getByRole('button',{name:'21/11/26'}).click()
    const card=target.getByRole('dialog',{name:'Day details'})
@@ -417,6 +436,7 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
    await page.getByRole('button',{name:'Sent by me',exact:true}).click()
    await page.getByRole('button',{name:'Fixture buyer Sent, awaiting receipt',exact:true}).click()
    sentCard=await assertCard(page)
+   await page.screenshot({path:test.info().outputPath('sender-day-detail.png'),animations:'disabled'})
    await page.getByRole('dialog',{name:'Day details'}).getByRole('button',{name:'Close',exact:true}).click()
    await expect(page.getByRole('dialog',{name:'Day details'})).toHaveCount(0)
    await page.getByRole('button',{name:'Back',exact:true}).click()
@@ -429,6 +449,7 @@ test('a saved Lottery bill reaches the same accepted link on a second account',a
     if(reload)await receiving.reload()
     await receiving.getByRole('button',{name:'Fixture buyer',exact:true}).click()
     expect(await assertCard(receiving)).toEqual(sentCard)
+    if(!reload)await receiving.screenshot({path:test.info().outputPath('customer-day-detail.png'),animations:'disabled'})
     await receiving.getByRole('dialog',{name:'Day details'}).getByRole('button',{name:'Close',exact:true}).click()
     await receiving.getByRole('button',{name:'Home',exact:true}).click()
     await expect(receiving.getByRole('button',{name:'Sent to me',exact:true})).toBeVisible()

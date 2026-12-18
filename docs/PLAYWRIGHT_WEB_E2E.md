@@ -168,3 +168,17 @@ Batch 16 / Quality #415: a slow transfer acknowledgement reproduces the old test
 **Stored purchase bill detail** (central-bill-share-01): expand and collapse the exact printed bill, follow its item to the scoped ledger, and return to the same record. Edit quantity to 3 at ₹50.00, apply ₹5.00 discount and ₹40.00 settlement; remaining is ₹105.00. Escape leaves the original ₹100.00 and sends no correction.
 
 **Stored expense lines and payee ledger** (central-khata-expense-line-correction-01): the linked payee ledger uses the exact company and original expense date, excludes later rows and never asks for inventory. Back returns to the same record with no write. Editing description, quantity and rate yields ₹105.00 gross; a ₹22.50 discount sends exactly ₹82.50 against the same original entry after both confirmations. The adjacent line-less correction remains separately tested.
+
+### Optional profile details
+
+The synthetic profile journey proves exact alternate phone, date of birth and privacy preference submission only on Save, then reads them back on the same ORBIS ID after reload. No production account is involved.
+
+### Party identity and opening balance direction
+
+The synthetic Masters journey checks reuse of the exact matching party without a duplicate write, explicitly saves a two-way party with a supplier opening balance on the same ID, and proves readback after reload. More menu coverage is scoped to Items, Parties and Themes.
+
+**Khata item removal** (central-masters-item-removal-01): either confirmation can be canceled with no delete request. Accepting both submits one request for the exact item/company and the item remains absent after reload. Synthetic browser fixture, not physical Android or live deletion.
+
+**Scheduled expense opening advance** (central-scheduled-opening-01): opening amount, direction and date survive disclosure collapse, one explicit save and reload. ₹250.75 advance is sent as -25075 minor units to the selected company; no journal posting occurs. Canceling a later edit leaves the amount unchanged. Compiled mobile and desktop fixture only.
+
+**Seller statement parity** (central-seller-statement-parity-01): same posted ₹526.50 bill and ₹500 in two receipts; ₹26.50 day delta and ₹126.50 carry-forward closing in both views. Draft not shared; working owner ledger retains it. Customer 20-calendar-day view preserves prior balance, owner times are not sent, and Balance fits on phone. PDF is the scoped landscape export. Sales-only columns are asserted separately in central-lottery-01.

@@ -108,7 +108,7 @@ export function LotteryStatementHome({ actor, language, incoming, selection, onS
       <button type="button" onClick={()=>select(null)}>{t('তালিকায় ফিরুন','सूची पर लौटें','Back to statement list')}</button>
       {status&&<p>{status}</p>}{stage&&<p><output>{relayStageText(stage,t)}</output></p>}
       {older&&copy&&<p>{t('এই ফোনে থাকা আগের পাঠানো কপি','इस फ़ोन में भेजी गई पिछली प्रति','Earlier sent copy on this device')}</p>}
-      {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()}/>:<p><output>
+      {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()} owner={sent?{}:undefined}/>:<p><output>
         {entry?t('এই ফোনে এখনও স্টেটমেন্টের কপি নেই।','इस फ़ोन में अभी विवरण की प्रति नहीं है।','No statement copy on this device yet.'):t('স্টেটমেন্ট এখন আর পাওয়া যাচ্ছে না।','विवरण अब उपलब्ध नहीं है।','Statement is no longer available.')}
       </output></p>}
     </section>
