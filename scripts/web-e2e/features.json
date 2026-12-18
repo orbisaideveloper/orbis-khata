@@ -119,14 +119,16 @@
       "preconditions": "Mock company and existing entries",
       "inputs": "Customers with outstanding balance; cash and bank figures",
       "ui": "Overview drill-down retains independent Ledger; the active Books dock has no filled tile or shadow, with a visible keyboard-focus indicator across viewport sizes.",
-      "backend": "Totals correspond to selected journal scope",
+      "backend": "Totals correspond to selected journal scope. A different page revision blocks the movement list until an identical-scope Retry succeeds.",
       "positive": [
         "central-overview-01",
         "central-dashboard-details-01",
         "central-dashboard-details-02",
         "central-dashboard-details-03"
       ],
-      "negative": [],
+      "negative": [
+        "central-overview-01"
+      ],
       "boundary": [
         "central-business-reports-01"
       ],

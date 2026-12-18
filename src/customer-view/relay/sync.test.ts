@@ -180,3 +180,39 @@ it('requests one rich baseline for an already acknowledged v1 Lottery copy witho
  expect(disk.links[link.id].requestedRichReset).toBe(true)
  expect(f.request.mock.calls.map(([command])=>command.action)).toEqual(['list','resync','list'])
 })
+
+it('does not resync a rich reset after the actor changes during its durable save',async()=>{
+ const f=setup(), issue=vi.fn()
+ const richLink:Link={...link,module:'lottery',detailVersion:2,acknowledged:1}
+ let disk:Cache={version:1,links:{[link.id]:{link:richLink,revision:1,dataset:{scope:richLink,rows:[row]}}}}
+ let active=true
+ f.ports.active=()=>active
+ f.ports.issue=issue
+ f.ports.read=async()=>structuredClone(disk)
+ f.ports.save=async cache=>{f.order.push('save');disk=structuredClone(cache);active=false}
+ f.request.mockImplementation(async command=>{f.order.push(command.action);return [richLink]})
+ await expect(exchange(f.ports)).rejects.toThrow('SHARE_ACTOR_CHANGED')
+ expect(f.order).toEqual(['list','save'])
+ expect(disk.links[link.id].dataset?.rows).toEqual([row])
+ expect(disk.links[link.id].requestedRichReset).toBe(true)
+ expect(issue).not.toHaveBeenCalled()
+})
+
+it('keeps a failed rich reset write retryable and never resyncs until it saves',async()=>{
+ const f=setup(), issue=vi.fn()
+ const richLink:Link={...link,module:'lottery',detailVersion:2,acknowledged:1}
+ let disk:Cache={version:1,links:{[link.id]:{link:richLink,revision:1,dataset:{scope:richLink,rows:[row]}}}}
+ f.ports.issue=issue
+ f.ports.read=async()=>structuredClone(disk)
+ f.ports.save=vi.fn(async (cache:Cache)=>{f.order.push('save');disk=structuredClone(cache)}).mockRejectedValueOnce(new Error('disk full'))
+ f.request.mockImplementation(async command=>{f.order.push(command.action);return command.action==='list'?[richLink]:{revision:1}})
+ await expect(exchange(f.ports)).rejects.toThrow('disk full')
+ expect(f.order).toEqual(['list'])
+ expect(disk.links[link.id].requestedRichReset).toBeUndefined()
+ expect(issue).toHaveBeenCalledExactlyOnceWith(link.id,'save')
+ await exchange(f.ports)
+ await exchange(f.ports)
+ expect(f.order).toEqual(['list','list','save','resync','list'])
+ expect(disk.links[link.id].dataset?.rows).toEqual([row])
+ expect(disk.links[link.id].requestedRichReset).toBe(true)
+})

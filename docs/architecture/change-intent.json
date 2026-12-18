@@ -1,117 +1,98 @@
 {
   "schema": 1,
-  "base": "f47aa636de6f2a1afbfcce6fd350ccae220b7aff",
+  "base": "5db26dc7156b7df7201a682baa94877599b35aa8",
   "reviewedObjects": {
-    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:e9d3151d96f9a6a24d7e038d7dacd97bea50efe7",
+    "docs/PLAYWRIGHT_WEB_E2E.md": "100644:aefd0015a9c79b315324a455238806685c92a8b6",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/customer-statement.spec.ts": "100644:0313dde486bb0b6b7682fa0eb8d6653613583152",
-    "e2e-central/khata-expense-correction.spec.ts": "100644:958ebe56c8e9165471c09efd9fddd3f42ecb099c",
-    "scripts/web-e2e/acceptance.json": "100644:7317f46c7a360fb47087ee5bf511cc26bdd0ff14",
-    "scripts/web-e2e/change-evidence.json": "100644:1c790b2226841559b47a647f425725c0676a53ff",
-    "scripts/web-e2e/control-register.json": "100644:2836fbd3f1abcb0c10bbe916228eae4157fab4f5",
-    "scripts/web-e2e/controls.json": "100644:5b9734670405876a104f0f92b31b06275f9b4bea",
-    "scripts/web-e2e/features.json": "100644:e1e91e93e77350883447b5d7c65d036b1aff46ee",
-    "src/customer-view/CustomerView.tsx": "100644:c8905c341110ee87ccdff4868888e52b655d64e0",
-    "src/customer-view/LotteryStatementHome.test.tsx": "100644:87536df3338d50892ef1bac7f1b42e9dd26520d3",
-    "src/customer-view/LotteryStatementHome.tsx": "100644:206270fcccef6d434808bb5501a78cdb1dc5f5da",
-    "src/customer-view/relay/sync.test.ts": "100644:6fb44c515212d5be27617fdfc677e7427923d9dc",
-    "src/customer-view/relay/sync.ts": "100644:c7ff890f4c699ef72fb773d3b65b0c6251ac5277"
+    "e2e-central/overview.spec.ts": "100644:08b7b179d553f3584cb6d4c96b3b559afd19045e",
+    "scripts/web-e2e/acceptance.json": "100644:de97db2e7654dfdb3603a91496fdc26a424e90b1",
+    "scripts/web-e2e/change-evidence.json": "100644:bc92644630ffc1d6746fd35dce15313c37f1d42f",
+    "scripts/web-e2e/control-register.json": "100644:687b0bd60f937d70e4c9a8710ad1318fe6c6d66d",
+    "scripts/web-e2e/features.json": "100644:5f8466eebc41848c3974a0ebdf5ee5bb9edb8032",
+    "src/customer-view/relay/sync.test.ts": "100644:881aa140b1e36a5dd1e23fcffc47e8dd6dc17438",
+    "src/customer-view/relay/sync.ts": "100644:8343f39fbd0c8e34ff48519ae46bf7d9701d748f"
   },
   "groups": [
     {
       "paths": [
         "docs/PLAYWRIGHT_WEB_E2E.md",
         "docs/architecture/change-intent.json",
-        "e2e-central/khata-expense-correction.spec.ts",
+        "e2e-central/overview.spec.ts",
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/control-register.json",
         "scripts/web-e2e/features.json"
       ],
       "features": [
-        "KB-EXPENSES"
+        "KB-REPORTS",
+        "ROOT-ROUTES"
       ],
       "controls": [
-        "src/accounting/ExpenseLines.tsx#3b39b85e21fcc299",
-        "src/accounting/ExpenseRecordDetail.tsx#5c3772054e88ffed",
-        "src/accounting/ExpenseRecordDetail.tsx#a9c18a64295a8066",
-        "src/accounting/ExpenseRecordDetail.tsx#b6ca1117db69240d",
-        "src/accounting/ExpenseRecordDetail.tsx#d9ee1add7f940902"
+        "src/WorkspaceCards.tsx#7dac067c026a4d1a",
+        "src/accounting/AccountBreakdown.tsx#b272dca82f702da7",
+        "src/accounting/OverviewDetails.tsx#cd8241b03de8eabe",
+        "src/accounting/OverviewDetails.tsx#9e82af42bf8cfac3"
       ],
       "views": [
         "B03",
-        "B05",
         "B08"
       ],
       "tests": [
-        "e2e-central/khata-expense-correction.spec.ts",
-        "src/accounting/ExpenseRecordDetail.test.tsx",
-        "src/accounting/record-drill.test.tsx"
+        "e2e-central/overview.spec.ts",
+        "src/WorkspaceCards.test.tsx",
+        "src/accounting/AccountBreakdown.test.tsx",
+        "src/accounting/overview-model.test.ts",
+        "src/accounting/report-pages.test.ts"
       ],
       "evidence": [
         "docs/PLAYWRIGHT_WEB_E2E.md",
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/control-register.json"
       ],
-      "problem": "Stored expense detail controls lack explicit browser mapping evidence.",
-      "intent": "Extend the existing expense correction fixture without touching runtime or altering existing approval policy.",
-      "behavior": "Open exact dated payee ledger, return, edit three fields and an exact discount after a canceled correction; retain original simple path and guard in-flight closes.",
-      "contract": "Synthetic same-company gateway records exact expense-report scope and immutable correction payload. Production gateway untouched.",
-      "persistence": "Nothing changes before both approvals; no real writes, migrations or scope changes.",
-      "verification": "Both compiled Chromium profiles prove exact detailed and line-less correction paths. Exercise amount and discount fields, no stock query on payee ledger, correct rounded settlement and reversal history.",
-      "reviewNotes": "Test and mapping only; no push or rollout.",
-      "scopeReason": "Owner requested continued mapping locally while hosted checks proceed.",
-      "testReason": "Executable callbacks with exact amount, stable IDs and a negative no-write scope.",
+      "problem": "Cash overview Retry and all-account reset had no proven scenario association; the shared launcher also needed an exact Khata example.",
+      "intent": "Bind four existing UI controls to executed overview evidence without changing the app.",
+      "behavior": "Open the exact company, suppress partial cash movement on revision mismatch, retry the same range, select Reserve cash and reset to All accounts.",
+      "contract": "Synthetic same-company controlled report at offset 50 requires the original journal revision; no production connection.",
+      "persistence": "Read-only browser fixture for the new assertions. No changes to accounting writers or storage.",
+      "verification": "Execute both compiled central profiles, cash model and related tests; ensure mappings only changed for proved controls.",
+      "reviewNotes": "Khata callback is one proven launcher variant only. Real Android and other open control variants are not inferred.",
+      "scopeReason": "Owner authorized continued local mapping while Actions run without a new push.",
+      "testReason": "Prove a concrete same-scope recovery and account-boundary behavior rather than counting JSX existence.",
       "syncV2": "NONE",
-      "syncReason": "No app, domain, storage, network, API or sync behavior changed."
+      "syncReason": "Test and registry only. No change to financial engine, storage, network or sync."
     },
     {
       "paths": [
-        "e2e-central/customer-statement.spec.ts",
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/controls.json",
-        "src/customer-view/CustomerView.tsx",
-        "src/customer-view/LotteryStatementHome.test.tsx",
-        "src/customer-view/LotteryStatementHome.tsx",
         "src/customer-view/relay/sync.test.ts",
         "src/customer-view/relay/sync.ts"
       ],
       "features": [
         "CUST-RELAY"
       ],
-      "controls": [
-        "src/customer-view/CustomerView.tsx#4b126e75d182ca51",
-        "src/customer-view/CustomerView.tsx#f84a925fe6e480ae",
-        "src/customer-view/CustomerView.tsx#fa13c8e8c5ad5eb9"
-      ],
+      "controls": [],
       "views": [
-        "B03",
         "B05",
+        "B07",
         "B08"
       ],
       "tests": [
-        "src/customer-view/CustomerView.test.tsx",
-        "src/customer-view/LotteryStatementHome.test.tsx",
         "src/customer-view/relay/sync.test.ts",
-        "e2e-central/customer-statement.spec.ts",
-        "e2e-central/recent-lottery-statement.spec.ts",
         "e2e-central/statement-relay.spec.ts"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/control-register.json",
-        "scripts/web-e2e/acceptance.json"
+        "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Quality #419 flagged nine maintainability and native status-element findings in Customer View.",
-      "intent": "Resolve exact findings without altering the owner-approved party and statement behavior.",
-      "behavior": "Back/home callback remains context-identical, grouped party ordering and legacy deduplication are retained, feedback uses native status, rich reset is still durable and only once.",
-      "contract": "Existing v1/v2 wire contracts, version and linked-scope checks are unchanged.",
-      "persistence": "Read-only statement UI and existing save-before-resync, save-before-ACK, CAS and tenant checks are preserved.",
-      "verification": "Focused customer and exact stored expense unit tests, compiled browser customer statement and relay cases for phone and desktop, registry and cold OLAB. Require the paged statement DOM before asserting the exact offset captured by the browser gateway; avoids a click-versus-network assertion race without skipping request checks or relaxing timeouts.",
-      "reviewNotes": "No suppression, weaker gate, Android upgrade or backend deployment.",
-      "scopeReason": "Owner approved one combined correction with five previously tested expense mapping controls.",
-      "testReason": "Cover native status announcements, legacy and rich copies, actor changes, sent/received parity and durable reset order.",
+      "problem": "Quality #420 Sonar S3776 flags receive cognitive complexity 17, limit 15.",
+      "intent": "Name and extract the existing one-time rich reset and actor gate without changing control flow or financial results.",
+      "behavior": "Keep existing save-then-active-then-resync; failed saves and actor changes never send a reset. Existing pull/save/ACK and exact party/owner scope remain unchanged.",
+      "contract": "No wire/DB/API/production settings changes; no extra request. All data and examples are synthetic.",
+      "persistence": "Keep durable link marker and exact projection; existing acknowledged v1 data remains. Preserve crash and retry semantics.",
+      "verification": "Focused unit tests for failed persistence and actor switch, existing exact request sequence and hosted mapping; independent compact compiled browser scenarios for relay and cash overview.",
+      "reviewNotes": "Do not weaken the Sonar gate or claim hosted Sonar green from local evidence.",
+      "scopeReason": "Owner approved one combined main update including the four existing mapped views; no application deployment warranted.",
+      "testReason": "Prove meaningful order and forbidden network effects instead of relying on mere control activation.",
       "syncV2": "NONE",
-      "syncReason": "Only current statement relay expression extraction; no full-ledger sync or mutation changes."
+      "syncReason": "Read-only linked-statement protocol remains as-is, no full-book Sync v2 activation."
     }
   ]
 }

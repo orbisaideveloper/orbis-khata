@@ -80,17 +80,17 @@
       "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
     },
     "src/customer-view/relay/sync.ts": {
-      "blob": "c7ff890f4c699ef72fb773d3b65b0c6251ac5277",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
-      "scenarios": [
-        "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
-      ],
+      "blob": "8343f39fbd0c8e34ff48519ae46bf7d9701d748f",
+      "behavior": "Request a rich baseline for an acknowledged v1 Lottery copy only after the one-time marker is durably saved and the actor is still current; all receive, resync and ACK paths retain their prior ordering.",
       "tests": [
         "src/customer-view/relay/sync.test.ts"
       ],
+      "scenarios": [
+        "central-statement-relay-save-receive-01",
+        "central-statement-relay-01"
+      ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Only existing explicitly linked read-only party statement relay. No financial write, API or Sync v2 change."
     },
     "src/accounting/ExpensePayment.tsx": {
       "blob": "ce7d160fd846d033535e476a34c5624a6bdaa01f",

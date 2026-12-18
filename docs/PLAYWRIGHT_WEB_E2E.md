@@ -91,6 +91,8 @@ Lottery QR follow-up: continuous focus and exposure are optional capture prefere
 
 ### Khata business report and overview control evidence
 
+The named Khata home card opens the expected company. Cash rejects a second page from a different journal revision without showing partial movements. Explicit Retry reads the same company and date and restores the complete view. Account choices are cash-only; selecting Reserve cash filters movements and shows its closing balance; All accounts restores the complete movements and closing balance. The launcher callback is proven only for Khata. The recovery case uses a synthetic protocol fixture, not a live tenant.
+
 The overview scenario asserts receivable and cash movement drill-down by exact party IDs, Back to list restores the original scope, and Back to home reopens the overview. The business reports scenario checks Today and both custom bounds against the exact read request, plus ordinary expense category, subcategory, payee, date, reference and note against the posted command. The exact ledger fixture remains synthetic. Shared control IDs are not a claim that every caller, all date presets, or a physical Android device was tested.
 
 Batch 09 adds 12 previously unmapped controls from optional expenses and stock transfer. Chromium mobile and desktop in English, Bengali and Hindi verify stored schedule mode and dates, saved-profile list/edit/cancel, bank posting, exact stock transfer route/date/quantity, destination reset/exclusion and source/destination counts. This is synthetic browser evidence, not physical-device acceptance.

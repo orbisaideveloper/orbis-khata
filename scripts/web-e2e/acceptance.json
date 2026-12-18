@@ -489,7 +489,7 @@
       "spec": "e2e-central/overview.spec.ts",
       "title": "summary cards open due lists and scoped ledgers while the independent Ledger remains available",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "summary cards open due lists and scoped ledgers while the independent Ledger remains available",
+      "expected": "Summary cards open due lists and scoped ledgers while the independent Ledger remains available. The named Khata home card opens the expected company. Cash rejects a second page from a different journal revision without showing partial movements. Explicit Retry reads the same company and date and restores the complete view. Account choices are cash-only; selecting Reserve cash filters movements and shows its closing balance; All accounts restores the complete movements and closing balance.",
       "profiles": [
         "central-mobile",
         "central-desktop"

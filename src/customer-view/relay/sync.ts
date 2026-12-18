@@ -1,4 +1,4 @@
-import { applyEnvelope, difference, relayCommand, sameScope, type Cache, type Dataset, type Envelope, type Link, type RelayCommand, type Scope } from './model'
+import { applyEnvelope, difference, relayCommand, sameScope, type Cache, type Dataset, type Envelope, type Link, type LocalLink, type RelayCommand, type Scope } from './model'
 import type { RelayStage } from './status'
 type SetStage = (stage: RelayStage) => void
 export type RelayPorts = { read(): Promise<Cache>; save(cache: Cache): Promise<void>; request<T>(command: RelayCommand): Promise<T>; source(scope: Scope, rich?: boolean): Promise<Dataset>; active(): boolean; issue?(id: string, stage: RelayStage): void }
@@ -45,6 +45,13 @@ function needsRichBaseline(link: Link, alreadyRequested: boolean | undefined, ro
   return link.module === 'lottery' && link.detailVersion === 2 && !alreadyRequested &&
     rows.some(row => row.kind !== 'opening') && !rows.some(row => row.lotteryDetail)
 }
+async function saveRichReset(ports: RelayPorts, cache: Cache, id: string, local: LocalLink, stage: SetStage) {
+  cache.links[id] = { ...local, requestedRichReset:true }
+  stage('save')
+  await ports.save(cache)
+  if (!ports.active()) throw new Error('SHARE_ACTOR_CHANGED')
+  await ports.request({action:'resync',id})
+}
 async function receive(ports: RelayPorts,cache: Cache,link: Link,stage: SetStage) {
   const local = cache.links[link.id]
   if (!local.dataset && link.acknowledged>0 && !link.resync) { await ports.request({action:'resync',id:link.id}); return }
@@ -52,11 +59,7 @@ async function receive(ports: RelayPorts,cache: Cache,link: Link,stage: SetStage
     // An upgraded recipient with a v1 copy may have ACKed a stripped envelope.
     // Request at most one rich baseline per durable link; older senders may still provide only v1.
     if (needsRichBaseline(link, local.requestedRichReset, local.dataset.rows)) {
-      cache.links[link.id] = {...local,requestedRichReset:true}
-      stage('save')
-      await ports.save(cache)
-      if (!ports.active()) throw new Error('SHARE_ACTOR_CHANGED')
-      await ports.request({action:'resync',id:link.id})
+      await saveRichReset(ports,cache,link.id,local,stage)
     }
     return
   }

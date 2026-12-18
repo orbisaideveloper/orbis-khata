@@ -10,10 +10,18 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
         { id: '66666666-6666-4666-8666-666666666666', name: 'Rent owner', kind: 'expense', receivable: '0', payable: '0' },
     ];
     const receipt = { id: 'receipt', party_id: parties[0].id, party_name: 'Customer A', kind: 'receipt', effective_date: '2026-10-25', amount_minor: '1000', debit_account: 'cash', credit_account: 'receivable', reference: 'R1', note: '', reversed: false };
+    const nonCashRows = Array.from({ length: 50 }, (_, index) => ({
+        ...receipt, id: 'credit-' + index, reference: 'C' + index, kind: 'sale', debit_account: 'receivable', credit_account: 'sales',
+    }));
     const cost = { id: 'payment', kind: 'payment', effective_date: '2026-10-25', category: 'Rent', payee: 'Rent owner', amount: '300', method: 'cash', parent_id: 'cost-bill', reverses_id: null, reference: 'E1', note: '', reversed: false };
     const expenses = { balances: {}, categories: [{ name: 'Rent', amount: '700' }], bills: [{ id: 'cost-bill', effective_date: '2026-10-25', category: 'Rent', payee: 'Rent owner', amount: '2300', due: '2000' }], entries: [cost], count: 1 };
-    const headers = { 'access-control-allow-origin': 'http://127.0.0.1:4187', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' };
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' };
     const requestedParties: string[] = [];
+    const extraPageReads: { company: string; from: string; to: string; offset: number }[] = [];
+    const accountReads: { company: string; from: string; to: string }[] = [];
+    let needsCashPage = false;
+    let mismatchedCashPage = false;
+    await page.clock.setFixedTime(new Date('2026-10-29T10:00:00Z'));
     await page.addInitScript(({ customer }) => {
         localStorage.setItem('orbis.central.customer.v1', JSON.stringify({ version: 1, customer, accessToken: 'test.access', refreshToken: 'test.refresh', expiresAt: Date.now() + 3600000 }));
         localStorage.setItem('orbis-khata-ui-language-v1', 'en');
@@ -44,10 +52,27 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
             if (input.party) {
                 requestedParties.push(input.party);
             }
-            data = { balances: { cash: { opening: '500', movement: '700', closing: '1200' }, expenses: { opening: '0', movement: '700', closing: '700' } }, ledger_balances: { receivable: { opening: '0', closing: '2000' } }, parties, entries: input.party ? [{ ...receipt, id: 'selected', party_id: input.party, reference: 'Party-specific entry' }] : [receipt], count: 1, opening_entries: [] };
+            if (needsCashPage && !input.party && input.offset === 50) {
+                extraPageReads.push({ company: input.company, from: input.from, to: input.to, offset: input.offset });
+                data = { entries: nonCashRows.slice(49), count: 51, revision: mismatchedCashPage ? 'different-revision' : 'cash-fixture' };
+                await route.fulfill({ headers, json: { data } });
+                return;
+            }
+            data = { balances: { cash: { opening: '500', movement: '700', closing: '1200' }, expenses: { opening: '0', movement: '700', closing: '700' } }, ledger_balances: { receivable: { opening: '0', closing: '2000' } }, parties, entries: input.party ? [{ ...receipt, id: 'selected', party_id: input.party, reference: 'Party-specific entry' }] : needsCashPage ? [receipt, ...nonCashRows.slice(0, 49)] : [receipt], count: needsCashPage && !input.party ? 51 : 1, opening_entries: [], revision: 'cash-fixture' };
         }
         if (operation === 'workspace') {
             data = null;
+            if (input.action === 'accounts') {
+                accountReads.push({ company: input.company, from: input.from, to: input.to });
+                const opening = input.from === input.to && input.to === '2026-09-30';
+                data = [
+                    { id: 'cash', name: 'Cash drawer', kind: 'cash', balance: opening ? '300' : '1000', entry_ids: [receipt.id] },
+                    { id: 'reserve', name: 'Reserve cash', kind: 'cash', balance: '200', entry_ids: [] },
+                    { id: 'bank', name: 'Bank account', kind: 'bank', balance: '0', entry_ids: [] },
+                ];
+            } else {
+                expect(input.action).toBe('settings');
+            }
         }
         if (operation === 'retired-companies') {
             data = [];
@@ -56,7 +81,8 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
         await route.fulfill({ headers, json: { data } });
     });
     await page.goto('/');
-    await page.getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await page.locator('[data-workspace-card="khata"]').getByRole('button', { name: /Khata Boi.*Open/ }).click();
+    await expect(page.getByRole('combobox', { name: 'Company', exact: true })).toHaveValue(company.id);
     await expect(page.getByRole('button', { name: 'To receive', exact: true })).toBeVisible();
     const bottomNav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
     const assertFlatSelectedTab = async (name: string) => {
@@ -101,8 +127,40 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     await expect(page.locator('.overview-ledger-row')).toHaveCount(2);
     await expect(page.getByRole('button', { name: /Rent owner/ })).toBeVisible();
     await page.getByRole('button', { name: /Back to home/ }).click();
+    // Refresh the month projection so Cash must read the second page of this exact snapshot.
+    needsCashPage = true;
+    const reviewedDay = '2026-10-29';
+    await page.reload();
+    mismatchedCashPage = true;
     await page.getByRole('button', { name: 'Cash', exact: true }).click();
-    await expect(page.getByRole('columnheader', { name: 'Money in', exact: true })).toBeVisible();
+    const cash = page.locator('.overview-details');
+    const failure = cash.getByRole('alert');
+    await expect(failure).toBeVisible();
+    await expect(cash.locator('.overview-transactions')).toHaveCount(0);
+    mismatchedCashPage = false;
+    await failure.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(failure).toHaveCount(0);
+    await expect(cash.getByRole('columnheader', { name: 'Money in', exact: true })).toBeVisible();
+    const reads = [{ company: company.id, from: '2026-10-01', to: reviewedDay, offset: 50 }];
+    expect(extraPageReads).toEqual([...reads, ...reads]);
+    const breakdown = cash.locator('.account-breakdown');
+    const allAccounts = breakdown.getByRole('button', { name: 'All accounts', exact: true });
+    const reserve = breakdown.getByRole('button', { name: /Reserve cash/ });
+    await expect(allAccounts).toHaveAttribute('aria-pressed', 'true');
+    await expect(breakdown.getByRole('button', { name: /Bank account/ })).toHaveCount(0);
+    await reserve.click();
+    await expect(reserve).toHaveAttribute('aria-pressed', 'true');
+    await expect(allAccounts).toHaveAttribute('aria-pressed', 'false');
+    await expect(cash.locator('.overview-opening').first()).toContainText('₹2.00');
+    await expect(cash.locator('.overview-transactions')).toHaveCount(0);
+    await allAccounts.click();
+    await expect(allAccounts).toHaveAttribute('aria-pressed', 'true');
+    await expect(reserve).toHaveAttribute('aria-pressed', 'false');
+    await expect(cash.locator('.overview-opening').first()).toContainText('₹12.00');
+    expect(accountReads).toEqual(expect.arrayContaining([
+        { company: company.id, from: '2026-10-01', to: reviewedDay },
+        { company: company.id, from: '2026-09-30', to: '2026-09-30' },
+    ]));
     await expect(page.getByRole('button', { name: 'Customer A', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rent owner', exact: true })).toBeVisible();
     await page.locator('.overview-transactions').getByRole('button', { name: 'Customer A', exact: true }).click();
