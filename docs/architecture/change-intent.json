@@ -1,52 +1,143 @@
 {
   "schema": 1,
-  "base": "7a27078695afd5c0783362786f7ee4230f71419f",
+  "base": "baab918cfb0d76e46dc00ea1e423754704e92ff8",
   "reviewedObjects": {
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java": "100644:97244ecc12dd4ec45a694a438057f099b1c4017b",
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java": "100644:7d265a05fc5e3fccc4ecf6e8688fb7cb4b78274a",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "tests/registry/android-acceptance.json": "100644:52a4022ffe13828bea07c7aa65ffcdf235e997b5"
+    "e2e-central/account.spec.ts": "100644:7c650bb8c05cf939e2fbda34cd9edfa99f1b28a9",
+    "e2e-central/lottery.spec.ts": "100644:d7412ce8e261f9522c0f8228db6ba1945cc36b37",
+    "e2e-central/seller-statement-parity.spec.ts": "100644:6823232dbf3bc454f32cfd7e20fb6bf8681b37fc",
+    "scripts/verify-lottery-rows.mjs": "100644:da92e8adfe645b581c3232b0cc7ebd5208e3014d",
+    "scripts/verify-party-sharing.mjs": "100644:a5c421b6fde2b84bc8d584a6c29718e8f742d031",
+    "scripts/web-e2e/acceptance.json": "100644:85b83882c27801242a2d793b5c8508709307cefd",
+    "scripts/web-e2e/change-evidence.json": "100644:b7b2d5a8943f8adcf4568cf38858f4bd27f52971",
+    "scripts/web-e2e/check-register.mjs": "100644:7e2c3f3457aff1023df1e1b4359f7272ff4d00ca",
+    "scripts/web-e2e/control-register.json": "100644:017b65fa71827a8e8837fa487333726d03181d96",
+    "scripts/web-e2e/khata-database-cases.json": "100644:3e80b5d9f0a90e214cebd27ba6c9e0e6b48f1f30",
+    "scripts/web-e2e/result.mjs": "100644:4938110eb6b85486fd3b0e8e5e76e7c9a5cf7978",
+    "src/customer-view/relay/wake.ts": "100644:db908674d75f1dd7a5498567690360d892cfb722",
+    "src/daily-ledger/backup.test.ts": "100644:ea55b68e4077e3a46fc390e7e58657541802344f",
+    "src/lottery/LotteryPage.tsx": "100644:b144e8ca5022c5b6864f1751fa839fa527c9cdb0",
+    "src/lottery/protocol.ts": "100644:4340dacc1bde3e68dc82a348d17a4c21b3a3949f",
+    "src/lottery/seller-finalize.ts": "100644:95d20b471120ae17c1f0cd5482c64ae06d592b05",
+    "src/lottery/seller-receipt-order.test.tsx": "100644:6694f85f76e9ab467e0d2d603578a03cee4a8b33",
+    "src/lottery/service.test.ts": "100644:9186af36da0d17426eb00ceb8bb8541010791c3b",
+    "src/lottery/service.ts": "100644:6ed77597305b5f9194f3d6ebe18617f787ac8cf7",
+    "src/lottery/transport.test.ts": "100644:387bc31ce553d12a80dfbc015af45e740627fc2b",
+    "src/lottery/transport.ts": "100644:7cc3f6e74cbc0e134c5871e8bbfe8fd08e7ddcab",
+    "src/native-local/snapshot.test.ts": "100644:b52ca4435874fc6ed699b32c089815e904387e6e",
+    "tests/registry/android-acceptance.json": "100644:d8b9c85fc21b22112dd0de1ce64d3dde1fd359c4",
+    "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts": "100644:e52a29f0da169b07eded2f16e09113f45ec176ef",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:acaa81ff76aa7b87d4b19f75252225a12c60a2d1",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LedgerTransactionDetail.tsx": "100644:c4a328967ed4f6e15bd422e5e18b8bd5f1dc2645",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:e3439c02cfaba75cd3e65fe156beeb51aecd0183",
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": "100644:0acb2c3d066d26a1104867893885aab17af90d4b"
   },
   "groups": [
     {
       "paths": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
         "docs/architecture/change-intent.json",
-        "tests/registry/android-acceptance.json"
+        "e2e-central/lottery.spec.ts",
+        "e2e-central/seller-statement-parity.spec.ts",
+        "scripts/verify-lottery-rows.mjs",
+        "scripts/verify-party-sharing.mjs",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/check-register.mjs",
+        "scripts/web-e2e/khata-database-cases.json",
+        "scripts/web-e2e/result.mjs",
+        "src/customer-view/relay/wake.ts",
+        "src/lottery/LotteryPage.tsx",
+        "src/lottery/protocol.ts",
+        "src/lottery/seller-finalize.ts",
+        "src/lottery/service.test.ts",
+        "src/lottery/service.ts",
+        "src/lottery/transport.test.ts",
+        "src/lottery/transport.ts",
+        "tests/registry/android-acceptance.json",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LedgerTransactionDetail.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
+        "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts",
+        "src/native-local/snapshot.test.ts",
+        "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts",
+        "src/lottery/seller-receipt-order.test.tsx"
       ],
       "features": [
-        "AUTH-SESSION",
-        "LOT-RESULTS"
+        "LOT-SELLER",
+        "LOT-ORG",
+        "CUST-RELAY"
       ],
       "controls": [],
       "views": [
-        "B01",
         "B03",
+        "B05",
         "B08"
       ],
       "tests": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
-        "src/App.test.tsx",
-        "src/auth/AccountForm.test.tsx",
-        "src/lottery-results/ResultSheet.test.tsx"
+        "e2e-central/lottery.spec.ts",
+        "e2e-central/seller-statement-parity.spec.ts",
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts",
+        "scripts/verify-lottery-rows.mjs",
+        "src/native-local/snapshot.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx"
       ],
       "evidence": [
-        "tests/registry/android-acceptance.json",
-        "scripts/web-e2e/acceptance.json"
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/khata-database-cases.json"
       ],
-      "problem": "Android Candidate #298 failed waiting for the WebView Back event and observed the system package instead of the PDF viewer in the active window.",
-      "intent": "Synchronize real Android acceptance assertions with the foreground input target; correct stale Hindi flow mapping and catalog the native PDF check.",
-      "behavior": "Require app window focus and hidden IME before sending one real Back. Evaluate the native PDF toolbar only on the active in-app viewer; a persistent foreign active window still fails.",
-      "contract": "No change to APK runtime, native Back bridge, browser fallback, PDF access or packaging.",
-      "persistence": "Synthetic read-only Android checks only.",
-      "verification": "Retain Back event, Hindi Welcome and no-tour assertions; retain Share and no-Download checks and private renderer coverage. GitHub Android Candidate must verify this exact tree.",
-      "reviewNotes": "An unstable active window is supported by the logs; the source of the system window and real device impact are not established.",
-      "scopeReason": "Android test stabilization, with no workflow, gate or production logic change.",
-      "testReason": "Preserve real input, process boundary and existing functional assertions rather than replacing them with DOM-only simulations.",
+      "problem": "Daily Seller Save was draft-only, and launching a correction could reverse before explicit confirmation.",
+      "intent": "Final Save uses one atomic, scoped canonical result without posting untouched drafts.",
+      "behavior": "Explicit Save creates or replaces one posted sale in the same transaction; ready relay publishes only linked committed records. No new payment flow and no auto-post of working drafts.",
+      "contract": "New finalizeDailySellerEntry route; older Edge rejects it without falling back to the legacy reversal or drafting command.",
+      "persistence": "Existing owner-versioned Lottery record store and durable operation replay, no SQL migration.",
+      "verification": "Synthetic production-shaped SQL load/commit/replay, atomic failure and two equal receipts, browser ledger and recipient parity, precise Test-with-Change.",
+      "reviewNotes": "Physical Android and live mixed-version Edge tests remain release preconditions.",
+      "scopeReason": "Owner authorized the combined patch.",
+      "testReason": "Retain canonical financial assertions and current paths.",
       "syncV2": "NONE",
-      "syncReason": "No product files, backend, records or synchronization code changed."
+      "syncReason": "No change to Sync v2 activation or protocol."
+    },
+    {
+      "paths": [
+        "e2e-central/account.spec.ts",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "src/daily-ledger/backup.test.ts"
+      ],
+      "features": [
+        "AUTH-SESSION"
+      ],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#6a6876d43fe4ee7b",
+        "src/daily-ledger/TodayStatement.tsx#5e729ed991ac837e",
+        "src/native-local/DriveBackupPanel.tsx#e7a1fb57a077d888"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/account.spec.ts",
+        "src/daily-ledger/backup.test.ts"
+      ],
+      "evidence": [
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/khata-database-cases.json"
+      ],
+      "problem": "Archived 2119169 had overlapping current registry controls but missing precision test cases",
+      "intent": "Recover exact assertions without historical registry overwrite.",
+      "behavior": "Test-only cash receipt/partial payable isolation and encrypted archive owner boundary.",
+      "contract": "No runtime contract change.",
+      "persistence": "Synthetic fixture only.",
+      "verification": "Mobile and desktop scoped checks, encrypted archive reopen owner boundary.",
+      "reviewNotes": "Original archive remains separately recoverable.",
+      "scopeReason": "Owner authorized the combined patch.",
+      "testReason": "Retain canonical financial assertions and current paths.",
+      "syncV2": "NONE",
+      "syncReason": "No change to Sync v2 activation or protocol."
     }
   ]
 }

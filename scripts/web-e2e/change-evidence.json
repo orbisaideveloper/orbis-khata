@@ -1,5 +1,65 @@
 {
   "files": {
+    "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts": {
+      "blob": "e52a29f0da169b07eded2f16e09113f45ec176ef",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LedgerTransactionDetail.tsx": {
+      "blob": "c4a328967ed4f6e15bd422e5e18b8bd5f1dc2645",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+    },
+    "src/lottery/seller-finalize.ts": {
+      "blob": "95d20b471120ae17c1f0cd5482c64ae06d592b05",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+    },
+    "src/lottery/service.ts": {
+      "blob": "6ed77597305b5f9194f3d6ebe18617f787ac8cf7",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+    },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
       "behavior": "Recover a weak luminance range without accepting flat or high contrast frames or bypassing the QR decoder.",
@@ -54,17 +114,21 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/relay/wake.ts": {
-      "blob": "0abfd5007a7667b5eaf57ebda04168db09a6426d",
-      "behavior": "Trigger an actor-bound foreground refresh only after a posted Lottery mutation, never on a draft.",
+      "blob": "db908674d75f1dd7a5498567690360d892cfb722",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
-        "central-statement-relay-save-receive-01"
+        "central-statement-relay-save-receive-01",
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/transport.test.ts",
-        "src/customer-view/relay/foreground.test.tsx"
+        "src/customer-view/relay/foreground.test.tsx",
+        "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/customer-view/relay/RelaySender.tsx": {
       "blob": "c6c749ee59041c0463389e4a4cb97402941abeae",
@@ -298,20 +362,22 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "3c08e09c657afd50de1b3e68bf8cdc23bcdc8f20",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "blob": "e3439c02cfaba75cd3e65fe156beeb51aecd0183",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
       ],
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1813,18 +1879,22 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "5c5acb832c88f7f2a07d067c4bd9170248fdd050",
-      "behavior": "OP-08 retains the persisted command shape during cloud seller-draft recovery: a pending create cannot inherit the server draft ID or version and become an update. Replays the same operation without payment or additional posting; local-only and explicit update paths are kept. Share one grid/table/date toolbar; retain save semantics, selection and sticky name column.",
+      "blob": "acaa81ff76aa7b87d4b19f75252225a12c60a2d1",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/seller-receipt-order.test.tsx",
         "src/lottery/seller-recovery.test.ts",
-        "src/lottery/SellerReceipt.test.tsx"
+        "src/lottery/SellerReceipt.test.tsx",
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing seller-draft operation scope, ID, payload and authoritative receipt kept intact, with no change to ordered feed, backup, posting or cross-device policies. Sync V2 stays OFF."
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
@@ -2537,34 +2607,38 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/protocol.ts": {
-      "blob": "7fe43b24ff1733d35f2c1b602ef6ec74e71e6713",
-      "behavior": "Authorize exact scoped lifecycle command through existing operation ID validation.",
+      "blob": "4340dacc1bde3e68dc82a348d17a4c21b3a3949f",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
         "central-lottery-01",
-        "DB-PARTY-SHARING-01"
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
         "src/lottery/transport.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncImpact": "NONE",
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/transport.ts": {
-      "blob": "9a924a3ca0fd06fe178a4f9a704d28399acd738f",
-      "behavior": "Emit an actor-bound refresh only after successful durable response for an eligible posted write. No financial writer, payload or idempotency change.",
+      "blob": "7cc3f6e74cbc0e134c5871e8bbfe8fd08e7ddcab",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
         "central-statement-relay-save-receive-01",
-        "DB-RELAY-01"
+        "DB-RELAY-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/transport.test.ts",
         "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only the existing explicitly linked, read-only party statement relay. No Sync v2, financial write, migration or wire contract changes."
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
       "blob": "12e80f172c427d3379dbed1b682e730517b8ee90",
@@ -2582,16 +2656,19 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
-      "blob": "24b82fd2fa7fe891f3abc5d2162b52579253087c",
-      "behavior": "Call scoped reversible status route and retain existing profile save contracts.",
+      "blob": "0acb2c3d066d26a1104867893885aab17af90d4b",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts": {
       "blob": "94f6a09358466bf5820b6e804ad661269f6329d2",
@@ -2686,17 +2763,21 @@
       "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
     },
     "src/lottery/LotteryPage.tsx": {
-      "blob": "b8e9eb18c8fa34fee686e0ac3f38aef780cfe142",
-      "behavior": "Apply wordmark and spaced title without altering Modules or accounting workspace.",
+      "blob": "b144e8ca5022c5b6864f1751fa839fa527c9cdb0",
+      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
-        "src/lottery-results/LotteryResults.test.tsx"
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/copy.ts": {
       "blob": "830d00e3835cc117291c5c21a9a62bd3aef9a737",

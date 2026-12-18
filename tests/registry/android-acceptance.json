@@ -49,6 +49,15 @@
       "writes": false
     },
     {
+      "id": "KH-AND-SELLER-FINAL-001",
+      "area": "Lottery seller final Save and delivery",
+      "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read.",
+      "status": "planned",
+      "source": "src/lottery/service.test.ts",
+      "browserEvidence": ["central-lottery-01", "central-seller-statement-parity-01"],
+      "writes": true
+    },
+    {
       "id": "KH-AND-PDF-001",
       "area": "Android Native Lottery PDF Viewer",
       "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front",

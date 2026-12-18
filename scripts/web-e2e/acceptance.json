@@ -361,7 +361,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact. Populated Seller Sales identifies gross, net bill and ticket count as separate fields and never labels tickets as payable balance.",
+      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact. Populated Seller Sales identifies gross, net bill and ticket count as separate fields and never labels tickets as payable balance. Typing only autosaves a draft. Explicit Save posts the bill exactly once; a failed receipt preserves all receipt values and can be retried independently.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1107,7 +1107,7 @@
       "spec": "e2e-central/account.spec.ts",
       "title": "Android backup screens gate actions on verified Drive permission",
       "preconditions": "Synthetic Capacitor and Google Drive transport fixture",
-      "expected": "White Android-fixture backup/restore/history canvas, verified consent only, persistent OFF switch, separate legacy route, combined financial and Daily Ledger chronology, preview before archive-scoped confirmation.",
+      "expected": "White Android-fixture backup/restore/history canvas, verified consent only, persistent OFF switch, separate legacy route, combined financial and Daily Ledger chronology, preview before archive-scoped confirmation, and a manual backup click with no linked/device recovery key prompts to preview the existing archive and performs zero uploads.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1386,6 +1386,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Physical Android and language-specific device acceptance remain separate."
+    },
+    {
+      "id": "central-daily-cash-payable-separation",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger separates ordinary receipts from partial payable settlement",
+      "preconditions": "Synthetic signed-owner journal, linked party, original payable and no real account access.",
+      "expected": "Ordinary ₹12.50 cash receipt has no obligation link; ₹10 payable settlement references the stable obligation, never records a duplicate expense, gives ₹1,082.50 cash and ₹20 remaining payable, and keeps the original journal unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser fixture only; installed Android, live accounting and physical restore are separate."
     },
     {
       "id": "central-daily-shell-01",

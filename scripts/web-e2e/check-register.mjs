@@ -9,7 +9,7 @@ const android = read('../../tests/registry/android-acceptance.json')
 const khata = read('khata-database-cases.json')
 const database = [...read('database-cases.json'), ...khata]
 for (const item of khata) {
-  if (!item.title || !existsSync(item.spec) || !['khata-production.json','relay-policy.json','party-sharing-policy.json'].includes(item.evidence)) {
+  if (!item.title || !existsSync(item.spec) || !['khata-production.json','relay-policy.json','party-sharing-policy.json','lottery-row-storage.json'].includes(item.evidence)) {
     throw new Error('Invalid Khata database registration for ' + item.id)
   }
 }

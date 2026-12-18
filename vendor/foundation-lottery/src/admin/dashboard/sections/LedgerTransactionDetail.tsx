@@ -431,6 +431,7 @@ export function LedgerTransactionDetail({
   onBack,
   onRefresh,
   onSellerCorrection,
+  finalizesSeller,
   onDeleteLocalSeller,
 }: Readonly<{
   workspace: LotteryWorkspace;
@@ -439,7 +440,8 @@ export function LedgerTransactionDetail({
   context: LedgerTransactionContext;
   onBack: () => void;
   onRefresh: () => Promise<boolean>;
-  onSellerCorrection: (partyId: string, occurredAt: string) => void;
+  onSellerCorrection: (partyId: string, occurredAt: string, saleId?: string) => void;
+  finalizesSeller?: boolean;
   onDeleteLocalSeller?: (partyId: string, occurredAt: string) => Promise<void>;
 }>) {
   const source = useMemo(() => findSource(workspace, context), [context, workspace]);
@@ -466,6 +468,10 @@ export function LedgerTransactionDetail({
     const partyId = String(source.row.partyId || "");
     const occurredAt = String(source.row.occurredAt || context.occurredAt);
     if (!partyId || !source.id) return;
+    if (finalizesSeller) {
+      onSellerCorrection(partyId, occurredAt, source.id);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

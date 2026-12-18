@@ -5,6 +5,7 @@ import { ModulePicker, type ModuleTarget } from "../ModulePicker";
 import { LotteryAccountingWorkspace } from "../../vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace";
 import type { Language } from "../i18n";
 import { inLanguage } from "../localize";
+import { androidLocalFirst } from "../native-local/route";
 import "./lottery.css";
 export default function LotteryPage({
   owner,
@@ -39,6 +40,7 @@ export default function LotteryPage({
       <LotteryLanguage.Provider value={language}>
         <LotteryAccountingWorkspace
           key={owner}
+          allowDeviceFinalize={androidLocalFirst()}
           localScope={{ ownerKind: "PUBLIC_USER", ownerId: owner }}
         />
       </LotteryLanguage.Provider>

@@ -27,14 +27,18 @@ const partySharingFile = 'evidence/database/party-sharing-policy.json'
 const partySharing = existsSync(partySharingFile) ? JSON.parse(readFileSync(partySharingFile, 'utf8')) : null
 const partySharingPassed = partySharing?.id === 'DB-PARTY-SHARING-01' && partySharing.passed === true &&
   ['ownerScope','recipientConsent','revocation','unchangedFinancialData','partyLifecycle'].every(key => partySharing[key] === true)
-const passed = partySharingPassed && relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
+const sellerFile = 'evidence/database/lottery-row-storage.json'
+const seller = existsSync(sellerFile) ? JSON.parse(readFileSync(sellerFile, 'utf8')) : null
+const sellerPassed = seller?.id === 'DB-LOTTERY-SELLER-FINAL-01' && seller.passed === true &&
+  ['draftNotPosted','replay','atomicCorrection','distinctReceipts','ownerScope'].every(key => seller[key] === true)
+const passed = sellerPassed && partySharingPassed && relay?.id === 'DB-RELAY-01' && relay.passed === true && changePassed && settlementPassed && productionPassed && BROWSER_RESULT === 'success' && DATABASE_RESULT === 'success' &&
   existsSync('evidence/browser/evidence.json') && existsSync('evidence/database/database-evidence.json')
 const report = {
   repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, branch: GITHUB_REF_NAME,
   runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT, trigger: GITHUB_EVENT_NAME, runUrl,
   timeIST: new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeStyle: 'long', timeZone: 'Asia/Kolkata' }).format(),
   gates: { registeredBrowser: BROWSER_RESULT, isolatedPostgreSQL: DATABASE_RESULT },
-  changedScope, relay, partySharing, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
+  changedScope, relay, partySharing, seller, browser: [], accounting: [], khataProduction: production, certification: passed ? 'isolated scope passed' : 'isolated scope failed',
 }
 const browserFile = 'evidence/browser/evidence.json'
 if (existsSync(browserFile)) {

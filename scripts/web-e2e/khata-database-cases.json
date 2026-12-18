@@ -24,6 +24,12 @@
     "evidence": "relay-policy.json"
   },
   {
+    "id": "DB-LOTTERY-SELLER-FINAL-01",
+    "title": "Seller final Save and atomic correction, receipt replay, exact money and tenant isolation",
+    "spec": "scripts/verify-lottery-rows.mjs",
+    "evidence": "lottery-row-storage.json"
+  },
+  {
     "id": "DB-PARTY-SHARING-01",
     "title": "Lottery party status replay and owner scope, statement consent, revoke and financial immutability",
     "spec": "scripts/verify-party-sharing.mjs",

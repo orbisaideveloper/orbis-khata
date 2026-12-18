@@ -163,3 +163,23 @@ it('wakes only the relevant signed-in relay after a posted write succeeds, not a
   expect(observe.mock.calls[0][0].detail).toBe('owner')
  } finally {window.removeEventListener('khata-lottery-statement-committed',observe)}
 })
+
+it('reuses an uncertain final Save ID and wakes only the acknowledged actor statement',async()=>{
+ const {lotteryCommitted}=await import('../customer-view/relay/wake')
+ const received=vi.fn()
+ window.addEventListener(lotteryCommitted,received)
+ try {
+  const payload={organizationId:'org',partyId:'party',saleId:'sale',expectedVersion:2,expectedStatus:'DRAFT'}
+  const submit=()=>api.finalizeDailySellerEntry!(payload)
+  bridge.request.mockRejectedValueOnce(new Error('offline'))
+  await expect(submit()).rejects.toThrow()
+  expect(received).not.toHaveBeenCalled()
+  await api.updateDailySellerDraft('sale',payload)
+  expect(received).not.toHaveBeenCalled()
+  bridge.request.mockResolvedValueOnce({sale:{id:'sale',status:'POSTED'}})
+  await expect(submit()).resolves.toMatchObject({id:'sale',status:'POSTED'})
+  expect(bridge.request.mock.calls[2][1]).toEqual(bridge.request.mock.calls[0][1])
+  expect(received).toHaveBeenCalledOnce()
+  expect(received.mock.calls[0][0].detail).toBe('owner')
+ } finally { window.removeEventListener(lotteryCommitted,received) }
+})

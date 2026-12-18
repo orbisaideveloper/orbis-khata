@@ -372,6 +372,8 @@ export interface DailySellerEntryProps {
   organizationId: string;
   workspace: LotteryWorkspace;
   onSavePayment?: (payload:Record<string,unknown>)=>Promise<void>;
+  onFinalize?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
+  allowDeviceFinalize?: boolean;
   onSaveDraft: (
     payload: Record<string, unknown>,
   ) => Promise<LotteryDailySellerDraftIdentity | null>;
@@ -396,7 +398,7 @@ export interface DailySellerEntryProps {
     syncState: AccountingLocalSyncState,
   ) => void;
   onLocalRowRemoved?: (partyId: string, occurredAt: string) => void;
-  editRequest?: { partyId: string; occurredAt: string; token: number } | null;
+  editRequest?: { partyId: string; occurredAt: string; token: number; saleId?: string } | null;
 }
 
 export function DailySellerEntry({
@@ -405,6 +407,8 @@ export function DailySellerEntry({
   workspace,
   onSaveDraft,
   onSavePayment,
+  onFinalize,
+  allowDeviceFinalize,
   onUpdateDraft,
   onDeleteDraft,
   onVoidSeller,
@@ -441,6 +445,7 @@ export function DailySellerEntry({
   const currentDateRef = useRef(selectedDate);
   const viewGenerationRef = useRef(0);
   const dirtyPartyIdsRef = useRef(new Set<string>());
+  const explicitlyEditedRowsRef = useRef(new Set<string>());
   const rowVersionsRef = useRef(new Map<string, number>());
   const savingPartyIdsRef = useRef(new Set<string>());
   const actionsRef = useRef({
@@ -470,6 +475,7 @@ export function DailySellerEntry({
   useEffect(() => {
     let cancelled = false;
     viewGenerationRef.current += 1;
+    explicitlyEditedRowsRef.current.clear();
     const currentWorkspace = workspaceRef.current;
     const nextRows = buildRows({
       parties: sellersRef.current,
@@ -477,9 +483,14 @@ export function DailySellerEntry({
       drafts: currentWorkspace.draftSales,
       selectedDate,
     });
+    const editSale = editRequest?.saleId && currentWorkspace.sales.find(
+      sale => sale.id === editRequest.saleId && sale.partyId === editRequest.partyId &&
+        isSameEntryDate(sale.occurredAt, selectedDate),
+    );
+    if (editSale) nextRows[editSale.partyId] = rowFromSale(editSale);
     const legacyRecoveredPartyIds = sellersRef.current.flatMap((party) => {
       const pending = readPendingRow(organizationId, party.id, selectedDate);
-      if (!pending) return [];
+      if (!pending || (editSale && editSale.partyId === party.id && pending.saleId !== editSale.id)) return [];
       if (sellerWorkingRecordVoided(currentWorkspace, { partyId: party.id, occurredAt: selectedDate,
         row: pending, updatedAt: 0 })) {
         clearPendingRow(organizationId, party.id, selectedDate);
@@ -506,6 +517,7 @@ export function DailySellerEntry({
             (record) =>
               !sellerWorkingRecordVoided(currentWorkspace, record) &&
               record.syncState !== "SYNCED" &&
+              (!editSale || record.partyId !== editSale.partyId || record.row.saleId === editSale.id) &&
               (rowVersionsRef.current.get(record.partyId) || 0) <= 1,
           );
           if (recoveredRecords.length) {
@@ -552,7 +564,7 @@ export function DailySellerEntry({
     return () => {
       cancelled = true;
     };
-  }, [accountingScope, localStore, organizationId, selectedDate, sellerKey, recoveryEpoch]);
+  }, [accountingScope, localStore, organizationId, selectedDate, sellerKey, recoveryEpoch, editRequest]);
 
   useEffect(() => {
     if (!selectedPartyId && sellers[0]) setSelectedPartyId(sellers[0].id);
@@ -588,12 +600,14 @@ export function DailySellerEntry({
     field: keyof DailySellerRow,
     value: string,
   ) => {
+    if (onFinalize && savingPartyIdsRef.current.has(partyId)) return;
     const nextRow = {
       ...(rowsRef.current[partyId] || blankRow(partyId)),
       [field]: value,
       ...(sellerVoidForDay(workspaceRef.current, partyId, selectedDate)
         ? { replacesVoidId: sellerVoidForDay(workspaceRef.current, partyId, selectedDate)?.entityId } : {}),
     };
+    explicitlyEditedRowsRef.current.add(partyId);
     storePendingRow(organizationId, partyId, selectedDate, nextRow);
     onLocalRowStateChange?.(selectedDate, nextRow, "PENDING");
     if (localStore) {
@@ -987,6 +1001,11 @@ export function DailySellerEntry({
       return false;
     }
     const storageMode = workspaceRef.current.organization.userLedgerStorage;
+    if (onFinalize && storageMode !== "DEVICE" && (row.status === "POSTED" || rowIsZero(row))) {
+      // Working edits may be recovered; only explicit Save may post, correct or delete.
+      dirtyPartyIdsRef.current.delete(partyId);
+      return true;
+    }
 
     if (storageMode === "DEVICE") {
       return persistDeviceSellerRow(partyId, entryDate, row);
@@ -1017,9 +1036,60 @@ export function DailySellerEntry({
     return () => onRegisterFlush(null);
   }, [onRegisterFlush]);
 
+  const clearFinalSellerRecovery = async (entryDate: string, partyId: string) => {
+    try { await localStore?.removeSellerRow(accountingScope,partyId,entryDate); }
+    catch { setLocalError("Bill posted. The local recovery record could not be cleared."); }
+    clearPendingRow(organizationId,partyId,entryDate);
+    onLocalRowRemoved?.(partyId,entryDate);
+  };
+
+  const saveFinalSeller = async (party: LotteryParty, row: DailySellerRow, finalize: NonNullable<DailySellerEntryProps["onFinalize"]>) => {
+    const entryDate = currentDateRef.current;
+    const version = rowVersionsRef.current.get(party.id) || 0;
+    const generation = viewGenerationRef.current;
+    setPartySaving(party.id, true);
+    try {
+      if (rowIsZero(row)) {
+        if (row.saleId) finishDeletingRow(party.id, entryDate, version, await deleteZeroSellerRow(row, actionsRef.current));
+        return;
+      }
+      const saved = await finalize({
+        ...entryPayload(party, row), expectedStatus: row.status ?? "NEW",
+        expectedVersion: sellerExpectedVersion(row),
+        ...(row.saleId ? {saleId: row.saleId} : {}),
+        ...(row.replacesVoidId ? {replacesVoidId: row.replacesVoidId} : {}),
+      });
+      if (saved.status !== "POSTED") throw new Error("The seller entry is still a draft.");
+      await clearFinalSellerRecovery(entryDate,party.id);
+      if (viewGenerationRef.current === generation && currentDateRef.current === entryDate) {
+        const acknowledged = {...row, saleId:saved.id, reference:saved.reference,
+          status:saved.status, syncVersion:saved.syncVersion ?? 1, replacesVoidId:undefined};
+        setRows(current=>({...current,[party.id]:acknowledged}));
+        dirtyPartyIdsRef.current.delete(party.id);
+        explicitlyEditedRowsRef.current.delete(party.id);
+      }
+    } catch (cause) {
+      handlePersistRowError(cause, party.id, row, entryDate, version, true);
+    } finally { setPartySaving(party.id, false); }
+  };
+
   const saveRow = async (party: LotteryParty) => {
     setLocalError(null);
-    await persistRowRef.current(party.id, true);
+    const row = rowsRef.current[party.id];
+    if (!onFinalize || !row) {
+      await persistRowRef.current(party.id, true);
+      return;
+    }
+    if (workspaceRef.current.organization.userLedgerStorage === "DEVICE" && !allowDeviceFinalize) {
+      if (await persistRowRef.current(party.id, true)) {
+        setLocalError("This entry is saved as a browser-only draft. It is not posted or shared.");
+      }
+      return;
+    }
+    if (savingPartyIdsRef.current.has(party.id)) return;
+    const existing = workspaceRef.current.sales.find(sale => sale.id === row.saleId);
+    if (existing && JSON.stringify(rowFromSale(existing)) === JSON.stringify(row)) return;
+    await saveFinalSeller(party,row,onFinalize);
   };
 
   useEffect(() => {
@@ -1084,8 +1154,11 @@ export function DailySellerEntry({
     if(!onSavePayment)return null;
     const row=rows[party.id]||blankRow(party.id);
     const calculation=calculateRow(row,party,globalTdsRateBps);
-    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={calculation.partyPayablePaise} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
-      if(!await persistRowRef.current(party.id,true))throw new Error('SELLER_ENTRY_NOT_SAVED');
+    const posted = onFinalize ? workspace.sales.filter(sale => sale.partyId === party.id &&
+      sale.status === "POSTED" && isSameEntryDate(sale.occurredAt, selectedDate)) : [];
+    const bill = onFinalize ? posted.reduce((sum,sale)=>sum+BigInt(sale.netPayablePaise),0n) : calculation.partyPayablePaise;
+    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
+      if (!onFinalize && !await persistRowRef.current(party.id,true)) throw new Error('SELLER_ENTRY_NOT_SAVED');
       await onSavePayment(payload);
     }}/>;
   };
@@ -1099,9 +1172,13 @@ export function DailySellerEntry({
     onChange: updateRow,
     onSave: saveRow,
     onSaveTable: async () => {
-      const dirtyPartyIds = [...dirtyPartyIdsRef.current];
-      for (const partyId of dirtyPartyIds) {
-        await persistRowRef.current(partyId, true);
+      for (const party of sellersRef.current) {
+        const row = rowsRef.current[party.id];
+        if (onFinalize) {
+          if (row && explicitlyEditedRowsRef.current.has(party.id)) await saveRow(party);
+        } else if (dirtyPartyIdsRef.current.has(party.id)) {
+          await persistRowRef.current(party.id, true);
+        }
       }
     },
     tdsRateBps: globalTdsRateBps,

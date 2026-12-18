@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { financialBackupCodec, generateFinancialBackupKey } from '../sync/financial-backup'
 import { exportDailyLedgerArchive, openDailyLedgerArchive, sha256, type BackupRow } from './backup'
 import { envelope, normalize, post, type Command } from './journal'
+import { shellSummary } from './shell-summary'
 
 const owner = '11111111-1111-4111-8111-111111111111'
 const otherOwner = '11111111-1111-4111-8111-111111111112'
@@ -51,6 +52,26 @@ describe('authenticated Daily Ledger archive recovery',()=>{
     await expect(openDailyLedgerArchive(otherOwner,archive,key)).rejects.toThrow('FINANCIAL_BACKUP_CONTENT_INVALID')
     await expect(openDailyLedgerArchive('invalid-scope',archive,key)).rejects.toThrow('DAILY_SCOPE_INVALID')
     await expect(exportDailyLedgerArchive('invalid-scope',rows,key)).rejects.toThrow('DAILY_SCOPE_INVALID')
+  })
+  it('reopens cash receipts, expenses and partial repayments with exact accounting and owner boundary',async ()=>{
+    const now='2026-12-08'
+    const base = () => ({version:1 as const,id:crypto.randomUUID(),date:now,note:''})
+    const person=await row({...base(),kind:'person',name:'Archive fixture party'})
+    const loan=await row({...base(),kind:'borrow',wallet:'cash',personId:person.entry.command.id,amountMinor:'3000'})
+    const rows=[
+      await row({...base(),kind:'opening',wallet:'cash',amountMinor:'100000',note:'Verified fixture opening cash'}),
+      person,loan,
+      await row({...base(),kind:'income',wallet:'cash',amountMinor:'1250'}),
+      await row({...base(),kind:'expense',wallet:'cash',amountMinor:'525',category:'food'}),
+      await row({...base(),kind:'loanRepay',obligationId:loan.entry.command.id,wallet:'cash',amountMinor:'1000'},loan),
+    ]
+    const archive=await exportDailyLedgerArchive(owner,rows,key)
+    const reopened=await openDailyLedgerArchive(owner,archive,key)
+    expect(reopened.rows).toEqual(rows)
+    expect(shellSummary(reopened.rows.map(item=>item.entry),now,now)).toMatchObject({
+      cash:102725n,income:1250n,expense:525n,receivable:0n,payable:2000n,
+    })
+    await expect(openDailyLedgerArchive(otherOwner,archive,key)).rejects.toThrow('FINANCIAL_BACKUP_CONTENT_INVALID')
   })
   it('never restores two reversals for one original payment',async ()=>{
     const original=await row(initial)

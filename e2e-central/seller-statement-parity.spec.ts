@@ -22,9 +22,10 @@ test('seller and customer see the same posted daily amounts and only owner times
  await run({method:'saveDailyStockistEntry',payload:{organizationId:organization.id,partyId:supply.id,occurredAt:day,
   purchaseQuantity:'200',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}})
  const quantities={dispatchQuantity:'100',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'7500'}
- const sale=await run({method:'recordSale',payload:{...selection,...quantities,occurredAt:day+'T03:20:00Z'}})
- expect(sale.calculated.netPayablePaise).toBe('52650')
- await run({method:'createDailySellerDraft',payload:{...selection,...quantities,dispatchQuantity:'50',commissionPaise:'0',occurredAt:day+'T07:00:00Z'}})
+ const draft=await run({method:'createDailySellerDraft',payload:{...selection,...quantities,occurredAt:day}})
+ expect(draft.sale.status).toBe('DRAFT')
+ await run({method:'createDailySellerDraft',payload:{...selection,...quantities,dispatchQuantity:'50',commissionPaise:'0',occurredAt:'2026-12-15'}})
+ let finalized=false
  for(const [time,total,methodSplit] of [
   ['T05:00:00Z','20000',{cashPaise:'10000',bankPaise:'10000'}],
   ['T06:00:00Z','30000',{pwtPaise:'30000'}],
@@ -48,11 +49,16 @@ test('seller and customer see the same posted daily amounts and only owner times
    let data:unknown
    if(operation==='lottery'){
     expect(owner).toBe(true)
-    expect(['listOrganizations','getWorkspace']).toContain(input.method)
+    expect(['listOrganizations','getWorkspace','finalizeDailySellerEntry']).toContain(input.method)
     data=await run(input)
+    if (input.method==='finalizeDailySellerEntry') {
+     expect(input.payload).toMatchObject({saleId:draft.sale.id,expectedStatus:'DRAFT'})
+     expect(data).toMatchObject({sale:{id:draft.sale.id,status:'POSTED'},calculated:{netPayablePaise:'52650'}})
+     finalized=true
+    }
    } else if(operation==='party-sharing'||operation==='companies'||operation==='retired-companies') data=[]
    else if(operation==='customer-relay'){
-    if(input.action==='list') data=[{...link,outgoing:owner,acknowledged:ack}]
+    if(input.action==='list') data=finalized?[{...link,outgoing:owner,acknowledged:ack}]:[]
     else if(owner&&input.action==='publish') {
      expect(input).toMatchObject({id:link.id,base:0,patch:{scope,reset:true,remove:[]}})
      expect(input.patch.upsert.map((row:{amount:string})=>row.amount).sort()).toEqual(['-20000','-30000','10000','52650'])
@@ -102,6 +108,12 @@ test('seller and customer see the same posted daily amounts and only owner times
   await page.locator('[data-workspace-card="lottery"] button.module').click()
   await expect(page.getByLabel('Accounting organization')).toContainText('Sample Lottery Agency')
   await page.getByLabel('Accounting organization').selectOption(organization.id)
+  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click()
+  await expect(page.getByLabel('Sample Seller dispatch')).toHaveValue('100')
+  expect(finalized).toBe(false)
+  expect(published).toBeUndefined()
+  await page.getByRole('button',{name:'Save row',exact:true}).click()
+  await expect.poll(()=>finalized).toBe(true)
   await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Ledger',exact:true}).click()
   await page.getByLabel('Ledger Book',{exact:true}).selectOption('seller')
   await page.getByLabel('Ledger Party').selectOption({label:party.name})
@@ -112,6 +124,7 @@ test('seller and customer see the same posted daily amounts and only owner times
   for(const name of ['Gross','Net bill','Tickets'])await expect(table.getByRole('columnheader',{name,exact:true})).toBeVisible()
   await expect(table.getByRole('columnheader',{name:/Balance|Received|Paid/})).toHaveCount(0)
   await expect(page.getByRole('region',{name:'Ledger period summary'})).toContainText('Net bills')
+  await page.getByRole('button',{name:'7 Days',exact:true}).click()
   await expect(table.getByText(/Draft ·/)).toBeVisible()
   await page.getByLabel('Ledger Book',{exact:true}).selectOption('seller')
   await page.getByLabel('Ledger Party').selectOption({label:party.name})

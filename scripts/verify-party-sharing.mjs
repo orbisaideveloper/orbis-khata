@@ -1,6 +1,6 @@
 // Disposable PostgreSQL only. No production connection or customer records.
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
-import {dirname} from 'node:path';
+import {dirname,resolve} from 'node:path';
 import {runLottery} from '../src/lottery/service.ts';
 import {partySharingDatabaseCommand} from '../src/customer-view/party-sharing-gateway.ts';
 import assert from 'node:assert/strict';
@@ -107,6 +107,14 @@ await db.exec("select set_config('orbis.khata.gateway_verified','',false)");awai
 await db.close();console.log('PASS: canonical/legacy owner binding, consent, replay, scope, strangers, revoke, RLS, audit and unchanged financial fingerprints.');
 
 const evidence = process.env.KHATA_PARTY_SHARING_EVIDENCE_FILE;
+// The existing Full Web Database run supplies this directory. Run seller
+// finalization there too, so a registered result is never a synthetic receipt.
+if (evidence) {
+  await mkdir(dirname(evidence), {recursive:true});
+  process.env.KHATA_SELLER_FINAL_EVIDENCE_FILE = resolve(dirname(evidence), 'lottery-row-storage.json');
+  await import('./verify-lottery-rows.mjs');
+}
+
 if (evidence) {
   await mkdir(dirname(evidence), {recursive:true});
   await writeFile(evidence, JSON.stringify({id:'DB-PARTY-SHARING-01',passed:true,ownerScope:true,recipientConsent:true,revocation:true,unchangedFinancialData:true,partyLifecycle:true})+'\n');

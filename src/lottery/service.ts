@@ -13,6 +13,7 @@ import {
   type LotteryState,
 } from "./domain-store.ts";
 import { lotteryInput, type LotteryInput } from "./protocol.ts";
+import { finalizeSellerEntry } from './seller-finalize.ts';
 import { compactWorkspace } from './workspace-history.ts';
 export { lotteryInput, type LotteryInput } from "./protocol.ts";
 export async function runLottery(
@@ -57,6 +58,9 @@ export async function runLottery(
         )
       )
         throw new Error("INVALID_BANK_CHANNEL");
+    }
+    if (input.method === "finalizeDailySellerEntry" && input.operationId) {
+      return finalizeSellerEntry(store.client, service, input.payload, { owner, operationId: input.operationId });
     }
     if (input.method === "updateDailySellerDraft") await checkSellerDraftIdentity(store.client, input.payload);
     // lotteryInput allow-lists method names; retain the original receiver and both

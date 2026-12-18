@@ -251,3 +251,54 @@ it('archives all three party kinds without losing posted entries and restores th
  expect(restored.auditEvents.filter((event:any)=>event.eventType==='PARTY_ARCHIVED')).toHaveLength(3);
  expect(restored.auditEvents.filter((event:any)=>event.eventType==='PARTY_REACTIVATED')).toHaveLength(3);
 });
+
+it('finalizes only the selected seller draft, atomically replaces a posted bill, and keeps two equal receipts distinct',async()=>{
+ const {org,seller,stockist}=await fixture()
+ const day='2026-10-30'
+ const values={organizationId:org,partyId:seller.id,occurredAt:day,dispatchQuantity:'80',
+  morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}
+ const sameName=await run('createParty',{organizationId:org,name:'Seller duplicate display',partyType:'SELLER',ticketRatePaise:'1000'})
+ await run('saveDailyStockistEntry',{...values,partyId:stockist.id,purchaseQuantity:'200'})
+ const historical=await run('createDailySellerDraft',{...values,partyId:sameName.id,dispatchQuantity:'9'})
+ const draft=await run('createDailySellerDraft',values)
+ const view=()=>run('getWorkspace',{organizationId:org})
+ expect((await view()).sales).toHaveLength(0)
+ const posted=await run('finalizeDailySellerEntry',{...values,saleId:draft.sale.id,expectedStatus:'DRAFT',expectedVersion:draft.sale.syncVersion})
+ expect(posted.sale).toMatchObject({id:draft.sale.id,status:'POSTED',netPayablePaise:'80000'})
+ const edit={...values,saleId:posted.sale.id,expectedStatus:'POSTED',expectedVersion:posted.sale.syncVersion ?? 1}
+ const old=structuredClone(state)
+ await expect(run('finalizeDailySellerEntry',{...edit,partyId:sameName.id})).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ await expect(run('finalizeDailySellerEntry',{...edit,commissionPaise:'90000000'})).rejects.toThrow()
+ expect(state).toEqual(old)
+ const correction=await run('finalizeDailySellerEntry',{...edit,dispatchQuantity:'90'})
+ expect(correction.sale).toMatchObject({status:'POSTED',correctionOfSaleId:posted.sale.id,netPayablePaise:'90000'})
+ await expect(run('finalizeDailySellerEntry',edit)).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ const payment={...values,direction:'RECEIPT',totalAmountPaise:'20000',methodSplit:{cashPaise:'20000',bankPaise:'0',pwtPaise:'0'}}
+ const first=await run('recordPayment',payment),second=await run('recordPayment',payment)
+ expect(first.payment.id).not.toBe(second.payment.id)
+ const workspace=await view()
+ expect(workspace.draftSales.map((sale:{id:string})=>sale.id)).toEqual([historical.sale.id])
+ expect(workspace.sales.filter((sale:{status:string})=>sale.status==='POSTED')).toHaveLength(1)
+ const {lotteryProjection}=await import('../customer-view/relay/source')
+ const shared=lotteryProjection(workspace,{module:'lottery',company:org,party:seller.id,companyName:'Fixture',partyName:'Seller'},true)
+ expect(shared.rows.reduce((sum,row)=>sum+BigInt(row.amount),0n)).toBe(50_000n)
+ expect(shared.rows.filter(row=>row.kind==='payment')).toHaveLength(2)
+ expect(shared.rows.some(row=>row.id.includes(historical.sale.id))).toBe(false)
+})
+
+it('posts a new seller entry without waiting for autosave and rejects a stale NEW or duplicate draft command',async()=>{
+ const {org,seller,stockist}=await fixture()
+ const values={organizationId:org,partyId:seller.id,occurredAt:'2026-10-30',dispatchQuantity:'10',
+  morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}
+ await run('saveDailyStockistEntry',{...values,partyId:stockist.id,purchaseQuantity:'30'})
+ const command={...values,expectedStatus:'NEW',expectedVersion:0}
+ const posted=await run('finalizeDailySellerEntry',command)
+ expect(posted.sale.status).toBe('POSTED')
+ await expect(run('finalizeDailySellerEntry',command)).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ const lateDraft=await run('createDailySellerDraft',values)
+ await expect(run('finalizeDailySellerEntry',{...command,saleId:lateDraft.sale.id,expectedStatus:'DRAFT',
+  expectedVersion:lateDraft.sale.syncVersion})).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ const books=await run('getWorkspace',{organizationId:org})
+ expect(books.sales.map((sale:{id:string})=>sale.id)).toEqual([posted.sale.id])
+ expect(books.draftSales.map((sale:{id:string})=>sale.id)).toEqual([lateDraft.sale.id])
+})

@@ -724,6 +724,14 @@ test('main menu has one ordered route per settings page', async ({ page }) => {
 
 test('Android backup screens gate actions on verified Drive permission', async ({ page }) => {
     // Browser fixture only: simulate Android and the provider transport, not the real plugin or a device restore.
+    await page.route('**/src/native-local/runtime.ts*', async route => {
+        const original=await route.fetch();
+        const code=await original.text();
+        const entry='export function readNativeDriveRecoveryKey(';
+        expect(code.split(entry)).toHaveLength(2);
+        const syntheticKey='export async function readNativeDriveRecoveryKey() { window.noDriveKeyReads=(window.noDriveKeyReads??0)+1; return null; }';
+        await route.fulfill({response:original,body:syntheticKey+'\n'+code.replace(entry,'function fixtureUnusedDriveRecoveryKey(')});
+    });
     await page.route('**/src/daily-ledger/availability.ts*',route=>route.fulfill({
         contentType:'text/javascript',body:'export const dailyLedgerEnabled=()=>Boolean(window.androidBridge); export const dailyLedgerWebEntry=()=>false;',
     }));
@@ -751,7 +759,11 @@ test('Android backup screens gate actions on verified Drive permission', async (
         });
     });
     await backend(page);
-    let about = 0, history = 0;
+    let about = 0, history = 0, uploadAttempts = 0;
+    await page.route('https://www.googleapis.com/upload/drive/v3/**', async route => {
+        if (route.request().method() !== 'OPTIONS') uploadAttempts++;
+        return route.fulfill({status:403});
+    });
     await page.route('https://www.googleapis.com/drive/v3/**', async route => {
         const req = route.request();
         const headers = { 'access-control-allow-origin': 'http://127.0.0.1:4187', 'access-control-allow-methods': 'GET,OPTIONS', 'access-control-allow-headers': 'authorization' };
@@ -817,6 +829,16 @@ test('Android backup screens gate actions on verified Drive permission', async (
     await page.getByRole('button', { name: 'Preview latest Daily Ledger backup' }).click();
     await expect(page.getByText(/Records to restore · 2/u)).toBeVisible();
     await expect(page.getByText(/Newer local records will be kept · 1/u)).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Backup & Restore' }).click();
+    const backupNow=page.getByRole('button', { name: 'Back up now' });
+    await expect(backupNow).toBeEnabled();
+    const observedKeyReads=()=>page.evaluate(()=>(window as Window & {noDriveKeyReads?:number}).noDriveKeyReads??0);
+    const readsBeforeBackup=await observedKeyReads();
+    await backupNow.click();
+    await expect(page.getByText('An existing backup was found. Preview it first.')).toBeVisible();
+    await expect(page.getByText('Backup saved to Drive')).toHaveCount(0);
+    expect(await observedKeyReads()).toBe(readsBeforeBackup+1);
+    expect(uploadAttempts).toBe(0);
     await fits(page);
 });
 
@@ -2336,6 +2358,40 @@ test('Daily Ledger R3 Home shows three module entrances and retains quick paymen
     await shell.getByRole('region',{name:'Today’s transactions'}).getByRole('button',{name:'Money paid',exact:true}).click();
     await expect(shell.locator('form[data-flow=expense]')).toBeVisible();
     expect(daily.writes).toHaveLength(2);
+});
+
+test('Daily Ledger separates ordinary receipts from partial payable settlement', async ({page}) => {
+    const daily=await openDailyShell(page);
+    const shell=page.locator('.module-shell');
+    const bar=shell.getByRole('navigation');
+    await shell.locator('[data-action=today]').click();
+    await shell.getByRole('region',{name:'Today’s transactions'}).getByRole('button',{name:'Money received',exact:true}).click();
+    const receipt=shell.locator('form[data-flow=income]');
+    await receipt.locator('[name=amount]').fill('12.50');
+    await receipt.getByRole('button',{name:'Save',exact:true}).click();
+    await expect(receipt).toHaveCount(0);
+    expect(daily.writes).toMatchObject([{kind:'income',amountMinor:'1250',wallet:'cash'}]);
+    expect(daily.writes[0]).not.toHaveProperty('obligationId');
+    await bar.getByRole('button',{name:'Home',exact:true}).click();
+    await expect(shell.locator('.ms-cash')).toHaveText('₹1,092.50');
+    await dailyEntryContext(page,'Payment');
+    await page.getByRole('dialog').getByRole('button',{name:'Debts & Dues',exact:true}).click();
+    const due=shell.locator('.daily-form');
+    const save=due.getByRole('button',{name:'Save',exact:true});
+    await expect(save).toBeDisabled();
+    await due.getByRole('combobox',{name:'Person’s name',exact:true}).selectOption(daily.personId);
+    await expect(save).toBeDisabled();
+    const obligationId='05755555-3457-4cb6-b362-df8dbee4bf95';
+    await due.locator('select').nth(1).selectOption(obligationId);
+    await due.locator('[name=amount]').fill('10');
+    await save.click();
+    await expect(due).toHaveCount(0);
+    expect(daily.writes).toMatchObject([{kind:'income',amountMinor:'1250'},
+        {kind:'loanRepay',obligationId,amountMinor:'1000',wallet:'cash'}]);
+    await expect(shell.locator('.ms-cash')).toHaveText('₹1,082.50');
+    const dues=shell.locator('.dl-r3-home-summary').filter({hasText:'Who owes what'});
+    await expect(dues.getByText('₹20.00',{exact:true})).toBeVisible();
+    expect(daily.records.slice(0,daily.before.length)).toEqual(daily.before);
 });
 
 test('Daily Ledger approved shell: real routes, period and safe shortcuts', async ({page},info) => {

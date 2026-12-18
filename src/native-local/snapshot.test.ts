@@ -69,3 +69,26 @@ it('preserves one Lottery organization and its receipt across snapshot reopen wi
   expect((await deviceLottery({ method: 'listOrganizations', payload: {} }, actor)).result).toHaveLength(1)
   expect(await demoRequest('companies', {})).toEqual([{ id: actor, name: 'Existing shop' }])
 })
+
+it('replays a final Seller Save after an Android snapshot reopen without a second posted bill',async()=>{
+ const write=async <T,>(method:string,payload:Record<string,unknown>)=>
+  (await deviceLottery({method,payload,operationId:crypto.randomUUID()},actor)).result as T
+ const {id:organizationId}=await write<{id:string}>('createOrganization',{name:'Local Seller ledger'})
+ const seller=await write<{id:string}>('createParty',{organizationId,name:'Seller',partyType:'SELLER',ticketRatePaise:'1000'})
+ const supplier=await write<{id:string}>('createParty',{organizationId,name:'Stockist',partyType:'STOCKIST',ticketRatePaise:'900'})
+ const input={organizationId,partyId:seller.id,occurredAt:'2026-11-21',dispatchQuantity:'10',
+  morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}
+ await write('saveDailyStockistEntry',{...input,partyId:supplier.id,purchaseQuantity:'20'})
+ const draft=await write<{sale:{id:string;syncVersion:number}}>('createDailySellerDraft',input)
+ const command={method:'finalizeDailySellerEntry',operationId:crypto.randomUUID(),payload:{...input,
+  saleId:draft.sale.id,expectedStatus:'DRAFT',expectedVersion:draft.sale.syncVersion}}
+ const first=await deviceLottery(command,actor)
+ expect(first.result).toMatchObject({sale:{id:draft.sale.id,status:'POSTED',netPayablePaise:'10000'}})
+ const persisted=JSON.parse(JSON.stringify(readDeviceLocalSnapshot()))
+ restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+ restoreDeviceLocalSnapshot(persisted)
+ expect(await deviceLottery(command,actor)).toEqual({result:first.result,changed:false})
+ expect(await deviceLottery({method:'getWorkspace',payload:{organizationId}},actor)).toMatchObject({
+  result:{sales:[{id:draft.sale.id,status:'POSTED',netPayablePaise:'10000'}],draftSales:[],payments:[]},
+ })
+})

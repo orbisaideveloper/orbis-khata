@@ -144,3 +144,55 @@ it('reopens a syncing seller draft after interrupted acknowledgement and replays
     vi.unstubAllGlobals()
   }
 })
+
+it('posts an explicitly saved draft, reports a rejected final Save without losing the draft, and keeps receipts independent', async () => {
+ const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})
+ const party={id:'seller',name:'Final seller',partyType:'SELLER',ticketRatePaise:'100'}
+ const draft={id:'draft-final',partyId:party.id,occurredAt:day,status:'DRAFT',syncVersion:2,reference:'DRAFT-REF',
+  dispatchQuantity:'100',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',netPayablePaise:'10000'}
+ const workspace={organization:{id:'org',tdsRateBps:0,userLedgerStorage:'CLOUD'},parties:[party],draftSales:[draft],
+  sales:[],payments:[],stockistEntries:[],periods:[]} as unknown as LotteryWorkspace
+ const finalize=vi.fn().mockRejectedValueOnce(new Error('SELLER_FINAL_CONFLICT'))
+  .mockResolvedValueOnce({id:draft.id,status:'POSTED',syncVersion:3,reference:'POSTED-REF'})
+ const pay=vi.fn().mockResolvedValue(undefined)
+ const update=vi.fn()
+ render(<DailySellerEntry organizationId="org" workspace={workspace} localStore={null}
+  onSaveDraft={vi.fn()} onUpdateDraft={update} onDeleteDraft={vi.fn()} onCorrectPosted={vi.fn()}
+  onUpdateTdsRate={vi.fn()} onFinalize={finalize} onSavePayment={pay}/>)
+ expect(finalize).not.toHaveBeenCalled()
+ const save=screen.getByRole('button',{name:'Save row'})
+ fireEvent.click(save)
+ await screen.findByText('SELLER_FINAL_CONFLICT')
+ expect(screen.getByText('DRAFT-REF')).toBeVisible()
+ fireEvent.click(save)
+ await screen.findByText('POSTED-REF')
+ expect(finalize).toHaveBeenNthCalledWith(2,expect.objectContaining({saleId:draft.id,expectedStatus:'DRAFT',expectedVersion:2}))
+ expect(update).not.toHaveBeenCalled()
+ fireEvent.change(screen.getByLabelText('Receipt Cash'),{target:{value:'2'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save receipt'}))
+ await waitFor(()=>expect(pay).toHaveBeenCalledOnce())
+ expect(finalize).toHaveBeenCalledTimes(2)
+})
+
+it('does not reverse a posted seller bill while editing; an explicit save identifies exactly that bill',async()=>{
+ const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})
+ const party={id:'seller',name:'Final seller',partyType:'SELLER',ticketRatePaise:'100'}
+ const posted={id:'before',partyId:party.id,occurredAt:day,status:'POSTED',syncVersion:2,reference:'BEFORE-EDIT',
+  dispatchQuantity:'100',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',netPayablePaise:'10000'}
+ const workspace={organization:{id:'org',tdsRateBps:0,userLedgerStorage:'CLOUD'},parties:[party],draftSales:[],
+  sales:[posted],payments:[],stockistEntries:[],periods:[]} as unknown as LotteryWorkspace
+ const legacy=vi.fn()
+ const finalize=vi.fn().mockResolvedValue({id:'after',status:'POSTED',reference:'AFTER-EDIT',syncVersion:3})
+ render(<DailySellerEntry organizationId="org" workspace={workspace} localStore={null}
+  onSaveDraft={vi.fn()} onUpdateDraft={vi.fn()} onDeleteDraft={vi.fn()} onCorrectPosted={legacy}
+  onUpdateTdsRate={vi.fn()} onFinalize={finalize}/>)
+ fireEvent.change(screen.getByLabelText('Final seller dispatch'),{target:{value:'120'}})
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,850))})
+ expect(legacy).not.toHaveBeenCalled()
+ expect(finalize).not.toHaveBeenCalled()
+ expect(screen.getByText('BEFORE-EDIT')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'Save row'}))
+ await screen.findByText('AFTER-EDIT')
+ expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({saleId:posted.id,expectedStatus:'POSTED',expectedVersion:2,dispatchQuantity:'120'}))
+ expect(legacy).not.toHaveBeenCalled()
+})

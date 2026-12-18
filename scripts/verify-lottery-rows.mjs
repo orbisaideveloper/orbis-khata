@@ -1,7 +1,8 @@
 // Isolated PostgreSQL-compatible acceptance test. No network or production credentials.
 // KHATA_PGLITE_MODULE=/absolute/path/to/@electric-sql/pglite/dist/index.js node scripts/verify-lottery-rows.mjs
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {runLottery} from '../src/lottery/service.ts';
 import { loadCompactLottery, readLotteryHistory } from '../supabase/functions/orbis-khata-data/lottery-workspace-read.ts';
 const {PGlite}=await import(process.env.KHATA_PGLITE_MODULE??'@electric-sql/pglite');
 const db=new PGlite();
@@ -91,4 +92,58 @@ const nextWrite = await rpc({ action:'commit',operationId:'77777777-7777-4777-87
 assert.deepEqual(nextWrite,{saved:true});
 assert.deepEqual(await readLotteryHistory(tx,owner,{...req,cursor:firstPage.next}),{lotteryError:'LOTTERY_HISTORY_CHANGED'});
 assert.equal(JSON.parse((await readLotteryHistory(tx,owner,{...req,kind:'ledger'})).entries[0].json).amountPaise,'-17500');
-await db.close();console.log('PASS: legacy preservation, write isolation, bounded history, exact IDs and fragments, tenant isolation and correction invalidation.');
+// Use the same load/replay → authoritative command → versioned DB commit as Edge.
+const businessDay='2026-10-30';
+const sellerClock=()=>new Date(businessDay+'T11:00:00Z');
+async function lotteryCommand(method,payload,operationId=crypto.randomUUID()){
+  const request={method,payload,operationId};
+  const saved=await rpc({action:'load',request,operationId});
+  if(saved.replay)return saved.result;
+  const next=await runLottery(saved.state,request,owner,sellerClock);
+  return rpc({action:'commit',request,operationId,version:saved.version,changes:next.changes,result:next.result});
+}
+const postingOrg=await lotteryCommand('createOrganization',{name:'Seller finalization SQL fixture'});
+const organizationId=postingOrg.id;
+const seller=await lotteryCommand('createParty',{organizationId,name:'Seller',partyType:'SELLER',ticketRatePaise:'1000'});
+const stockist=await lotteryCommand('createParty',{organizationId,name:'Stockist',partyType:'STOCKIST',ticketRatePaise:'900'});
+const scope={organizationId,partyId:seller.id,occurredAt:businessDay};
+await lotteryCommand('saveDailyStockistEntry',{...scope,partyId:stockist.id,purchaseQuantity:'60',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'});
+const values={...scope,dispatchQuantity:'55',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'};
+const draft=await lotteryCommand('createDailySellerDraft',values);
+assert.equal(draft.sale.status,'DRAFT');
+assert.equal((await rpc({action:'load'})).state.foundationLotterySale.filter(row=>row.organizationId===organizationId&&row.status==='POSTED').length,0);
+const finalize={...values,saleId:draft.sale.id,expectedStatus:'DRAFT',expectedVersion:draft.sale.syncVersion};
+const finalOperation=crypto.randomUUID();
+const posted=await lotteryCommand('finalizeDailySellerEntry',finalize,finalOperation);
+assert.equal(posted.sale.id,draft.sale.id);
+assert.equal(posted.sale.status,'POSTED');
+assert.equal(posted.calculated.netPayablePaise,'55000');
+assert.deepEqual(await lotteryCommand('finalizeDailySellerEntry',finalize,finalOperation),posted);
+const priorPosting=(await rpc({action:'load'})).state;
+const correction={...values,saleId:posted.sale.id,expectedStatus:'POSTED',expectedVersion:posted.sale.syncVersion};
+await assert.rejects(lotteryCommand('finalizeDailySellerEntry',{...correction,commissionPaise:'9000000'}),/SELLER_FINAL_COMMISSION_INVALID/);
+assert.deepEqual((await rpc({action:'load'})).state,priorPosting);
+const replacement=await lotteryCommand('finalizeDailySellerEntry',{...correction,dispatchQuantity:'60'});
+assert.equal(replacement.sale.correctionOfSaleId,posted.sale.id);
+assert.equal(replacement.calculated.netPayablePaise,'60000');
+for (let receipt=0; receipt<2; receipt++) {
+  await lotteryCommand('recordPayment',{...scope,direction:'RECEIPT',totalAmountPaise:'20000',methodSplit:{cashPaise:'20000',bankPaise:'0',pwtPaise:'0'}});
+}
+const posting=(await rpc({action:'load'})).state;
+const {result:books}=await runLottery(posting,{method:'getWorkspace',payload:{organizationId}},owner,sellerClock);
+assert.equal(books.sales.filter(row=>row.status==='POSTED').length,1);
+assert.equal(books.draftSales.length,0);
+assert.equal(books.payments.length,2);
+assert.notEqual(books.payments[0].id,books.payments[1].id);
+assert.equal(books.summary.methodBalances.cashPaise,'40000');
+await config(other);
+const foreignPosting=(await rpc({action:'load'})).state;
+assert(!JSON.stringify(foreignPosting).includes(posted.sale.id));
+await db.close();
+const sellerFinalEvidence=process.env.KHATA_SELLER_FINAL_EVIDENCE_FILE;
+if (sellerFinalEvidence) {
+  await writeFile(sellerFinalEvidence, JSON.stringify({id:'DB-LOTTERY-SELLER-FINAL-01',
+    passed:true,draftNotPosted:true,replay:true,atomicCorrection:true,distinctReceipts:true,ownerScope:true})+'\n');
+}
+console.log('PASS: seller draft finalization, replay, atomic correction, distinct receipts and owner isolation.');
+console.log('PASS: legacy preservation, write isolation, bounded history, exact IDs and fragments, tenant isolation and correction invalidation.');

@@ -178,6 +178,7 @@ export interface LotteryAccountingClient {
     saleId: string,
     payload: Record<string, unknown>,
   ) => Promise<void>;
+  finalizeDailySellerEntry?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
   correctPostedSale: (
     saleId: string,
     payload: Record<string, unknown>,
@@ -296,6 +297,10 @@ export const lotteryAccountingClient: LotteryAccountingClient = {
       `/daily-seller-drafts/${encodeURIComponent(saleId)}/post`,
       payload,
     );
+  },
+  async finalizeDailySellerEntry(payload) {
+    const body = await postLottery<{ sale: Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"} }>("/seller-finalization", payload);
+    return body.sale;
   },
   async correctPostedSale(saleId, payload) {
     const body = await postLottery<{ draft: LotteryDailySellerDraftIdentity }>(

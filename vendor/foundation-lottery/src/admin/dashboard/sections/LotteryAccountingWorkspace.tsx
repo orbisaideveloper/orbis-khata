@@ -542,6 +542,7 @@ function ExpenseCategorySelect({
 interface LotteryAccountingWorkspaceProps {
   api?: LotteryAccountingClient;
   dashboardGreeting?: React.ReactNode;
+  allowDeviceFinalize?: boolean;
   navigationRequest?: LotteryAccountingWorkspaceNavigationRequest | null;
   localScope?: Omit<AccountingLocalScope, "organizationId">;
   localStore?: LotteryAccountingLocalStore | null;
@@ -556,10 +557,12 @@ function workspaceReadCode(cause: unknown): string {
 export function LotteryAccountingWorkspace({
   api = lotteryAccountingClient,
   dashboardGreeting,
+  allowDeviceFinalize,
   navigationRequest = null,
   localScope = { ownerKind: "ADMIN_REAL", ownerId: "admin-current" },
   localStore = getLotteryAccountingLocalStore(),
 }: Readonly<LotteryAccountingWorkspaceProps>) {
+  const finalizesSeller = localScope.ownerKind === "PUBLIC_USER" && Boolean(api.finalizeDailySellerEntry);
   const language = useLotteryLanguage();
   const recoveringRef = useRef(false);
   const [recoveryEpoch, setRecoveryEpoch] = useState(0);
@@ -606,6 +609,7 @@ export function LotteryAccountingWorkspace({
     partyId: string;
     occurredAt: string;
     token: number;
+    saleId?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1020,7 +1024,7 @@ export function LotteryAccountingWorkspace({
               {dashboardGreeting}
               <DashboardPanel
                 key={navigationScope}
-                workspace={projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
+                workspace={finalizesSeller ? workspace : projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
                 period={dashboardPeriod}
                 setPeriod={setDashboardPeriod}
                 from={dashboardFrom}
@@ -1041,6 +1045,8 @@ export function LotteryAccountingWorkspace({
           )}
           {tab === "daily" && (
             <DailyPanel recoveryEpoch={recoveryEpoch}
+              finalizesSeller={finalizesSeller}
+              allowDeviceFinalize={allowDeviceFinalize}
               workspace={workspace}
               organizationId={organizationId}
               api={api}
@@ -1060,7 +1066,7 @@ export function LotteryAccountingWorkspace({
           )}
           {tab === "payment" && (
             <PaymentPanel
-              workspace={projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
+              workspace={finalizesSeller ? workspace : projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
               organizationId={organizationId}
               api={api}
               working={working}
@@ -1071,7 +1077,7 @@ export function LotteryAccountingWorkspace({
           {tab === "ledger" && (
             <LedgerPanel
               navigationScope={navigationScope}
-              workspace={projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
+              workspace={finalizesSeller ? workspace : projectSellerWorkingRecords(workspace, sellerWorkingRecords)}
               organizationId={organizationId}
               api={api}
               refreshWorkspace={refreshWorkspace}
@@ -1082,8 +1088,9 @@ export function LotteryAccountingWorkspace({
                 setSellerWorkingRecords((records) => records.filter((record) => record.partyId !== partyId ||
                   accountingBusinessDate(record.occurredAt) !== accountingBusinessDate(occurredAt)));
               }}
-              openSellerCorrection={(partyId, occurredAt) => {
-                setSellerEditRequest({ partyId, occurredAt, token: Date.now() });
+              finalizesSeller={finalizesSeller}
+              openSellerCorrection={(partyId, occurredAt, saleId) => {
+                setSellerEditRequest({ partyId, occurredAt, saleId, token: Date.now() });
                 setDailyMode("SELLER");
                 setTab("daily");
               }}
@@ -1878,6 +1885,8 @@ function DailyPanel({
   run,
   refreshWorkspace,
   trackSellerPersistence,
+  finalizesSeller,
+  allowDeviceFinalize,
   registerSellerFlush,
   sellerEditRequest,
   stockistEditRequest,
@@ -1899,9 +1908,11 @@ function DailyPanel({
   ) => Promise<boolean>;
   refreshWorkspace: () => Promise<boolean>;
   trackSellerPersistence: SellerPersistenceTracker;
+  finalizesSeller: boolean;
+  allowDeviceFinalize?: boolean;
   registerSellerFlush: (flush: SellerFlush | null) => void;
   stockistEditRequest: {partyId:string;occurredAt:string;token:number}|null;
-  sellerEditRequest: { partyId: string; occurredAt: string; token: number } | null;
+  sellerEditRequest: { partyId: string; occurredAt: string; token: number; saleId?: string } | null;
   localScope: Omit<AccountingLocalScope, "organizationId">;
   localStore: LotteryAccountingLocalStore | null;
   onLocalRowStateChange: SellerLocalStateChange;
@@ -1935,6 +1946,14 @@ function DailyPanel({
           organizationId={organizationId}
           workspace={workspace}
           editRequest={sellerEditRequest}
+          allowDeviceFinalize={allowDeviceFinalize}
+          onFinalize={finalizesSeller && api.finalizeDailySellerEntry ? async payload => {
+            const finalize = api.finalizeDailySellerEntry;
+            if (!finalize) throw new Error("Seller final Save is unavailable.");
+            const saved = await trackSellerPersistence(() => finalize(payload));
+            await refreshWorkspace();
+            return saved;
+          } : undefined}
           localScope={localScope}
           localStore={localStore}
           onLocalRowStateChange={onLocalRowStateChange}
@@ -3234,6 +3253,7 @@ function LedgerPanel({
   api,
   refreshWorkspace,
   openSellerCorrection,
+  finalizesSeller,
   launch,
   navigationRequest,
   onLaunchApplied,
@@ -3246,7 +3266,8 @@ function LedgerPanel({
   api: LotteryAccountingClient;
   deleteLocalSeller: (partyId: string, occurredAt: string) => Promise<void>;
   refreshWorkspace: () => Promise<boolean>;
-  openSellerCorrection: (partyId: string, occurredAt: string) => void;
+  openSellerCorrection: (partyId: string, occurredAt: string, saleId?: string) => void;
+  finalizesSeller: boolean;
   launch: LedgerLaunch | null;
   navigationRequest: LotteryAccountingWorkspaceNavigationRequest | null;
   onLaunchApplied: () => void;
@@ -3479,6 +3500,7 @@ function LedgerPanel({
           onBack={() => setSelectedTransaction(null)}
           onRefresh={refreshWorkspace}
           onSellerCorrection={openSellerCorrection}
+          finalizesSeller={finalizesSeller}
           onDeleteLocalSeller={deleteLocalSeller}
         />
       ) : selectedDate ? (
