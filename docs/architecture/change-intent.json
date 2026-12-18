@@ -1,48 +1,51 @@
 {
   "schema": 1,
-  "base": "1bf682903af97e470e85e21101d98ed4cec97116",
+  "base": "0e99055421d6543165eed87d970f9e6d6c9b4772",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:9ee383c461354db6f9fc74aa141d52011c31da80",
-    "src/lottery/seller-finalize.ts": "100644:dab50703314e7f82ba660e0eca02710ecdd48cff",
-    "src/lottery/service.test.ts": "100644:2664df6b23fa7c4a7e4cac2c13a0e019a5e4acdf"
+    "scripts/web-e2e/change-evidence.json": "100644:3c1c24ac03352b910d7cd847e01d6481c18fc83d",
+    "src/customer-view/statement.ts": "100644:b8b5c2951d53132c5fb5712e50660098f525429f",
+    "src/customer-view/read-statement.test.ts": "100644:4eec30a537dc7783869223ff3bdfb13c7fe4d557"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
         "scripts/web-e2e/change-evidence.json",
-        "src/lottery/seller-finalize.ts",
-        "src/lottery/service.test.ts"
+        "src/customer-view/statement.ts",
+        "src/customer-view/read-statement.test.ts"
       ],
       "features": [
+        "CUST-RELAY",
         "LOT-SELLER"
       ],
-      "controls": [],
       "views": [
         "B03",
+        "B05",
         "B08"
       ],
+      "controls": [],
       "tests": [
-        "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts",
-        "scripts/verify-lottery-rows.mjs"
+        "src/customer-view/read-statement.test.ts",
+        "src/customer-view/statement.test.ts",
+        "e2e-central/customer-statement.spec.ts"
       ],
       "evidence": [
         "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/khata-database-cases.json"
       ],
-      "problem": "Khata Quality 426: Knip recognized the runtime JS, not its separately inferred TypeScript declaration.",
-      "intent": "Make the checked declaration an explicit type dependency without changing the canonical runtime predicate or Knip configuration.",
-      "behavior": "No product behavior change: voided seller draft still cannot become a posted bill.",
-      "contract": "Existing runtime JS export and declaration signature are unchanged.",
-      "persistence": "No schema, migration or owner data change.",
-      "verification": "Old exact SHA reproduces the Knip failure; corrected Knip, app/Edge typechecks and Seller void/finalization regressions.",
-      "reviewNotes": "No ignore, new entry exemption, or quality threshold change. Hosted Sonar and workflow certification are separate.",
-      "scopeReason": "Owner authorized repairing and pushing the Quality failure.",
-      "testReason": "New assertion exercises a genuinely voided Seller draft and ensures rejected Save leaves records unchanged.",
+      "problem": "Legacy recipient date ranges included unposted Seller bills, including opening carry-forward.",
+      "intent": "Use the same posted-only projection for date ranges and recent activity.",
+      "behavior": "Only posted Seller bills contribute to every recipient statement range; draft rows never affect visible totals or brought-forward balances.",
+      "contract": "Unchanged request, dates, pagination and response shape; correct financial visibility.",
+      "persistence": "No write or migration; existing receipts and posted entries unchanged.",
+      "verification": "Negative control plus before/after gateway against synthetic PostgreSQL data and mixed client requests; exact unit regression.",
+      "reviewNotes": "Raw v50 rollback reintroduces the preexisting draft exposure; no live deployment involved.",
+      "scopeReason": "Owner requested release compatibility verification; repair prepared locally, not published.",
+      "testReason": "Earlier and same-day drafts prove both opening and closing balances exclude unreleased bills.",
       "syncV2": "NONE",
-      "syncReason": "Type-only boundary and regression; no Sync v2 activation or protocol change."
+      "syncReason": "Read-only projection, no changes to Sync v2 or source data."
     }
   ]
 }

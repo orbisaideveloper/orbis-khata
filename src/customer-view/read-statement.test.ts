@@ -16,8 +16,17 @@ it('reads existing domain calculations without materializing expenses, duplicati
     await command('recordPayment', { organizationId: org.id, partyId: seller.id, direction: 'RECEIPT', totalAmountPaise: '1000', occurredAt: '2026-10-30', methodSplit: { cashPaise: '1000' } });
     const category = await command('createExpenseCategory', { organizationId: org.id, name: 'PRIVATE expense' });
     await command('createExpenseProfile', { organizationId: org.id, categoryId: category.id, name: 'PRIVATE worker', usualAmountPaise: '500', scheduleType: 'MONTHLY' });
+    const draftInput = { organizationId: org.id, partyId: seller.id, dispatchQuantity: '2',
+        morningReturnQuantity: '0', dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionPaise: '0' };
+    const earlierDraft = await command('createDailySellerDraft', { ...draftInput, occurredAt: '2026-10-29' });
+    const sameDayDraft = await command('createDailySellerDraft', { ...draftInput, occurredAt: '2026-10-30' });
     const before = JSON.stringify(state), result = await readSharedStatement(state, org.id, seller.id, '2026-10-30', '2026-10-30', 0);
     expect(result).toMatchObject({ opening: '5000', balance: '12020', total: 2, sourceRole: 'Stockist', direction: 'pay' });
+    expect(result.rows.map(row => row.kind).sort()).toEqual(['POSTED', 'payment']);
+    expect(JSON.stringify(result)).not.toContain(earlierDraft.sale.id);
+    expect(JSON.stringify(result)).not.toContain(sameDayDraft.sale.id);
+    const recent = await readSharedStatement(state, org.id, seller.id, '', '', 0, true);
+    expect(recent.balance).toBe(result.balance);
     expect(JSON.stringify(result)).not.toMatch(/PRIVATE|summary|expenseBills|ledgerEntries|auditEvents|parties/);
     expect(JSON.stringify(state)).toBe(before);
     await expect(readSharedStatement(state, 'missing', seller.id, '2026-10-01', '2026-10-31', 0)).rejects.toThrow('ORGANIZATION_NOT_FOUND');

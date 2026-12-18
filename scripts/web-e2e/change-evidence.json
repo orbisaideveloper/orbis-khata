@@ -2579,18 +2579,22 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/statement.ts": {
-      "blob": "9ea75b65676d4bac53d59925f958ed06f5b5c75f",
-      "behavior": "Previously authorized shared statements retain posted history for inactive parties without adding permissions or draft visibility.",
+      "blob": "b8b5c2951d53132c5fb5712e50660098f525429f",
+      "behavior": "Only posted Seller bills contribute to every recipient statement range; draft rows never affect visible totals or brought-forward balances. Posted history for inactive parties remains readable with the same scope.",
       "scenarios": [
         "central-lottery-01",
+        "central-customer-statement-01",
+        "central-customer-lottery-01",
+        "central-seller-statement-parity-01",
         "DB-PARTY-SHARING-01"
       ],
       "tests": [
-        "src/lottery/service.test.ts",
-        "src/customer-view/statement.test.ts"
+        "src/customer-view/read-statement.test.ts",
+        "src/customer-view/statement.test.ts",
+        "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncReason": "Read-only Customer View projection; no ledger persistence, mailbox contract or Sync v2 change."
     },
     "supabase/functions/orbis-khata-data/index.ts": {
       "blob": "75cb551dc8cbe5e21355a2af253d253676e6b453",
