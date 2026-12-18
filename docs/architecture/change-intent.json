@@ -1,105 +1,52 @@
 {
   "schema": 1,
-  "base": "a3605b143f31c55d114920257690680b56e4354f",
+  "base": "7a27078695afd5c0783362786f7ee4230f71419f",
   "reviewedObjects": {
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java": "100644:97244ecc12dd4ec45a694a438057f099b1c4017b",
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java": "100644:7d265a05fc5e3fccc4ecf6e8688fb7cb4b78274a",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:59707193745d34f6c5f8d89f0d5885a58314790b",
-    "src/customer-view/LotteryStatementHome.tsx": "100644:b8c0390ba7e95f0139bbc532293a53b210eaaf58",
-    "src/customer-view/recent-lottery-statement.css": "100644:fc6eed2f75228b6595cfa57f155cf93118caf36a",
-    "src/customer-view/relay/LotteryRelayLedger.test.tsx": "100644:b6c1bf3d9ab924ca309fdbe1da585f1235879990",
-    "src/customer-view/relay/LotteryRelayLedger.tsx": "100644:83383cd98c0194717bd2b3797e16a6f2df90d088",
-    "src/lottery/OwnerLotteryStatement.tsx": "100644:979d1b0125134cf9c2afc11a0bd857d0a733f5e8",
-    "tests/lottery/seller-sales-ledger-projection.test.ts": "100644:6516e82811fd652e1ed7bdd4189558a429ac1d2c",
-    "e2e-central/seller-statement-parity.spec.ts": "100644:a6dfbba8f17ddfb44cef9187721a006585c310a8"
+    "tests/registry/android-acceptance.json": "100644:52a4022ffe13828bea07c7aa65ffcdf235e997b5"
   },
   "groups": [
     {
       "paths": [
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
         "docs/architecture/change-intent.json",
-        "e2e-central/seller-statement-parity.spec.ts",
-        "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/LotteryStatementHome.tsx",
-        "src/customer-view/recent-lottery-statement.css",
-        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
-        "src/customer-view/relay/LotteryRelayLedger.tsx",
-        "src/lottery/OwnerLotteryStatement.tsx"
+        "tests/registry/android-acceptance.json"
       ],
       "features": [
-        "LOT-ORG",
-        "CUST-RELAY"
-      ],
-      "controls": [
-        "src/customer-view/relay/LotteryRelayLedger.tsx#804dac7ab752c5b5",
-        "src/customer-view/relay/LotteryRelayLedger.tsx#25e351496588c0c2",
-        "src/customer-view/relay/LotteryRelayLedger.tsx#e28e0fe042d71f84",
-        "src/customer-view/relay/LotteryRelayLedger.tsx#baf56809bead6a1e",
-        "src/customer-view/relay/LotteryRelayLedger.tsx#64ff5f438f5347cb"
-      ],
-      "views": [
-        "B03",
-        "B04",
-        "B05",
-        "B08"
-      ],
-      "tests": [
-        "e2e-central/seller-statement-parity.spec.ts",
-        "e2e-central/statement-relay.spec.ts",
-        "e2e-central/lottery.spec.ts",
-        "src/lottery/seller-ledger.test.ts",
-        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
-        "src/customer-view/LotteryStatementHome.test.tsx"
-      ],
-      "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json"
-      ],
-      "problem": "Quality #423 rejected unqualified PDF date sorting and reported twelve maintainability/accessibility items; a previous test-only push lacked exact OLAB declarations.",
-      "intent": "Keep the approved posted statement identical while correcting reported Sonar rules and declaring this exact range.",
-      "behavior": "PDF all-history lower bound is the earliest applicable stable ISO date, independent of input order; no new sorting, bill or receipt logic. Consolidate the same effective CSS declarations; preserve all button fingerprints and live notices.",
-      "contract": "Same scoped read-only statement, dates, exact paise, and PDF. No server contract changes.",
-      "persistence": "Read-only rendering and tests. No production data change.",
-      "verification": "Exact scoped units, compiled mobile and desktop parity/relay, unchanged control inventory, Test-with-Change and independently verified OLAB.",
-      "reviewNotes": "Hosted Sonar verdict is separate; older #87 report remains historical, not overwritten.",
-      "scopeReason": "Owner approved this repair and one push.",
-      "testReason": "Execute earliest PDF start fixture, day/card balance and scoped relay tests, retaining all original projections.",
-      "syncV2": "NONE",
-      "syncReason": "Display and canonical read-only owner projection; no transport writer, activation, persistence or migration."
-    },
-    {
-      "paths": [
-        "tests/lottery/seller-sales-ledger-projection.test.ts"
-      ],
-      "features": [
-        "LOT-ORG",
-        "CUST-RELAY"
+        "AUTH-SESSION",
+        "LOT-RESULTS"
       ],
       "controls": [],
       "views": [
+        "B01",
         "B03",
-        "B04",
-        "B05",
         "B08"
       ],
       "tests": [
-        "tests/lottery/seller-sales-ledger-projection.test.ts"
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
+        "src/App.test.tsx",
+        "src/auth/AccountForm.test.tsx",
+        "src/lottery-results/ResultSheet.test.tsx"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/control-register.json"
+        "tests/registry/android-acceptance.json",
+        "scripts/web-e2e/acceptance.json"
       ],
-      "problem": "The prior test-only Seller Sales projection path was absent from the declared push range.",
-      "intent": "Prove Seller Sales totals never include unrelated receipt money and map this exact test file explicitly.",
-      "behavior": "Same-day receipt fixture leaves strict existing Net bills, order, draft, date boundary and exact amounts unchanged.",
-      "contract": "Same scoped read-only statement, dates, exact paise, and PDF. No server contract changes.",
-      "persistence": "Read-only rendering and tests. No production data change.",
-      "verification": "Exact scoped units, compiled mobile and desktop parity/relay, unchanged control inventory, Test-with-Change and independently verified OLAB.",
-      "reviewNotes": "Hosted Sonar verdict is separate; older #87 report remains historical, not overwritten.",
-      "scopeReason": "Owner approved this repair and one push.",
-      "testReason": "Full deep equality with a real receipt-shaped fixture, without dropping any assertion.",
+      "problem": "Android Candidate #298 failed waiting for the WebView Back event and observed the system package instead of the PDF viewer in the active window.",
+      "intent": "Synchronize real Android acceptance assertions with the foreground input target; correct stale Hindi flow mapping and catalog the native PDF check.",
+      "behavior": "Require app window focus and hidden IME before sending one real Back. Evaluate the native PDF toolbar only on the active in-app viewer; a persistent foreign active window still fails.",
+      "contract": "No change to APK runtime, native Back bridge, browser fallback, PDF access or packaging.",
+      "persistence": "Synthetic read-only Android checks only.",
+      "verification": "Retain Back event, Hindi Welcome and no-tour assertions; retain Share and no-Download checks and private renderer coverage. GitHub Android Candidate must verify this exact tree.",
+      "reviewNotes": "An unstable active window is supported by the logs; the source of the system window and real device impact are not established.",
+      "scopeReason": "Android test stabilization, with no workflow, gate or production logic change.",
+      "testReason": "Preserve real input, process boundary and existing functional assertions rather than replacing them with DOM-only simulations.",
       "syncV2": "NONE",
-      "syncReason": "Display and canonical read-only owner projection; no transport writer, activation, persistence or migration."
+      "syncReason": "No product files, backend, records or synchronization code changed."
     }
   ]
 }

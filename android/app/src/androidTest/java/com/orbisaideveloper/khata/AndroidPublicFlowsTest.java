@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -58,6 +60,28 @@ public class AndroidPublicFlowsTest {
             "(function(){let b=document.querySelector('main[data-view=welcome] .actions button.primary');"
             +"if(b)b.click();return true})()"));
         until(activity,"(function(){return !!document.querySelector('form input[name=password]') && !!document.querySelector('form input[name=email]')})()",12000);
+    }
+
+    private void awaitBackTarget(MainActivity activity) throws InterruptedException {
+        Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        AtomicReference<String> state = new AtomicReference<>("unobserved");
+        long deadline = SystemClock.elapsedRealtime() + 10_000;
+        do {
+            inst.runOnMainSync(() -> {
+                if (!activity.hasWindowFocus()) {
+                    state.set("activity window not focused");
+                    return;
+                }
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(
+                        activity.getWindow().getDecorView());
+                if (insets == null) state.set("window insets not attached");
+                else if (insets.isVisible(WindowInsetsCompat.Type.ime())) state.set("IME visible");
+                else state.set("ready");
+            });
+            if ("ready".equals(state.get())) return;
+            Thread.sleep(100);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail("Android Back target not ready: " + state.get());
     }
 
     private void close(MainActivity activity) {
@@ -139,6 +163,9 @@ public class AndroidPublicFlowsTest {
             assertEquals("true",js(activity,
                 "(function(){window.addEventListener('orbis-native-back',()=>{"
                 +"document.documentElement.dataset.orbisBackSeen='yes';},{once:true});return true;})()"));
+            // Document readiness alone is not input focus. Send one real Back only after
+            // the app owns input and the keyboard is not going to consume it.
+            awaitBackTarget(activity);
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             until(activity,"document.documentElement.dataset.orbisBackSeen==='yes'",5000);
             until(activity,"document.documentElement.lang==='hi'"

@@ -1,6 +1,5 @@
 package com.orbisaideveloper.khata;
 
-import android.accessibilityservice.AccessibilityService;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.ComponentName;
@@ -14,7 +13,6 @@ import android.graphics.Paint;
 import android.graphics.pdf.PdfDocument;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.core.content.FileProvider;
@@ -40,7 +38,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -108,19 +105,39 @@ public final class LotteryPdfRendererInstrumentedTest {
         // No source supplied: exercise the real cross-process toolbar without publisher network access.
         Intent viewer = new Intent(context, LotteryPdfActivity.class).putExtra("language", "en")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(viewer);
+        // A window-state event (or idle event stream) doesn't mean that window
+        // has become active. Require the actual in-app toolbar in the active window.
+        AccessibilityNodeInfo screen = awaitForegroundViewer(ui, context.getPackageName());
         try {
-            ui.executeAndWaitForEvent(() -> context.startActivity(viewer), event ->
-                    event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                            && LotteryPdfActivity.class.getName().equals(String.valueOf(event.getClassName())), 10_000);
-            ui.waitForIdle(250, 5_000);
-            AccessibilityNodeInfo screen = ui.getRootInActiveWindow();
-            assertNotNull(screen);
-            assertEquals(context.getPackageName(), screen.getPackageName().toString());
             assertFalse(screen.findAccessibilityNodeInfosByText("Share").isEmpty());
             assertTrue(screen.findAccessibilityNodeInfosByText("Download").isEmpty());
         } finally {
-            ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            // Close this viewer, not whichever other app/system window may have focus.
+            for (AccessibilityNodeInfo back : screen.findAccessibilityNodeInfosByText("Back")) {
+                if ("Back".equals(String.valueOf(back.getText())) && back.isClickable()) {
+                    back.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                    break;
+                }
+            }
         }
+    }
+
+    private static AccessibilityNodeInfo awaitForegroundViewer(UiAutomation ui, String packageName)
+            throws InterruptedException {
+        String owner = "no active window";
+        long deadline = SystemClock.elapsedRealtime() + 10_000;
+        do {
+            AccessibilityNodeInfo root = ui.getRootInActiveWindow();
+            if (root != null) {
+                owner = String.valueOf(root.getPackageName());
+                if (packageName.equals(owner)
+                        && !root.findAccessibilityNodeInfosByText("Lottery result PDF").isEmpty()
+                        && !root.findAccessibilityNodeInfosByText("Back").isEmpty()) return root;
+            }
+            Thread.sleep(100);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        throw new AssertionError("Native PDF toolbar never became active; last window package: " + owner);
     }
 
     @Test public void corruptDocumentNeverReturnsRenderedPages() throws Exception {

@@ -43,9 +43,17 @@
     {
       "id": "KH-AND-004",
       "area": "Android First-run Onboarding",
-      "flow": "Hindi persists from Welcome to Sign-in; Android Back dismisses the focused guide, removes its highlight and leaves Sign-in active",
+      "flow": "Legacy automatic tour stays hidden at Hindi Sign-in; with app window focused and IME hidden, one actual Android Back reaches Hindi Welcome without showing the tour",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-PDF-001",
+      "area": "Android Native Lottery PDF Viewer",
+      "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front",
+      "status": "implemented_unverified",
+      "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
       "writes": false
     },
     {
