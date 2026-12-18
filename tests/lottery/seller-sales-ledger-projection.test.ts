@@ -25,6 +25,8 @@ it('retains seller book and record order, posted/draft identities, and exact val
       sale('non-seller', 'other', '2026-11-01', 9900n, 0n, 0n, 99),
       sale('unknown', 'unknown', '2026-11-01', 9900n, 0n, 0n, 99),
     ],
+    // A posted receipt is relevant to Seller Ledger, not this Sales-only report.
+    payments: [{ id: 'receipt-z', partyId: 'z', occurredAt: '2026-11-01', direction: 'RECEIPT', totalAmountPaise: '100' }],
     draftSales: [
       sale('draft-z', 'z', '2026-10-31T18:30:00Z', 170n, 250n, 4n, 2),
       sale('draft-a', 'a', '2026-11-01', 1200n, 200n, 99n, 5),

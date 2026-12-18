@@ -86,6 +86,16 @@ function DayPayment({row,number,t,language}: Readonly<{row:Row;number?:number;t:
   </article>
 }
 
+function statementPeriod(owner:OwnerView|undefined,through:string,language:Language,t:T) {
+  if (!owner) return t('শেষ ২০ দিনের হিসাব','पिछले २० दिनों का विवरण','Last 20 days')
+  const end=compact(through)
+  const start=owner.from
+  if (!start || start==='0001-01-01') {
+    return t('এই তারিখ পর্যন্ত সব হিসাব','इस तारीख तक सभी लेन-देन','All entries through')+' '+localized(end,language)
+  }
+  return localized(start===through?end:compact(start)+' – '+end,language)
+}
+
 export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{dataset:Dataset;through:string;language:Language;owner?:OwnerView}>) {
   const [selected,setSelected]=useState<{account:Row['account'];date:string}>()
   const [limit,setLimit]=useState(customerWindow)
@@ -100,7 +110,7 @@ export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{d
   const day=visible.find(section=>section.account===selected?.account)?.days.find(item=>item.date===selected?.date)
   const ownerTime=(row:Row)=>{
     const timestamp=owner?.times?.[row.id]
-    if(!timestamp || !timestamp.includes('T')) return null
+    if(!timestamp?.includes('T')) return null
     const date=new Date(timestamp)
     if(Number.isNaN(date.getTime())) return null
     return <time className="customer-relay-local-time" dateTime={timestamp}>{new Intl.DateTimeFormat(language+'-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(date)} IST</time>
@@ -129,10 +139,11 @@ export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{d
       const rows=visible.flatMap(({account,days})=>days.map(item=>[
         ...(showAccount?[accountText(account)]:[]),localized(compact(item.date),language),...dayAmounts(item),
       ]))
+      const exportFrom=from==='0001-01-01' ? dataset.rows.reduce((first,{date})=>date<first?date:first,through) : from
       const result=await exportLedger({
         name:dataset.scope.partyName,
         statementHeading:{issuer:dataset.scope.companyName,partyLabel:caption},
-        from:localized(compact(from==='0001-01-01'?(dataset.rows.map(row=>row.date).filter(date=>date<=through).sort()[0]??through):from),language),
+        from:localized(compact(exportFrom),language),
         to:localized(compact(through),language),
         headings:[...(showAccount?[t('হিসাব','खाता','Account')]:[]),...headings],
         rows,totals:balances.flatMap(([account,value])=>[showAccount?closing+' · '+accountText(account):closing,moneyText(value,language)]),
@@ -150,11 +161,7 @@ export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{d
       <button type="button" onClick={()=>{void savePdf()}}>{t('PDF সংরক্ষণ করুন','PDF सहेजें','Save PDF')}</button>
     </header>
     {pdfFailed&&<p role="alert">{t('PDF খোলা যায়নি।','PDF नहीं खुल सका।','PDF could not be opened.')}</p>}
-    <p className="customer-relay-period">{owner
-      ?owner.from&&owner.from!=='0001-01-01'
-        ?localized(owner.from===through?compact(through):compact(owner.from)+' – '+compact(through),language)
-        :t('এই তারিখ পর্যন্ত সব হিসাব','इस तारीख तक सभी लेन-देन','All entries through')+' '+localized(compact(through),language)
-      :t('শেষ ২০ দিনের হিসাব','पिछले २० दिनों का विवरण','Last 20 days')}</p>
+    <p className="customer-relay-period">{statementPeriod(owner,through,language,t)}</p>
     {!visible.some(section=>section.days.length>0)&&<p>{t('এই সময়ে লেনদেন নেই।','इस अवधि में कोई लेन-देन नहीं।','No transactions in this period.')}</p>}
     {visible.filter(({days})=>days.length>0).map(({account,days})=><div className="customer-table" key={account}><table>
       <caption>{accountText(account)}</caption>

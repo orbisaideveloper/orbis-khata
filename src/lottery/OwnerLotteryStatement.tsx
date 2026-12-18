@@ -28,10 +28,10 @@ export function OwnerLotteryStatement({workspace,partyId,from,to}:Props) {
       return null
     }
   },[workspace,partyId])
-  if(!projection)return <p role="status">{inLanguage(language,'স্টেটমেন্ট প্রিভিউ পাওয়া যায়নি। নিচে লেনদেনের বিস্তারিত খুলুন।','विवरण का पूर्वावलोकन नहीं मिला। नीचे लेन-देन खोलें।','Statement preview unavailable. Open transaction details below.')}</p>
+  if(!projection)return <p><output>{inLanguage(language,'স্টেটমেন্ট প্রিভিউ পাওয়া যায়নি। নিচে লেনদেনের বিস্তারিত খুলুন।','विवरण का पूर्वावलोकन नहीं मिला। नीचे लेन-देन खोलें।','Statement preview unavailable. Open transaction details below.')}</output></p>
   const hasDraft=workspace.draftSales.some(row=>row.partyId===partyId)
   return <>
-    {hasDraft&&<p role="status">{inLanguage(language,'চূড়ান্ত স্টেটমেন্ট। সেভ করা খসড়া নিচের কাজের হিসাবে আছে, গ্রাহককে পাঠানো হয় না।','अंतिम विवरण। सहेजे गए ड्राफ्ट नीचे कार्य बही में हैं और ग्राहक को नहीं भेजे जाते।','Posted statement. Saved drafts remain in Working entries below and are not shared.')}</p>}
+    {hasDraft&&<p><output>{inLanguage(language,'চূড়ান্ত স্টেটমেন্ট। সেভ করা খসড়া নিচের কাজের হিসাবে আছে, গ্রাহককে পাঠানো হয় না।','अंतिम विवरण। सहेजे गए ड्राफ्ट नीचे कार्य बही में हैं और ग्राहक को नहीं भेजे जाते।','Posted statement. Saved drafts remain in Working entries below and are not shared.')}</output></p>}
     <LotteryRelayLedger key={partyId+':'+from+':'+to} dataset={projection.dataset} through={to} language={language} owner={{from,times:projection.times}}/>
   </>
 }

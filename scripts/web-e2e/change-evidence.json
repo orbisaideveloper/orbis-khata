@@ -2427,8 +2427,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/LotteryStatementHome.tsx": {
-      "blob": "b3c1f054a0ff7d0eb1b5a688903d1d3cb35ad441",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "blob": "b8c0390ba7e95f0139bbc532293a53b210eaaf58",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
       "tests": [
         "src/customer-view/LotteryStatementHome.test.tsx"
       ],
@@ -2455,8 +2455,8 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "622fc2b8f66b1c3c730b09f7dc195a7e302d0092",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "blob": "fc6eed2f75228b6595cfa57f155cf93118caf36a",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
@@ -2744,8 +2744,8 @@
       "reuse": "Existing DB-KHATA-01 checks exact linked reversal and stable retry on the persisted boundary. The new hook test plus both existing detail suites assert dismissal and duplicate-submit behavior without rewriting the correction command."
     },
     "src/customer-view/relay/LotteryRelayLedger.tsx": {
-      "blob": "416f46681f20168eff844725f517b2ea85fbf796",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "blob": "83383cd98c0194717bd2b3797e16a6f2df90d088",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
@@ -2785,8 +2785,8 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/OwnerLotteryStatement.tsx": {
-      "blob": "c1f27a0ff65a6f5655b33951a2bb3c3735ff7372",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change.",
+      "blob": "979d1b0125134cf9c2afc11a0bd857d0a733f5e8",
+      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
       "tests": [
         "src/lottery/seller-ledger.test.ts"
       ],

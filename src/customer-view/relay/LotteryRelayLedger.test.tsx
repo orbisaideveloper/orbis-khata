@@ -1,7 +1,10 @@
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
-import {afterEach,expect,it} from 'vitest'
+import {afterEach,expect,it,vi} from 'vitest'
+import {exportLedger} from '../../accounting/ledger-export'
 import {LotteryRelayLedger,lotteryRelayDays} from './LotteryRelayLedger'
 import type {Dataset,Row} from './model'
+vi.mock('../../accounting/ledger-export',()=>({exportLedger:vi.fn()}))
+vi.mock('../../native/open-document',()=>({reservePdfWindow:()=>undefined}))
 const previous = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'showModal')
 afterEach(()=>{
  cleanup()
@@ -74,4 +77,17 @@ it('lets the owner use a different period and shows saved times only in the owne
  expect(card.getByText('10:30 am IST')).toHaveAttribute('datetime',time)
  expect(card.getByText('Balance').parentElement).toHaveTextContent('₹126.50')
  expect(screen.queryByText('Last 20 days')).toBeNull()
+})
+
+it('exports the earliest applicable date when the owner has no lower bound',async()=>{
+ const unordered:Dataset={...source,rows:[...source.rows.slice(1),
+  {...base,id:'future',date:'2026-12-17',kind:'POSTED',reference:'Future',amount:'20000'},
+  source.rows[0],
+ ]}
+ view(unordered,{})
+ expect(screen.getByText('All entries through 16/12/26')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'Save PDF'}))
+ await vi.waitFor(()=>expect(exportLedger).toHaveBeenCalledWith(expect.objectContaining({
+  from:'13/12/26',to:'16/12/26',
+ }), 'pdf',undefined))
 })

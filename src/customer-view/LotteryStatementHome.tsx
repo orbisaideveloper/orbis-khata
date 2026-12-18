@@ -71,6 +71,23 @@ function OrganizationStatements({ items, language, sent, onOpen }: Readonly<{ite
   })}</div>
 }
 
+function renderLotteryStatementDetail({ entry, actor, language, sent, t, select }: Readonly<{
+  entry?: LocalLink; actor?: string; language: Language; sent: boolean; t: Text; select: (id: string | null) => void
+}>) {
+  const copy=entry&&statementCopy(entry)
+  const stage=entry&&relayStages(actor).get(entry.link.id)
+  const status=sent&&entry?sentStatus(entry,t,Boolean(copy)):null
+  const older=sent&&entry&&(entry.publishedRevision??0)<entry.link.revision
+  return <section className="customer-relay-detail" aria-label={t('পার্টির স্টেটমেন্ট','पार्टी का विवरण','Party statement')}>
+    <button type="button" onClick={()=>select(null)}>{t('তালিকায় ফিরুন','सूची पर लौटें','Back to statement list')}</button>
+    {status&&<p>{status}</p>}{stage&&<p><output>{relayStageText(stage,t)}</output></p>}
+    {older&&copy&&<p>{t('এই ফোনে থাকা আগের পাঠানো কপি','इस फ़ोन में भेजी गई पिछली प्रति','Earlier sent copy on this device')}</p>}
+    {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()} owner={sent?{}:undefined}/>:<p><output>
+      {entry?t('এই ফোনে এখনও স্টেটমেন্টের কপি নেই।','इस फ़ोन में अभी विवरण की प्रति नहीं है।','No statement copy on this device yet.'):t('স্টেটমেন্ট এখন আর পাওয়া যাচ্ছে না।','विवरण अब उपलब्ध नहीं है।','Statement is no longer available.')}
+    </output></p>}
+  </section>
+}
+
 type IncomingLinks = ComponentProps<typeof ShareList>['links']
 function includeStatement(item: LocalLink, sent: boolean, legacy?: IncomingLinks) {
   const link = item.link
@@ -99,20 +116,7 @@ export function LotteryStatementHome({ actor, language, incoming, selection, onS
   const fallbackLinks = incoming?.links.filter(link =>
     link.status !== 'accepted' || !delivered.has(link.organizationId + ':' + link.partyId))
   const entry=selected?items.find(item=>item.link.id===selected):undefined
-  if (selected) {
-    const copy=entry&&statementCopy(entry)
-    const stage=entry&&relayStages(actor).get(entry.link.id)
-    const status=sent&&entry?sentStatus(entry,t,Boolean(copy)):null
-    const older=sent&&entry&&(entry.publishedRevision??0)<entry.link.revision
-    return <section className="customer-relay-detail" aria-label={t('পার্টির স্টেটমেন্ট','पार्टी का विवरण','Party statement')}>
-      <button type="button" onClick={()=>select(null)}>{t('তালিকায় ফিরুন','सूची पर लौटें','Back to statement list')}</button>
-      {status&&<p>{status}</p>}{stage&&<p><output>{relayStageText(stage,t)}</output></p>}
-      {older&&copy&&<p>{t('এই ফোনে থাকা আগের পাঠানো কপি','इस फ़ोन में भेजी गई पिछली प्रति','Earlier sent copy on this device')}</p>}
-      {copy?<LotteryRelayLedger key={entry?.link.id} dataset={copy} language={language} through={today()} owner={sent?{}:undefined}/>:<p><output>
-        {entry?t('এই ফোনে এখনও স্টেটমেন্টের কপি নেই।','इस फ़ोन में अभी विवरण की प्रति नहीं है।','No statement copy on this device yet.'):t('স্টেটমেন্ট এখন আর পাওয়া যাচ্ছে না।','विवरण अब उपलब्ध नहीं है।','Statement is no longer available.')}
-      </output></p>}
-    </section>
-  }
+  if (selected) return renderLotteryStatementDetail({ entry, actor, language, sent, t, select })
   return <section className="lottery-customer-home">
     <div className="lottery-customer-switch">
       <button type="button" aria-pressed={!sent} onClick={() => setSent(false)}>{t('আমাকে পাঠানো', 'मुझे भेजे गए', 'Sent to me')}</button>

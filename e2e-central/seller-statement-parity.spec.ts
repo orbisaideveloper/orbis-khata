@@ -115,6 +115,7 @@ test('seller and customer see the same posted daily amounts and only owner times
   await expect(table.getByText(/Draft ·/)).toBeVisible()
   await page.getByLabel('Ledger Book',{exact:true}).selectOption('seller')
   await page.getByLabel('Ledger Party').selectOption({label:party.name})
+  await expect(page.getByRole("status").filter({hasText:"Saved drafts remain in Working entries"})).toBeVisible()
   const ownerDay=await openDay(page,true)
   await expect.poll(()=>published?.revision).toBe(1)
   await recipient.goto('http://127.0.0.1:4188/')
@@ -131,5 +132,7 @@ test('seller and customer see the same posted daily amounts and only owner times
   expect(bytes.subarray(0,5).toString()).toBe('%PDF-')
   expect(bytes.toString('latin1')).toMatch(/\/MediaBox \[0 0 841\.\d+ 595\.\d+\]/u)
   await expect.poll(()=>ack).toBe(1)
+  await recipient.getByRole("button",{name:"Back to statement list"}).click()
+  await expect(recipient.getByRole("button",{name:party.name,exact:true})).toBeVisible()
  } finally {await context.close()}
 })
