@@ -35,7 +35,7 @@ it('retains seller book and record order, posted/draft identities, and exact val
   expect(result).toEqual([
     {
       id: 'sale-z', accountId: 'z', name: 'Z', category: 'sale', subtype: 'seller', accountKind: 'party', typeLabel: 'Seller Sales',
-      summary: [['Tickets', '11'], ['Gross', '₹6.20'], ['Net Due', '₹3.13']],
+      summary: [['Tickets', '11'], ['Gross', '₹6.20'], ['Net bills', '₹3.13']],
       transactions: [
         { id: 'posted-z', occurredAt: '2026-11-01T18:29:59Z', business: '₹4.50', money: '₹3.97', balance: '9 tickets', detail: 'Gross ₹4.50 · Commission ₹0.51 · TDS ₹0.02' },
         { id: 'draft-z', occurredAt: '2026-10-31T18:30:00Z', business: '₹1.70', money: '-₹0.84', balance: '2 tickets', detail: 'Gross ₹1.70 · Commission ₹2.50 · TDS ₹0.04' },
@@ -43,11 +43,11 @@ it('retains seller book and record order, posted/draft identities, and exact val
     },
     {
       id: 'sale-empty', accountId: 'empty', name: 'EMPTY', category: 'sale', subtype: 'seller', accountKind: 'party', typeLabel: 'Seller Sales',
-      summary: [['Tickets', '0'], ['Gross', '₹0.00'], ['Net Due', '₹0.00']], transactions: [],
+      summary: [['Tickets', '0'], ['Gross', '₹0.00'], ['Net bills', '₹0.00']], transactions: [],
     },
     {
       id: 'sale-a', accountId: 'a', name: 'A', category: 'sale', subtype: 'seller', accountKind: 'party', typeLabel: 'Seller Sales',
-      summary: [['Tickets', '9'], ['Gross', '₹22.01'], ['Net Due', '₹18.01']],
+      summary: [['Tickets', '9'], ['Gross', '₹22.01'], ['Net bills', '₹18.01']],
       transactions: [
         { id: 'posted-a', occurredAt: '2026-11-01', business: '₹10.01', money: '₹9.00', balance: '4 tickets', detail: 'Gross ₹10.01 · Commission ₹1.00 · TDS ₹0.01' },
         { id: 'draft-a', occurredAt: '2026-11-01', business: '₹12.00', money: '₹9.01', balance: '5 tickets', detail: 'Gross ₹12.00 · Commission ₹2.00 · TDS ₹0.99' },
