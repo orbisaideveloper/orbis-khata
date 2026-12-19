@@ -1,81 +1,50 @@
 {
   "schema": 1,
-  "base": "2ff9ca1462282407b63c02b0e5eb8039fc08b6ef",
+  "base": "67b13652d3fc71a862f69cdfacb595900cfb3452",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/recent-lottery-statement.spec.ts": "100644:6dbd2d3a39780dce70fc8e34ca2055c7af903364",
-    "e2e-central/statement-relay-fixture.ts": "100644:1e55fab645278b34f051635954ee9d82a26c4f35",
-    "e2e-central/statement-relay.spec.ts": "100644:0a027268d61490aae74b2a3e8a0ef18aecfdb3c7",
-    "scripts/web-e2e/change-evidence.json": "100644:91e6a4a937143dd86d2c37194f7ed12a810de6e9",
-    "src/customer-view/recent-lottery-statement.css": "100644:d74e1b62febe49508a7dcb02eef968463d44fe11",
-    "src/lottery/LotterySyncDetails.test.tsx": "100644:e744053cb29de4e6e391bd2f0d1e0e0acd29d505",
-    "src/lottery/LotterySyncDetails.tsx": "100644:f93132fae40c10919102f8d23d6fd0a90f044f9c",
-    "src/lottery/SellerReceipt.tsx": "100644:5317534e9fc2a18aa65693ee2fd4f946a43299d2",
-    "src/lottery/seller-balance.test.ts": "100644:53fdf7ab0226ecb0f9cd863280d66870eb352425",
-    "src/lottery/seller-balance.ts": "100644:2b241198cdaad84f8d00c4fe306308cd36287f9e",
-    "src/lottery/seller-recovery.test.ts": "100644:503c8123ed97a0d716abbeafbe952ad3397918d9",
-    "src/native-local/seller-posted-customer-statement.test.ts": "100644:5c88a19e0ccb9cca776a5722ff32392633bc10d4",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:895ccc042f94d439f138f58fc49172af6d02157b",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:e34bbc25985e69b325925fd51afa594e073c044f",
-    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts": "100644:a35632991fe4d4d91ea9abec642c46eb1df93784",
-    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": "100644:eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
+    "scripts/web-e2e/change-evidence.json": "100644:f4c45e91d010c9f18de8955f1b5f6b254b7b1de4",
+    "src/lottery/LotterySyncDetails.test.tsx": "100644:7e5eb3d45bc7aee2df64c4d4318d0faf710bf509",
+    "src/lottery/LotterySyncDetails.tsx": "100644:4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
-        "e2e-central/recent-lottery-statement.spec.ts",
-        "e2e-central/statement-relay-fixture.ts",
-        "e2e-central/statement-relay.spec.ts",
         "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/recent-lottery-statement.css",
         "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/LotterySyncDetails.tsx",
-        "src/lottery/SellerReceipt.tsx",
-        "src/lottery/seller-balance.test.ts",
-        "src/lottery/seller-balance.ts",
-        "src/lottery/seller-recovery.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
-        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts",
-        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts"
+        "src/lottery/LotterySyncDetails.tsx"
       ],
       "features": [
         "LOT-SELLER",
-        "CUST-RELAY",
         "OFFLINE-ANDROID"
       ],
       "controls": [],
       "views": [
         "B03",
-        "B05",
-        "B08"
+        "B05"
       ],
       "tests": [
         "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/seller-recovery.test.ts",
-        "src/lottery/seller-balance.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "e2e-central/recent-lottery-statement.spec.ts",
-        "e2e-central/statement-relay.spec.ts"
+        "src/lottery/seller-receipt-order.test.tsx"
       ],
       "evidence": [
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/khata-database-cases.json"
+        "scripts/web-e2e/acceptance.json"
       ],
-      "problem": "Customer statements clipped on narrow phones, posted receipts previewed earlier drafts, and device working-copy status resembled cloud delivery.",
-      "intent": "Promote QA-verified Customer View layout, posted receipt preview and scoped working-copy diagnostics without bringing test packaging or changing posting policy.",
-      "behavior": "Five compact recipient columns; finalized receipt amount excludes old drafts; only an exact posted match is hidden from pending UI; phone and cloud diagnostics remain distinct.",
-      "contract": "No change to API, relay model, auth, migration, or billing calculations. Manual Final Save and negative-stock protection unchanged.",
-      "persistence": "Only optional allowlisted UI failure reason on existing scoped work records; no destructive update, accounting state change, or cloud outbox expansion.",
-      "verification": "Run exact targeted UI and money tests, native store replay/reopen, disposable database checks, and mapped Browser journeys on phone/desktop widths.",
-      "reviewNotes": "Keep Android QA package, compile flag, auto-post, return-first and signed deficit policy isolated. Test branch retained.",
-      "scopeReason": "Owner instructed to promote tested fixes and keep older main behavior and separate test client.",
-      "testReason": "Exact posted record matching, private errors, two independent receipts, and five-column mobile geometry catch the observed regressions.",
+      "problem": "Khata Quality #430 strict Sonar validation reported two S3358 findings in LotterySyncDetails.",
+      "intent": "Replace the two nested conditional expressions with explicit branches only.",
+      "behavior": "Preserve device, cloud and status fallbacks; safe negative stock, version conflict and generic reasons retain identical text.",
+      "contract": "No API, data model, accounting, UI copy, auth, or hosting changes.",
+      "persistence": "No changes to persistent storage, financial writes or retry logic.",
+      "verification": "Run mapped unit/critical regressions, verify browser register, lint, build, and exact OLAB preflight; GitHub reruns strict Sonar.",
+      "reviewNotes": "Statement parity is deliberately out of scope; no gate settings, translations, layout, or CSS changed.",
+      "scopeReason": "Owner requested fix and push for the failed quality check; existing release gates remain.",
+      "testReason": "Exercise device versus server pending labels and recognized conflict/generic reasons, including no automatic financial replay.",
       "syncV2": "NONE",
-      "syncReason": "Existing scoped local and Customer View flows unchanged; full-book sync is not enabled."
+      "syncReason": "View-only refactor; Sync v2 remains inactive."
     }
   ]
 }

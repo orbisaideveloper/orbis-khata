@@ -21,6 +21,18 @@ type Props = Readonly<{
   readFailure?: (record: AccountingSellerWorkingRecord) => Promise<string | undefined>;
 }>;
 
+type SyncText = (bn: string, hi: string, en: string) => string;
+
+function describeSellerSyncFailure(reason: string, text: SyncText): string {
+  if (reason === 'NEGATIVE_STOCK') {
+    return text('বিল পোস্ট হয়নি: যথেষ্ট টিকিট স্টক নেই। স্টকিস্ট কেনা বা পাঠানো টিকিটের সংখ্যা মিলিয়ে আবার সেভ করুন।', 'बिल पोस्ट नहीं हुआ: टिकट स्टॉक कम है। स्टॉकिस्ट खरीद या भेजे गए टिकटों की संख्या जाँचकर फिर सेव करें।', 'Bill not posted: not enough ticket stock. Check Stockist Purchase or the dispatch quantity, then save again.');
+  }
+  if (reason === 'SELLER_DRAFT_CONFLICT' || reason === 'SELLER_FINAL_CONFLICT') {
+    return text('ফোনের এন্ট্রি ও সার্ভারের সংস্করণ মেলেনি। আগে এন্ট্রিটি মিলিয়ে দেখুন।', 'फोन और सर्वर की एंट्री का संस्करण नहीं मिला। पहले जाँचें।', 'The local entry and server version differ. Review the entry first.');
+  }
+  return text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.');
+}
+
 /** Displays local recovery data; never deletes or automatically resubmits a financial write. */
 export function LotterySyncDetails({ label, records, workspace, warning, onReview, readFailure, onRecover, onInspect, deviceLocal = false }: Props) {
   const [result, setResult] = useState('');
@@ -45,9 +57,12 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
     'LOCAL_SAVED': text('ফোনে সংরক্ষিত','डिवाइस पर सहेजा','LOCAL_SAVED'),
   };
   const pendingCount = /^Pending sync \((\d+)\)$/u.exec(label)?.[1];
-  const displayLabel = pendingCount && deviceLocal
-    ? text(`ফোনের কাজের কপি (${pendingCount})`, `फ़ोन की कार्य प्रतियाँ (${pendingCount})`, `Phone working copies (${pendingCount})`)
-    : pendingCount ? text(`সিঙ্কের অপেক্ষায় (${pendingCount})`,`लंबित सिंक (${pendingCount})`,label) : statusLabels[label] ?? text('সিঙ্কের অবস্থা','सिंक की स्थिति',label);
+  let displayLabel = statusLabels[label] ?? text('সিঙ্কের অবস্থা','सिंक की स्थिति',label);
+  if (pendingCount && deviceLocal) {
+    displayLabel = text(`ফোনের কাজের কপি (${pendingCount})`, `फ़ोन की कार्य प्रतियाँ (${pendingCount})`, `Phone working copies (${pendingCount})`);
+  } else if (pendingCount) {
+    displayLabel = text(`সিঙ্কের অপেক্ষায় (${pendingCount})`,`लंबित सिंक (${pendingCount})`,label);
+  }
   const pending = records.filter(record => record.syncState !== 'SYNCED');
   useEffect(() => {
     if (!open) return;
@@ -86,11 +101,7 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
         <strong>{workspace?.parties.find(party => party.id === record.partyId)?.name ?? text('পার্টি পাওয়া যায়নি', 'पार्टी नहीं मिली', 'Party unavailable')}</strong>
         <p>{record.occurredAt} · {statusLabels[record.syncState] ?? record.syncState}</p>
         {reasons[record.key] && <>
-          <p>{reasons[record.key] === 'NEGATIVE_STOCK'
-            ? text('বিল পোস্ট হয়নি: যথেষ্ট টিকিট স্টক নেই। স্টকিস্ট কেনা বা পাঠানো টিকিটের সংখ্যা মিলিয়ে আবার সেভ করুন।', 'बिल पोस्ट नहीं हुआ: टिकट स्टॉक कम है। स्टॉकिस्ट खरीद या भेजे गए टिकटों की संख्या जाँचकर फिर सेव करें।', 'Bill not posted: not enough ticket stock. Check Stockist Purchase or the dispatch quantity, then save again.')
-            : ['SELLER_DRAFT_CONFLICT', 'SELLER_FINAL_CONFLICT'].includes(reasons[record.key])
-            ? text('ফোনের এন্ট্রি ও সার্ভারের সংস্করণ মেলেনি। আগে এন্ট্রিটি মিলিয়ে দেখুন।', 'फोन और सर्वर की एंट्री का संस्करण नहीं मिला। पहले जाँचें।', 'The local entry and server version differ. Review the entry first.')
-            : text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.')}</p>
+          <p>{describeSellerSyncFailure(reasons[record.key], text)}</p>
           <p className="lottery-sync-reason">{reasons[record.key]}</p>
         </>}
         {deviceLocal && <p>{text('এই ফোনের কাজের কপি। এটি গ্রাহকের কাছে পৌঁছানোর স্ট্যাটাস নয়।', 'यह फ़ोन की कार्य प्रति है। इससे ग्राहक तक पहुँचने की पुष्टि नहीं होती।', 'Working copy on this phone. This is not the customer delivery status.')}</p>}

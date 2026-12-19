@@ -97,3 +97,20 @@ it('distinguishes a posted bill from a differing local pending copy for the same
  expect(screen.getByText(/A posted bill for this date is in the ledger/)).toBeVisible()
  expect(screen.getByText(/not the customer delivery status/)).toBeVisible()
 })
+
+it('keeps server pending counts distinct from phone working copies', () => {
+ render(<LotteryLanguage.Provider value="bn"><LotterySyncDetails label="Pending sync (2)" records={[]} workspace={workspace} warning={null}/></LotteryLanguage.Provider>);
+ fireEvent.click(screen.getByRole('button', {name:'হিসাবের সিঙ্কের অবস্থা'}));
+ expect(screen.getByText('সিঙ্কের অপেক্ষায় (2)', {selector:'.lottery-sync-summary'})).toBeVisible();
+ expect(screen.queryByText('ফোনের কাজের কপি (2)')).not.toBeInTheDocument();
+});
+
+it.each([
+ ['SELLER_FINAL_CONFLICT', 'The local entry and server version differ. Review the entry first.'],
+ ['KHATA_BUSY', 'The earlier save was not confirmed. Open the entry to check the message.'],
+] as const)('explains the safe recovery reason %s', async (code, message) => {
+ render(<LotterySyncDetails label="Sync error" records={[record]} workspace={workspace} warning={null} readFailure={async()=>code}/>);
+ fireEvent.click(screen.getByRole('button', {name:'Accounting local sync status'}));
+ expect(await screen.findByText(message)).toBeVisible();
+ expect(screen.getByText(code)).toBeVisible();
+});

@@ -2889,7 +2889,7 @@
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/lottery/LotterySyncDetails.tsx": {
-      "behavior": "Device working-copy labels, safe failure reasons and posted status are distinct from customer delivery.",
+      "behavior": "Device working-copy labels, cloud pending counts, safe failure reasons and posted status stay distinct from customer delivery.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01"
@@ -2902,7 +2902,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation.",
-      "blob": "f93132fae40c10919102f8d23d6fd0a90f044f9c"
+      "blob": "4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
     },
     "src/lottery/SellerReceipt.tsx": {
       "blob": "5317534e9fc2a18aa65693ee2fd4f946a43299d2",
