@@ -543,6 +543,7 @@ interface LotteryAccountingWorkspaceProps {
   api?: LotteryAccountingClient;
   dashboardGreeting?: React.ReactNode;
   allowDeviceFinalize?: boolean;
+  autoPostSettledRows?: boolean;
   navigationRequest?: LotteryAccountingWorkspaceNavigationRequest | null;
   localScope?: Omit<AccountingLocalScope, "organizationId">;
   localStore?: LotteryAccountingLocalStore | null;
@@ -558,6 +559,7 @@ export function LotteryAccountingWorkspace({
   api = lotteryAccountingClient,
   dashboardGreeting,
   allowDeviceFinalize,
+  autoPostSettledRows,
   navigationRequest = null,
   localScope = { ownerKind: "ADMIN_REAL", ownerId: "admin-current" },
   localStore = getLotteryAccountingLocalStore(),
@@ -930,7 +932,7 @@ export function LotteryAccountingWorkspace({
               </option>
             ))}
           </select>
-          {workspace && !workspaceError && !listError && <LotterySyncDetails key={navigationScope} label={localSyncLabel} records={sellerWorkingRecords} workspace={workspace} warning={localStoreWarning}
+          {workspace && !workspaceError && !listError && <LotterySyncDetails key={navigationScope} label={localSyncLabel} records={sellerWorkingRecords} workspace={workspace} warning={localStoreWarning} deviceLocal={Boolean(allowDeviceFinalize)}
             onRecover={localScope.ownerKind === "PUBLIC_USER" && workspace?.organization.userLedgerStorage === "CLOUD" && localStore?.resolveSellerRecovery ? async (record, mode, reviewed) => {
               if (recoveringRef.current) throw new Error("RECOVERY_BUSY");
               recoveringRef.current = true;
@@ -1047,6 +1049,7 @@ export function LotteryAccountingWorkspace({
             <DailyPanel recoveryEpoch={recoveryEpoch}
               finalizesSeller={finalizesSeller}
               allowDeviceFinalize={allowDeviceFinalize}
+              autoPostSettledRows={autoPostSettledRows}
               workspace={workspace}
               organizationId={organizationId}
               api={api}
@@ -1887,6 +1890,7 @@ function DailyPanel({
   trackSellerPersistence,
   finalizesSeller,
   allowDeviceFinalize,
+  autoPostSettledRows,
   registerSellerFlush,
   sellerEditRequest,
   stockistEditRequest,
@@ -1910,6 +1914,7 @@ function DailyPanel({
   trackSellerPersistence: SellerPersistenceTracker;
   finalizesSeller: boolean;
   allowDeviceFinalize?: boolean;
+  autoPostSettledRows?: boolean;
   registerSellerFlush: (flush: SellerFlush | null) => void;
   stockistEditRequest: {partyId:string;occurredAt:string;token:number}|null;
   sellerEditRequest: { partyId: string; occurredAt: string; token: number; saleId?: string } | null;
@@ -1947,6 +1952,7 @@ function DailyPanel({
           workspace={workspace}
           editRequest={sellerEditRequest}
           allowDeviceFinalize={allowDeviceFinalize}
+          autoPostSettledRows={autoPostSettledRows}
           onFinalize={finalizesSeller && api.finalizeDailySellerEntry ? async payload => {
             const finalize = api.finalizeDailySellerEntry;
             if (!finalize) throw new Error("Seller final Save is unavailable.");

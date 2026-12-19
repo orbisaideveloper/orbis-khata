@@ -1,51 +1,73 @@
 {
   "schema": 1,
-  "base": "0e99055421d6543165eed87d970f9e6d6c9b4772",
+  "base": "0fec90351fdbe7b5907ff6127bcc7d7155e9f526",
   "reviewedObjects": {
+    ".github/workflows/android-tablet-test.yml": "100644:d42ce130eb06a496a8ca49478e80131032bd03c0",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:3c1c24ac03352b910d7cd847e01d6481c18fc83d",
-    "src/customer-view/statement.ts": "100644:b8b5c2951d53132c5fb5712e50660098f525429f",
-    "src/customer-view/read-statement.test.ts": "100644:4eec30a537dc7783869223ff3bdfb13c7fe4d557"
+    "e2e-central/recent-lottery-statement.spec.ts": "100644:6dbd2d3a39780dce70fc8e34ca2055c7af903364",
+    "e2e-central/statement-relay-fixture.ts": "100644:1e55fab645278b34f051635954ee9d82a26c4f35",
+    "e2e-central/statement-relay.spec.ts": "100644:0a027268d61490aae74b2a3e8a0ef18aecfdb3c7",
+    "scripts/web-e2e/change-evidence.json": "100644:81f1f37525822960f9731606391e737e017bce4c",
+    "src/customer-view/recent-lottery-statement.css": "100644:d74e1b62febe49508a7dcb02eef968463d44fe11",
+    "src/lottery/LotteryPage.tsx": "100644:1e5b4cfe16a60dad9b469374eebbdca466387a13",
+    "src/lottery/LotterySyncDetails.test.tsx": "100644:368a11bee9d7ae52531c0127528b7923cb0e7390",
+    "src/lottery/LotterySyncDetails.tsx": "100644:baef9d3094eb3412ba3267c193f79ff5e0171d55",
+    "src/lottery/seller-receipt-order.test.tsx": "100644:206de58ce9394035e313e5dce65615276441fa82",
+    "src/native-local/seller-posted-customer-statement.test.ts": "100644:6db541842c107355d7ba02be1b500165524edfa4",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:756febdf74947950f55f528deac9392a84c98a85",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:85338a94a2be669d4b7fd67dfeba6e9415038356"
   },
   "groups": [
     {
       "paths": [
+        ".github/workflows/android-tablet-test.yml",
         "docs/architecture/change-intent.json",
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "e2e-central/statement-relay-fixture.ts",
+        "e2e-central/statement-relay.spec.ts",
         "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/statement.ts",
-        "src/customer-view/read-statement.test.ts"
+        "src/customer-view/recent-lottery-statement.css",
+        "src/lottery/LotteryPage.tsx",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/LotterySyncDetails.tsx",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx"
       ],
       "features": [
+        "LOT-SELLER",
         "CUST-RELAY",
-        "LOT-SELLER"
+        "OFFLINE-ANDROID"
       ],
+      "controls": [],
       "views": [
         "B03",
         "B05",
-        "B08"
+        "B08",
+        "B10"
       ],
-      "controls": [],
       "tests": [
-        "src/customer-view/read-statement.test.ts",
-        "src/customer-view/statement.test.ts",
-        "e2e-central/customer-statement.spec.ts"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "evidence": [
         "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/khata-database-cases.json"
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "e2e-central/statement-relay.spec.ts"
       ],
-      "problem": "Legacy recipient date ranges included unposted Seller bills, including opening carry-forward.",
-      "intent": "Use the same posted-only projection for date ranges and recent activity.",
-      "behavior": "Only posted Seller bills contribute to every recipient statement range; draft rows never affect visible totals or brought-forward balances.",
-      "contract": "Unchanged request, dates, pagination and response shape; correct financial visibility.",
-      "persistence": "No write or migration; existing receipts and posted entries unchanged.",
-      "verification": "Negative control plus before/after gateway against synthetic PostgreSQL data and mixed client requests; exact unit regression.",
-      "reviewNotes": "Raw v50 rollback reintroduces the preexisting draft exposure; no live deployment involved.",
-      "scopeReason": "Owner requested release compatibility verification; repair prepared locally, not published.",
-      "testReason": "Earlier and same-day drafts prove both opening and closing balances exclude unreleased bills.",
+      "problem": "Explicit Save left accepted links waiting for a posted Seller bill; compact phone statement hid cells.",
+      "intent": "Preview one stable, explicitly edited Seller row posting on Android and readable five-column mobile statements.",
+      "behavior": "Auto-post off by default and also off for recovered old drafts; existing guarded final save/correction retained; tester sees same posted-only ledger, with a non-scrolling summary.",
+      "contract": "No server shape change; verified whole batch only on isolated Khata Test APK. The detailed day card and receipts remain unchanged.",
+      "persistence": "No schema or migrations. Reuse existing physical-device journal and atomic final save. Posted bill correction uses existing identity/version, not a second bill.",
+      "verification": "Targeted behavioral and native ledger tests, responsive browser assertions, exact-path validation and no production mutation.",
+      "reviewNotes": "Candidate only; actual Android test required before a promotion. Do not post legacy drafts automatically.",
+      "scopeReason": "Owner requested an isolated mobile preview; no main push, release or deployment for this test batch.",
+      "testReason": "Negative stock, clean/draft stability, equal independent receipts, and exact 320/393 px summary coverage.",
       "syncV2": "NONE",
-      "syncReason": "Read-only projection, no changes to Sync v2 or source data."
+      "syncReason": "Uses the existing posting and Customer View relay, not full-book Sync v2."
     }
   ]
 }

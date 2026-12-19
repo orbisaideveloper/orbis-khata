@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { runLottery } from './service'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DailySellerEntry, sellerRecoveryFallbackToken, resolveSellerRecoveryFallback } from '../../vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry'
 import type { LotteryWorkspace } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes'
@@ -196,3 +196,116 @@ it('does not reverse a posted seller bill while editing; an explicit save identi
  expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({saleId:posted.id,expectedStatus:'POSTED',expectedVersion:2,dispatchQuantity:'120'}))
  expect(legacy).not.toHaveBeenCalled()
 })
+
+describe("test APK settled seller auto-post", () => {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const party = { id: "seller", name: "Test seller", partyType: "SELLER", ticketRatePaise: "100" };
+  const draft = {
+    id: "historical-draft", partyId: party.id, occurredAt: day, status: "DRAFT", syncVersion: 2,
+    reference: "HISTORICAL-DRAFT", dispatchQuantity: "100", morningReturnQuantity: "0",
+    dayReturnQuantity: "0", eveningReturnQuantity: "0", commissionPaise: "0", netPayablePaise: "10000",
+  };
+  const setup = (options: { recovered?: boolean; enabled?: boolean } = {}) => {
+    const workspace = {
+      organization: { id: "org", tdsRateBps: 0, userLedgerStorage: "CLOUD" }, parties: [party],
+      draftSales: options.recovered ? [draft] : [], sales: [], payments: [], stockistEntries: [], periods: [],
+    } as unknown as LotteryWorkspace;
+    const finalize = vi.fn()
+      .mockResolvedValueOnce({ id: "authoritative-bill", status: "POSTED", syncVersion: 1, reference: "FIRST-POST" })
+      .mockResolvedValueOnce({ id: "corrected-bill", status: "POSTED", syncVersion: 2, reference: "CORRECTED-POST" });
+    const draftSave = vi.fn().mockResolvedValue(null);
+    const component = (organizationId = "org") => <DailySellerEntry organizationId={organizationId}
+      workspace={workspace} localStore={null} onSaveDraft={draftSave} onUpdateDraft={vi.fn()}
+      onDeleteDraft={vi.fn()} onCorrectPosted={vi.fn()} onUpdateTdsRate={vi.fn()}
+      onFinalize={finalize} autoPostSettledRows={options.enabled !== false} />;
+    return { finalize, draftSave, component, ...render(component()) };
+  };
+  const settle = async () => act(async () => { await vi.advanceTimersByTimeAsync(250); });
+  const dispatch = () => screen.getByLabelText("Test seller dispatch");
+  const edit = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
+
+  it("posts once after leaving the row and sends later edits through the same authoritative bill identity", async () => {
+    vi.useFakeTimers();
+    try {
+      const { finalize, draftSave } = setup();
+      const commission = screen.getByLabelText("Test seller commission amount");
+      edit(dispatch(), "5");
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      fireEvent.blur(dispatch(), { relatedTarget: commission });
+      edit(commission, "1");
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      fireEvent.blur(commission);
+      await settle();
+      expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        expectedStatus: "NEW", dispatchQuantity: "5", commissionPaise: "100",
+      }));
+      expect(draftSave).not.toHaveBeenCalled();
+      edit(dispatch(), "10");
+      fireEvent.blur(dispatch());
+      await settle();
+      expect(finalize).toHaveBeenCalledTimes(2);
+      expect(finalize).toHaveBeenLastCalledWith(expect.objectContaining({
+        saleId: "authoritative-bill", expectedStatus: "POSTED", expectedVersion: 1, dispatchQuantity: "10",
+      }));
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not post old drafts, invalid rows, or pending row exits across scope change and unmount", async () => {
+    vi.useFakeTimers();
+    try {
+      const { finalize, component, rerender, unmount } = setup({ recovered: true });
+      fireEvent.blur(dispatch());
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      edit(dispatch(), "0");
+      fireEvent.blur(dispatch());
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      edit(dispatch(), "12");
+      fireEvent.blur(dispatch());
+      rerender(component("other-org"));
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      edit(dispatch(), "12");
+      fireEvent.blur(dispatch());
+      unmount();
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("waits for an in-flight draft identity and cannot race the manual button into a duplicate bill", async () => {
+    vi.useFakeTimers();
+    try {
+      const { finalize, draftSave } = setup();
+      let acknowledge!: (identity: unknown) => void;
+      draftSave.mockImplementationOnce(() => new Promise(resolve => { acknowledge = resolve; }));
+      edit(dispatch(), "40");
+      await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+      expect(draftSave).toHaveBeenCalledOnce();
+      fireEvent.blur(dispatch());
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+      await act(async () => acknowledge({ id: "late-draft", reference: "ACK", status: "DRAFT", syncVersion: 1 }));
+      // Manual confirmation can win the race. The waiting exit must not submit again.
+      fireEvent.click(screen.getByRole("button", { name: "Save row" }));
+      await settle();
+      expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        saleId: "late-draft", expectedStatus: "DRAFT", expectedVersion: 1, dispatchQuantity: "40",
+      }));
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("keeps non-test builds on the existing manual Final Save", async () => {
+    vi.useFakeTimers();
+    try {
+      const { finalize } = setup({ enabled: false });
+      edit(dispatch(), "10");
+      fireEvent.blur(dispatch());
+      await settle();
+      expect(finalize).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+});

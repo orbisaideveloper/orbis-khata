@@ -374,6 +374,7 @@ export interface DailySellerEntryProps {
   onSavePayment?: (payload:Record<string,unknown>)=>Promise<void>;
   onFinalize?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
   allowDeviceFinalize?: boolean;
+  autoPostSettledRows?: boolean;
   onSaveDraft: (
     payload: Record<string, unknown>,
   ) => Promise<LotteryDailySellerDraftIdentity | null>;
@@ -409,6 +410,7 @@ export function DailySellerEntry({
   onSavePayment,
   onFinalize,
   allowDeviceFinalize,
+  autoPostSettledRows = false,
   onUpdateDraft,
   onDeleteDraft,
   onVoidSeller,
@@ -448,6 +450,7 @@ export function DailySellerEntry({
   const explicitlyEditedRowsRef = useRef(new Set<string>());
   const rowVersionsRef = useRef(new Map<string, number>());
   const savingPartyIdsRef = useRef(new Set<string>());
+  const autoPostTimers = useRef(new Map<string, number>());
   const actionsRef = useRef({
     onSaveDraft,
     onUpdateDraft,
@@ -561,8 +564,11 @@ export function DailySellerEntry({
         });
     }
 
+    const timers = autoPostTimers.current;
     return () => {
       cancelled = true;
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
     };
   }, [accountingScope, localStore, organizationId, selectedDate, sellerKey, recoveryEpoch, editRequest]);
 
@@ -1092,6 +1098,45 @@ export function DailySellerEntry({
     await saveFinalSeller(party,row,onFinalize);
   };
 
+  const autoPostLatest = useRef(saveRow);
+  autoPostLatest.current = saveRow;
+
+  const handleSellerRowExit = (event: React.FocusEvent<HTMLElement>) => {
+    if (!autoPostSettledRows || !onFinalize ||
+        (workspace.organization.userLedgerStorage === "DEVICE" && !allowDeviceFinalize)) return;
+    const input = event.target;
+    if (!input.matches("[data-seller-bill-input]")) return;
+    const container = input.closest<HTMLElement>("[data-seller-bill-row]");
+    const partyId = container?.dataset.sellerBillRow;
+    const next = event.relatedTarget;
+    if (!container || !partyId || !explicitlyEditedRowsRef.current.has(partyId) ||
+        (next instanceof Element && (container.contains(next) || !event.currentTarget.contains(next)))) return;
+    const pending = autoPostTimers.current.get(partyId);
+    if (pending !== undefined) window.clearTimeout(pending);
+    const generation = viewGenerationRef.current;
+    const date = currentDateRef.current;
+    // Let input blur normalization finish, then post only the settled row.
+    const queue = (retry: number) => {
+      const timer = window.setTimeout(() => {
+        autoPostTimers.current.delete(partyId);
+        if (!container.isConnected || container.contains(document.activeElement) ||
+            viewGenerationRef.current !== generation || currentDateRef.current !== date ||
+            document.visibilityState === "hidden" || !explicitlyEditedRowsRef.current.has(partyId)) return;
+        if (savingPartyIdsRef.current.has(partyId)) {
+          if (retry < 25) queue(retry + 1);
+          else setLocalError("The draft is still saving. When it finishes, use Save to post this seller bill.");
+          return;
+        }
+        const party = sellersRef.current.find(item => item.id === partyId);
+        const row = rowsRef.current[partyId];
+        if (!party || !row || rowIsZero(row)) return;
+        void autoPostLatest.current(party);
+      }, 200);
+      autoPostTimers.current.set(partyId, timer);
+    };
+    queue(0);
+  };
+
   useEffect(() => {
     if (!autosaveVersion) return undefined;
     const timer = window.setTimeout(() => {
@@ -1199,7 +1244,7 @@ export function DailySellerEntry({
   }
 
   return (
-    <section className="space-y-3" aria-label="Daily seller entry">
+    <section className="space-y-3" aria-label="Daily seller entry" onBlurCapture={handleSellerRowExit}>
       <LotteryEntryToolbar date={selectedDate} dateLabel="Entry date for all sellers" onDate={setSelectedDate}
         view={viewMode} onView={setViewMode} />
       {tutorial && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
@@ -1390,6 +1435,7 @@ function DailySellerTable({
               return (
                 <tr
                   key={party.id}
+                  data-seller-bill-row={party.id}
                   className="border-b border-slate-100 align-top last:border-0"
                 >
                   <td className="min-w-[150px] px-2 py-2">
@@ -1515,6 +1561,7 @@ function SellerCommissionInput({
 }>) {
   return (
     <input
+      data-seller-bill-input=""
       aria-label={`${party.name} commission amount`}
       inputMode="decimal"
       value={row.commissionRupees}
@@ -1585,6 +1632,7 @@ function DailySellerGrid({
           return (
             <article
               key={party.id}
+              data-seller-bill-row={party.id}
               className="rounded-[22px] border border-emerald-100 bg-white p-4 shadow-xs"
             >
               <div className="flex items-start justify-between gap-3">
@@ -1769,6 +1817,7 @@ function SellerQuantityInput({
 }: Readonly<SellerQuantityProps>) {
   return (
     <input
+      data-seller-bill-input=""
       aria-label={`${party.name} ${label}`}
       inputMode="numeric"
       value={row[field]}

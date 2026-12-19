@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { emptyStatementRelay } from './statement-relay-fixture'
+import { emptyStatementRelay, expectCompactStatementFits } from './statement-relay-fixture'
 
 test('Lottery Customer view opens a 20-activity detail statement and exports landscape PDF', async ({ page }) => {
   const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' }
@@ -173,7 +173,10 @@ test('Lottery Customer view opens a 20-activity detail statement and exports lan
     await page.screenshot({ path: test.info().outputPath('customer-statement-tablet.png'), fullPage: true })
     await page.setViewportSize(originalSize)
   }
-  if (!wide) await expect(table.getByRole('columnheader').nth(1)).toHaveText('নেট বিল')
+  if (!wide) {
+    await expect(table.getByRole('columnheader')).toHaveText(['তারিখ','নেট বিল','নেট কমিশন','পেমেন্ট','ব্যালেন্স'])
+    await expectCompactStatementFits(page, table)
+  }
   await expect(table.getByRole('button', { name: '০৯/০৯/২৬' }).first()).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('customer-statement.png'), fullPage: true })
   const amountCell = table.locator('tbody tr').first().locator('td').last()

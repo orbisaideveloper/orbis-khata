@@ -41,6 +41,7 @@ export default function LotteryPage({
         <LotteryAccountingWorkspace
           key={owner}
           allowDeviceFinalize={androidLocalFirst()}
+          autoPostSettledRows={androidLocalFirst() && import.meta.env.VITE_KHATA_SELLER_AUTOPOST_TEST === "true"}
           localScope={{ ownerKind: "PUBLIC_USER", ownerId: owner }}
         />
       </LotteryLanguage.Provider>
