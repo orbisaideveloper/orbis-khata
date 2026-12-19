@@ -28,8 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      KHATA_ANDROID_VERSION_CODE: '3'
-      KHATA_ANDROID_VERSION_NAME: '1.0.2-test'
+      KHATA_ANDROID_VERSION_CODE: '4'
+      KHATA_ANDROID_VERSION_NAME: '1.0.3-test'
       VITE_ORBIS_CUSTOMER_API_URL: ${{ vars.VITE_ORBIS_CUSTOMER_API_URL || 'https://orbis-admin-staging.onrender.com' }}
       VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL || 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-data' }}
     steps:

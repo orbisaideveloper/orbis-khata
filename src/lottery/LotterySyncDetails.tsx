@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { knownSellerFailureCode, type AccountingSellerWorkingRecord } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore';
 import type { LotteryWorkspace } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes';
+import { accountingBusinessDate } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingBusinessDate';
 import { useLotteryLanguage } from './language';
 import { inLanguage } from '../localize';
 
@@ -89,7 +90,11 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
             : text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.')}</p>
           <p className="lottery-sync-reason">{reasons[record.key]}</p>
         </>}
-        {deviceLocal && <p>{text('এই ফোনে এন্ট্রি খুলে যাচাই করুন। এটি সার্ভার থেকে উদ্ধার করার এন্ট্রি নয়।', 'इस डिवाइस पर एंट्री खोलकर जाँचें। यह सर्वर रिकवरी वाली एंट्री नहीं है।', 'Review this entry on this device. Server recovery does not apply.')}</p>}
+        {deviceLocal && <p>{text('এই ফোনের কাজের কপি। এটি গ্রাহকের কাছে পৌঁছানোর স্ট্যাটাস নয়।', 'यह फ़ोन की कार्य प्रति है। इससे ग्राहक तक पहुँचने की पुष्टि नहीं होती।', 'Working copy on this phone. This is not the customer delivery status.')}</p>}
+        {deviceLocal && <p>{text('এটি সার্ভার থেকে উদ্ধার করার এন্ট্রি নয়।', 'यह सर्वर रिकवरी वाली एंट्री नहीं है।', 'Server recovery does not apply.')}</p>}
+        {deviceLocal && workspace?.sales?.some(sale => sale.status === 'POSTED' && sale.partyId === record.partyId &&
+          accountingBusinessDate(sale.occurredAt) === accountingBusinessDate(record.occurredAt)) &&
+          <p>{text('এই তারিখের পোস্ট করা বিল লেজারে আছে। অপেক্ষমাণ কপিটি নতুন বিল বা পেমেন্ট নয়।', 'इस तारीख का पोस्ट किया हुआ बिल लेजर में है। प्रतीक्षा वाली प्रति कोई नया बिल या भुगतान नहीं है।', 'A posted bill for this date is in the ledger. The pending copy is not another bill or payment.')}</p>}
         {!deviceLocal && onRecover && <SellerRecoveryActions inspect={onInspect} record={record} recover={onRecover} onComplete={setResult}/>}
         {onReview && <button type="button" className="lottery-sync-review" disabled={reviewing} onClick={async () => { setReviewing(true); try { if (await onReview(record)) setOpen(false); else setReviewBlocked(true); } catch { setReviewBlocked(true); } finally { setReviewing(false); } }}>{text('এন্ট্রি খুলে যাচাই করুন', 'एंट्री खोलकर जाँचें', 'Review entry')}</button>}
       </li>)}</ul>}

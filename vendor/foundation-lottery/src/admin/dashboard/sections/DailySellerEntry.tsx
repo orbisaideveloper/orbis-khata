@@ -1,6 +1,8 @@
 import { LotteryEntryToolbar } from "./LotteryEntryToolbar";
 import {tdsRateOn} from "../../../../../../src/lottery/organization-rules";
 import {useTutorial,TutorialNote} from "../../../../../../src/tutorial";
+import { useLotteryLanguage } from "../../../../../../src/lottery/language";
+import { inLanguage } from "../../../../../../src/localize";
 import {SellerReceipt} from '../../../../../../src/lottery/SellerReceipt';
 import { accountingBusinessDate, accountingToday } from "../../models/lotteryAccountingBusinessDate";
 import { sellerWorkingRecordVoided, sellerVoidForDay } from "../../models/lotteryAccountingLocalProjection";
@@ -437,6 +439,8 @@ export function DailySellerEntry({
     [localScope.ownerId, localScope.ownerKind, organizationId],
   );
   const [localError, setLocalError] = useState<string | null>(null);
+  const [deferredReturnSaved, setDeferredReturnSaved] = useState(false);
+  const language = useLotteryLanguage();
   const [savingPartyIds, setSavingPartyIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -479,6 +483,7 @@ export function DailySellerEntry({
     let cancelled = false;
     viewGenerationRef.current += 1;
     explicitlyEditedRowsRef.current.clear();
+    setDeferredReturnSaved(false);
     const currentWorkspace = workspaceRef.current;
     const nextRows = buildRows({
       parties: sellersRef.current,
@@ -607,6 +612,7 @@ export function DailySellerEntry({
     value: string,
   ) => {
     if (onFinalize && savingPartyIdsRef.current.has(partyId)) return;
+    setDeferredReturnSaved(false);
     const nextRow = {
       ...(rowsRef.current[partyId] || blankRow(partyId)),
       [field]: value,
@@ -1093,6 +1099,18 @@ export function DailySellerEntry({
       return;
     }
     if (savingPartyIdsRef.current.has(party.id)) return;
+    // Isolated Android QA: preserve a return-first row locally without
+    // creating a sale, payment, inventory movement, or customer statement.
+    if (autoPostSettledRows && allowDeviceFinalize && workspaceRef.current.organization.userLedgerStorage === "DEVICE") {
+      const quantities = [row.dispatchQuantity, row.morningReturnQuantity, row.dayReturnQuantity, row.eveningReturnQuantity];
+      if (quantities.every(value => /^\d*$/u.test(value))) {
+        const [dispatch, morning, day, evening] = quantities.map(value => BigInt(value || "0"));
+        if (morning + day + evening > dispatch) {
+          if (await persistDeviceSellerRow(party.id, currentDateRef.current, row)) setDeferredReturnSaved(true);
+          return;
+        }
+      }
+    }
     const existing = workspaceRef.current.sales.find(sale => sale.id === row.saleId);
     if (existing && JSON.stringify(rowFromSale(existing)) === JSON.stringify(row)) return;
     await saveFinalSeller(party,row,onFinalize);
@@ -1202,7 +1220,7 @@ export function DailySellerEntry({
     const posted = onFinalize ? workspace.sales.filter(sale => sale.partyId === party.id &&
       sale.status === "POSTED" && isSameEntryDate(sale.occurredAt, selectedDate)) : [];
     const bill = onFinalize ? posted.reduce((sum,sale)=>sum+BigInt(sale.netPayablePaise),0n) : calculation.partyPayablePaise;
-    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
+    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} postedOnly={Boolean(onFinalize)} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
       if (!onFinalize && !await persistRowRef.current(party.id,true)) throw new Error('SELLER_ENTRY_NOT_SAVED');
       await onSavePayment(payload);
     }}/>;
@@ -1262,6 +1280,11 @@ export function DailySellerEntry({
         </span>}
       </label>}
 
+      {deferredReturnSaved && !localError && <p role="status">{inLanguage(language,
+        "রিটার্ন ফোনে সেভ হয়েছে। ডিসপ্যাচ পূরণ না হওয়া পর্যন্ত বিল বা স্টক পোস্ট হবে না।",
+        "वापसी फ़ोन पर सहेजी गई। डिस्पैच भरने तक बिल या स्टॉक पोस्ट नहीं होगा।",
+        "Return saved on this phone. Bill and stock will not post until dispatch is filled in."
+      )}</p>}
       {localError && (
         <p
           role="alert"

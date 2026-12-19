@@ -309,3 +309,43 @@ describe("test APK settled seller auto-post", () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+it('stores a backdated return before dispatch without publishing or duplicating a financial entry', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.resetModules()
+  try {
+    const { getLotteryAccountingLocalStore } = await import('../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore')
+    const store = getLotteryAccountingLocalStore()!
+    const scope = { ownerKind: 'PUBLIC_USER' as const, ownerId: 'return-test-owner', organizationId: 'return-org' }
+    const date = '2026-12-18'
+    const party = { id: 'seller', name: 'Synthetic seller', partyType: 'SELLER', ticketRatePaise: '650' }
+    const workspace = { organization: { id: scope.organizationId, userLedgerStorage: 'DEVICE', tdsRateBps: 200 },
+      parties: [party], sales: [], draftSales: [], payments: [], stockistEntries: [], periods: [] } as unknown as LotteryWorkspace
+    const finalize = vi.fn().mockResolvedValue({id:'one-sale',reference:'ONE',status:'POSTED',syncVersion:1})
+    const pay = vi.fn()
+    const props = {organizationId:scope.organizationId,workspace, localScope:scope, localStore:store,
+      onFinalize:finalize,onSaveDraft:vi.fn(),onUpdateDraft:vi.fn(),onDeleteDraft:vi.fn(),
+      onCorrectPosted:vi.fn(),onUpdateTdsRate:vi.fn(),onSavePayment:pay,allowDeviceFinalize:true,autoPostSettledRows:true}
+    const view = render(<DailySellerEntry {...props}/>)
+    fireEvent.change(screen.getByLabelText('Entry date for all sellers'),{target:{value:date}})
+    await waitFor(()=>expect(screen.getByLabelText('Entry date for all sellers')).toHaveValue(date))
+    fireEvent.change(screen.getByLabelText('Synthetic seller morning return'),{target:{value:'20'}})
+    fireEvent.click(screen.getByRole('button',{name:'Save row'}))
+    await screen.findByText(/Return saved on this phone/)
+    expect(await store.loadSellerRows(scope,date)).toMatchObject([{syncState:'LOCAL_SAVED',row:{morningReturnQuantity:'20'}}])
+    expect(await store.listPendingOutbox(scope)).toEqual([])
+    expect(finalize).not.toHaveBeenCalled()
+    expect(pay).not.toHaveBeenCalled()
+    view.unmount()
+    render(<DailySellerEntry {...props}/>)
+    fireEvent.change(screen.getByLabelText('Entry date for all sellers'),{target:{value:date}})
+    await waitFor(()=>expect(screen.getByLabelText('Synthetic seller morning return')).toHaveValue('20'))
+    fireEvent.change(screen.getByLabelText('Synthetic seller dispatch'),{target:{value:'30'}})
+    fireEvent.click(screen.getByRole('button',{name:'Save row'}))
+    await waitFor(()=>expect(finalize).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      occurredAt:date, dispatchQuantity:'30', morningReturnQuantity:'20',
+    })))
+    await waitFor(async()=>expect(await store.loadSellerRows(scope,date)).toEqual([]))
+    expect(pay).not.toHaveBeenCalled()
+  } finally { cleanup(); vi.unstubAllGlobals() }
+})

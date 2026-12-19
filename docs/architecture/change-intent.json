@@ -1,15 +1,26 @@
 {
   "schema": 1,
-  "base": "d87e69a501d4b3254e3c4864ee8816627c4fe5bd",
+  "base": "c9784080b2989664ff4fc17c1779ea8962b81efd",
   "reviewedObjects": {
-    ".github/workflows/android-tablet-test.yml": "100644:f3da4bd85874abc9ef5a9db79d40759d91a93304",
+    ".github/workflows/android-tablet-test.yml": "100644:a978a3a141fa18b4bbfdca300a2f95941c4a8e29",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:54c65aa8cb4cc6d76afed1f736594d53aca73d50",
-    "src/lottery/LotterySyncDetails.tsx": "100644:47bf36fbdd41964fbf061f625e1e53fc378dad72",
-    "src/lottery/seller-recovery.test.ts": "100644:e47f421810904c34dec726af273f4f6c3e1bea39",
-    "src/native-local/seller-posted-customer-statement.test.ts": "100644:5c88a19e0ccb9cca776a5722ff32392633bc10d4",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:0d506ea0d4f57560e0e1ea41324be55e37b20c65",
-    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": "100644:eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
+    "scripts/web-e2e/change-evidence.json": "100644:16e9192fd88d9dda33c425ea20f2c931c5a27931",
+    "src/demo/store.ts": "100644:c02cee61adac24ca39c24b0ae8013a802dda9b0d",
+    "src/lottery/LotterySyncDetails.test.tsx": "100644:a2145cb9b178fc11df6a03aa28a2fb7c5184bb72",
+    "src/lottery/LotterySyncDetails.tsx": "100644:93edf941c01063817b1dcff00081a4b1809721a8",
+    "src/lottery/SellerReceipt.tsx": "100644:5317534e9fc2a18aa65693ee2fd4f946a43299d2",
+    "src/lottery/seller-balance.test.ts": "100644:53fdf7ab0226ecb0f9cd863280d66870eb352425",
+    "src/lottery/seller-balance.ts": "100644:2b241198cdaad84f8d00c4fe306308cd36287f9e",
+    "src/lottery/seller-receipt-order.test.tsx": "100644:2625a0e8170beaf8519f30ce544367d1d8e9d69f",
+    "src/lottery/seller-recovery.test.ts": "100644:503c8123ed97a0d716abbeafbe952ad3397918d9",
+    "src/lottery/service.ts": "100644:42ef3a49b912d1630be6b228d6e5b2a97ea363dc",
+    "src/native-local/runtime.ts": "100644:23b4cd6057ed09275f73b4094dbbef481a5cd701",
+    "src/native-local/seller-posted-customer-statement.test.ts": "100644:276c4f4d274e0c27415b79bc4499b63c6ea5958a",
+    "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts": "100644:0ce6f26b106a7e17bf1e2d6279b7e191e4d05f2b",
+    "vendor/foundation-lottery/runtime/lottery-accounting-service.js": "100644:27cf8c5988a33464b4fa001bfec856bf3f3b5336",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:bce9c81bebee8a65775cb1f2a12574caf6481a38",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:c37efb15047f64e8140bc1e6dabd99c9c7f2845f",
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts": "100644:a35632991fe4d4d91ea9abec642c46eb1df93784"
   },
   "groups": [
     {
@@ -17,40 +28,56 @@
         ".github/workflows/android-tablet-test.yml",
         "docs/architecture/change-intent.json",
         "scripts/web-e2e/change-evidence.json",
+        "src/demo/store.ts",
+        "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/LotterySyncDetails.tsx",
+        "src/lottery/SellerReceipt.tsx",
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-balance.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
         "src/lottery/seller-recovery.test.ts",
+        "src/lottery/service.ts",
+        "src/native-local/runtime.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
+        "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts",
+        "vendor/foundation-lottery/runtime/lottery-accounting-service.js",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
         "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
-        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts"
+        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts"
       ],
       "features": [
         "LOT-SELLER",
+        "CUST-RELAY",
         "OFFLINE-ANDROID"
       ],
       "controls": [],
       "views": [
         "B03",
-        "B05"
+        "B05",
+        "B08"
       ],
       "tests": [
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
         "src/lottery/seller-recovery.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/LotterySyncDetails.test.tsx"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json"
+        "scripts/web-e2e/change-evidence.json",
+        "e2e-central/seller-statement-parity.spec.ts"
       ],
-      "problem": "Phone-only Seller error had no upload operation, so status displayed only a generic error.",
-      "intent": "Preserve a scoped safe failure code without changing the date or stock posting rules.",
-      "behavior": "Diagnostics only; no auto-retry or recovery for phone-only records.",
-      "contract": "No server API change.",
-      "persistence": "Optional local diagnostic metadata only; no migration.",
-      "verification": "Targeted local store, device posting and sync dialog tests. Only isolated package versionCode 3 for in-place QA update.",
-      "reviewNotes": "Requires exact physical backdated retest before promotion.",
-      "scopeReason": "Khata Test candidate only; no public deployment.",
-      "testReason": "Rejected backdated finalization is atomic, error metadata is tenant-scoped, and raw details stay hidden.",
+      "problem": "Seller grid counted old drafts while final ledger did not; local working state and customer receipt were conflated; dispatch timing blocked ordered test entry.",
+      "intent": "Show authoritative posted receipt totals, classify matching pending rows without deleting, support return-first working rows and signed stock on the isolated APK.",
+      "behavior": "A return-first record is durable on device and not a bill before dispatch. Valid posting may expose a signed deficit only via trusted test APK policy. No phantom receipt, repeated posting, or default guard relaxation.",
+      "contract": "No wire payload or production service flag changes; existing signed stock read and ledger routes.",
+      "persistence": "Existing working storage and accounting commands only; no migration, no user-data writes during tests.",
+      "verification": "Exact focused tests, registry and TypeScript checks; handset verification and customer receipt remain separate. Isolated package advances to versionCode 4 for in-place QA update.",
+      "reviewNotes": "Use only test company and one test APK. Buyer production style and 18 December personal-device record are not inferred.",
+      "scopeReason": "Owner separately approved only the isolated test APK push; no public deployment.",
+      "testReason": "Fixed point retail arithmetic, hold/reopen/finalize once, true signed deficit/date and reconciliation, exact row identity and no accidental hiding.",
       "syncV2": "NONE",
-      "syncReason": "Local error metadata; no full-book sync behavior change."
+      "syncReason": "Device working records and established statement relay only."
     }
   ]
 }

@@ -21,6 +21,7 @@ export async function runLottery(
   input: LotteryInput,
   owner: string,
   clock = () => new Date(),
+  policy: {allowSellerStockDeficit?: boolean} = {},
 ) {
   if (!lotteryInput(input)) throw new Error("LOTTERY_INPUT_INVALID");
   const store = createLotteryStore(
@@ -30,6 +31,7 @@ export async function runLottery(
   const service = createLotteryAccountingService({
     prisma: store.client,
     now: clock,
+    allowSellerStockDeficit: policy.allowSellerStockDeficit === true && input.method === "finalizeDailySellerEntry",
   });
   if (input.method === 'getWorkspace' && input.payload.view === compactWorkspace) {
     const workspace = await store.client.$transaction(() =>

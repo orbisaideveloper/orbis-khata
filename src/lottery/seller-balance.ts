@@ -9,6 +9,7 @@ export function sellerDayBalance(
   party: LotteryParty,
   day: string,
   bill: bigint,
+  postedOnly = false,
 ) {
   const before = (date: string) => accountingBusinessDate(date) < day;
   const receipts = workspace.payments.filter(
@@ -19,7 +20,7 @@ export function sellerDayBalance(
   );
   const old =
     lotteryOpening(party, day) +
-    [...workspace.sales, ...workspace.draftSales]
+    (postedOnly ? workspace.sales : [...workspace.sales, ...workspace.draftSales])
       .filter((s) => s.partyId === party.id && before(s.occurredAt))
       .reduce((sum, s) => sum + BigInt(s.netPayablePaise), 0n) -
     receipts

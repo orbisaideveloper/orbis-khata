@@ -68,3 +68,34 @@ it('keeps a backdated stock rejection out of the ledger, then posts exactly once
   expect(await deviceLottery(bill,owner)).toEqual({result:posted.result,changed:false})
   expect((await workspace()).sales).toHaveLength(1)
 })
+
+it('in isolated Android policy posts a valid backdated bill with visible negative stock and reconciles it once purchase arrives', async () => {
+  const owner='33333333-3333-4333-8333-333333333333'
+  restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+  const command=(method:string,payload:Record<string,unknown>)=>({method,payload,operationId:crypto.randomUUID()})
+  const write=async <T,>(method:string,payload:Record<string,unknown>)=>(await deviceLottery(command(method,payload),owner)).result as T
+  const {id:organizationId}=await write<{id:string}>('createOrganization',{name:'Synthetic deficit'})
+  const {id:partyId}=await write<{id:string}>('createParty',{organizationId,name:'Seller',partyType:'SELLER',ticketRatePaise:'650'})
+  const {id:stockistId}=await write<{id:string}>('createParty',{organizationId,name:'Stockist',partyType:'STOCKIST',ticketRatePaise:'650'})
+  const date='2026-12-18'
+  const bill=command('finalizeDailySellerEntry',{organizationId,partyId,occurredAt:date,expectedStatus:'NEW',expectedVersion:0,
+    dispatchQuantity:'30',morningReturnQuantity:'20',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
+  // Normal callers retain the protection. Only a trusted isolated app may use the test policy.
+  await expect(deviceLottery(bill,owner)).rejects.toThrow('NEGATIVE_STOCK')
+  const posted=await deviceLottery(bill,owner,true)
+  expect(posted.result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'6500'}})
+  expect(await deviceLottery(bill,owner,true)).toEqual({result:posted.result,changed:false})
+  const workspace=()=>write<LotteryWorkspace>('getWorkspace',{organizationId})
+  expect((await workspace()).summary.stock.closing).toBe('-10')
+  const asOf=()=>write<LotteryWorkspace["summary"]>('getVerifiedSummary',{organizationId,to:date})
+  await write('saveDailyStockistEntry',{organizationId,partyId:stockistId,occurredAt:'2026-12-19',
+    purchaseQuantity:'1',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
+  expect((await asOf()).stock.closing).toBe('-10')
+  await write('saveDailyStockistEntry',{organizationId,partyId:stockistId,occurredAt:date,
+    purchaseQuantity:'10',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
+  const reconciled=await workspace()
+  expect((await asOf()).stock.closing).toBe('0')
+  expect(reconciled.summary.stock.closing).toBe('1')
+  expect(reconciled.sales).toHaveLength(1)
+  expect(reconciled.payments).toEqual([])
+})

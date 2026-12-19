@@ -53,6 +53,7 @@ import {
 import {
   projectSellerWorkingRecords,
   sellerWorkingRecordConfirmed,
+  sellerWorkingRecordMatchesPosted,
   sellerWorkingRecordVoided,
 } from "../../models/lotteryAccountingLocalProjection";
 import {
@@ -664,7 +665,7 @@ export function LotteryAccountingWorkspace({
             nextWorkspace.organization.userLedgerStorage === "DEVICE";
           const activeLocalRows = localRows.records.filter((record) => !sellerWorkingRecordVoided(nextWorkspace, record));
           const retainedRecords = devicePrimary
-            ? activeLocalRows
+            ? activeLocalRows.filter(record => !sellerWorkingRecordMatchesPosted(nextWorkspace, record))
             : activeLocalRows.filter(
                 (record) =>
                   !sellerWorkingRecordConfirmed(nextWorkspace, record),
@@ -1049,6 +1050,11 @@ export function LotteryAccountingWorkspace({
                 }}
               />
             </>
+          )}
+          {tab === "daily" && autoPostSettledRows && BigInt(workspace.summary?.stock?.closing ?? "0") < 0n && (
+            <p role="status" className="px-3 py-2 text-amber-800">
+              {inLanguage(language, "বর্তমান মোট টিকিট স্টক", "कुल मौजूदा टिकट स्टॉक", "Current total ticket stock")}: {workspace.summary.stock.closing}
+            </p>
           )}
           {tab === "daily" && (
             <DailyPanel recoveryEpoch={recoveryEpoch}

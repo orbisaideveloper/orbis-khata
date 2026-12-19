@@ -628,7 +628,9 @@ export async function nativeLocalRequest<T>(operation:string,input:unknown):Prom
     }
     // Same atomic boundary for explicit commands and recurring entries produced on open.
     // Unchanged workspace reads and exact replays do not rewrite the snapshot.
-    const output = await commit(() => deviceLottery(input, actor), undefined, value => value.changed)
+    // Isolated test APK only; never allow a per-request or server-side override.
+    const allowSellerStockDeficit = import.meta.env.VITE_KHATA_SELLER_AUTOPOST_TEST === 'true'
+    const output = await commit(() => deviceLottery(input, actor, allowSellerStockDeficit), undefined, value => value.changed)
     return output.result as T
   }
   if (operation==='masters') {

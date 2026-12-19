@@ -367,7 +367,7 @@ function visibleAfterClearances(clearances, rows, scope) {
 
 import { createAccountingVoidService, wasVoided, voidedExpenseMonths } from "./accounting-transaction-voids.js";
 
-function createLotteryAccountingService({ prisma, now = () => new Date() }) {
+function createLotteryAccountingService({ prisma, now = () => new Date(), allowSellerStockDeficit = false }) {
   if (!prisma) throw new Error("A Prisma client is required.");
   const accountingCorrectionService = createAccountingCorrectionService({ prisma });
   const accountingVoidService = createAccountingVoidService({ prisma });
@@ -1858,7 +1858,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
         type: movement.movementType,
         quantity: movement.quantity,
       })),
-    ]);
+    ], { allowNegative: allowSellerStockDeficit });
     await client.foundationLotteryStockMovement.createMany({
       data: movements.map((movement) => ({
         organizationId,

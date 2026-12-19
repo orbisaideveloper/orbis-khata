@@ -881,7 +881,7 @@ export function checkImportedLedger(snapshot: DeviceLocalSnapshot, company: stri
 }
 
 /** The Android runtime serializes calls and saves this projection with its receipt. */
-export async function deviceLottery(input: LotteryInput, actor: string): Promise<{ result: unknown; changed: boolean }> {
+export async function deviceLottery(input: LotteryInput, actor: string, allowSellerStockDeficit = false): Promise<{ result: unknown; changed: boolean }> {
   const { runLottery } = await import('../lottery/service');
   const stateKey = 'android-lottery:state';
   const state = workspaceEvents[stateKey]?.result;
@@ -900,7 +900,7 @@ export async function deviceLottery(input: LotteryInput, actor: string): Promise
     if (receipt.payload !== payload) throw Object.assign(new Error('IDEMPOTENCY_CONFLICT'), { reason: 'IDEMPOTENCY_CONFLICT' });
     return { result: structuredClone(receipt.result), changed: false };
   }
-  const next = await runLottery(state, input, actor);
+  const next = await runLottery(state, input, actor, undefined, {allowSellerStockDeficit});
   workspaceEvents[stateKey] = { payload: '', result: next.state };
   workspaceEvents[receiptKey] = { payload, result: structuredClone(next.result) };
   return { result: next.result, changed: true };

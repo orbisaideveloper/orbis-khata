@@ -22,6 +22,7 @@ export function SellerReceipt({
   party,
   day,
   bill,
+  postedOnly = false,
   disabled,
   onSave,
 }: Readonly<{
@@ -29,6 +30,7 @@ export function SellerReceipt({
   party: LotteryParty;
   day: string;
   bill: bigint;
+  postedOnly?: boolean;
   disabled: boolean;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
 }>) {
@@ -50,7 +52,7 @@ export function SellerReceipt({
   const parsed = methods.map(([key]) => rupeesToPaise(amounts[key] || "0"));
   const valid = parsed.every((v) => v !== null);
   const entered = parsed.reduce<bigint>((sum, v) => sum + BigInt(v ?? 0), 0n);
-  const totals = sellerDayBalance(workspace, party, day, bill);
+  const totals = sellerDayBalance(workspace, party, day, bill, postedOnly);
   async function receive() {
     if (locked.current) {
       return;

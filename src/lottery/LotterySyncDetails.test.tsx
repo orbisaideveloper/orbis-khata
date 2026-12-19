@@ -85,3 +85,12 @@ it('explains missing stock without offering remote recovery on a device-local Se
  fireEvent.click(screen.getByRole('button',{name:'Review entry'}))
  expect(onReview).toHaveBeenCalledExactlyOnceWith(scoped)
 })
+
+it('distinguishes a posted bill from a differing local pending copy for the same day',()=>{
+ const scoped={...record,syncState:'PENDING' as const}
+ const posted={...workspace,sales:[{status:'POSTED',partyId:scoped.partyId,occurredAt:scoped.occurredAt}]} as unknown as LotteryWorkspace
+ render(<LotterySyncDetails label="Pending sync (1)" records={[scoped]} workspace={posted} warning={null} deviceLocal/>)
+ fireEvent.click(screen.getByRole('button',{name:'Accounting local sync status'}))
+ expect(screen.getByText(/A posted bill for this date is in the ledger/)).toBeVisible()
+ expect(screen.getByText(/not the customer delivery status/)).toBeVisible()
+})

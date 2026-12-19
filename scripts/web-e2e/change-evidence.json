@@ -46,8 +46,8 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "6ed77597305b5f9194f3d6ebe18617f787ac8cf7",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "42ef3a49b912d1630be6b228d6e5b2a97ea363dc",
+      "behavior": "The isolated Android writer can post a valid Seller sale with negative stock; default seller guard, global validation, and idempotency are unchanged.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -55,10 +55,12 @@
       ],
       "tests": [
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
@@ -362,8 +364,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "0d506ea0d4f57560e0e1ea41324be55e37b20c65",
-      "behavior": "Test APK only: settle explicitly edited Seller rows through the authoritative finalization flow; untouched recovery remains draft and standard clients retain manual Final Save.",
+      "blob": "c37efb15047f64e8140bc1e6dabd99c9c7f2845f",
+      "behavior": "Distinguish posted bill from unconfirmed working edits; save return-first device rows without posting a bill before dispatch.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -381,7 +383,7 @@
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1799,18 +1801,23 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "9f388eefaee5d47475359ee3b3537ccf4fa130b5",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "blob": "23b4cd6057ed09275f73b4094dbbef481a5cd701",
+      "behavior": "The isolated Android writer can post a valid Seller sale with negative stock; default seller guard, global validation, and idempotency are unchanged.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
+        "central-statement-relay-publish-01",
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/native-local/runtime.test.ts",
-        "src/customer-view/relay/gateway-wire.test.ts"
+        "src/customer-view/relay/gateway-wire.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/accounting/api.ts": {
       "blob": "18b9e4006beaca50abe55325b4b5446910aa46f2",
@@ -1829,20 +1836,25 @@
       "syncReason": "Manual Lottery v1 export read only; same size boundary, error and actor scope. No authoritative writer, durable outbox, Sync receipt, change feed, migration or adapter change."
     },
     "src/demo/store.ts": {
-      "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
+      "blob": "c02cee61adac24ca39c24b0ae8013a802dda9b0d",
       "reuse": "The unchanged store tests restore a historical fixture and assert exact ordered expense rows, partial settlements, reversed payments, ambiguous and missing references, date cutoffs, and cash, bank and payable balances. Existing snapshot and Lottery SQLite tests retain restore and persistence assertions.",
-      "behavior": "Preserve canonical Lottery workspace-open persistence and replay. Local expense read indexes first eligible originals, effective reversals, active settlements, and first-seen categories without changing the ordered journal, balances or result.",
+      "behavior": "The isolated Android writer can post a valid Seller sale with negative stock; default seller guard, global validation, and idempotency are unchanged.",
       "scenarios": [
         "central-lottery-01",
-        "central-optional-expenses-01"
+        "central-optional-expenses-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "tests/lottery/native-recurring-sqlite.test.ts",
         "src/native-local/snapshot.test.ts",
-        "src/demo/store.test.ts"
+        "src/demo/store.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/lottery/service.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/responsive-shell.css": {
       "behavior": "Scope selected fill/shadow to other tab surfaces; preserve focus.",
@@ -1883,8 +1895,8 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "756febdf74947950f55f528deac9392a84c98a85",
-      "behavior": "Test APK only: settle explicitly edited Seller rows through the authoritative finalization flow; untouched recovery remains draft and standard clients retain manual Final Save.",
+      "blob": "bce9c81bebee8a65775cb1f2a12574caf6481a38",
+      "behavior": "Distinguish posted bill from unconfirmed working edits; save return-first device rows without posting a bill before dispatch.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -1896,10 +1908,11 @@
         "src/lottery/SellerReceipt.test.tsx",
         "src/lottery/service.test.ts",
         "src/lottery/transport.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
@@ -2651,19 +2664,23 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
-      "blob": "12e80f172c427d3379dbed1b682e730517b8ee90",
-      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties.",
+      "blob": "27cf8c5988a33464b4fa001bfec856bf3f3b5336",
+      "behavior": "The isolated Android writer can post a valid Seller sale with negative stock; default seller guard, global validation, and idempotency are unchanged.",
       "scenarios": [
         "central-lottery-01",
-        "DB-PARTY-SHARING-01"
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
         "tests/lottery/native-recurring-sqlite.test.ts",
-        "tests/lottery/lottery-accounting-service.test.ts"
+        "tests/lottery/lottery-accounting-service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
       "blob": "0acb2c3d066d26a1104867893885aab17af90d4b",
@@ -2890,7 +2907,7 @@
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/lottery/LotterySyncDetails.tsx": {
-      "behavior": "Show allowlisted local Seller failure reasons including insufficient stock, without offering remote recovery for on-device records.",
+      "behavior": "Distinguish posted bill from unconfirmed working edits; save return-first device rows without posting a bill before dispatch.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01"
@@ -2898,11 +2915,12 @@
       "tests": [
         "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/seller-recovery.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Recovery status only, no write permission or full-book sync change.",
-      "blob": "47bf36fbdd41964fbf061f625e1e53fc378dad72"
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation.",
+      "blob": "93edf941c01063817b1dcff00081a4b1809721a8"
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": {
       "behavior": "Phone-only Seller failures retain a safe reason on the scoped working row without creating a cloud operation.",
@@ -2918,6 +2936,70 @@
       "syncImpact": "NONE",
       "syncReason": "Diagnostic metadata only; existing local-only posting and cloud outbox permissions unchanged.",
       "blob": "eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
+    },
+    "src/lottery/SellerReceipt.tsx": {
+      "blob": "5317534e9fc2a18aa65693ee2fd4f946a43299d2",
+      "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/SellerReceipt.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "src/lottery/seller-balance.ts": {
+      "blob": "2b241198cdaad84f8d00c4fe306308cd36287f9e",
+      "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/SellerReceipt.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts": {
+      "blob": "0ce6f26b106a7e17bf1e2d6279b7e191e4d05f2b",
+      "behavior": "The isolated Android writer can post a valid Seller sale with negative stock; default seller guard, global validation, and idempotency are unchanged.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/lottery/service.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts": {
+      "blob": "a35632991fe4d4d91ea9abec642c46eb1df93784",
+      "behavior": "Distinguish posted bill from unconfirmed working edits; save return-first device rows without posting a bill before dispatch.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     }
   }
 }

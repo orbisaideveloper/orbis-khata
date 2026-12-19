@@ -120,6 +120,26 @@ export function sellerWorkingRecordVoided(
     !(workspace.draftSales || []).some((sale) => sale.id === record.row.saleId);
 }
 
+/** Read-only acknowledgement. Never treats differing or unversioned work as posted. */
+export function sellerWorkingRecordMatchesPosted(
+  workspace: LotteryWorkspace,
+  record: AccountingSellerWorkingRecord,
+): boolean {
+  const { row } = record;
+  if (record.syncState !== "PENDING" || row.status !== "POSTED" ||
+      record.partyId !== row.partyId || !row.saleId || !row.syncVersion) return false;
+  const sale = workspace.sales.find(item => item.id === row.saleId && item.status === "POSTED" && sameSellerDay(record, item));
+  if (!sale || sale.syncVersion !== row.syncVersion) return false;
+  const sameQuantity = (value: string, quantity: number | string) =>
+    /^\d*$/u.test(value) && BigInt(value || "0") === BigInt(quantity);
+  const commissionPaise = rupeesToPaise(row.commissionRupees || "0");
+  return commissionPaise !== null && BigInt(commissionPaise) === BigInt(sale.commissionPaise) &&
+    sameQuantity(row.dispatchQuantity, sale.dispatchQuantity) &&
+    sameQuantity(row.morningReturnQuantity, sale.morningReturnQuantity) &&
+    sameQuantity(row.dayReturnQuantity, sale.dayReturnQuantity) &&
+    sameQuantity(row.eveningReturnQuantity, sale.eveningReturnQuantity);
+}
+
 export function sellerWorkingRecordConfirmed(
   workspace: LotteryWorkspace,
   record: AccountingSellerWorkingRecord,
