@@ -11,6 +11,7 @@ must = (
     ('single-script emulator execution', 'script: bash scripts/android-real-user-run.sh' in workflow),
     ('shell syntax check', 'bash -n scripts/android-real-user-run.sh' in workflow),
     ('known Android test runner', 'python3 scripts/khata.py test android-device' in script),
+    ('hardware preflight is before credentials', script.index('bash scripts/android-keystore-probe-ci.sh') < script.index('pass_b64=')),
     ('instrumentation command', 'adb shell am instrument -w -r' in script),
     ('JSON artifact', 'status.json' in script),
     ('GitHub commit env', '$GITHUB_SHA' in script),
@@ -62,6 +63,7 @@ for label, passed in source_checks:
 import json
 import os
 import subprocess
+import sys
 import tempfile
 
 subprocess.run(['bash', '-n', str(root / 'scripts/android-real-user-run.sh')], check=True)
@@ -70,14 +72,45 @@ with tempfile.TemporaryDirectory(prefix='orbis-acceptance-mock-') as temp:
     bin_dir=sandbox / 'bin'
     bin_dir.mkdir()
     python_stub=bin_dir / 'python3'
-    python_stub.write_text('#!/bin/sh\n[ "$1" = scripts/khata.py ] && [ "$2" = test ] && [ "$3" = android-device ]\n')
-    adb_stub=bin_dir / 'adb'
-    adb_stub.write_text('#!/bin/sh\ncase "$1" in\n  install) exit 0;;\n  shell) [ "$2" = am ] && [ "$3" = instrument ] || exit 10; [ "${MOCK_INSTRUMENT_FAIL:-0}" = 1 ] && exit 12; echo "INSTRUMENTATION_STATUS: ok"; echo "OK (1 test)";;\n  exec-out) printf PNG;;\n  *) exit 11;;\nesac\n')
+    (sandbox / 'scripts').mkdir()
+    (sandbox / 'scripts/android-keystore-probe-ci.sh').write_text(r'''#!/usr/bin/env bash
+set -eu
+dir=android/app/build/reports/native-keystore
+case "${MOCK_KEYSTORE:-HARDWARE}" in
+  HARDWARE) result=PASS_HARDWARE_KEY; capability=HARDWARE_CONFIRMED ;;
+  SOFTWARE) result=BLOCKED_SOFTWARE_KEYSTORE; capability=SOFTWARE_ONLY ;;
+  UNKNOWN) result=INCONCLUSIVE_PROBE_UNAVAILABLE; capability=PROBE_UNAVAILABLE ;;
+  ERROR) exit 2 ;;
+  MALFORMED) echo '{' > "$dir/status.json"; exit 0 ;;
+esac
+printf '{"schema":"orbis.android.keystore.probe.v1","result":"%s","capability":"%s","no_credentials_used":true}\n' "$result" "$capability" > "$dir/status.json"
+''')
+    python_stub.write_text(r'''#!/bin/sh
+if [ "$1" = scripts/khata.py ]; then
+  [ "$2" = test ] && [ "$3" = android-device ]
+else
+  exec "$REAL_PYTHON" "$@"
+fi
+''')
+    adb_stub = bin_dir / 'adb'
+    adb_stub.write_text(r'''#!/bin/sh
+case "$1" in
+  install) exit 0;;
+  shell)
+    [ "$2" = am ] && [ "$3" = instrument ] || exit 10
+    touch .reviewer-invoked
+    [ "${MOCK_INSTRUMENT_FAIL:-0}" = 1 ] && exit 12
+    echo "INSTRUMENTATION_STATUS: ok"
+    echo "OK (1 test)";;
+  *) exit 11;;
+esac
+''')
     python_stub.chmod(0o755)
     adb_stub.chmod(0o755)
     env=os.environ.copy()
     env.update({
         'PATH': str(bin_dir) + os.pathsep + env.get('PATH', ''),
+        'REAL_PYTHON': sys.executable,
         'TEST_EMAIL': 'synthetic@example.invalid',
         'TEST_PASSWORD': 'fake-secret-no-real-account',
         'RUN_ID': '12345',
@@ -90,6 +123,17 @@ with tempfile.TemporaryDirectory(prefix='orbis-acceptance-mock-') as temp:
     status=json.loads((report_dir / 'status.json').read_text())
     assert status['result']=='PASS' and status['run_id']=='12345'
     assert 'OK (1 test)' in (report_dir / 'instrumentation.txt').read_text()
+    for condition, capability in (('SOFTWARE','SOFTWARE_ONLY'), ('UNKNOWN','INCONCLUSIVE'),
+                                  ('ERROR','INCONCLUSIVE'), ('MALFORMED','INCONCLUSIVE')):
+        (sandbox / '.reviewer-invoked').unlink(missing_ok=True)
+        blocked = subprocess.run(['bash', str(root/'scripts/android-real-user-run.sh')],
+                                 cwd=sandbox,env={**env,'MOCK_KEYSTORE':condition},capture_output=True,text=True)
+        block = json.loads((report_dir/'status.json').read_text())
+        assert blocked.returncode != 0 and block['result'] == 'BLOCKED'
+        assert block['stage'] == 'KEYSTORE_PREFLIGHT' and block['capability'] == capability
+        assert block['reviewer_test_started'] is False and not (sandbox / '.reviewer-invoked').exists()
+        assert not (report_dir / 'instrumentation.txt').exists()
+    print('MOCK HARDWARE GATE: PASS (software-only, inconclusive, probe error, malformed, no auth)')
     # A failed instrumentation must fail closed with a FAIL status artifact.
     env['MOCK_INSTRUMENT_FAIL']='1'
     (report_dir / 'status.json').unlink()
