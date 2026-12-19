@@ -362,7 +362,7 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "85338a94a2be669d4b7fd67dfeba6e9415038356",
+      "blob": "0d506ea0d4f57560e0e1ea41324be55e37b20c65",
       "behavior": "Test APK only: settle explicitly edited Seller rows through the authoritative finalization flow; untouched recovery remains draft and standard clients retain manual Final Save.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
@@ -371,7 +371,8 @@
         "src/lottery/transport.test.ts",
         "src/lottery/seller-receipt-order.test.tsx",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/LotterySyncDetails.test.tsx"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-recovery.test.ts"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -2889,17 +2890,34 @@
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/lottery/LotterySyncDetails.tsx": {
-      "behavior": "Android local Seller errors display safe stock hints and do not invoke remote recovery; browser recovery is unchanged.",
+      "behavior": "Show allowlisted local Seller failure reasons including insufficient stock, without offering remote recovery for on-device records.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01"
       ],
       "tests": [
-        "src/lottery/LotterySyncDetails.test.tsx"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Recovery status only, no write permission or full-book sync change.",
-      "blob": "baef9d3094eb3412ba3267c193f79ff5e0171d55"
+      "blob": "47bf36fbdd41964fbf061f625e1e53fc378dad72"
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": {
+      "behavior": "Phone-only Seller failures retain a safe reason on the scoped working row without creating a cloud operation.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Diagnostic metadata only; existing local-only posting and cloud outbox permissions unchanged.",
+      "blob": "eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
     }
   }
 }

@@ -45,3 +45,26 @@ it('shares only the final phone bill and preserves two equal, separate receipts 
   expect(receipts.map(row=>row.amount)).toEqual(['-20000','-20000'])
   expect(posted.reduce((total,row)=>total+BigInt(row.amount),0n)).toBe(228100n)
 })
+
+it('keeps a backdated stock rejection out of the ledger, then posts exactly once after stock exists', async () => {
+  const owner='22222222-2222-4222-8222-222222222222'
+  const date='2026-12-18'
+  restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+  const command=(method:string,payload:Record<string,unknown>)=>({method,payload,operationId:crypto.randomUUID()})
+  const write=async <T,>(method:string,payload:Record<string,unknown>)=>(await deviceLottery(command(method,payload),owner)).result as T
+  const {id:organizationId}=await write<{id:string}>('createOrganization',{name:'Backdate fixture'})
+  const {id:partyId}=await write<{id:string}>('createParty',{organizationId,name:'Test Seller',partyType:'SELLER',ticketRatePaise:'650'})
+  const {id:stockistId}=await write<{id:string}>('createParty',{organizationId,name:'Test Stockist',partyType:'STOCKIST',ticketRatePaise:'650'})
+  const purchase=(occurredAt:string)=>write('saveDailyStockistEntry',{organizationId,partyId:stockistId,occurredAt,
+    purchaseQuantity:'600',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
+  const workspace=()=>write<LotteryWorkspace>('getWorkspace',{organizationId})
+  const bill=command('finalizeDailySellerEntry',{organizationId,partyId,occurredAt:date,expectedStatus:'NEW',expectedVersion:0,
+    dispatchQuantity:'500',morningReturnQuantity:'30',dayReturnQuantity:'20',eveningReturnQuantity:'50',commissionPaise:'5000'})
+  await expect(deviceLottery(bill,owner)).rejects.toThrow('NEGATIVE_STOCK')
+  expect((await workspace()).sales).toHaveLength(0)
+  await purchase(date)
+  const posted=await deviceLottery(bill,owner)
+  expect(posted.result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'255100'}})
+  expect(await deviceLottery(bill,owner)).toEqual({result:posted.result,changed:false})
+  expect((await workspace()).sales).toHaveLength(1)
+})

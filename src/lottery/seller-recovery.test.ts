@@ -343,3 +343,17 @@ it('reopens an interrupted seller draft without treating browser working rows as
  expect((await f.read()).draftSales.map(sale=>sale.id)).toEqual([canonicalDraft.id])
  expect((await f.read()).ledgerEntries).toEqual(saved.ledgerEntries)
 })
+
+it('keeps an allowlisted failure for a backdated device-only row without creating a cloud operation', async () => {
+ const {store,scope,row}=await fixture()
+ const date='2026-11-15'
+ await store.stageSellerRow(scope,date,row,'DEVICE')
+ await store.markSellerRowSyncError!(scope,date,row,'NEGATIVE_STOCK')
+ expect(await store.getSellerSyncOperation!(scope,date,row.partyId)).toBeNull()
+ expect(await store.loadSellerRows(scope,date)).toMatchObject([{syncState:'ERROR',failureCode:'NEGATIVE_STOCK'}])
+ expect(await store.loadSellerRows({...scope,ownerId:crypto.randomUUID()},date)).toEqual([])
+ await store.markSellerRowSyncError!(scope,date,row,'private details must not persist on the row')
+ expect((await store.loadSellerRows(scope,date))[0]).not.toHaveProperty('failureCode')
+ await store.stageSellerRow(scope,date,row,'DEVICE')
+ expect(await store.loadSellerRows(scope,date)).toMatchObject([{syncState:'LOCAL_SAVED'}])
+})

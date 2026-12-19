@@ -956,7 +956,12 @@ export function LotteryAccountingWorkspace({
               } finally { recoveringRef.current = false; }
             } : undefined}
             onInspect={record => readSellerRecoveryWorkspace(localScope.ownerId, {organizationId, partyId: record.partyId, occurredAt: record.occurredAt, ...(record.row.saleId ? {saleId: record.row.saleId} : {})})}
-            readFailure={async record => (await localStore?.getSellerSyncOperation?.({ ...localScope, organizationId }, record.occurredAt, record.partyId))?.lastError}
+            readFailure={async record => {
+              const scope = { ...localScope, organizationId };
+              const working = (await localStore?.loadSellerRows(scope, record.occurredAt))?.find(row => row.key === record.key);
+              if (!working || working.syncState !== "ERROR") return undefined;
+              return working.failureCode ?? (await localStore?.getSellerSyncOperation?.(scope, record.occurredAt, record.partyId))?.lastError;
+            }}
             onReview={async record => {
               if (recoveringRef.current) return false;
               if (dailySellerFlushRef.current && !await dailySellerFlushRef.current()) return false;

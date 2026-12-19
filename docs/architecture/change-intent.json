@@ -1,73 +1,56 @@
 {
   "schema": 1,
-  "base": "0fec90351fdbe7b5907ff6127bcc7d7155e9f526",
+  "base": "d87e69a501d4b3254e3c4864ee8816627c4fe5bd",
   "reviewedObjects": {
-    ".github/workflows/android-tablet-test.yml": "100644:d42ce130eb06a496a8ca49478e80131032bd03c0",
+    ".github/workflows/android-tablet-test.yml": "100644:f3da4bd85874abc9ef5a9db79d40759d91a93304",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/recent-lottery-statement.spec.ts": "100644:6dbd2d3a39780dce70fc8e34ca2055c7af903364",
-    "e2e-central/statement-relay-fixture.ts": "100644:1e55fab645278b34f051635954ee9d82a26c4f35",
-    "e2e-central/statement-relay.spec.ts": "100644:0a027268d61490aae74b2a3e8a0ef18aecfdb3c7",
-    "scripts/web-e2e/change-evidence.json": "100644:81f1f37525822960f9731606391e737e017bce4c",
-    "src/customer-view/recent-lottery-statement.css": "100644:d74e1b62febe49508a7dcb02eef968463d44fe11",
-    "src/lottery/LotteryPage.tsx": "100644:1e5b4cfe16a60dad9b469374eebbdca466387a13",
-    "src/lottery/LotterySyncDetails.test.tsx": "100644:368a11bee9d7ae52531c0127528b7923cb0e7390",
-    "src/lottery/LotterySyncDetails.tsx": "100644:baef9d3094eb3412ba3267c193f79ff5e0171d55",
-    "src/lottery/seller-receipt-order.test.tsx": "100644:206de58ce9394035e313e5dce65615276441fa82",
-    "src/native-local/seller-posted-customer-statement.test.ts": "100644:6db541842c107355d7ba02be1b500165524edfa4",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:756febdf74947950f55f528deac9392a84c98a85",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:85338a94a2be669d4b7fd67dfeba6e9415038356"
+    "scripts/web-e2e/change-evidence.json": "100644:54c65aa8cb4cc6d76afed1f736594d53aca73d50",
+    "src/lottery/LotterySyncDetails.tsx": "100644:47bf36fbdd41964fbf061f625e1e53fc378dad72",
+    "src/lottery/seller-recovery.test.ts": "100644:e47f421810904c34dec726af273f4f6c3e1bea39",
+    "src/native-local/seller-posted-customer-statement.test.ts": "100644:5c88a19e0ccb9cca776a5722ff32392633bc10d4",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:0d506ea0d4f57560e0e1ea41324be55e37b20c65",
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": "100644:eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
   },
   "groups": [
     {
       "paths": [
         ".github/workflows/android-tablet-test.yml",
         "docs/architecture/change-intent.json",
-        "e2e-central/recent-lottery-statement.spec.ts",
-        "e2e-central/statement-relay-fixture.ts",
-        "e2e-central/statement-relay.spec.ts",
         "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/recent-lottery-statement.css",
-        "src/lottery/LotteryPage.tsx",
-        "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/LotterySyncDetails.tsx",
-        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx"
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
+        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts"
       ],
       "features": [
         "LOT-SELLER",
-        "CUST-RELAY",
         "OFFLINE-ANDROID"
       ],
       "controls": [],
       "views": [
         "B03",
-        "B05",
-        "B08",
-        "B10"
+        "B05"
       ],
       "tests": [
-        "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-receipt-order.test.tsx",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "e2e-central/recent-lottery-statement.spec.ts",
-        "e2e-central/statement-relay.spec.ts"
+        "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Explicit Save left accepted links waiting for a posted Seller bill; compact phone statement hid cells.",
-      "intent": "Preview one stable, explicitly edited Seller row posting on Android and readable five-column mobile statements.",
-      "behavior": "Auto-post off by default and also off for recovered old drafts; existing guarded final save/correction retained; tester sees same posted-only ledger, with a non-scrolling summary.",
-      "contract": "No server shape change; verified whole batch only on isolated Khata Test APK. The detailed day card and receipts remain unchanged.",
-      "persistence": "No schema or migrations. Reuse existing physical-device journal and atomic final save. Posted bill correction uses existing identity/version, not a second bill.",
-      "verification": "Targeted behavioral and native ledger tests, responsive browser assertions, exact-path validation and no production mutation.",
-      "reviewNotes": "Candidate only; actual Android test required before a promotion. Do not post legacy drafts automatically.",
-      "scopeReason": "Owner requested an isolated mobile preview; no main push, release or deployment for this test batch.",
-      "testReason": "Negative stock, clean/draft stability, equal independent receipts, and exact 320/393 px summary coverage.",
+      "problem": "Phone-only Seller error had no upload operation, so status displayed only a generic error.",
+      "intent": "Preserve a scoped safe failure code without changing the date or stock posting rules.",
+      "behavior": "Diagnostics only; no auto-retry or recovery for phone-only records.",
+      "contract": "No server API change.",
+      "persistence": "Optional local diagnostic metadata only; no migration.",
+      "verification": "Targeted local store, device posting and sync dialog tests. Only isolated package versionCode 3 for in-place QA update.",
+      "reviewNotes": "Requires exact physical backdated retest before promotion.",
+      "scopeReason": "Khata Test candidate only; no public deployment.",
+      "testReason": "Rejected backdated finalization is atomic, error metadata is tenant-scoped, and raw details stay hidden.",
       "syncV2": "NONE",
-      "syncReason": "Uses the existing posting and Customer View relay, not full-book Sync v2."
+      "syncReason": "Local error metadata; no full-book sync behavior change."
     }
   ]
 }

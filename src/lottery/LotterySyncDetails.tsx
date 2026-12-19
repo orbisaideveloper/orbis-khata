@@ -3,7 +3,7 @@ import type { RecoverySale, SellerRecoverySnapshot } from './seller-recovery-con
 import { SellerRecoveryActions } from './SellerRecoveryActions';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AccountingSellerWorkingRecord } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore';
+import { knownSellerFailureCode, type AccountingSellerWorkingRecord } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore';
 import type { LotteryWorkspace } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes';
 import { useLotteryLanguage } from './language';
 import { inLanguage } from '../localize';
@@ -19,7 +19,6 @@ type Props = Readonly<{
   deviceLocal?: boolean;
   readFailure?: (record: AccountingSellerWorkingRecord) => Promise<string | undefined>;
 }>;
-const safeReasons = new Set(['SELLER_DRAFT_IDENTITY_MISMATCH', 'SELLER_DRAFT_CONFLICT', 'SELLER_ENTRY_NOT_SAVED', 'KHATA_LOGIN_REQUIRED', 'KHATA_BUSY', 'KHATA_RATE_LIMITED', 'NEGATIVE_STOCK', 'Failed to fetch', 'NetworkError']);
 
 /** Displays local recovery data; never deletes or automatically resubmits a financial write. */
 export function LotterySyncDetails({ label, records, workspace, warning, onReview, readFailure, onRecover, onInspect, deviceLocal = false }: Props) {
@@ -60,9 +59,7 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
     if (!readFailure) return;
     const entries = await Promise.all(pending.map(async record => {
       try {
-        const raw = await readFailure(record);
-        const reason = raw && (safeReasons.has(raw) ? raw : raw.replaceAll(' ', '_'));
-        return [record.key, reason && safeReasons.has(reason) ? reason : ''] as const;
+        return [record.key, knownSellerFailureCode(await readFailure(record)) ?? ''] as const;
       } catch { return [record.key, ''] as const; }
     }));
     setReasons(Object.fromEntries(entries));
@@ -87,7 +84,7 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
         {reasons[record.key] && <>
           <p>{reasons[record.key] === 'NEGATIVE_STOCK'
             ? text('বিল পোস্ট হয়নি: যথেষ্ট টিকিট স্টক নেই। স্টকিস্ট কেনা বা পাঠানো টিকিটের সংখ্যা মিলিয়ে আবার সেভ করুন।', 'बिल पोस्ट नहीं हुआ: टिकट स्टॉक कम है। स्टॉकिस्ट खरीद या भेजे गए टिकटों की संख्या जाँचकर फिर सेव करें।', 'Bill not posted: not enough ticket stock. Check Stockist Purchase or the dispatch quantity, then save again.')
-            : reasons[record.key] === 'SELLER_DRAFT_CONFLICT'
+            : ['SELLER_DRAFT_CONFLICT', 'SELLER_FINAL_CONFLICT'].includes(reasons[record.key])
             ? text('ফোনের এন্ট্রি ও সার্ভারের সংস্করণ মেলেনি। আগে এন্ট্রিটি মিলিয়ে দেখুন।', 'फोन और सर्वर की एंट्री का संस्करण नहीं मिला। पहले जाँचें।', 'The local entry and server version differ. Review the entry first.')
             : text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.')}</p>
           <p className="lottery-sync-reason">{reasons[record.key]}</p>
