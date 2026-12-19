@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test'
+import { expectCompactStatementFits } from './statement-relay-fixture'
 import {runLottery,type LotteryInput} from '../src/lottery/service'
 import {relayCommand,type Envelope,type Link,type Scope} from '../src/customer-view/relay/model'
 test('statement is durably saved before ACK and survives reload when relay is unavailable',async({page})=>{
@@ -158,7 +159,8 @@ test('an accepted Lottery link publishes its first valid scoped statement before
     const data=received?null:{revision:1,base:0,patch:{reset:true,scope:supplierScope,upsert:[receivedRow,
      {...receivedRow,id:'carry',date:'2026-11-01',reference:'Prior bill',amount:'100',value:'100'},
      ...Array.from({length:19},(_,i)=>({...receivedRow,id:'history-'+i,date:'2026-11-'+String(i+2).padStart(2,'0'),reference:'fixture history',amount:'0',value:'0'})),
-     {...receivedRow,id:'today',date:'2026-11-21',reference:'Today',amount:'0',value:'0'},
+     {...receivedRow,id:'today',date:'2026-11-21',reference:'Today',amount:'12345678',value:'12345678'},
+     {...receivedRow,id:'today-payment',date:'2026-11-21',reference:'Payment',kind:'payment',amount:'-12345678',value:'12345678'},
     ],remove:[]}}
     return route.fulfill({headers,json:{data}})
   }
@@ -192,6 +194,14 @@ test('an accepted Lottery link publishes its first valid scoped statement before
  await expect(ledger.getByRole('button',{name:'02/11/26'}).locator('xpath=ancestor::tr')).toContainText('₹1.00')
  await expect(ledger.getByRole('button',{name:'21/11/26'})).toBeVisible()
  await expect(ledger.locator('tbody tr')).toHaveCount(20)
+ const summary = ledger.getByRole('table')
+ await expect(summary.getByRole('columnheader').last()).toHaveText('Balance')
+ await expect(summary.getByRole('row').nth(1)).toContainText('₹1,23,456.78')
+ if ((page.viewportSize()?.width ?? 0) < 760) await expectCompactStatementFits(page, summary)
+ await summary.getByRole('button', { name: '21/11/26' }).click()
+ const dayCard = ledger.getByRole('dialog', { name: 'Day details' })
+ await expect(dayCard.getByText('Total payments that day')).toBeVisible()
+ await dayCard.getByRole('button', { name: 'Close' }).click()
  await expect(ledger.getByText('Closing balance:').locator('..')).toContainText('₹9.10')
  await expect(ledger.getByRole('button',{name:'More dates'})).toHaveCount(0)
  await expect(home.getByText('POSTED-FIXTURE',{exact:true})).toHaveCount(0)

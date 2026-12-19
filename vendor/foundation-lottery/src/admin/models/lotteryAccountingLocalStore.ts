@@ -12,6 +12,18 @@ export type AccountingLocalSyncState =
   | "ERROR";
 type AccountingUserLedgerStorage = "CLOUD" | "DEVICE";
 
+const sellerFailureCodes = new Set([
+  "SELLER_DRAFT_IDENTITY_MISMATCH", "SELLER_DRAFT_CONFLICT", "SELLER_ENTRY_NOT_SAVED",
+  "SELLER_FINAL_CONFLICT", "KHATA_LOGIN_REQUIRED", "KHATA_BUSY", "KHATA_RATE_LIMITED",
+  "NEGATIVE_STOCK", "Failed to fetch", "NetworkError",
+]);
+
+export function knownSellerFailureCode(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.replaceAll(" ", "_");
+  return sellerFailureCodes.has(value) ? value : sellerFailureCodes.has(normalized) ? normalized : undefined;
+}
+
 export interface AccountingLocalScope {
   ownerKind: AccountingLocalOwnerKind;
   ownerId: string;
@@ -40,6 +52,7 @@ export interface AccountingSellerWorkingRecord {
   occurredAt: string;
   row: AccountingSellerWorkingRow;
   syncState: AccountingLocalSyncState;
+  failureCode?: string;
   updatedAt: number;
   schemaVersion?: 1;
 }
@@ -370,6 +383,10 @@ function createLotteryAccountingLocalStore(
         syncState,
         updatedAt,
       );
+      // A phone-only entry has no cloud outbox. Keep only an allowlisted
+      // reason on its working row so a rejected local post can be explained.
+      const failureCode = syncState === "ERROR" ? knownSellerFailureCode(lastError) : undefined;
+      if (failureCode) workingRecord.failureCode = failureCode;
       const { partitionKey, key } = workingRecord;
       const existing = await matchingOutbox(partitionKey, key);
       const latest = existing.length ? existing[existing.length - 1] : null;

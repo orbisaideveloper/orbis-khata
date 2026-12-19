@@ -1157,7 +1157,7 @@ export function DailySellerEntry({
     const posted = onFinalize ? workspace.sales.filter(sale => sale.partyId === party.id &&
       sale.status === "POSTED" && isSameEntryDate(sale.occurredAt, selectedDate)) : [];
     const bill = onFinalize ? posted.reduce((sum,sale)=>sum+BigInt(sale.netPayablePaise),0n) : calculation.partyPayablePaise;
-    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
+    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} postedOnly={Boolean(onFinalize)} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
       if (!onFinalize && !await persistRowRef.current(party.id,true)) throw new Error('SELLER_ENTRY_NOT_SAVED');
       await onSavePayment(payload);
     }}/>;

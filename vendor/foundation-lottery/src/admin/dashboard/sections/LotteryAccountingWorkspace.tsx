@@ -53,6 +53,7 @@ import {
 import {
   projectSellerWorkingRecords,
   sellerWorkingRecordConfirmed,
+  sellerWorkingRecordMatchesPosted,
   sellerWorkingRecordVoided,
 } from "../../models/lotteryAccountingLocalProjection";
 import {
@@ -662,7 +663,7 @@ export function LotteryAccountingWorkspace({
             nextWorkspace.organization.userLedgerStorage === "DEVICE";
           const activeLocalRows = localRows.records.filter((record) => !sellerWorkingRecordVoided(nextWorkspace, record));
           const retainedRecords = devicePrimary
-            ? activeLocalRows
+            ? activeLocalRows.filter(record => !sellerWorkingRecordMatchesPosted(nextWorkspace, record))
             : activeLocalRows.filter(
                 (record) =>
                   !sellerWorkingRecordConfirmed(nextWorkspace, record),
@@ -931,6 +932,7 @@ export function LotteryAccountingWorkspace({
             ))}
           </select>
           {workspace && !workspaceError && !listError && <LotterySyncDetails key={navigationScope} label={localSyncLabel} records={sellerWorkingRecords} workspace={workspace} warning={localStoreWarning}
+            deviceLocal={Boolean(allowDeviceFinalize && workspace.organization.userLedgerStorage === "DEVICE")}
             onRecover={localScope.ownerKind === "PUBLIC_USER" && workspace?.organization.userLedgerStorage === "CLOUD" && localStore?.resolveSellerRecovery ? async (record, mode, reviewed) => {
               if (recoveringRef.current) throw new Error("RECOVERY_BUSY");
               recoveringRef.current = true;
@@ -954,7 +956,14 @@ export function LotteryAccountingWorkspace({
               } finally { recoveringRef.current = false; }
             } : undefined}
             onInspect={record => readSellerRecoveryWorkspace(localScope.ownerId, {organizationId, partyId: record.partyId, occurredAt: record.occurredAt, ...(record.row.saleId ? {saleId: record.row.saleId} : {})})}
-            readFailure={async record => (await localStore?.getSellerSyncOperation?.({ ...localScope, organizationId }, record.occurredAt, record.partyId))?.lastError}
+            readFailure={async record => {
+              const scope = { ...localScope, organizationId };
+              if (allowDeviceFinalize && workspace.organization.userLedgerStorage === "DEVICE") {
+                const working = (await localStore?.loadSellerRows(scope, record.occurredAt))?.find(row => row.key === record.key);
+                return working?.syncState === "ERROR" ? working.failureCode : undefined;
+              }
+              return (await localStore?.getSellerSyncOperation?.(scope, record.occurredAt, record.partyId))?.lastError;
+            }}
             onReview={async record => {
               if (recoveringRef.current) return false;
               if (dailySellerFlushRef.current && !await dailySellerFlushRef.current()) return false;

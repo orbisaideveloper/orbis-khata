@@ -1,51 +1,81 @@
 {
   "schema": 1,
-  "base": "0e99055421d6543165eed87d970f9e6d6c9b4772",
+  "base": "2ff9ca1462282407b63c02b0e5eb8039fc08b6ef",
   "reviewedObjects": {
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:3c1c24ac03352b910d7cd847e01d6481c18fc83d",
-    "src/customer-view/statement.ts": "100644:b8b5c2951d53132c5fb5712e50660098f525429f",
-    "src/customer-view/read-statement.test.ts": "100644:4eec30a537dc7783869223ff3bdfb13c7fe4d557"
+    "e2e-central/recent-lottery-statement.spec.ts": "100644:6dbd2d3a39780dce70fc8e34ca2055c7af903364",
+    "e2e-central/statement-relay-fixture.ts": "100644:1e55fab645278b34f051635954ee9d82a26c4f35",
+    "e2e-central/statement-relay.spec.ts": "100644:0a027268d61490aae74b2a3e8a0ef18aecfdb3c7",
+    "scripts/web-e2e/change-evidence.json": "100644:91e6a4a937143dd86d2c37194f7ed12a810de6e9",
+    "src/customer-view/recent-lottery-statement.css": "100644:d74e1b62febe49508a7dcb02eef968463d44fe11",
+    "src/lottery/LotterySyncDetails.test.tsx": "100644:e744053cb29de4e6e391bd2f0d1e0e0acd29d505",
+    "src/lottery/LotterySyncDetails.tsx": "100644:f93132fae40c10919102f8d23d6fd0a90f044f9c",
+    "src/lottery/SellerReceipt.tsx": "100644:5317534e9fc2a18aa65693ee2fd4f946a43299d2",
+    "src/lottery/seller-balance.test.ts": "100644:53fdf7ab0226ecb0f9cd863280d66870eb352425",
+    "src/lottery/seller-balance.ts": "100644:2b241198cdaad84f8d00c4fe306308cd36287f9e",
+    "src/lottery/seller-recovery.test.ts": "100644:503c8123ed97a0d716abbeafbe952ad3397918d9",
+    "src/native-local/seller-posted-customer-statement.test.ts": "100644:5c88a19e0ccb9cca776a5722ff32392633bc10d4",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:895ccc042f94d439f138f58fc49172af6d02157b",
+    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:e34bbc25985e69b325925fd51afa594e073c044f",
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts": "100644:a35632991fe4d4d91ea9abec642c46eb1df93784",
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": "100644:eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
   },
   "groups": [
     {
       "paths": [
         "docs/architecture/change-intent.json",
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "e2e-central/statement-relay-fixture.ts",
+        "e2e-central/statement-relay.spec.ts",
         "scripts/web-e2e/change-evidence.json",
-        "src/customer-view/statement.ts",
-        "src/customer-view/read-statement.test.ts"
+        "src/customer-view/recent-lottery-statement.css",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/LotterySyncDetails.tsx",
+        "src/lottery/SellerReceipt.tsx",
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-balance.ts",
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
+        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
+        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts",
+        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts"
       ],
       "features": [
+        "LOT-SELLER",
         "CUST-RELAY",
-        "LOT-SELLER"
+        "OFFLINE-ANDROID"
       ],
+      "controls": [],
       "views": [
         "B03",
         "B05",
         "B08"
       ],
-      "controls": [],
       "tests": [
-        "src/customer-view/read-statement.test.ts",
-        "src/customer-view/statement.test.ts",
-        "e2e-central/customer-statement.spec.ts"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/seller-balance.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "e2e-central/recent-lottery-statement.spec.ts",
+        "e2e-central/statement-relay.spec.ts"
       ],
       "evidence": [
         "scripts/web-e2e/change-evidence.json",
         "scripts/web-e2e/acceptance.json",
         "scripts/web-e2e/khata-database-cases.json"
       ],
-      "problem": "Legacy recipient date ranges included unposted Seller bills, including opening carry-forward.",
-      "intent": "Use the same posted-only projection for date ranges and recent activity.",
-      "behavior": "Only posted Seller bills contribute to every recipient statement range; draft rows never affect visible totals or brought-forward balances.",
-      "contract": "Unchanged request, dates, pagination and response shape; correct financial visibility.",
-      "persistence": "No write or migration; existing receipts and posted entries unchanged.",
-      "verification": "Negative control plus before/after gateway against synthetic PostgreSQL data and mixed client requests; exact unit regression.",
-      "reviewNotes": "Raw v50 rollback reintroduces the preexisting draft exposure; no live deployment involved.",
-      "scopeReason": "Owner requested release compatibility verification; repair prepared locally, not published.",
-      "testReason": "Earlier and same-day drafts prove both opening and closing balances exclude unreleased bills.",
+      "problem": "Customer statements clipped on narrow phones, posted receipts previewed earlier drafts, and device working-copy status resembled cloud delivery.",
+      "intent": "Promote QA-verified Customer View layout, posted receipt preview and scoped working-copy diagnostics without bringing test packaging or changing posting policy.",
+      "behavior": "Five compact recipient columns; finalized receipt amount excludes old drafts; only an exact posted match is hidden from pending UI; phone and cloud diagnostics remain distinct.",
+      "contract": "No change to API, relay model, auth, migration, or billing calculations. Manual Final Save and negative-stock protection unchanged.",
+      "persistence": "Only optional allowlisted UI failure reason on existing scoped work records; no destructive update, accounting state change, or cloud outbox expansion.",
+      "verification": "Run exact targeted UI and money tests, native store replay/reopen, disposable database checks, and mapped Browser journeys on phone/desktop widths.",
+      "reviewNotes": "Keep Android QA package, compile flag, auto-post, return-first and signed deficit policy isolated. Test branch retained.",
+      "scopeReason": "Owner instructed to promote tested fixes and keep older main behavior and separate test client.",
+      "testReason": "Exact posted record matching, private errors, two independent receipts, and five-column mobile geometry catch the observed regressions.",
       "syncV2": "NONE",
-      "syncReason": "Read-only projection, no changes to Sync v2 or source data."
+      "syncReason": "Existing scoped local and Customer View flows unchanged; full-book sync is not enabled."
     }
   ]
 }

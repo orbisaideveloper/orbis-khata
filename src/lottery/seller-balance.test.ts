@@ -64,3 +64,16 @@ it("separates previous due, today bill/receipts, future entries and advances exa
     ).balance,
   ).toBe(-10000n);
 });
+
+it("keeps a prior 3250 draft out of the 2551 bill / 500 receipt balance in posted mode", () => {
+  const party = { id: "seller" } as LotteryParty;
+  const workspace = {
+    sales: [{ partyId: "seller", occurredAt: "2026-12-19", netPayablePaise: "255100" }],
+    draftSales: [{ partyId: "seller", occurredAt: "2026-12-18", netPayablePaise: "325000" }],
+    payments: [{ partyId: "seller", direction: "RECEIPT", occurredAt: "2026-12-19", totalAmountPaise: "50000" }],
+  } as unknown as LotteryWorkspace;
+  expect(sellerDayBalance(workspace, party, "2026-12-19", 255100n, true)).toMatchObject({
+    old: 0n, received: 50000n, total: 255100n, balance: 205100n,
+  });
+  expect(sellerDayBalance(workspace, party, "2026-12-19", 255100n).old).toBe(325000n);
+});

@@ -343,3 +343,33 @@ it('reopens an interrupted seller draft without treating browser working rows as
  expect((await f.read()).draftSales.map(sale=>sale.id)).toEqual([canonicalDraft.id])
  expect((await f.read()).ledgerEntries).toEqual(saved.ledgerEntries)
 })
+
+it('keeps an allowlisted failure for a backdated device-only row without creating a cloud operation', async () => {
+ const {store,scope,row}=await fixture()
+ const date='2026-11-15'
+ await store.stageSellerRow(scope,date,row,'DEVICE')
+ await store.markSellerRowSyncError!(scope,date,row,'NEGATIVE_STOCK')
+ expect(await store.getSellerSyncOperation!(scope,date,row.partyId)).toBeNull()
+ expect(await store.loadSellerRows(scope,date)).toMatchObject([{syncState:'ERROR',failureCode:'NEGATIVE_STOCK'}])
+ expect(await store.loadSellerRows({...scope,ownerId:crypto.randomUUID()},date)).toEqual([])
+ await store.markSellerRowSyncError!(scope,date,row,'private details must not persist on the row')
+ expect((await store.loadSellerRows(scope,date))[0]).not.toHaveProperty('failureCode')
+ await store.stageSellerRow(scope,date,row,'DEVICE')
+ expect(await store.loadSellerRows(scope,date)).toMatchObject([{syncState:'LOCAL_SAVED'}])
+})
+
+it('hides only exact pending copies of a posted Seller sale, not unsent edits or different identities', async () => {
+ const {sellerWorkingRecordMatchesPosted}=await import('../../vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection')
+ const {record}=await fixture()
+ const row={partyId:record.partyId,saleId:'posted',status:'POSTED' as const,syncVersion:4,dispatchQuantity:'500',
+  morningReturnQuantity:'30',dayReturnQuantity:'20',eveningReturnQuantity:'50',commissionRupees:'50.00'}
+ const pending={...record,row,syncState:'PENDING' as const}
+ const posted={id:'posted',partyId:record.partyId,occurredAt:record.occurredAt,status:'POSTED',syncVersion:4,dispatchQuantity:500,
+  morningReturnQuantity:30,dayReturnQuantity:20,eveningReturnQuantity:50,commissionPaise:'5000'}
+ const workspace={sales:[posted]} as unknown as LotteryWorkspace
+ expect(sellerWorkingRecordMatchesPosted(workspace,pending)).toBe(true)
+ for(const diff of [{row:{...row,dayReturnQuantity:'0'}},{row:{...row,saleId:undefined}},{row:{...row,syncVersion:3}},
+  {row:{...row,commissionRupees:'51'}},{occurredAt:'2026-11-17'},{syncState:'ERROR' as const},{partyId:'other-party'}]){
+  expect(sellerWorkingRecordMatchesPosted(workspace,{...pending,...diff})).toBe(false)
+ }
+})

@@ -362,13 +362,17 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "e3439c02cfaba75cd3e65fe156beeb51aecd0183",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "e34bbc25985e69b325925fd51afa594e073c044f",
+      "behavior": "Keep device working-copy diagnostics separate from server outbox and hide only an exact posted match.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-recovery.test.ts"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -377,7 +381,7 @@
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1879,8 +1883,8 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "acaa81ff76aa7b87d4b19f75252225a12c60a2d1",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "895ccc042f94d439f138f58fc49172af6d02157b",
+      "behavior": "Use finalized posted-only balance in receipt display; keep existing manual Final Save.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -1891,10 +1895,12 @@
         "src/lottery/seller-recovery.test.ts",
         "src/lottery/SellerReceipt.test.tsx",
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
@@ -2525,15 +2531,16 @@
       "syncReason": "Read-only authorized projection and presentation. Existing relay, ledger writers, permission rules, storage, backup, Sync v2 activation, and posting are unchanged."
     },
     "src/customer-view/recent-lottery-statement.css": {
-      "blob": "fc6eed2f75228b6595cfa57f155cf93118caf36a",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
+      "blob": "d74e1b62febe49508a7dcb02eef968463d44fe11",
+      "behavior": "Fit Customer View’s five statement columns and exact one-line amounts within a narrow phone without changing ledger math, PDF, owner ledger, or day details.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "central-customer-lottery-01"
       ],
       "syncImpact": "NONE",
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
@@ -2880,6 +2887,85 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
+    },
+    "src/lottery/LotterySyncDetails.tsx": {
+      "behavior": "Device working-copy labels, safe failure reasons and posted status are distinct from customer delivery.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation.",
+      "blob": "f93132fae40c10919102f8d23d6fd0a90f044f9c"
+    },
+    "src/lottery/SellerReceipt.tsx": {
+      "blob": "5317534e9fc2a18aa65693ee2fd4f946a43299d2",
+      "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/SellerReceipt.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "src/lottery/seller-balance.ts": {
+      "blob": "2b241198cdaad84f8d00c4fe306308cd36287f9e",
+      "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/seller-balance.test.ts",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/SellerReceipt.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalProjection.ts": {
+      "blob": "a35632991fe4d4d91ea9abec642c46eb1df93784",
+      "behavior": "Hide only a pending working row that exactly matches the canonical posted bill; preserve divergent rows and never delete them.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+    },
+    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": {
+      "behavior": "Phone-only Seller failures retain a safe reason on the scoped working row without creating a cloud operation.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/LotterySyncDetails.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Diagnostic metadata only; existing local-only posting and cloud outbox permissions unchanged.",
+      "blob": "eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
     }
   }
 }
