@@ -2,24 +2,6 @@
   "schema": 1,
   "documents": [
     {
-      "date": "2026-11-21",
-      "slot": "1pm",
-      "sambadUrl": "https://sambad.com/api-files/lottery-sambad-1pm-21-11-2026-g446Rz.pdf",
-      "officialUrl": "https://nagalandlotteries.com/old_results/MN211126.PDF"
-    },
-    {
-      "date": "2026-11-21",
-      "slot": "6pm",
-      "sambadUrl": "https://sambad.com/api-files/lottery-sambad-6pm-21-11-2026-J1Xc6D.pdf",
-      "officialSource": "sikkim-6pm"
-    },
-    {
-      "date": "2026-11-21",
-      "slot": "8pm",
-      "sambadUrl": "https://sambad.com/api-files/lottery-sambad-8pm-21-11-2026-nccplP.pdf",
-      "officialUrl": "https://nagalandlotteries.com/old_results/EN211126.PDF"
-    },
-    {
       "date": "2026-12-17",
       "slot": "8pm",
       "officialUrl": "https://nagalandlotteries.com/old_results/EN171226.PDF"
@@ -73,6 +55,16 @@
       "date": "2026-12-19",
       "slot": "6pm",
       "officialSource": "sikkim-6pm"
+    },
+    {
+      "date": "2026-12-20",
+      "slot": "8pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/EN201226.PDF"
+    },
+    {
+      "date": "2026-12-20",
+      "slot": "1pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/MN201226.PDF"
     }
   ]
 }
