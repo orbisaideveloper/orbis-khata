@@ -25,9 +25,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          reviewed="1e311745fa0829c6fa2ef347bca947f5b5a9894d"
+          reviewed="a64af0eb4749f30fd761dfd08c6edbc24cee0f09"
           git merge-base --is-ancestor "$reviewed" HEAD
-          test "$(git rev-parse "${reviewed}^{tree}")" = c78ba4de1a9c175535f4327d8a354c52b6b9bab0
+          test "$(git rev-parse "${reviewed}^{tree}")" = 473159ea652fc5f77275ac4156ef942a02eb7f20
           test "$(git diff --name-only "$reviewed" HEAD)" = .github/workflows/android-khata-single-link-test.yml
           tree="$(git rev-parse 'HEAD^{tree}')"
           printf 'KHATA_QA_APPROVED_TREE=%s\nKHATA_QA_RELAY_VERIFIED_TREE=%s\n' "$tree" "$tree" >> "$GITHUB_ENV"
@@ -63,6 +63,7 @@ jobs:
         run: |
           node scripts/verify-qa-private-http.mjs
           node scripts/verify-qa-private-sql.mjs
+          node_modules/.bin/vitest run --maxWorkers=1 --testTimeout=15000 src/lottery/seller-recovery-phone.test.ts src/lottery/SellerRecoveryActions.test.tsx
       - name: Build and verify the stable signed Khata Test upgrade
         env:
           KHATA_TABLET_STORE_B64: ${{ secrets.KHATA_TABLET_STORE_B64 }}
@@ -73,11 +74,11 @@ jobs:
           set -euo pipefail
           mkdir -p apk-delivery
           apk=android/app/build/outputs/apk/tabletTest/app-tabletTest.apk
-          cp "$apk" apk-delivery/Khata-Test-1.0.4-test.apk
+          cp "$apk" apk-delivery/Khata-Test-1.0.5-test.apk
           if unzip -Z1 "$apk" | grep -E '(^|/)(khata-single-link-qa[^/]*|qa-edge[^/]*)\.(sql|mjs)$'; then
             echo 'Unexpected server-only file in the APK'; exit 1
           fi
-          (cd apk-delivery && sha256sum Khata-Test-1.0.4-test.apk > SHA256SUMS)
+          (cd apk-delivery && sha256sum Khata-Test-1.0.5-test.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v5
         with:
           name: khata-test-signed-${{ github.sha }}
