@@ -1,6 +1,6 @@
 export const lotteryCommitted = 'khata-lottery-statement-committed'
 const statementWrites = new Set([
-  'recordSale','postDailySellerDraft','finalizeDailySellerEntry','correctPostedSale','correctAccountingTransaction','voidAccountingTransaction',
+  'recordSale','postDailySellerDraft','finalizeDailySellerEntry','saveDailySellerWithReceipt','correctPostedSale','correctAccountingTransaction','voidAccountingTransaction',
   'recordCustomerBill','recordPayment','recordSettlement','saveDailyStockistEntry','clearDailyEntries',
 ])
 /** Runs after the authoritative successful write; merely saving a draft does not share it. */

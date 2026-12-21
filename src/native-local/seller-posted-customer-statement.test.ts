@@ -68,3 +68,30 @@ it('keeps a backdated stock rejection out of the ledger, then posts exactly once
   expect(await deviceLottery(bill,owner)).toEqual({result:posted.result,changed:false})
   expect((await workspace()).sales).toHaveLength(1)
 })
+
+it('replays one combined seller operation after reopening without creating a second receipt', async () => {
+  const owner = '33333333-3333-4333-8333-333333333333'
+  const occurredAt = '2026-12-18'
+  restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+  const command = (method: string, payload: Record<string, unknown>) => ({method,payload,operationId:crypto.randomUUID()})
+  const write = async <T,>(method:string,payload:Record<string,unknown>) => (await deviceLottery(command(method,payload),owner)).result as T
+  const {id:organizationId} = await write<{id:string}>('createOrganization',{name:'Combined save fixture'})
+  const {id:partyId} = await write<{id:string}>('createParty',{organizationId,name:'Combined seller',partyType:'SELLER',ticketRatePaise:'100'})
+  const {id:stockist} = await write<{id:string}>('createParty',{organizationId,name:'Stockist',partyType:'STOCKIST',ticketRatePaise:'100'})
+  await write('saveDailyStockistEntry',{organizationId,partyId:stockist,occurredAt,purchaseQuantity:'20',commissionPaise:'0'})
+  const input=command('saveDailySellerWithReceipt',{
+    bill:{organizationId,partyId,occurredAt,expectedStatus:'NEW',expectedVersion:0,
+      dispatchQuantity:'10',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'},
+    receipt:{totalAmountPaise:'200',methodSplit:{cashPaise:'200'}},
+  })
+  const first=await deviceLottery(input,owner)
+  expect(first.result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'1000'},payment:{totalAmountPaise:'200'}})
+  const snapshot=JSON.parse(JSON.stringify(readDeviceLocalSnapshot()))
+  restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+  restoreDeviceLocalSnapshot(snapshot)
+  expect(await deviceLottery(input,owner)).toEqual({result:first.result,changed:false})
+  const book=await write<LotteryWorkspace>('getWorkspace',{organizationId})
+  const delivered=lotteryProjection(book,{module:'lottery',company:organizationId,party:partyId,companyName:'Fixture',partyName:'Seller'},true)
+  expect(delivered.rows.filter(row=>row.kind==='payment')).toHaveLength(1)
+  expect(delivered.rows.reduce((sum,row)=>sum+BigInt(row.amount),0n)).toBe(800n)
+})

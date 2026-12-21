@@ -1,3 +1,5 @@
+import { isAcceptedQaLink, QA_DISCOVERY_ID } from '../customer-view/relay/qa-binding';
+import { relayCommand, sameScope, type Link, type RelayCommand } from '../customer-view/relay/model';
 import type { ShareCommand } from '../customer-view/contract';
 import { authClient } from '../auth/client';
 import { androidLocalFirst } from '../native-local/route';
@@ -156,7 +158,10 @@ export async function requestKhata<T>(operation: string, input: unknown): Promis
     return requestRemoteKhata<T>(operation, input);
 }
 
+// This additional restriction is compiled only into the diagnostic Android bundle.
+const qaRelayOnly = () => import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
 function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
+    if (qaRelayOnly()) return Promise.reject(new Error('KHATA_QA_CLOUD_BOOK_BLOCKED'));
     const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     const client = authClient;
     if (!url || !client) {
@@ -165,9 +170,15 @@ function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
     if(!liveClient||liveUrl!==url){liveUrl=url;liveClient=createKhataDataClient({url,token:()=>client.central.accessToken()});}
     return liveClient<T>(operation,input);
 }
-async function accountGateway(actor: string) {
-    const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
+async function accountGateway(actor: string, usage?: 'statement-relay') {
+    if (qaRelayOnly() && usage !== 'statement-relay') throw new Error('KHATA_QA_CLOUD_BOOK_BLOCKED');
+    const url = qaRelayOnly()
+        ? import.meta.env.VITE_KHATA_QA_STATEMENT_URL
+        : import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     if (!url) throw new Error('KHATA_DATA_NOT_CONFIGURED');
+    if (qaRelayOnly() && url !== 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay') {
+        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    }
     const session = await authClient?.auth.getSession();
     const verified = session?.data.session;
     if (session?.error || verified?.user.id !== actor || !verified.access_token) {
@@ -189,7 +200,7 @@ export async function requestOnlineDailyLedger<T>(actor: string, input: unknown)
 }
 
 export async function requestOnlineCustomerView<T>(actor: string, command: ShareCommand): Promise<T> {
-    if (!['list', 'statement', 'accept', 'decline'].includes(command.action)) {
+    if (!['list', 'statement', 'recent-statement', 'accept', 'decline'].includes(command.action)) {
         throw new Error('KHATA_CUSTOMER_ACTION_INVALID');
     }
     return (await accountGateway(actor))<T>('party-sharing', command);
@@ -239,6 +250,24 @@ export function rejected(error: unknown): boolean {
 export async function expenseReport(company: string, from: string, to: string, offset: number): Promise<import('./expense-model').ExpenseReport> { return requestKhata('expense-report', { company, from, to, offset }); }
 export async function postExpense(command: import('./expense-model').ExpenseCommand): Promise<void> { await requestKhata('expense-post', command); }
 
-export async function requestStatementRelay<T>(actor: string, command: import('../customer-view/relay/model').RelayCommand): Promise<T> {
-    return (await accountGateway(actor))<T>('customer-relay', command);
+export async function requestStatementRelay<T>(actor: string, command: RelayCommand): Promise<T> {
+    if (!qaRelayOnly()) return (await accountGateway(actor))<T>('customer-relay', command);
+    if (!relayCommand(command) || command.action === 'invite' || command.action === 'accept' || command.action === 'revoke') {
+        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    }
+    const request = await accountGateway(actor, 'statement-relay');
+    const rows = await request<unknown>('customer-relay', { action: 'list-scoped', id: QA_DISCOVERY_ID });
+    if (!Array.isArray(rows) || rows.length !== 1 || !isAcceptedQaLink(rows[0])) {
+        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    }
+    const link = rows[0];
+    if (command.action === 'list') return rows as T;
+    if (!qaCommandAllowed(command, link)) throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    return request<T>('customer-relay', { ...command, action: command.action + '-scoped' });
+}
+function qaCommandAllowed(command: RelayCommand, link: Link) {
+    if (command.action === 'list' || command.id !== link.id) return false;
+    return link.outgoing
+        ? command.action === 'publish' && sameScope(command.patch.scope, link)
+        : command.action === 'pull' || command.action === 'ack' || command.action === 'resync';
 }

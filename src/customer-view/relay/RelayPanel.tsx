@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Language } from '../../i18n'
+import { androidLocalFirst } from '../../native-local/route'
 import { inLanguage } from '../../localize'
 import { today } from '../../accounting/model'
 import { readRelayCache } from './storage'
@@ -9,6 +10,7 @@ import { RelayIncoming } from './RelayIncoming'
 import type { Cache } from './model'
 import { RelayStatement } from './RelayStatement'
 export function RelayPanel({actor,language}: Readonly<{actor:string;language:Language}>) {
+  const qaOnly=import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst()
   const t=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en)
   const mounted=useRef(true)
   const [cache,setCache]=useState<Cache>({version:1,links:{}})
@@ -42,6 +44,6 @@ export function RelayPanel({actor,language}: Readonly<{actor:string;language:Lan
       <div className="customer-period"><label>{t('শুরু','से','From')}<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>{t('শেষ','तक','To')}<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label></div>
       <RelayStatement dataset={current.dataset} from={from} to={to} language={language}/>
     </section>}
-    <RelaySender cache={cache} language={language} busy={busy} perform={perform} actor={actor}/>
+    {!qaOnly && <RelaySender cache={cache} language={language} busy={busy} perform={perform} actor={actor}/>}
   </section>
 }

@@ -34,5 +34,11 @@
     "title": "Lottery party status replay and owner scope, statement consent, revoke and financial immutability",
     "spec": "scripts/verify-party-sharing.mjs",
     "evidence": "party-sharing-policy.json"
+  },
+  {
+    "id": "DB-RELAY-QA-HTTP-01",
+    "title": "Private QA HTTP relay isolates original statement delivery and fails closed on rollback",
+    "spec": "scripts/verify-qa-private-http.mjs",
+    "evidence": "qa-private-http.log"
   }
 ]

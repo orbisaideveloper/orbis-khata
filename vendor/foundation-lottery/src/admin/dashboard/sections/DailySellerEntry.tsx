@@ -1,7 +1,7 @@
 import { LotteryEntryToolbar } from "./LotteryEntryToolbar";
 import {tdsRateOn} from "../../../../../../src/lottery/organization-rules";
 import {useTutorial,TutorialNote} from "../../../../../../src/tutorial";
-import {SellerReceipt} from '../../../../../../src/lottery/SellerReceipt';
+import {SellerReceipt, blankReceiptDraft, sellerReceiptInput, type SellerReceiptDraft} from '../../../../../../src/lottery/SellerReceipt';
 import { accountingBusinessDate, accountingToday } from "../../models/lotteryAccountingBusinessDate";
 import { sellerWorkingRecordVoided, sellerVoidForDay } from "../../models/lotteryAccountingLocalProjection";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +21,7 @@ import {
 } from "../../models/lotteryAccountingSellerCalculation";
 import {
   getLotteryAccountingLocalStore,
+  accountingSellerWorkingKey,
   type AccountingLocalScope,
   type AccountingLocalSyncState,
   type AccountingSellerWorkingRow,
@@ -373,6 +374,7 @@ export interface DailySellerEntryProps {
   workspace: LotteryWorkspace;
   onSavePayment?: (payload:Record<string,unknown>)=>Promise<void>;
   onFinalize?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
+  onSaveBillAndReceipt?: DailySellerEntryProps["onFinalize"];
   allowDeviceFinalize?: boolean;
   onSaveDraft: (
     payload: Record<string, unknown>,
@@ -408,6 +410,7 @@ export function DailySellerEntry({
   onSaveDraft,
   onSavePayment,
   onFinalize,
+  onSaveBillAndReceipt,
   allowDeviceFinalize,
   onUpdateDraft,
   onDeleteDraft,
@@ -439,6 +442,19 @@ export function DailySellerEntry({
     () => new Set(),
   );
   const [autosaveVersion, setAutosaveVersion] = useState(0);
+  const [batchSaving, setBatchSaving] = useState(false);
+  const [receiptDrafts, setReceiptDrafts] = useState<Record<string, SellerReceiptDraft>>({});
+  const receiptKey = (partyId: string, day: string) => accountingSellerWorkingKey(accountingScope, partyId, day);
+  const unifiedReceipts = Boolean(onFinalize && onSaveBillAndReceipt && onSavePayment);
+  const clearReceipt = (key: string) => setReceiptDrafts(drafts => {
+    const next = {...drafts};
+    delete next[key];
+    return next;
+  });
+  const [tableSaveSummary, setTableSaveSummary] = useState<string | null>(null);
+  const batchSavingRef = useRef(false);
+  const recoveryWritesRef = useRef(new Map<string, Promise<void>>());
+  const explicitPosting = Boolean(onFinalize);
   const rowsRef = useRef(rows);
   const workspaceRef = useRef(workspace);
   const sellersRef = useRef(sellers);
@@ -447,6 +463,7 @@ export function DailySellerEntry({
   const dirtyPartyIdsRef = useRef(new Set<string>());
   const explicitlyEditedRowsRef = useRef(new Set<string>());
   const rowVersionsRef = useRef(new Map<string, number>());
+  const acknowledgedRowsRef = useRef(new Map<string, DailySellerRow>());
   const savingPartyIdsRef = useRef(new Set<string>());
   const actionsRef = useRef({
     onSaveDraft,
@@ -476,6 +493,8 @@ export function DailySellerEntry({
     let cancelled = false;
     viewGenerationRef.current += 1;
     explicitlyEditedRowsRef.current.clear();
+    acknowledgedRowsRef.current.clear();
+    setTableSaveSummary(null);
     const currentWorkspace = workspaceRef.current;
     const nextRows = buildRows({
       parties: sellersRef.current,
@@ -524,7 +543,7 @@ export function DailySellerEntry({
             const shouldRetryCloud =
               currentWorkspace.organization.userLedgerStorage === "CLOUD";
             for (const record of recoveredRecords) {
-              if (shouldRetryCloud && record.syncState !== "LOCAL_SAVED") {
+              if (shouldRetryCloud && !explicitPosting && record.syncState !== "LOCAL_SAVED") {
                 dirtyPartyIdsRef.current.add(record.partyId);
               }
               rowVersionsRef.current.set(
@@ -547,7 +566,7 @@ export function DailySellerEntry({
               }
               return recovered;
             });
-            if (shouldRetryCloud && dirtyPartyIdsRef.current.size) {
+            if (!explicitPosting && shouldRetryCloud && dirtyPartyIdsRef.current.size) {
               setAutosaveVersion((current) => current + 1);
             }
           }
@@ -563,8 +582,9 @@ export function DailySellerEntry({
 
     return () => {
       cancelled = true;
+      viewGenerationRef.current += 1;
     };
-  }, [accountingScope, localStore, organizationId, selectedDate, sellerKey, recoveryEpoch, editRequest]);
+  }, [accountingScope, localStore, organizationId, selectedDate, sellerKey, recoveryEpoch, editRequest, explicitPosting]);
 
   useEffect(() => {
     if (!selectedPartyId && sellers[0]) setSelectedPartyId(sellers[0].id);
@@ -576,31 +596,42 @@ export function DailySellerEntry({
     setSelectedPartyId(editRequest.partyId);
   }, [editRequest]);
 
-  const liveSellerCalculations = useMemo(
-    () =>
-      sellers.map((party) =>
-        calculateRow(
-          rows[party.id] || blankRow(party.id),
-          party,
-          globalTdsRateBps,
-        ),
-      ),
-    [globalTdsRateBps, rows, sellers],
-  );
-  const dailyPayments = useMemo(
-    () =>
-      workspace.payments.filter((payment) =>
-        isSameEntryDate(payment.occurredAt, selectedDate),
-      ),
-    [selectedDate, workspace.payments],
-  );
+  const sellerCalculations = useMemo(() => {
+    if (explicitPosting) {
+      return workspace.sales
+        .filter(sale => sale.status === "POSTED" && isSameEntryDate(sale.occurredAt, selectedDate))
+        .map(sale => ({
+          dispatch: BigInt(sale.dispatchQuantity),
+          morningReturn: BigInt(sale.morningReturnQuantity),
+          dayReturn: BigInt(sale.dayReturnQuantity),
+          eveningReturn: BigInt(sale.eveningReturnQuantity),
+          totalReturn: BigInt(sale.returnQuantity ?? 0),
+          netSale: BigInt(sale.netTickets ?? 0),
+          grossAmountPaise: BigInt(sale.grossSalesPaise ?? 0),
+          commissionPaise: BigInt(sale.commissionPaise ?? 0),
+          tdsPaise: BigInt(sale.tdsPaise ?? 0),
+          partyPayablePaise: BigInt(sale.netPayablePaise ?? 0),
+          hasInvalidReturn: false,
+          hasInvalidCommission: false,
+        }));
+    }
+    return sellers.map(party => calculateRow(rows[party.id] || blankRow(party.id), party, globalTdsRateBps));
+  }, [explicitPosting, globalTdsRateBps, rows, selectedDate, sellers, workspace.sales]);
+
+  const dailyPayments = useMemo(() => {
+    const sellerIds = new Set([...workspace.parties, ...(workspace.archivedParties ?? [])]
+      .filter(party => party.partyType === "SELLER").map(party => party.id));
+    return workspace.payments.filter(payment =>
+      isSameEntryDate(payment.occurredAt, selectedDate) && (!explicitPosting || sellerIds.has(payment.partyId)));
+  }, [explicitPosting, selectedDate, workspace.archivedParties, workspace.parties, workspace.payments]);
 
   const updateRow = (
     partyId: string,
     field: keyof DailySellerRow,
     value: string,
   ) => {
-    if (onFinalize && savingPartyIdsRef.current.has(partyId)) return;
+    if (explicitPosting && (batchSavingRef.current || savingPartyIdsRef.current.has(partyId))) return;
+    setTableSaveSummary(null);
     const nextRow = {
       ...(rowsRef.current[partyId] || blankRow(partyId)),
       [field]: value,
@@ -608,33 +639,39 @@ export function DailySellerEntry({
         ? { replacesVoidId: sellerVoidForDay(workspaceRef.current, partyId, selectedDate)?.entityId } : {}),
     };
     explicitlyEditedRowsRef.current.add(partyId);
+    acknowledgedRowsRef.current.delete(partyId);
     storePendingRow(organizationId, partyId, selectedDate, nextRow);
     onLocalRowStateChange?.(selectedDate, nextRow, "PENDING");
     if (localStore) {
-      const stage =
-        workspace.organization.userLedgerStorage === "DEVICE"
-          ? localStore.stageSellerRow(
-              accountingScope,
-              selectedDate,
-              nextRow,
-              "DEVICE",
-            )
-          : localStore.stageSellerRow(accountingScope, selectedDate, nextRow);
-      void stage
+      // Explicit posting keeps edits in recovery storage only. Do not create a cloud draft/outbox on typing.
+      const recoverOnly = explicitPosting || workspace.organization.userLedgerStorage === "DEVICE";
+      const key = JSON.stringify([accountingScope.ownerKind, accountingScope.ownerId, organizationId, selectedDate, partyId]);
+      const mode = explicitPosting ? "RECOVERY_ONLY" : workspace.organization.userLedgerStorage;
+      const stageWrite = () => localStore.stageSellerRow(accountingScope, selectedDate, nextRow, mode);
+      const pendingStage = recoveryWritesRef.current.get(key);
+      const stage = pendingStage ? pendingStage.then(stageWrite) : stageWrite();
+      const observed = stage
         .then(() => {
-          if (workspace.organization.userLedgerStorage === "DEVICE") {
+          if (recoverOnly) {
+            if (recoveryWritesRef.current.get(key) !== observed) return;
             clearPendingRow(organizationId, partyId, selectedDate);
             onLocalRowStateChange?.(selectedDate, nextRow, "LOCAL_SAVED");
           }
         })
-        .catch(() => {
+        .catch((cause: unknown) => {
           onLocalRowStateChange?.(selectedDate, nextRow, "ERROR");
-          setLocalError(
-            workspace.organization.userLedgerStorage === "DEVICE"
+          if (cause instanceof Error && cause.message === "SELLER_LEGACY_RECOVERY_REQUIRED") {
+            setLocalError("An older unsent save needs review. Open Sync details before saving this seller.");
+          } else {
+            setLocalError(workspace.organization.userLedgerStorage === "DEVICE"
               ? DEVICE_STORAGE_UNAVAILABLE_MESSAGE
-              : "Device accounting storage could not be written; browser recovery fallback remains available.",
-          );
+              : "Device accounting storage could not be written; browser recovery fallback remains available.");
+          }
         });
+      recoveryWritesRef.current.set(key, observed);
+      void observed.then(() => {
+        if (recoveryWritesRef.current.get(key) === observed) recoveryWritesRef.current.delete(key);
+      });
     } else if (workspace.organization.userLedgerStorage === "DEVICE") {
       onLocalRowStateChange?.(selectedDate, nextRow, "ERROR");
       setLocalError(
@@ -1001,8 +1038,9 @@ export function DailySellerEntry({
       return false;
     }
     const storageMode = workspaceRef.current.organization.userLedgerStorage;
-    if (onFinalize && storageMode !== "DEVICE" && (row.status === "POSTED" || rowIsZero(row))) {
-      // Working edits may be recovered; only explicit Save may post, correct or delete.
+    if (explicitPosting && (storageMode !== "DEVICE" || allowDeviceFinalize)) {
+      // An explicit Save owns all posting. Flush can wait for recovery, never publish a working row.
+      await recoveryWritesRef.current.get(JSON.stringify([accountingScope.ownerKind, accountingScope.ownerId, organizationId, entryDate, partyId]));
       dirtyPartyIdsRef.current.delete(partyId);
       return true;
     }
@@ -1049,61 +1087,105 @@ export function DailySellerEntry({
     const generation = viewGenerationRef.current;
     setPartySaving(party.id, true);
     try {
-      if (rowIsZero(row)) {
-        if (row.saleId) finishDeletingRow(party.id, entryDate, version, await deleteZeroSellerRow(row, actionsRef.current));
-        return;
+      if (rowIsZero(row)) throw new Error("Enter a dispatch quantity. To remove a saved bill, use Ledger.");
+      await recoveryWritesRef.current.get(JSON.stringify([accountingScope.ownerKind, accountingScope.ownerId, organizationId, entryDate, party.id]));
+      if (localStore) {
+        const key = accountingSellerWorkingKey(accountingScope, party.id, entryDate);
+        const queued = await localStore.listPendingOutbox(accountingScope);
+        if (queued.some(operation => operation.entityKey === key)) {
+          setLocalError("An older unsent save needs review. Open Sync details before saving this seller.");
+          return false;
+        }
       }
+      if (viewGenerationRef.current !== generation || currentDateRef.current !== entryDate) return false;
       const saved = await finalize({
         ...entryPayload(party, row), expectedStatus: row.status ?? "NEW",
         expectedVersion: sellerExpectedVersion(row),
         ...(row.saleId ? {saleId: row.saleId} : {}),
         ...(row.replacesVoidId ? {replacesVoidId: row.replacesVoidId} : {}),
       });
-      if (saved.status !== "POSTED") throw new Error("The seller entry is still a draft.");
+      if (saved.status !== "POSTED") throw new Error("The seller bill was not confirmed.");
       await clearFinalSellerRecovery(entryDate,party.id);
       if (viewGenerationRef.current === generation && currentDateRef.current === entryDate) {
         const acknowledged = {...row, saleId:saved.id, reference:saved.reference,
           status:saved.status, syncVersion:saved.syncVersion ?? 1, replacesVoidId:undefined};
+        acknowledgedRowsRef.current.set(party.id, acknowledged);
         setRows(current=>({...current,[party.id]:acknowledged}));
         dirtyPartyIdsRef.current.delete(party.id);
         explicitlyEditedRowsRef.current.delete(party.id);
       }
+      return true;
     } catch (cause) {
-      handlePersistRowError(cause, party.id, row, entryDate, version, true);
+      if (viewGenerationRef.current === generation) handlePersistRowError(cause, party.id, row, entryDate, version, true);
+      return false;
     } finally { setPartySaving(party.id, false); }
   };
 
   const saveRow = async (party: LotteryParty) => {
     setLocalError(null);
     const row = rowsRef.current[party.id];
-    if (!onFinalize || !row) {
-      await persistRowRef.current(party.id, true);
-      return;
-    }
+    if (!onFinalize || !row) return persistRowRef.current(party.id, true);
     if (workspaceRef.current.organization.userLedgerStorage === "DEVICE" && !allowDeviceFinalize) {
       if (await persistRowRef.current(party.id, true)) {
-        setLocalError("This entry is saved as a browser-only draft. It is not posted or shared.");
+        setLocalError("Changes are on this device only. Save in the Android app to share this bill.");
       }
-      return;
+      return false;
     }
-    if (savingPartyIdsRef.current.has(party.id)) return;
+    if (savingPartyIdsRef.current.has(party.id)) return false;
+    const day = currentDateRef.current;
+    const key = receiptKey(party.id, day);
+    const draft = unifiedReceipts ? receiptDrafts[key] : undefined;
+    const input = draft && sellerReceiptInput(workspaceRef.current.organization, draft);
+    if (input && !input.valid) {
+      setLocalError("Enter a valid receipt amount before saving.");
+      return false;
+    }
     const existing = workspaceRef.current.sales.find(sale => sale.id === row.saleId);
-    if (existing && JSON.stringify(rowFromSale(existing)) === JSON.stringify(row)) return;
-    await saveFinalSeller(party,row,onFinalize);
+    const unchangedBill = (existing && JSON.stringify(rowFromSale(existing)) === JSON.stringify(row)) ||
+      acknowledgedRowsRef.current.get(party.id) === row;
+    const hasBillChanges = explicitlyEditedRowsRef.current.has(party.id) && !unchangedBill;
+    if (input && input.entered > 0n && onSavePayment && onSaveBillAndReceipt) {
+      const receipt = { totalAmountPaise: input.entered.toString(), methodSplit: input.methodSplit, bankChannel: input.bankChannel };
+      if (hasBillChanges) {
+        const saved = await saveFinalSeller(party, row, bill => onSaveBillAndReceipt({ bill, receipt }));
+        if (saved) clearReceipt(key);
+        return saved;
+      }
+      const generation = viewGenerationRef.current;
+      setPartySaving(party.id, true);
+      try {
+        await onSavePayment({ ...receipt, organizationId, partyId: party.id, occurredAt: day, direction: "RECEIPT" });
+        clearReceipt(key);
+        explicitlyEditedRowsRef.current.delete(party.id);
+        return true;
+      } catch {
+        if (viewGenerationRef.current === generation) setLocalError("Receipt not confirmed. Your entry has been retained.");
+        return false;
+      } finally { setPartySaving(party.id, false); }
+    }
+    if (input && input.entered === 0n && !hasBillChanges) {
+      setLocalError("Enter a receipt amount greater than zero.");
+      return false;
+    }
+    if (unchangedBill) {
+      explicitlyEditedRowsRef.current.delete(party.id);
+      return true;
+    }
+    return saveFinalSeller(party,row,onFinalize);
   };
 
   useEffect(() => {
-    if (!autosaveVersion) return undefined;
+    if (explicitPosting || !autosaveVersion) return undefined;
     const timer = window.setTimeout(() => {
       for (const partyId of dirtyPartyIdsRef.current) {
         void persistRowRef.current(partyId, false);
       }
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [autosaveVersion, selectedDate, sellerKey]);
+  }, [autosaveVersion, selectedDate, sellerKey, explicitPosting]);
 
   useEffect(() => {
-    if (!localStore) return undefined;
+    if (!localStore || explicitPosting) return undefined;
     const retryCloudOutbox = () => {
       if (workspaceRef.current.organization.userLedgerStorage !== "CLOUD") {
         return;
@@ -1126,9 +1208,10 @@ export function DailySellerEntry({
     };
     window.addEventListener("online", retryCloudOutbox);
     return () => window.removeEventListener("online", retryCloudOutbox);
-  }, [accountingScope, localStore]);
+  }, [accountingScope, explicitPosting, localStore]);
 
   useEffect(() => {
+    if (explicitPosting) return undefined;
     const flushPendingRows = () => {
       for (const partyId of dirtyPartyIdsRef.current) {
         void persistRowRef.current(partyId, false);
@@ -1143,7 +1226,7 @@ export function DailySellerEntry({
       window.removeEventListener("pagehide", flushPendingRows);
       document.removeEventListener("visibilitychange", flushWhenHidden);
     };
-  }, [selectedDate, sellerKey]);
+  }, [selectedDate, sellerKey, explicitPosting]);
 
   const selectedSeller = useMemo(
     () => sellers.find((party) => party.id === selectedPartyId) || sellers[0],
@@ -1157,7 +1240,15 @@ export function DailySellerEntry({
     const posted = onFinalize ? workspace.sales.filter(sale => sale.partyId === party.id &&
       sale.status === "POSTED" && isSameEntryDate(sale.occurredAt, selectedDate)) : [];
     const bill = onFinalize ? posted.reduce((sum,sale)=>sum+BigInt(sale.netPayablePaise),0n) : calculation.partyPayablePaise;
-    return <SellerReceipt key={party.id+selectedDate} workspace={workspace} party={party} day={selectedDate} bill={bill} postedOnly={Boolean(onFinalize)} disabled={savingPartyIds.has(party.id)||calculation.hasInvalidReturn||calculation.hasInvalidCommission} onSave={async payload=>{
+    const key=receiptKey(party.id, selectedDate);
+    const embedded=unifiedReceipts ? { draft:receiptDrafts[key] ?? blankReceiptDraft, onChange:(next:SellerReceiptDraft)=>{
+      if (!batchSavingRef.current && !savingPartyIdsRef.current.has(party.id)) {
+        setReceiptDrafts(current=>({...current,[key]:next}));
+        setTableSaveSummary(null);
+      }
+    }} : undefined;
+    return <SellerReceipt key={key} workspace={workspace} party={party} day={selectedDate} bill={bill} postedOnly={Boolean(onFinalize)}
+      embedded={embedded} disabled={batchSaving||savingPartyIds.has(party.id)||(!embedded&&(calculation.hasInvalidReturn||calculation.hasInvalidCommission))} onSave={async payload=>{
       if (!onFinalize && !await persistRowRef.current(party.id,true)) throw new Error('SELLER_ENTRY_NOT_SAVED');
       await onSavePayment(payload);
     }}/>;
@@ -1170,15 +1261,40 @@ export function DailySellerEntry({
     receiptFor,
     savingPartyIds,
     onChange: updateRow,
-    onSave: saveRow,
+    onSave: async (party: LotteryParty) => { if (!batchSavingRef.current) await saveRow(party); },
+    batchSaving,
+    unifiedReceipts,
+    changedPartyIds: explicitlyEditedRowsRef.current,
     onSaveTable: async () => {
-      for (const party of sellersRef.current) {
-        const row = rowsRef.current[party.id];
-        if (onFinalize) {
-          if (row && explicitlyEditedRowsRef.current.has(party.id)) await saveRow(party);
-        } else if (dirtyPartyIdsRef.current.has(party.id)) {
-          await persistRowRef.current(party.id, true);
+      if (batchSavingRef.current || savingPartyIdsRef.current.size) return;
+      const selection = explicitPosting ? explicitlyEditedRowsRef.current : dirtyPartyIdsRef.current;
+      const parties = sellersRef.current.filter(party => {
+        const draft = unifiedReceipts ? receiptDrafts[receiptKey(party.id, currentDateRef.current)] : undefined;
+        return selection.has(party.id) || (draft && Object.values(draft.amounts).some(value => value.trim()));
+      });
+      const generation = viewGenerationRef.current;
+      const date = currentDateRef.current;
+      const stillHere = () => viewGenerationRef.current === generation && currentDateRef.current === date;
+      const notSaved: string[] = [];
+      let savedCount = 0;
+      batchSavingRef.current = true;
+      setBatchSaving(true);
+      setLocalError(null);
+      try {
+        for (const party of parties) {
+          if (!stillHere()) break;
+          const saved = explicitPosting ? await saveRow(party) : await persistRowRef.current(party.id, true);
+          if (saved) savedCount++;
+          else notSaved.push(party.name);
         }
+        if (explicitPosting && stillHere()) {
+          setTableSaveSummary(notSaved.length
+            ? `Saved ${savedCount} of ${parties.length}. Not confirmed: ${notSaved.join(", ")}. Check the entries before retrying.`
+            : (savedCount ? `Saved ${savedCount} seller entries.` : "No changed seller entries."));
+        }
+      } finally {
+        batchSavingRef.current = false;
+        setBatchSaving(false);
       }
     },
     tdsRateBps: globalTdsRateBps,
@@ -1226,15 +1342,28 @@ export function DailySellerEntry({
         </p>
       )}
 
+      {tableSaveSummary && <output className="block text-xs" aria-live="polite">{tableSaveSummary}</output>}
+
       {viewMode === "grid" ? (
         <DailySellerGrid {...sellerViewProps} />
       ) : (
-        <><DailySellerTable {...sellerViewProps} />{selectedSeller&&receiptFor(selectedSeller)}</>
+        <>
+          <DailySellerTable {...sellerViewProps} />
+          {unifiedReceipts && selectedSeller && <label className="block text-xs">
+            Receipt party
+            <select aria-label="Receipt party" value={selectedPartyId} disabled={batchSaving}
+              onChange={event => setSelectedPartyId(event.target.value)} className={CONTROL_CLASS}>
+              {sellers.map(party => <option key={party.id} value={party.id}>{party.name}</option>)}
+            </select>
+          </label>}
+          {selectedSeller && receiptFor(selectedSeller)}
+          {unifiedReceipts && <SaveTableButton busy={batchSaving || savingPartyIds.size > 0} onSaveTable={sellerViewProps.onSaveTable} />}
+        </>
       )}
 
       <DailyTotals organization={workspace.organization}
         title={`Daily saved total · ${dateCaption(selectedDate)}`}
-        calculations={liveSellerCalculations}
+        calculations={sellerCalculations}
         payments={dailyPayments}
       />
     </section>
@@ -1254,6 +1383,14 @@ interface SellerRowsProps {
   ) => void;
   onSave: (party: LotteryParty) => Promise<void>;
   onSaveTable: () => Promise<void>;
+  batchSaving: boolean;
+  unifiedReceipts: boolean;
+  changedPartyIds: ReadonlySet<string>;
+}
+
+function sellerBillStatus(row: DailySellerRow, changed: boolean) {
+  if (changed) return "Unsaved changes";
+  return row.status === "POSTED" ? "Saved" : "Not saved";
 }
 
 type SellerQuantityProps = {
@@ -1295,6 +1432,9 @@ function DailySellerTable({
   tdsRateBps,
   onChange,
   onSaveTable,
+  batchSaving,
+  changedPartyIds,
+  unifiedReceipts,
 }: Readonly<SellerRowsProps>) {
   const rowCalculations = sellers.map((party) => ({
     party,
@@ -1355,7 +1495,7 @@ function DailySellerTable({
           <span className="inline-flex items-center gap-1 text-[9px] text-slate-500">
             Scroll sideways <ChevronDown className="h-3 w-3 -rotate-90" />
           </span>
-<SaveTableButton busy={savingPartyIds.size > 0} onSaveTable={onSaveTable} />
+{!unifiedReceipts && <SaveTableButton busy={batchSaving || savingPartyIds.size > 0} onSaveTable={onSaveTable} />}
         </div>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
@@ -1444,7 +1584,7 @@ function DailySellerTable({
                     <p className="mb-1 text-[8px] font-bold text-slate-500">
                       {row.reference || "Auto bill on save"}
                     </p>
-                    <p className="text-[8px] font-bold text-emerald-800">{row.status || "Draft"}</p>
+                    <p className="text-[8px] font-bold text-emerald-800">{sellerBillStatus(row, changedPartyIds.has(party.id))}</p>
                   </td>
                 </tr>
               );
@@ -1462,7 +1602,7 @@ function DailySellerTable({
               <td className="px-2 py-2">{formatPaise(totals.grossAmountPaise)}</td>
               <td className="px-2 py-2">{formatPaise(totals.commissionPaise)}</td>
               <td className="px-2 py-2">{formatPaise(totals.partyPayablePaise)}</td>
-              <td className="px-2 py-2">Draft values</td>
+              <td className="px-2 py-2">Includes unsaved changes</td>
             </tr>
           </tfoot>
         </table>
@@ -1565,7 +1705,8 @@ function DailySellerGrid({
   tdsRateBps,
   onChange,
   onSave,
-  onSaveTable,
+  batchSaving,
+  changedPartyIds,
 }: Readonly<SellerRowsProps>) {
   return (
     <section className="space-y-3" aria-label="Seller grid">
@@ -1575,7 +1716,6 @@ function DailySellerGrid({
           <span className="text-[9px] text-slate-500">
             {sellers.length} seller{sellers.length === 1 ? "" : "s"}
           </span>
-<SaveTableButton busy={savingPartyIds.size > 0} onSaveTable={onSaveTable} />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -1672,10 +1812,10 @@ function DailySellerGrid({
                 <span className="text-[8px] font-bold text-emerald-800">
                   {savingPartyIds.has(party.id)
                     ? "Saving"
-                    : row.status || "Draft"}
+                    : sellerBillStatus(row, changedPartyIds.has(party.id))}
                 </span>
                 <ActionButton
-                  disabled={savingPartyIds.has(party.id)}
+                  disabled={batchSaving || savingPartyIds.has(party.id)}
                   onClick={() => void onSave(party)}
                   tone="save"
                 >

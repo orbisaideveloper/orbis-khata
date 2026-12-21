@@ -10,7 +10,7 @@ export type AccountingLocalSyncState =
   | "SYNCING"
   | "SYNCED"
   | "ERROR";
-type AccountingUserLedgerStorage = "CLOUD" | "DEVICE";
+type AccountingUserLedgerStorage = "CLOUD" | "DEVICE" | "RECOVERY_ONLY";
 
 const sellerFailureCodes = new Set([
   "SELLER_DRAFT_IDENTITY_MISMATCH", "SELLER_DRAFT_CONFLICT", "SELLER_ENTRY_NOT_SAVED",
@@ -431,10 +431,20 @@ function createLotteryAccountingLocalStore(
           scope,
           occurredAt,
           row,
-          storageMode === "DEVICE" ? "LOCAL_SAVED" : "PENDING",
+          storageMode === "CLOUD" ? "PENDING" : "LOCAL_SAVED",
           updatedAt,
         );
         const { partitionKey, key } = workingRecord;
+        if (storageMode === "RECOVERY_ONLY") {
+          // Never consume or replace a prior cloud replay record merely by editing a bill.
+          const [working, outbox] = await Promise.all([driver.getAll(WORKING_STORE), driver.getAll(OUTBOX_STORE)]);
+          if (outbox.some(record => isAccountingOutboxRecord(record) &&
+              record.partitionKey === partitionKey && record.entityKey === key)) {
+            throw new Error("SELLER_LEGACY_RECOVERY_REQUIRED");
+          }
+          await driver.mutate([{ store: WORKING_STORE, type: "put", value: workingRecord }], { working, outbox, key });
+          return;
+        }
         const outboxRecord: AccountingOutboxRecord | null =
           storageMode === "CLOUD"
             ? {

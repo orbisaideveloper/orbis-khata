@@ -123,9 +123,7 @@ async function reviewPaymentLayout(page: Page) {
  await expect(total).toHaveText('₹0.00');
 }
 
-test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page,baseURL})=>{
- // This scenario now also covers appearance settings and both commission editors.
- test.setTimeout(90000);
+async function lotteryBrowserFixture(page:Page,baseURL:string|undefined) {
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};let state:unknown={};const methods:string[]=[];let failNextReceipt=false;
  const shares:Record<string,unknown>[]=[];
  const revocations:unknown[]=[];
@@ -169,6 +167,21 @@ test('independent lottery creates masters, saves daily formulas, receives split 
    await route.fulfill({headers,json:{data:answer.result}});
   }catch(error){await route.fulfill({headers,json:{data:{lotteryError:error instanceof Error?error.message:'ERROR'}}});}finally{unlock();}
  });
+ return { customer, methods, shares, revocations, readState:()=>state,
+  failNext:()=>{failNextReceipt=true;},
+  seed:async (method:string,payload:Record<string,unknown>)=>{
+   const result=await runLottery(state,{method,payload,operationId:crypto.randomUUID()},customer.orbisIdentityId,
+    ()=>new Date('2026-10-30T10:00:00Z'));
+   state=structuredClone(result.state);return result.result;
+  },
+ };
+}
+
+async function addParty(page:Page,type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
+
+test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ const {customer,methods,shares,revocations,readState,failNext}=await lotteryBrowserFixture(page,baseURL);
  await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
  await page.getByLabel('Business organization name').fill('Independent lottery');await page.getByRole('button',{name:'Create',exact:true}).click();
  await expect(page.getByRole('button',{name:/^Net Profit/})).toBeVisible();
@@ -187,9 +200,9 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await page.getByRole('button',{name:'Lottery accounts guide',exact:true}).click();
  await expect(guide).toBeVisible();
  const tabs=page.getByLabel('Accounting workspace sections');await tabs.getByRole('button',{name:'Masters',exact:true}).click();
- async function party(type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
+
  await expect(guide).toBeVisible();
- await party('Seller','Test seller','10');await party('Stockist','Test stockist','9');
+ await addParty(page,'Seller','Test seller','10');await addParty(page,'Stockist','Test stockist','9');
  expect(shares).toHaveLength(1);await page.getByRole('button',{name:'Seller',exact:true}).click();await page.getByRole('button',{name:'Test seller',exact:true}).click();await expect(page.getByText('Pending acceptance',{exact:true})).toBeVisible();await expect(page.getByText('ORB-U-ABCDEFGH',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
  const sellerLink=shares[0];
  shares.push({...sellerLink,id:'unrelated-link',partyId:'unrelated-party',recipient:'ORB-U-23456789'});
@@ -222,19 +235,19 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await expect.poll(()=>methods.filter(m=>m==='saveDailyStockistEntry').length).toBeGreaterThan(0);
  await page.getByRole('button',{name:'Seller Sale',exact:true}).click();
  await page.getByLabel('Test seller dispatch',{exact:true}).fill('100');await page.getByLabel('Test seller morning return',{exact:true}).fill('5');await page.getByLabel('Test seller day return',{exact:true}).fill('10');await page.getByLabel('Test seller evening return',{exact:true}).fill('5');await page.getByLabel('Test seller commission amount').fill('40');
- await expect.poll(()=>methods.filter(m=>m==='createDailySellerDraft').length).toBeGreaterThan(0);
+ expect(methods.filter(m=>m==='createDailySellerDraft')).toHaveLength(0);
  expect(methods.filter(m=>m==='finalizeDailySellerEntry')).toHaveLength(0);
  const finalized=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.input?.method==='finalizeDailySellerEntry');
- await page.getByRole('button',{name:'Save table',exact:true}).click();
+ await page.getByRole('button',{name:'Save row',exact:true}).click();
  expect((await (await finalized).json()).data.sale).toMatchObject({status:'POSTED',netPayablePaise:'76080'});
  await page.screenshot({path:test.info().outputPath('lottery-daily.png'),fullPage:true});
- await page.getByLabel('Receipt Cash',{exact:true}).fill('100');await page.getByLabel('Receipt Bank',{exact:true}).fill('50');await page.getByLabel('Receipt PWD',{exact:true}).fill('20');failNextReceipt=true;await page.getByRole('button',{name:'Save receipt',exact:true}).click();await expect(page.getByLabel('Test seller receipt').getByRole('alert')).toBeVisible();await expect(page.getByLabel('Receipt Cash')).toHaveValue('100');expect(methods.filter(m=>m==='recordPayment')).toHaveLength(1);
+ await page.getByLabel('Receipt Cash',{exact:true}).fill('100');await page.getByLabel('Receipt Bank',{exact:true}).fill('50');await page.getByLabel('Receipt PWD',{exact:true}).fill('20');failNext();await expect(page.getByRole('button',{name:'Save receipt',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Save row',exact:true}).click();await expect(page.getByRole('region',{name:'Daily seller entry'}).getByRole('alert')).toBeVisible();await expect(page.getByLabel('Receipt Cash')).toHaveValue('100');expect(methods.filter(m=>m==='recordPayment')).toHaveLength(1);
  const retriedReceipt=page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.input?.method==='recordPayment');
- await page.getByRole('button',{name:'Save receipt',exact:true}).click();
+ await page.getByRole('button',{name:'Save row',exact:true}).click();
  expect((await (await retriedReceipt).json()).data.payment.totalAmountPaise).toBe('17000');
  await expect(page.getByLabel('Receipt Cash')).toHaveValue('',{timeout:12_000});await expect(page.getByText('₹1,090.80',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:/Table view/}).click();await expect(page.getByLabel('Test seller receipt')).toBeVisible();
- await tabs.getByRole('button',{name:'Payment',exact:true}).click();await expect(page.getByLabel('Payment UPI')).toHaveCount(0);await reviewPaymentLayout(page);await page.getByLabel('Payment Cash',{exact:true}).fill('30');
+ await tabs.getByRole('button',{name:'Payment',exact:true}).click();await expect(page.getByLabel('Payment UPI')).toHaveCount(0);await page.getByLabel('Payment Cash',{exact:true}).fill('30');
  const refresh=page.getByRole('button',{name:'Refresh accounting workspace',exact:true});await expect(refresh).toBeEnabled();
  const refreshed=page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.input?.method==='getWorkspace');
  await refresh.click();await refreshed;await expect(refresh).toBeEnabled();
@@ -250,8 +263,37 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  expect(methods.filter(m=>m==='recordPayment')).toHaveLength(3);
  await page.reload();await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click();await expect(page.getByLabel('Test seller dispatch',{exact:true})).toHaveValue('100');
- const result=await runLottery(state,{method:'getWorkspace',payload:{organizationId:(await runLottery(state,{method:'listOrganizations',payload:{}},customer.orbisIdentityId)).result[0].id}},customer.orbisIdentityId,()=>new Date('2026-10-30T10:00:00Z'));
+ const result=await runLottery(readState(),{method:'getWorkspace',payload:{organizationId:(await runLottery(readState(),{method:'listOrganizations',payload:{}},customer.orbisIdentityId)).result[0].id}},customer.orbisIdentityId,()=>new Date('2026-10-30T10:00:00Z'));
  expect(result.result.draftSales).toHaveLength(0);expect(result.result.sales[0]).toMatchObject({grossSalesPaise:'80000',tdsPaise:'80',netPayablePaise:'76080'});expect(result.result.payments).toHaveLength(2);expect(result.result.payments.some((p:any)=>p.methodSplit.pwtPaise==='2000'&&p.methodSplit.cashPaise==='10000'&&p.methodSplit.bankPaise==='5000')).toBe(true);expect(result.result.summary.methodBalances).toMatchObject({cashPaise:'13000',bankPaise:'5000',pwtPaise:'2000'});expect(result.result.parties.find((p:any)=>p.name==='Test seller').openingBalancePaise).toBe('50000');
+});
+
+test('lottery dashboard, commission, ledger and archive actions keep the posted book unchanged',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ const {methods,seed}=await lotteryBrowserFixture(page,baseURL);
+ const {id:organizationId}=await seed('createOrganization',{name:'Independent lottery'});
+ const seller=await seed('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000',
+  openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'});
+ const stockist=await seed('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900',
+  openingBalancePaise:'25000',openingBalanceDate:'2026-10-29'});
+ const occurredAt='2026-10-30';
+ await seed('saveDailyStockistEntry',{organizationId,partyId:stockist.id,occurredAt,purchaseQuantity:'100',commissionPaise:'4000'});
+ await seed('finalizeDailySellerEntry',{organizationId,partyId:seller.id,occurredAt,dispatchQuantity:'100',
+  morningReturnQuantity:'5',dayReturnQuantity:'10',eveningReturnQuantity:'5',commissionPaise:'4000',expectedStatus:'NEW',expectedVersion:0});
+ for(const [totalAmountPaise,methodSplit] of [
+  ['17000',{cashPaise:'10000',bankPaise:'5000',pwtPaise:'2000'}],
+  ['3000',{cashPaise:'3000'}],
+ ] as const)await seed('recordPayment',{organizationId,partyId:seller.id,occurredAt,direction:'RECEIPT',totalAmountPaise,methodSplit});
+ await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
+ await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
+ const guide=page.getByRole('complementary',{name:'Lottery accounts guide',exact:true});
+ await page.getByLabel('More options',{exact:true}).click();
+ await page.getByRole('button',{name:'Help & Tutorials',exact:true}).click();
+ const tutorialSwitch=page.getByRole('switch',{name:'Tutorials'});
+ await tutorialSwitch.check();
+ await page.getByRole('button',{name:'Lottery accounts guide',exact:true}).click();
+ await expect(guide).toBeVisible();
+ await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Payment',exact:true}).click();
+ await reviewPaymentLayout(page);
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await expect(page.locator('.orbis-public-money-panel')).toHaveCount(0);
  await reviewReceivable(page);
@@ -332,7 +374,7 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await page.screenshot({path:test.info().outputPath('lottery-period-320.png'),scale:'css',animations:'disabled',caret:'hide'});
  await page.setViewportSize(dashboardViewport);
  await periods.getByRole('button',{name:'Yesterday',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();await expect(page.getByLabel('Commission statement').getByRole('button',{name:'2026-10-29',exact:true})).toBeVisible();await page.getByRole('button',{name:/Back/}).click();
- await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Masters',exact:true}).click();await party('Seller','Missing seller','10');await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
+ await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Masters',exact:true}).click();await addParty(page,'Seller','Missing seller','10');await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await page.getByLabel('Dashboard period').getByRole('button',{name:'This week',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();const commission=page.getByLabel('Commission statement');await expect(commission.getByRole('button',{name:'2026-10-26',exact:true})).toBeVisible();await expect(commission.getByRole('button',{name:'2026-11-01',exact:true})).toBeVisible();
  await commission.getByLabel('2026-10-30 seller commission').click();await expect(commission.getByText('Not entered')).toBeVisible();await expect(commission.getByRole('button',{name:'Missing seller',exact:true})).toBeVisible();await page.screenshot({path:test.info().outputPath('lottery-commission.png'),fullPage:true});await commission.getByRole('button',{name:'Test seller',exact:true}).click();await expect(page.getByLabel('Test seller commission amount')).toHaveValue(/^40(?:\.00)?$/);
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();await page.getByLabel('2026-10-30 stockist commission').click();await page.getByRole('button',{name:'Test stockist',exact:true}).click();await expect(page.getByLabel('Test stockist commission amount')).toHaveValue(/^40(?:\.00)?$/);

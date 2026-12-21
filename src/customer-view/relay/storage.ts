@@ -1,3 +1,4 @@
+import { isAcceptedQaLink, QA_DISCOVERY_ID } from './qa-binding'
 import { androidLocalFirst } from '../../native-local/route'
 import type { Cache } from './model'
 const empty = (): Cache => ({version:1,links:{}})
@@ -30,11 +31,29 @@ async function browserStore(actor: string, value?: Cache): Promise<Cache> {
     return value
   } finally {db.close()}
 }
+const qaCacheLink = () => import.meta.env.VITE_KHATA_QA_CENTRE === 'true' ? QA_DISCOVERY_ID : undefined
+function checkQaCache(cache: Cache, link: string | undefined) {
+  if (link) {
+    const entries = Object.entries(cache.links)
+    if (entries.length > 1 || entries.some(([id,value]) => !isAcceptedQaLink(value?.link) || value.link.id !== id)) {
+      throw new Error('SHARE_QA_CACHE_SCOPE')
+    }
+  }
+  return cache
+}
 export async function readRelayCache(actor: string): Promise<Cache> {
-  if(androidLocalFirst()) return parse(await (await import('../../native-local/runtime')).readNativeStatementRelay(actor))
+  if(androidLocalFirst()) {
+    const link = qaCacheLink()
+    const native = await import('../../native-local/runtime')
+    return checkQaCache(parse(await (link ? native.readNativeStatementRelay(actor, link) : native.readNativeStatementRelay(actor))), link)
+  }
   return browserStore(actor)
 }
 export async function saveRelayCache(actor: string,cache: Cache): Promise<void> {
-  if(androidLocalFirst()) await (await import('../../native-local/runtime')).saveNativeStatementRelay(actor,cache)
-  else await browserStore(actor,cache)
+  if(androidLocalFirst()) {
+    const link = qaCacheLink()
+    const native = await import('../../native-local/runtime')
+    if (link) await native.saveNativeStatementRelay(actor, checkQaCache(cache, link), link)
+    else await native.saveNativeStatementRelay(actor, cache)
+  } else await browserStore(actor,cache)
 }

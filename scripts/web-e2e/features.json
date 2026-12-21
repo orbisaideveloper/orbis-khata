@@ -271,6 +271,7 @@
       "backend": "Use Lottery contracts for tested sale/payment flows",
       "positive": [
         "central-lottery-01",
+        "central-lottery-review-01",
         "central-lottery-results-01"
       ],
       "negative": [

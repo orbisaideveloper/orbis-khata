@@ -319,3 +319,48 @@ it('rejects final Save for a voided Seller draft without resurrecting the bill',
   expect(books.sales).toEqual([])
   expect(books.draftSales).toEqual([])
 })
+
+it('guards a reviewed stockist correction in the shared transaction while keeping older callers compatible', async () => {
+ const {org,stockist}=await fixture()
+ const row={organizationId:org,partyId:stockist.id,occurredAt:'2026-10-30',
+  purchaseQuantity:'100',morningReturnQuantity:'0',commissionPaise:'0'}
+ const entry=await run('saveDailyStockistEntry',{...row,expectedStockistRevision:{id:null,version:0}})
+ await run('correctAccountingTransaction',{organizationId:org,entityType:'STOCKIST_ENTRY',entityId:entry.id,
+  operationId:'ledger-newer',expectedVersion:0,replacement:{purchaseQuantity:'120'},reason:'Correct ticket count'})
+ const corrected=JSON.stringify(state)
+ for(const expectedStockistRevision of [{id:entry.id,version:0},{id:'replaced-id',version:1},{id:null,version:0}]){
+  await expect(run('saveDailyStockistEntry',{...row,expectedStockistRevision})).rejects.toThrow('STOCKIST_CORRECTION_CONFLICT')
+  expect(JSON.stringify(state)).toBe(corrected)
+ }
+ await expect(run('saveDailyStockistEntry',{...row,expectedStockistRevision:{id:entry.id,version:'1'}})).rejects.toThrow('INVALID_STOCKIST_REVISION')
+ expect(JSON.stringify(state)).toBe(corrected)
+ await run('saveDailyStockistEntry',{...row,purchaseQuantity:'125',expectedStockistRevision:{id:entry.id,version:1}})
+ const refreshed=await run('getWorkspace',{organizationId:org})
+ expect(refreshed.stockistEntries[0]).toMatchObject({id:entry.id,purchaseQuantity:'125',correctionVersion:2})
+ await run('saveDailyStockistEntry',{...row,purchaseQuantity:'126'})
+ expect((await run('getWorkspace',{organizationId:org})).stockistEntries[0].purchaseQuantity).toBe('126')
+})
+
+it('commits a matched seller bill and receipt together, rejects an alternate payment identity, and rolls back failed payment', async () => {
+ const {org,seller,stockist}=await fixture()
+ const day='2026-10-30'
+ await run('saveDailyStockistEntry',{organizationId:org,partyId:stockist.id,occurredAt:day,purchaseQuantity:'100',commissionPaise:'0'})
+ const bill={organizationId:org,partyId:seller.id,occurredAt:day,dispatchQuantity:'10',morningReturnQuantity:'0',
+  dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',expectedStatus:'NEW',expectedVersion:0}
+ const receipt={totalAmountPaise:'200',methodSplit:{cashPaise:'200'}}
+ const before=structuredClone(state)
+ await expect(run('saveDailySellerWithReceipt',{bill,receipt:{...receipt,partyId:stockist.id}})).rejects.toThrow('SELLER_COMBINED_INVALID')
+ await expect(run('saveDailySellerWithReceipt',{bill,receipt:{...receipt,methodSplit:{cashPaise:'100'}}})).rejects.toThrow()
+ await expect(run('saveDailySellerWithReceipt',{bill,receipt:{...receipt,bankChannel:'not-configured'}})).rejects.toThrow('INVALID_BANK_CHANNEL')
+ expect(state).toEqual(before)
+ const saved=await run('saveDailySellerWithReceipt',{bill,receipt})
+ expect(saved.sale).toMatchObject({partyId:seller.id,status:'POSTED'})
+ expect(saved.payment).toMatchObject({partyId:seller.id,direction:'RECEIPT',totalAmountPaise:'200'})
+ await expect(run('saveDailySellerWithReceipt',{bill,receipt})).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ const book=await run('getWorkspace',{organizationId:org})
+ expect(book.sales).toHaveLength(1)
+ expect(book.payments).toHaveLength(1)
+ expect(book.draftSales).toHaveLength(0)
+ const {partyStatement}=await import("../customer-view/statement")
+ expect(partyStatement(book,seller.id,day,day).balance).toBe(String(BigInt(saved.sale.netPayablePaise)-200n))
+})

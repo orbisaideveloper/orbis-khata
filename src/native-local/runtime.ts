@@ -665,17 +665,24 @@ export const nativeLocalBooksServices = {
 }
 
 /** Read-only sharing cache is encrypted with the actor's existing durable snapshot. */
-export function readNativeStatementRelay(actor: string): Promise<unknown> {
+function relayWorkspaceKey(qaLink?: string) {
+  if (qaLink === undefined) return 'customer-relay:v1'
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(qaLink)) {
+    throw new Error('ANDROID_LOCAL_RELAY_SCOPE_INVALID')
+  }
+  return 'customer-relay:qa-v1:' + qaLink
+}
+export function readNativeStatementRelay(actor: string, qaLink?: string): Promise<unknown> {
   return ordered(() => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    return readDeviceLocalSnapshot().workspaceEvents['customer-relay:v1']?.result ?? null
+    return readDeviceLocalSnapshot().workspaceEvents[relayWorkspaceKey(qaLink)]?.result ?? null
   })
 }
-export function saveNativeStatementRelay(actor: string, value: unknown): Promise<void> {
+export function saveNativeStatementRelay(actor: string, value: unknown, qaLink?: string): Promise<void> {
   return commit(() => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const snapshot = readDeviceLocalSnapshot()
-    snapshot.workspaceEvents['customer-relay:v1'] = { payload: '', result: structuredClone(value) }
+    snapshot.workspaceEvents[relayWorkspaceKey(qaLink)] = { payload: '', result: structuredClone(value) }
     restoreDeviceLocalSnapshot(snapshot)
   })
 }

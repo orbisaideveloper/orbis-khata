@@ -54,7 +54,10 @@
       "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read.",
       "status": "planned",
       "source": "src/lottery/service.test.ts",
-      "browserEvidence": ["central-lottery-01", "central-seller-statement-parity-01"],
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
       "writes": true
     },
     {
@@ -257,6 +260,20 @@
         "central-lottery-01"
       ],
       "blocker": "Physical Android acceptance is pending; Chromium responsive geometry does not verify the native date picker or keyboard."
+    },
+    {
+      "id": "KH-AND-DUAL-QA-001",
+      "area": "Khata Test, offline reopen plus isolated online statement delivery",
+      "flow": "Update the existing test APK; enter a sample bill and receipt offline, reopen and match the balance, then reconnect only to the approved same Customer View link. Verify one delivery and ACK; confirm no unrelated link, production account or cloud book writes. Compare the Test Ledger and exported PDF; hosted Web accounting is separate.",
+      "status": "blocked",
+      "source": "src/quality-centre/relay-synthetic.ts",
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "reason": "The separate QA HTTP/SQL path needs environment/phone acceptance; existing accounting and Customer View stay unchanged. A signed APK must only use this private route, and SQL must not be packaged.",
+      "writes": true
     }
   ]
 }

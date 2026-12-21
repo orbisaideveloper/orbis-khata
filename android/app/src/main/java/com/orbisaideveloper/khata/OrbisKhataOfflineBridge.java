@@ -43,6 +43,20 @@ public class OrbisKhataOfflineBridge extends Plugin {
     private static final String ALIAS = "orbis.khata.local.record.v1";
     private static final int MAX_BYTES = 1024 * 1024;
 
+    /** Only the existing isolated Khata Test application can open diagnostics. */
+    @PluginMethod
+    public void qualityCentreBuildInfo(PluginCall call) {
+        String packageId = getContext().getPackageName();
+        if (!"com.orbisaideveloper.khata.tablettest".equals(packageId)) {
+            call.reject("QUALITY_CENTRE_NOT_AVAILABLE");
+            return;
+        }
+        JSObject info = new JSObject();
+        info.put("packageId", packageId);
+        info.put("apiLevel", Build.VERSION.SDK_INT);
+        call.resolve(info);
+    }
+
     private SecretKey key(boolean mayCreate) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);

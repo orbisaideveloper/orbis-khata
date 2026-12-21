@@ -1,5 +1,22 @@
 {
   "files": {
+    "src/quality-centre/lottery-synthetic.ts": {
+      "blob": "4fd02358debb96f5393a1c60e37f182f36243987",
+      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/lottery-synthetic.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+    },
     "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts": {
       "blob": "e52a29f0da169b07eded2f16e09113f45ec176ef",
       "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
@@ -46,8 +63,8 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "6ed77597305b5f9194f3d6ebe18617f787ac8cf7",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "f73ea4d02409255a0f50c9033673da7fe4d0ad57",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -55,10 +72,11 @@
       ],
       "tests": [
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
@@ -73,10 +91,11 @@
       "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
     },
     "src/customer-view/relay/RelayPanel.tsx": {
-      "blob": "242178bc02a4bf2145873d323c6b101570876195",
-      "behavior": "Refresh cached views after a manual exchange and avoid misdiagnosing all failures as connectivity.",
+      "blob": "cbea5da5aae82bda717f4bf352a836b026737d56",
+      "behavior": "Refresh cached views after a manual exchange and avoid misdiagnosing all failures as connectivity. Hide the legacy sender invite/management controls in QA.",
       "tests": [
-        "src/customer-view/relay/RelayPanel.test.tsx"
+        "src/customer-view/relay/RelayPanel.test.tsx",
+        "src/customer-view/CustomerView.test.tsx"
       ],
       "scenarios": [
         "central-statement-relay-publish-01",
@@ -114,8 +133,8 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/relay/wake.ts": {
-      "blob": "db908674d75f1dd7a5498567690360d892cfb722",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "ddf1e80a704ae4f884b6467714a061478c8a4255",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-lottery-01",
@@ -125,10 +144,11 @@
       "tests": [
         "src/lottery/transport.test.ts",
         "src/customer-view/relay/foreground.test.tsx",
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/customer-view/relay/RelaySender.tsx": {
       "blob": "c6c749ee59041c0463389e4a4cb97402941abeae",
@@ -362,8 +382,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "e34bbc25985e69b325925fd51afa594e073c044f",
-      "behavior": "Keep device working-copy diagnostics separate from server outbox and hide only an exact posted match.",
+      "blob": "1be9a337a277b1aef2f1ca8dab12743258ca623b",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -372,16 +392,18 @@
         "src/lottery/seller-receipt-order.test.tsx",
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-recovery.test.ts"
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/seller-single-save.test.tsx"
       ],
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -490,7 +512,8 @@
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",
-        "central-customer-lottery-01"
+        "central-customer-lottery-01",
+        "central-lottery-review-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
@@ -620,18 +643,22 @@
       ]
     },
     "src/WorkspaceMenu.tsx": {
-      "blob": "e309ebd7cb732649fd074fd88f67d211a2fd61bf",
-      "behavior": "Manual-only tutorial permission is default OFF and intentional replay stays in Help; existing guide steps, localized animations, reduced motion and dismissal remain.",
+      "blob": "5998da1c87f87d88003641c23573bb6f81d4a8f3",
+      "behavior": "Explicit diagnostic bundle plus exact Android QA package gate. Normal menus and posting are unchanged; synthetic Lottery fixtures produce a scoped copyable report.",
       "scenarios": [
         "central-account-07",
-        "central-account-12"
+        "central-account-12",
+        "central-account-08",
+        "central-lottery-review-01"
       ],
       "tests": [
         "src/WorkspaceMenu.test.tsx",
-        "src/auth/AppSession.test.tsx"
+        "src/auth/AppSession.test.tsx",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/lottery-synthetic.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
+      "syncReason": "Isolated in-memory QA only, no protected storage or network access and no Sync v2 activation."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
       "blob": "e316aa3f9bbec6c2ad5ad5d4137c8b5b16ff7173",
@@ -1214,16 +1241,18 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": {
-      "behavior": "Register dedicated accounting document open bridge without changing print, share or lottery bridge registration.",
+      "behavior": "Play update bridge stays unchanged in the public package and is not called from the isolated QA package.",
       "scenarios": [
-        "central-bill-share-01"
+        "central-bill-share-01",
+        "central-account-08"
       ],
       "tests": [
-        "src/native/open-document.test.ts"
+        "src/native/open-document.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Read-only presentation/export or public draw lookup. No ledger write, authority/schema or Sync v2 change.",
-      "blob": "8a145d02c672ad5b06b780400e6cc2cbecdae21f",
+      "syncReason": "No new network or persistent record operation; QA preserves the no-real-data and no-Sync-v2 boundary.",
+      "blob": "429cee89f2a8cd407110cadb559c4446d98f855c",
       "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
     },
     "src/lottery-results/LotteryResults.tsx": {
@@ -1799,25 +1828,30 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "9f388eefaee5d47475359ee3b3537ccf4fa130b5",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "blob": "150630ba21a273a3e36c750ed608a1f36b8f7c38",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. Store QA statements under a distinct validated link-specific native snapshot key; the ordinary statement cache is unchanged.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01"
       ],
       "tests": [
         "src/native-local/runtime.test.ts",
-        "src/customer-view/relay/gateway-wire.test.ts"
+        "src/customer-view/relay/gateway-wire.test.ts",
+        "src/customer-view/relay/storage.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/accounting/api.ts": {
-      "blob": "18b9e4006beaca50abe55325b4b5446910aa46f2",
-      "behavior": "Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent. OP-07 enforces the existing decoded UTF-16 limit during manual Lottery export reads, refusing oversized data before staging. A single transport chunk is decoded in at most 64 KiB blocks before the same aggregate UTF-16 limit and cancel/release.",
+      "blob": "097e2ed7ef5b44702f14a308f09cb26d82b262de",
+      "behavior": "Allow the existing authenticated Android recipient recent-statement request without widening writer actions. Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent. OP-07 enforces the existing decoded UTF-16 limit during manual Lottery export reads, refusing oversized data before staging. A single transport chunk is decoded in at most 64 KiB blocks before the same aggregate UTF-16 limit and cancel/release. Android diagnostic builds fail closed for cloud books; only the configured accepted outgoing Lottery relay is returned and only its exact scope can publish. QA now requires the distinct server-scoped list/publish wire actions and never falls back to legacy. Dedicated QA role/endpoint; no fallback to ordinary services.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-customer-lottery-01",
+        "DB-PARTY-SHARING-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-01"
       ],
       "tests": [
         "src/accounting/api.test.ts",
@@ -1826,7 +1860,7 @@
         "src/sync/lottery-transfer.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Manual Lottery v1 export read only; same size boundary, error and actor scope. No authoritative writer, durable outbox, Sync receipt, change feed, migration or adapter change."
+      "syncReason": "Existing customer statement read and manual Lottery v1 export only; same size boundary, error and actor scope. No authoritative writer, durable outbox, Sync receipt, change feed, migration or adapter change."
     },
     "src/demo/store.ts": {
       "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
@@ -1883,8 +1917,8 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "895ccc042f94d439f138f58fc49172af6d02157b",
-      "behavior": "Use finalized posted-only balance in receipt display; keep existing manual Final Save.",
+      "blob": "5982a46aa735703ee30745902970ee4052f51ada",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -1897,10 +1931,11 @@
         "src/lottery/service.test.ts",
         "src/lottery/transport.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/LotterySyncDetails.test.tsx"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-single-save.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
@@ -2436,8 +2471,8 @@
       "reuse": "Existing SQLite and PostgreSQL tests assert protocol-sorted operation IDs, stale confirmation, linked postings and atomic rollback."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": {
-      "blob": "b86ce27f12ed9fb0a0b6e7d03cbb8da61f984c4d",
-      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary. Clean rows refresh from canonical Ledger revisions without an extra write; unsaved edits survive refresh and stale recovered drafts cannot overwrite a known newer Ledger revision automatically.",
+      "blob": "4ecb52a458febec1cc1c3766d68d20f213ba91b8",
+      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary. Clean rows refresh from canonical Ledger revisions without an extra write; unsaved edits survive refresh and stale recovered drafts cannot overwrite a known newer Ledger revision automatically. Existing correction and row identity are sent with the save; a server conflict preserves the working row and prompts review. Typing, recovery and visibility changes no longer post stockist entries. One explicit bottom Save submits only selected changed parties with original revision guards.",
       "scenarios": [
         "central-lottery-01"
       ],
@@ -2446,7 +2481,7 @@
         "src/lottery/service.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Daily-row display and existing local draft recovery only. No changed posting formula, storage schema, network protocol or Sync v2 activation."
+      "syncReason": "Daily-row display and existing local draft recovery only. Optional same-row revision expectation in the existing save request; no posting formula, storage schema or Sync v2 activation change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": {
       "blob": "56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
@@ -2469,8 +2504,8 @@
       "syncReason": "Local presentation and existing owner-scoped operations only; no schema, transport, policy, activation or sync write."
     },
     "src/customer-view/CustomerView.tsx": {
-      "blob": "c8905c341110ee87ccdff4868888e52b655d64e0",
-      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic.",
+      "blob": "e71dd1646f455109f3cd70ad8447279c5bd2548e",
+      "behavior": "Show sender/recipient parity for the linked party and selected day with exact scope and subordinate detail. Quality #419 refactor preserves original selections, exact statement scope and durable relay behavior; no new app logic. Do not fetch or show ordinary legacy management for the QA Android session.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01",
@@ -2618,8 +2653,8 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/protocol.ts": {
-      "blob": "4340dacc1bde3e68dc82a348d17a4c21b3a3949f",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "7fe6a427cfc21e859d97c6e551821c5384c64ce3",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
@@ -2628,14 +2663,15 @@
       ],
       "tests": [
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery/transport.ts": {
-      "blob": "7cc3f6e74cbc0e134c5871e8bbfe8fd08e7ddcab",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "6541a57e3c9863e5c10f39e7957f41ee59b0ad74",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
@@ -2646,14 +2682,15 @@
       ],
       "tests": [
         "src/lottery/transport.test.ts",
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
-      "blob": "12e80f172c427d3379dbed1b682e730517b8ee90",
-      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties.",
+      "blob": "ba8410e96a91d4b92bf2322655fa72021bec51f1",
+      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties. In the same stockist save transaction, compare the optional reviewed row identity and correction revision before any write; maintain compatibility with older callers.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01"
@@ -2667,8 +2704,8 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
-      "blob": "0acb2c3d066d26a1104867893885aab17af90d4b",
-      "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
+      "blob": "80150ace33ba499408e3b8d7df61fe9310b9f357",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -2676,10 +2713,11 @@
       ],
       "tests": [
         "src/lottery/transport.test.ts",
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts": {
       "blob": "94f6a09358466bf5820b6e804ad661269f6329d2",
@@ -2780,7 +2818,8 @@
         "central-lottery-results-01",
         "central-lottery-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
@@ -2864,11 +2903,12 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/relay/gateway-wire.ts": {
-      "blob": "2b95c3934d1a497afd73df4d3d56bba1463be817",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "blob": "271f6879a0bb768e0f1a31681475628c9f901053",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. Admit exact scoped QA commands and preserve their wire identity. Validate the scoped recipient fetch/ACK/resync without converting to ordinary RPC actions.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
+        "central-statement-relay-publish-01",
+        "DB-RELAY-01"
       ],
       "tests": [
         "src/customer-view/relay/gateway-wire.test.ts"
@@ -2905,19 +2945,23 @@
       "blob": "4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
     },
     "src/lottery/SellerReceipt.tsx": {
-      "blob": "5317534e9fc2a18aa65693ee2fd4f946a43299d2",
-      "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
+      "blob": "f8141da2383af86716d055225af2acad054329be",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
       "scenarios": [
         "central-lottery-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/seller-balance.test.ts",
         "src/lottery/seller-receipt-order.test.tsx",
-        "src/lottery/SellerReceipt.test.tsx"
+        "src/lottery/SellerReceipt.test.tsx",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
+      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
     },
     "src/lottery/seller-balance.ts": {
       "blob": "2b241198cdaad84f8d00c4fe306308cd36287f9e",
@@ -2953,7 +2997,7 @@
       "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": {
-      "behavior": "Phone-only Seller failures retain a safe reason on the scoped working row without creating a cloud operation.",
+      "behavior": "Recovery-only edits independently preserve a working seller row without creating, replaying or replacing a legacy cloud operation. Existing legacy storage behavior remains intact.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01"
@@ -2961,11 +3005,193 @@
       "tests": [
         "src/lottery/seller-recovery.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/LotterySyncDetails.test.tsx"
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/seller-single-save.test.tsx"
       ],
       "syncImpact": "NONE",
       "syncReason": "Diagnostic metadata only; existing local-only posting and cloud outbox permissions unchanged.",
-      "blob": "eba85ba13c1f2897f82acd9a18efe9fe20dbd5df"
+      "blob": "18c16dac226ee38f9007b536343588c4600bf282"
+    },
+    "src/quality-centre/QualityCentreEntry.tsx": {
+      "blob": "b2dff710573fe3a19a16a1b7385c39360729943e",
+      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "scenarios": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/lottery-synthetic.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+    },
+    "src/quality-centre/build-info.ts": {
+      "blob": "176cec56cfd59d9f79306f068e2714fbe953c78e",
+      "behavior": "Explicit diagnostic bundle plus exact Android QA package gate. Normal menus and posting are unchanged; synthetic Lottery fixtures produce a scoped copyable report.",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/lottery-synthetic.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated in-memory QA only, no protected storage or network access and no Sync v2 activation."
+    },
+    "src/quality-centre/quality-centre.css": {
+      "blob": "359204654dc8b4014c846e4982f36f78155b5488",
+      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "scenarios": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/lottery-synthetic.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataOfflineBridge.java": {
+      "blob": "5898d1f9ffe5b2bde7ef332ea0fe0aa1aa9c8204",
+      "behavior": "Explicit diagnostic bundle plus exact Android QA package gate. Normal menus and posting are unchanged; synthetic Lottery fixtures produce a scoped copyable report.",
+      "scenarios": [
+        "central-account-08"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/lottery-synthetic.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated in-memory QA only, no protected storage or network access and no Sync v2 activation."
+    },
+    "src/quality-centre/relay-synthetic.ts": {
+      "blob": "d90eced11c7327a7185b4361533f11501efd94e3",
+      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "scenarios": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/lottery-synthetic.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+    },
+    "android/app/build.gradle": {
+      "blob": "94f789d6de11afbd6008cf92e45e65da484d8157",
+      "behavior": "Add the explicit Khata Test build variant without falling back to a debug signer. Retain the production package, signing settings and release tasks.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "tests/android/khata-test-signing-preflight.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Build lane only; no sync activation or shared accounting behavior change."
+    },
+    "android/app/src/tabletTest/res/values/khata_test.xml": {
+      "blob": "d80aebd9f4624a3b581c7df81e1992e49c970f51",
+      "behavior": "Apply the Khata Test package display label and URI scheme only to the separate Android test variant.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "tests/android/khata-test-signing-preflight.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Build lane only; no sync activation or shared accounting behavior change."
+    },
+    "src/accounting/server-gateway.ts": {
+      "behavior": "The authenticated Customer View gateway accepts strictly shaped explicit scoped QA relay operations without rewriting them to legacy generic commands.",
+      "scenarios": [
+        "DB-RELAY-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/gateway-wire.test.ts",
+        "src/accounting/server-gateway.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only Customer View statement gateway routing; no book syncing, migration activation, or Sync v2.",
+      "blob": "11c158873d108cdceef6df82b781a145c0fa23e3"
+    },
+    "src/customer-view/relay/qa-endpoint.ts": {
+      "behavior": "Only the dedicated endpoint can execute scoped QA actions; all ordinary accounting and legacy relay operations are rejected.",
+      "scenarios": [
+        "DB-RELAY-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/qa-endpoint.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Dedicated QA statement transport, no regular accounting or Sync v2.",
+      "blob": "555ecab69813d755173177604c9605214e88a57f"
+    },
+    "supabase/functions/orbis-khata-test-relay/index.ts": {
+      "behavior": "Use the same verified Customer identity with the dedicated QA database adapter; no production endpoint or fallback.",
+      "scenarios": [
+        "DB-RELAY-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/qa-rpc-adapter.test.ts",
+        "src/customer-view/relay/qa-endpoint.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "State is isolated to a private single-link test lane; no accounting or Sync v2 activation.",
+      "blob": "c56af2c061157aaf73746a6200bf2c242aeb4fac"
+    },
+    "src/customer-view/relay/storage.ts": {
+      "behavior": "Read or save only the actor-bound QA cache without exposing existing ordinary copies.",
+      "scenarios": [
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/storage.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "QA-only separation of the statement transport and cache.",
+      "blob": "ffef2814edfc4bab333e64751583317ee0412673"
+    },
+    "src/customer-view/relay/qa-rpc-adapter.ts": {
+      "behavior": "Resolve only the enabled QA binding and run its private RPC with the existing verified identity, transaction-local.",
+      "scenarios": [
+        "DB-RELAY-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "tests": [
+        "src/customer-view/relay/qa-rpc-adapter.test.ts",
+        "src/customer-view/relay/qa-endpoint.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "State is isolated to a private single-link test lane; no accounting or Sync v2 activation.",
+      "blob": "736dcdd3c5b2232f913e4013749f58f757a3b24a"
+    },
+    "src/customer-view/relay/qa-binding.ts": {
+      "behavior": "Discover the original eligible link behind the test server using the signed-in account, with no account identifiers compiled into public source or APK.",
+      "tests": [
+        "src/accounting/api-boundaries.test.ts",
+        "src/customer-view/relay/qa-rpc-adapter.test.ts",
+        "src/customer-view/relay/storage.test.ts"
+      ],
+      "scenarios": [
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Private statement path only; no book sync or Sync v2.",
+      "blob": "938f0f300bcaa1d71f8b3abf3ba0b95303c8c55a"
     }
   }
 }

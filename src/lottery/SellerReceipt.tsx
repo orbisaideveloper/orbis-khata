@@ -17,6 +17,29 @@ const baseMethods = [
   ["pwtPaise", "PWD"],
   ["bankPaise", "Bank"],
 ] as const;
+export const blankReceiptDraft = {
+  amounts: { cashPaise: "", pwtPaise: "", bankPaise: "", upiPaise: "", chequePaise: "" },
+  bankChannel: "",
+};
+export type SellerReceiptDraft = typeof blankReceiptDraft;
+
+const receiptMethods = (organization: LotteryWorkspace["organization"]) => [
+  ...baseMethods,
+  ...(organization.paymentOptions?.upi ? [["upiPaise","UPI"] as const] : []),
+  ...(organization.paymentOptions?.cheque ? [["chequePaise","Cheque"] as const] : []),
+];
+
+export function sellerReceiptInput(organization: LotteryWorkspace["organization"], draft: SellerReceiptDraft) {
+  const methods = receiptMethods(organization);
+  const parsed = methods.map(([key]) => rupeesToPaise(draft.amounts[key] || "0"));
+  return {
+    valid: parsed.every(value => value !== null),
+    entered: parsed.reduce<bigint>((sum, value) => sum + BigInt(value ?? 0), 0n),
+    methodSplit: Object.fromEntries(methods.map(([key], index) => [key, parsed[index]])),
+    bankChannel: draft.bankChannel,
+  };
+}
+
 export function SellerReceipt({
   workspace,
   party,
@@ -25,6 +48,7 @@ export function SellerReceipt({
   postedOnly = false,
   disabled,
   onSave,
+  embedded,
 }: Readonly<{
   workspace: LotteryWorkspace;
   party: LotteryParty;
@@ -33,25 +57,19 @@ export function SellerReceipt({
   postedOnly?: boolean;
   disabled: boolean;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
+  embedded?: { draft: SellerReceiptDraft; onChange: (draft: SellerReceiptDraft) => void };
 }>) {
-  const methods=[...baseMethods,...(workspace.organization.paymentOptions?.upi?[["upiPaise","UPI"] as const]:[]),...(workspace.organization.paymentOptions?.cheque?[["chequePaise","Cheque"] as const]:[])];
-  const [bankChannel,setBankChannel]=useState("");
+  const methods = receiptMethods(workspace.organization);
   const language = useLotteryLanguage();
-  const l = (bn: string, en: string, hi: string) =>
-    inLanguage(language, bn, hi, en);
-  const [amounts, setAmounts] = useState({
-    cashPaise: "",
-    pwtPaise: "",
-    bankPaise: "",
-    upiPaise: "",
-    chequePaise: "",
-  });
+  const l = (bn: string, en: string, hi: string) => inLanguage(language, bn, hi, en);
+  const [localDraft, setLocalDraft] = useState(blankReceiptDraft);
+  const draft = embedded?.draft ?? localDraft;
+  const setDraft = embedded?.onChange ?? setLocalDraft;
+  const { amounts, bankChannel } = draft;
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [error, setError] = useState("");
-  const parsed = methods.map(([key]) => rupeesToPaise(amounts[key] || "0"));
-  const valid = parsed.every((v) => v !== null);
-  const entered = parsed.reduce<bigint>((sum, v) => sum + BigInt(v ?? 0), 0n);
+  const { valid, entered, methodSplit } = sellerReceiptInput(workspace.organization, draft);
   const totals = sellerDayBalance(workspace, party, day, bill, postedOnly);
   async function receive() {
     if (locked.current) {
@@ -68,11 +86,9 @@ export function SellerReceipt({
         direction: "RECEIPT",
         bankChannel,
         totalAmountPaise: entered.toString(),
-        methodSplit: Object.fromEntries(
-          methods.map(([key], i) => [key, parsed[i]]),
-        ),
+        methodSplit,
       });
-      setAmounts({ cashPaise: "", pwtPaise: "", bankPaise: "",upiPaise:"",chequePaise:"" });
+      setLocalDraft({...blankReceiptDraft, bankChannel});
     } catch (cause) {
       if (cause instanceof Error && cause.message === "SELLER_ENTRY_NOT_SAVED") {
         setError(l(
@@ -135,14 +151,14 @@ export function SellerReceipt({
                 placeholder="0.00"
                 value={amounts[key]}
                 onChange={(e) =>
-                  setAmounts({ ...amounts, [key]: e.target.value })
+                  setDraft({ ...draft, amounts: { ...amounts, [key]: e.target.value } })
                 }
               />
             </label>
           ))}
         </div>
-        <BankFolder organization={workspace.organization} value={bankChannel} onChange={setBankChannel}/>
-        <button
+        <BankFolder organization={workspace.organization} value={bankChannel} onChange={value => setDraft({ ...draft, bankChannel: value })}/>
+        {!embedded && <button
           type="button"
           disabled={!valid || entered <= 0n}
           onClick={() => void receive()}
@@ -150,7 +166,7 @@ export function SellerReceipt({
           {busy
             ? l("সেভ হচ্ছে…", "Saving…", "सहेज रहे हैं…")
             : l("আদায় সেভ করুন", "Save receipt", "प्राप्ति सहेजें")}
-        </button>
+        </button>}
       </fieldset>
       <div className="receipt-balance">
         <span>{l("ক্যারি ফরওয়ার্ড", "Carry forward", "आगे का शेष")}</span>

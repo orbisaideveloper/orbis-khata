@@ -1,6 +1,6 @@
 import { isAccountRecovery } from '../sync/account-recovery.ts';
 import {boundedGatewayBody,createIngressGuard,GatewayRejection,type AdmissionDecision} from './gateway-admission.ts';
-import {relayCommand} from '../customer-view/relay/model.ts';
+import {relayEndpointCommand} from '../customer-view/relay/gateway-wire.ts';
 import {shareCommand} from '../customer-view/contract.ts';
 import { profileCommand } from "../expense-profiles/model.ts";
 import {lotteryInput} from '../lottery/protocol.ts';
@@ -68,7 +68,7 @@ function pagedReportInput(input: Record<string, unknown>) {
 function validOperation(operation: unknown, input: Record<string, unknown>): operation is Operation {
     switch (operation) {
         case 'daily-ledger': return dailyWebInput(input);
-        case 'customer-relay': return relayCommand(input);
+        case 'customer-relay': return relayEndpointCommand(input);
         case 'drive-recovery':
             return id(input.actor) && (
                 input.action === 'read' && keys(input, ['actor', 'action']) ||

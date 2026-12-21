@@ -361,7 +361,23 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact. Populated Seller Sales identifies gross, net bill and ticket count as separate fields and never labels tickets as payable balance. Typing only autosaves a draft. Explicit Save posts the bill exactly once; a failed receipt preserves all receipt values and can be retried independently.",
+      "expected": "Tutorial is off by default and can be opened manually. Create Seller and Stockist and confirm scoped customer invite and cancellation/revocation. Typing does not post a draft or bill. One deliberate Save commits the seller bill. A failed receipt leaves entered split amounts unchanged; retry uses the same Save control. After reload gross, TDS, dated net bill, receipts, payment method balances, and opening balance exactly match the saved ledger, and no draft is left.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-review-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery dashboard, commission, ledger and archive actions keep the posted book unchanged",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Retain existing responsive receipt, payment and dashboard checks, narrow widths and font containment, owner exact statement and dated receipt detail, focus, net commission, posted history, commission periods and both edit links, TDS and bank folders, menu order, language/theme, tour opt-out, navigation, archive cancellation and restore of the same party, and inactive statement totals. Uses a separate case so its 90-second limit does not include full master creation, Save, retries and reload already exercised by central-lottery-01.",
       "profiles": [
         "central-mobile",
         "central-desktop"
