@@ -26,7 +26,9 @@ import { createAndroidHardwareRecordCodec } from '../offline-integration/android
 import { isLotteryRead, lotteryInput } from '../lottery/protocol'
 import { encryptFinancialBackup, inspectFinancialBackup } from '../sync/financial-backup'
 import { restoreSelectedBackupPostings, selectableBackupPostings } from '../sync/selected-backup-restore'
-import { stageLotteryPull } from '../sync/lottery-transfer'
+import { projectPhoneSellerRecovery } from '../lottery/seller-recovery-phone'
+import type { SellerRecoveryRequest } from '../lottery/seller-recovery-contract'
+import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
 import { failClosedIfMissingSnapshot } from './snapshot-policy'
 import {
@@ -684,6 +686,13 @@ export function saveNativeStatementRelay(actor: string, value: unknown, qaLink?:
     const snapshot = readDeviceLocalSnapshot()
     snapshot.workspaceEvents[relayWorkspaceKey(qaLink)] = { payload: '', result: structuredClone(value) }
     restoreDeviceLocalSnapshot(snapshot)
+  })
+}
+export function readNativeSellerRecovery(actor: string, request: SellerRecoveryRequest) {
+  return ordered(() => {
+    if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const saved = readDeviceLocalSnapshot().workspaceEvents[lotteryStateKey]?.result
+    return projectPhoneSellerRecovery(saved, request)
   })
 }
 export function readNativeStatementSource(actor: string, scope: import('../customer-view/relay/model').Scope, rich = false): Promise<import('../customer-view/relay/model').Dataset> {

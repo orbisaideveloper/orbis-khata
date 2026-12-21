@@ -274,6 +274,18 @@
       ],
       "reason": "The separate QA HTTP/SQL path needs environment/phone acceptance; existing accounting and Customer View stay unchanged. A signed APK must only use this private route, and SQL must not be packaged.",
       "writes": true
+    },
+    {
+      "id": "KH-AND-LEGACY-SELLER-RECOVERY-01",
+      "area": "Khata Test upgrade: legacy Seller working copy",
+      "flow": "Upgrade without uninstall. Offline compare the existing 19 December Seller bill against the phone ledger. Confirm only if identical, or explicitly archive the older working copy; the existing ₹500 receipt and recorded bill must remain. Review the 21 December failed working copy separately; do not auto-post it. Save a deliberate sample one time and reopen the app; connect only for the approved Test Seller statement delivery.",
+      "status": "blocked",
+      "source": "src/lottery/seller-recovery-phone.test.ts",
+      "browserEvidence": [
+        "central-lottery-01"
+      ],
+      "reason": "Requires a new signed upgrade and owner device verification. The local fixture proves route isolation and selected archive behavior only.",
+      "writes": true
     }
   ]
 }

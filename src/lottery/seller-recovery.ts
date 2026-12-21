@@ -1,3 +1,4 @@
+import { androidLocalFirst } from '../native-local/route';
 import { readOnlineSellerRecovery } from '../accounting/api';
 import { validateRecoverySnapshot, type SellerRecoverySnapshot, type RecoverySale, type SellerRecoveryRequest } from './seller-recovery-contract';
 import { accountingBusinessDate } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingBusinessDate';
@@ -10,7 +11,14 @@ type Context = { scope: AccountingLocalScope; store: LotteryAccountingLocalStore
   read: () => Promise<Pick<SellerRecoverySnapshot, 'organization' | 'draftSales' | 'sales'>>; active: () => boolean; beforeResolve?: () => void };
 
 /** Reads just this party/day and the locally referenced bill, never the full export. */
+export function usesPhoneSellerRecovery() {
+  return import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
+}
+
 export async function readSellerRecoveryWorkspace(actor: string, request: SellerRecoveryRequest): Promise<SellerRecoverySnapshot> {
+  if (usesPhoneSellerRecovery()) {
+    return (await import('../native-local/runtime')).readNativeSellerRecovery(actor, request);
+  }
   const payload = await readOnlineSellerRecovery(actor, request) as { actor?: string; version?: number; snapshot: SellerRecoverySnapshot };
   if (payload?.actor !== actor || payload.version !== 1) throw new Error('RECOVERY_SCOPE_INVALID');
   validateRecoverySnapshot(payload.snapshot, request);
@@ -59,7 +67,14 @@ export async function recoverSellerEntry(context: Context, displayed: Accounting
   const operation = await store.getSellerSyncOperation(scope, current.occurredAt, current.partyId);
   const workspace = await context.read();
   if (!active() || workspace.organization.id !== scope.organizationId || workspace.organization.userLedgerStorage !== 'CLOUD') throw new Error('RECOVERY_SCOPE_INVALID');
+  const phoneOnly = usesPhoneSellerRecovery();
   const sale = serverRow(workspace, current, mode === 'retry');
+  // Khata Test only: verify an existing local posting or archive the old working
+  // operation with confirmation. This lane never replays an old cloud draft.
+  if (phoneOnly && mode !== 'discard' &&
+      (mode !== 'retry' || !sale || sale.status !== 'POSTED' || !sameValues(sale, current.row))) {
+    throw new Error('RECOVERY_PHONE_NOT_CONFIRMED');
+  }
   if (mode === 'keep-local') await keepPhoneValues(context, current, operation, sale, reviewed);
   if (mode === 'retry' && (!sale || !sameValues(sale, current.row))) {
     validateRetry(current, operation, sale);

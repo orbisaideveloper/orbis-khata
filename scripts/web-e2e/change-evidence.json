@@ -1828,19 +1828,23 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "150630ba21a273a3e36c750ed608a1f36b8f7c38",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. Store QA statements under a distinct validated link-specific native snapshot key; the ordinary statement cache is unchanged.",
+      "blob": "ee1bc4502452b17653f3feda2362701e59ffbae2",
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
-        "central-statement-relay-publish-01"
+        "central-statement-relay-publish-01",
+        "central-lottery-01",
+        "DB-RELAY-01"
       ],
       "tests": [
         "src/native-local/runtime.test.ts",
         "src/customer-view/relay/gateway-wire.test.ts",
-        "src/customer-view/relay/storage.test.ts"
+        "src/customer-view/relay/storage.test.ts",
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/SellerRecoveryActions.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
+      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged."
     },
     "src/accounting/api.ts": {
       "blob": "097e2ed7ef5b44702f14a308f09cb26d82b262de",
@@ -2929,20 +2933,23 @@
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/lottery/LotterySyncDetails.tsx": {
-      "behavior": "Device working-copy labels, cloud pending counts, safe failure reasons and posted status stay distinct from customer delivery.",
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
       "scenarios": [
         "central-lottery-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "DB-RELAY-01"
       ],
       "tests": [
         "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/seller-recovery.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/seller-receipt-order.test.tsx"
+        "src/lottery/seller-receipt-order.test.tsx",
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/SellerRecoveryActions.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation.",
-      "blob": "4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
+      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
+      "blob": "934232920cbc165aa7b12e48afd066cb16dcb8c2"
     },
     "src/lottery/SellerReceipt.tsx": {
       "blob": "f8141da2383af86716d055225af2acad054329be",
@@ -3192,6 +3199,48 @@
       "syncImpact": "NONE",
       "syncReason": "Private statement path only; no book sync or Sync v2.",
       "blob": "938f0f300bcaa1d71f8b3abf3ba0b95303c8c55a"
+    },
+    "src/lottery/SellerRecoveryActions.tsx": {
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-RELAY-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/SellerRecoveryActions.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
+      "blob": "5cc6baaabe00a2dc24ee32c7af1af88183e8267b"
+    },
+    "src/lottery/seller-recovery.ts": {
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-RELAY-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/SellerRecoveryActions.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
+      "blob": "8eec5f3dcfd641151867881831677e3c6b821fe8"
+    },
+    "src/lottery/seller-recovery-phone.ts": {
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "scenarios": [
+        "central-lottery-01",
+        "DB-RELAY-01"
+      ],
+      "tests": [
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/SellerRecoveryActions.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
+      "blob": "a1fe14d66e7531d39e57f15b64239e8ff8c9170d"
     }
   }
 }
