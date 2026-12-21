@@ -19,14 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 2
+          fetch-depth: 5
           persist-credentials: false
       - name: Verify the exact reviewed source and one workflow change
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse 'HEAD^^{tree}')" = c78ba4de1a9c175535f4327d8a354c52b6b9bab0
-          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/android-khata-single-link-test.yml
+          reviewed="1e311745fa0829c6fa2ef347bca947f5b5a9894d"
+          git merge-base --is-ancestor "$reviewed" HEAD
+          test "$(git rev-parse "${reviewed}^{tree}")" = c78ba4de1a9c175535f4327d8a354c52b6b9bab0
+          test "$(git diff --name-only "$reviewed" HEAD)" = .github/workflows/android-khata-single-link-test.yml
           tree="$(git rev-parse 'HEAD^{tree}')"
           printf 'KHATA_QA_APPROVED_TREE=%s\nKHATA_QA_RELAY_VERIFIED_TREE=%s\n' "$tree" "$tree" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v6
@@ -43,7 +45,19 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Install Android SDK and source dependencies
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -f "$sdk/platforms/android-36/android.jar" || ! -x "$sdk/build-tools/36.0.0/zipalign" ]]; then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then
+              manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager -print | sort -V | tail -1)"
+            fi
+            test -x "$manager"
+            "$manager" --sdk_root="$sdk" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+          test -f "$sdk/platforms/android-36/android.jar"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund
       - name: Verify private HTTP route and scoped SQL before signing
         run: |
