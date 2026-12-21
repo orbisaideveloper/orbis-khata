@@ -1,0 +1,72 @@
+name: Khata Test signed APK (one-link QA)
+on:
+  push:
+    branches: ['tablet-test/lottery-v2-relay-20261221']
+    paths: ['.github/workflows/android-khata-single-link-test.yml']
+permissions:
+  contents: read
+concurrency:
+  group: khata-signed-single-link-test
+  cancel-in-progress: false
+jobs:
+  test-apk:
+    if: github.repository == 'orbisaideveloper/orbis-khata' && github.ref == 'refs/heads/tablet-test/lottery-v2-relay-20261221'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_KHATA_QA_STATEMENT_URL: https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay
+      VITE_ORBIS_CUSTOMER_API_URL: https://orbis-admin-staging.onrender.com
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact reviewed source and one workflow change
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^^{tree}')" = c78ba4de1a9c175535f4327d8a354c52b6b9bab0
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/android-khata-single-link-test.yml
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          printf 'KHATA_QA_APPROVED_TREE=%s\nKHATA_QA_RELAY_VERIFIED_TREE=%s\n' "$tree" "$tree" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install Android SDK and source dependencies
+        run: |
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          npm ci --no-audit --no-fund
+      - name: Verify private HTTP route and scoped SQL before signing
+        run: |
+          node scripts/verify-qa-private-http.mjs
+          node scripts/verify-qa-private-sql.mjs
+      - name: Build and verify the stable signed Khata Test upgrade
+        env:
+          KHATA_TABLET_STORE_B64: ${{ secrets.KHATA_TABLET_STORE_B64 }}
+          KHATA_TABLET_SIGN_PASSWORD: ${{ secrets.KHATA_TABLET_SIGN_PASSWORD }}
+        run: bash scripts/khata-test-signed-apk.sh
+      - name: Export installable APK and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p apk-delivery
+          apk=android/app/build/outputs/apk/tabletTest/app-tabletTest.apk
+          cp "$apk" apk-delivery/Khata-Test-1.0.4-test.apk
+          if unzip -Z1 "$apk" | grep -E '(^|/)(khata-single-link-qa[^/]*|qa-edge[^/]*)\.(sql|mjs)$'; then
+            echo 'Unexpected server-only file in the APK'; exit 1
+          fi
+          (cd apk-delivery && sha256sum Khata-Test-1.0.4-test.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: khata-test-signed-${{ github.sha }}
+          path: apk-delivery
+          if-no-files-found: error
+          retention-days: 14
