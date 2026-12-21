@@ -229,7 +229,14 @@ test('Android bridge opens exact draw PDFs without a browser while keeping the s
       {date, slot:'8pm', officialUrl:'https://nagalandlotteries.com/old_results/EN201126.PDF', sambadUrl:'https://sambad.com/api-files/lottery-sambad-8pm-20-11-2026-HlMwJS.pdf'},
     ],
   }
-  await page.route(raw, route => route.fulfill({json:data}))
+  // The Android adapter contract must not depend on the changing public feed,
+  // browser network health, or the bundled seed's rolling 30-day window.
+  await page.addInitScript(feed => {
+    localStorage.setItem('orbis.public-lottery-documents.v1', JSON.stringify(feed))
+  }, data)
+  await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({
+    json: route.request().url() === raw ? data : { schema: 1, results: [sample] },
+  }))
   await page.route('https://data.example.test/**', route => route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'content-type'},json:{date:'2026-11-21',slot:'8pm',sambadUrl:null,video:null}}))
   const seen: string[] = []
   page.on('popup', popup => {seen.push(popup.url())})
