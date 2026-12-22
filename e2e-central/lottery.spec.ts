@@ -1,5 +1,5 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
-import {test,expect,type Page,type Request,type Frame} from '@playwright/test';
+import {test,expect,type Page,type Request} from '@playwright/test';
 import {runLottery,type LotteryInput} from '../src/lottery/service';
 // Exercise the same bundled application as the recovery and statement journeys.
 // The fixture derives CORS and session storage from this origin.
@@ -243,23 +243,33 @@ test('independent lottery creates masters and verifies scoped customer link life
 async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Promise<unknown>,newDocument=false){
  let generation=0;
  const requestGeneration=new WeakMap<Request,number>();
- const onNavigation=(frame:Frame)=>{if(frame===page.mainFrame())generation++;};
- const onRequest=(request:Request)=>{requestGeneration.set(request,generation);};
- page.on('framenavigated',onNavigation);
+ // SPA history.pushState is not a new document. Chromium's Page.frameNavigated
+ // carries the actual document loader, unlike the general Playwright event.
+ const session=newDocument?await page.context().newCDPSession(page):undefined;
+ if(session){
+  await session.send('Page.enable');
+  let loader=(await session.send('Page.getFrameTree')).frameTree.frame.loaderId;
+  session.on('Page.frameNavigated',({frame})=>{
+   if(!frame.parentId&&frame.loaderId!==loader){loader=frame.loaderId;generation++;}
+  });
+ }
+ const onRequest=(request:Request)=>{
+  if(request.frame()===page.mainFrame())requestGeneration.set(request,generation);
+ };
  page.on('request',onRequest);
- const expectedGeneration=newDocument?1:0;
  let organization: {id:string;name:string}|undefined;
  try {
   const [response]=await Promise.all([
    page.waitForResponse(async response=>{
     const request=response.request();
-    if(requestGeneration.get(request)!==expectedGeneration||generation!==expectedGeneration||
+    const started=requestGeneration.get(request);
+    if(started===undefined||started!==generation||(newDocument&&generation===0)||
        request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
     const body=request.postDataJSON();
     if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==organizationId)return false;
     expect(response.ok()).toBe(true);
     const result=await response.json();
-    if(generation!==expectedGeneration)return false;
+    if(generation!==started)return false;
     organization=result.data.organization;
     return true;
    }),
@@ -270,8 +280,8 @@ async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Pr
   await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
   await expect(page.getByLabel('Accounting organization')).toHaveValue(organizationId);
  } finally {
-  page.off('framenavigated',onNavigation);
   page.off('request',onRequest);
+  await session?.detach();
  }
 }
 
