@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+const androidAcceptance=JSON.parse(readFileSync(new URL('../tests/registry/android-acceptance.json',import.meta.url),'utf8')) as {cases:{id:string}[]}
+// Registry is the independent expected contract; the real runner must execute every mapped oracle.
+const expectedOracleIds=androidAcceptance.cases.filter(row=>row.id.startsWith('KH-AND-OQE-ORACLE-')).map(row=>row.id)
 const harness='/e2e-central/fixtures/qa-components.html'
 const historyKey='orbis.khata.test-only.fixture-history.v1'
 
@@ -26,10 +30,13 @@ test('QA quality panel retains real fixture history, copies report and resets on
   const first=await report(page)
   expect(first.result.fixtureStatus).toBe('PASS')
   expect(first.result.results).toHaveLength(10)
-  expect(first.advancedOracle).toHaveLength(8)
-  expect(first.advancedOracle.every((row:{verdict:string;checks:unknown[];scope:string})=>row.verdict==='PASS'&&row.checks.length>0&&row.scope==='SYNTHETIC_PRODUCT_ORACLE')).toBe(true)
-  expect(first.result.coverage.cases.filter((row:{id:string;verdict:string})=>row.id.startsWith('KH-AND-OQE-ORACLE-')&&row.verdict==='PASS')).toHaveLength(8)
-  expect(first.qualityGates.catalogue.implementedInApp).toBe(10)
+  expect(new Set(expectedOracleIds).size).toBe(expectedOracleIds.length)
+  expect(expectedOracleIds.length).toBeGreaterThanOrEqual(13)
+  expect(first.advancedOracle.map((row:{id:string})=>row.id)).toEqual(expectedOracleIds)
+  expect(first.advancedOracle.every((row:{verdict:string;checks:{field:string;expected:string;actual:string}[];scope:string})=>row.verdict==='PASS'&&row.checks.length>0&&row.checks.every(check=>check.field&&check.actual===check.expected)&&row.scope==='SYNTHETIC_PRODUCT_ORACLE')).toBe(true)
+  expect(first.result.coverage.cases.filter((row:{id:string;verdict:string})=>row.id.startsWith('KH-AND-OQE-ORACLE-')&&row.verdict==='PASS').map((row:{id:string})=>row.id).sort()).toEqual([...expectedOracleIds].sort())
+  expect(first.qualityGates.catalogue.implementedInApp).toBe(expectedOracleIds.length+2)
+  expect(first.qualityGates.mappingGate).toBe('PASS')
   expect(first.result.coverage.releaseGate).toBe('FAIL')
   expect(first.history.currentSaved).toBe(true)
   await expect(page.getByLabel('Diagnostic report')).toHaveAttribute('readonly','')
@@ -50,6 +57,9 @@ test('QA quality panel retains real fixture history, copies report and resets on
   const second=await report(page)
   expect(second.result.seed).toBeGreaterThan(first.result.seed)
   expect(second.history.verifiedPriorRuns).toBe(1)
+  expect(second.history.advancedVerifiedPriorRuns).toBe(1)
+  expect(second.advancedOracle.map((row:{id:string})=>row.id)).toEqual(expectedOracleIds)
+  expect(second.advancedOracle.every((row:{verdict:string})=>row.verdict==='PASS')).toBe(true)
   expect(second.history.retainedRuns).toBe(2)
   const prior=await page.evaluate(key=>localStorage.getItem(key),historyKey)
   page.once('dialog',dialog=>dialog.dismiss())
