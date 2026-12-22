@@ -1,5 +1,5 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type Request,type Frame} from '@playwright/test';
 import {runLottery,type LotteryInput} from '../src/lottery/service';
 // Exercise the same bundled application as the recovery and statement journeys.
 // The fixture derives CORS and session storage from this origin.
@@ -238,26 +238,46 @@ test('independent lottery creates masters and verifies scoped customer link life
  await verifyDailyTransactions(page,fixture);
 });
 
-// The launcher and document load finish before the account and local rows resolve.
-// Arm the listener before navigation so a fast workspace response cannot be missed.
-async function expectRestoredLottery(page:Page,open:()=>Promise<unknown>){
- const [response]=await Promise.all([
-  page.waitForResponse(response=>{
-   const request=response.request();
-   if(request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
-   const body=request.postDataJSON();
-   return body.operation==='lottery'&&body.input?.method==='getWorkspace';
-  }),
-  open(),
- ]);
- expect(response.ok()).toBe(true);
- expect((await response.json()).data.organization.name).toBe('Independent lottery');
- await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
+// Read the matching response body while it still exists. Requests from the
+// previous document may finish during reload; they cannot prove new UI readiness.
+async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Promise<unknown>,newDocument=false){
+ let generation=0;
+ const requestGeneration=new WeakMap<Request,number>();
+ const onNavigation=(frame:Frame)=>{if(frame===page.mainFrame())generation++;};
+ const onRequest=(request:Request)=>{requestGeneration.set(request,generation);};
+ page.on('framenavigated',onNavigation);
+ page.on('request',onRequest);
+ const expectedGeneration=newDocument?1:0;
+ let organization: {id:string;name:string}|undefined;
+ try {
+  const [response]=await Promise.all([
+   page.waitForResponse(async response=>{
+    const request=response.request();
+    if(requestGeneration.get(request)!==expectedGeneration||generation!==expectedGeneration||
+       request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
+    const body=request.postDataJSON();
+    if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==organizationId)return false;
+    expect(response.ok()).toBe(true);
+    const result=await response.json();
+    if(generation!==expectedGeneration)return false;
+    organization=result.data.organization;
+    return true;
+   }),
+   open(),
+  ]);
+  expect(response.ok()).toBe(true);
+  expect(organization).toMatchObject({id:organizationId,name:'Independent lottery'});
+  await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
+  await expect(page.getByLabel('Accounting organization')).toHaveValue(organizationId);
+ } finally {
+  page.off('framenavigated',onNavigation);
+  page.off('request',onRequest);
+ }
 }
 
-async function openSeededLottery(page:Page){
+async function openSeededLottery(page:Page,organizationId:string){
  await page.goto('/');
- await expectRestoredLottery(page,()=>page.locator('[data-workspace-card="lottery"] button.module').click());
+ await expectRestoredLottery(page,organizationId,()=>page.locator('[data-workspace-card="lottery"] button.module').click());
 }
 
 async function postedLotteryFixture(page:Page,baseURL:string|undefined){
@@ -276,7 +296,7 @@ async function postedLotteryFixture(page:Page,baseURL:string|undefined){
   ['17000',{cashPaise:'10000',bankPaise:'5000',pwtPaise:'2000'}],
   ['3000',{cashPaise:'3000'}],
  ] as const)await seed('recordPayment',{organizationId,partyId:seller.id,occurredAt,direction:'RECEIPT',totalAmountPaise,methodSplit});
- await openSeededLottery(page);
+ await openSeededLottery(page,organizationId);
  return fixture;
 }
 
@@ -287,7 +307,7 @@ test('lottery saves daily formulas, retries split receipt and restores after rel
  const {id:organizationId}=await seed('createOrganization',{name:'Independent lottery'});
  await seed('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000',openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'});
  await seed('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900',openingBalancePaise:'25000',openingBalanceDate:'2026-10-29'});
- await openSeededLottery(page);
+ await openSeededLottery(page,organizationId);
  await verifyDailyTransactions(page,fixture);
  // Reconcile the UI against receipts just entered, without replacing the book.
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
@@ -298,6 +318,7 @@ test('lottery saves daily formulas, retries split receipt and restores after rel
 
 async function verifyDailyTransactions(page:Page,fixture:Awaited<ReturnType<typeof lotteryBrowserFixture>>){
  const {customer,methods,readState,failNext}=fixture;
+ const organizationId=await page.getByLabel('Accounting organization').inputValue();
  const tabs=page.getByLabel('Accounting workspace sections');
  await tabs.getByRole('button',{name:'Daily entry',exact:true}).click();await page.getByRole('button',{name:'Stockist Purchase',exact:true}).click();
  await page.getByLabel('Test stockist purchase', {exact:true}).fill('100');await page.getByLabel('Test stockist commission amount').fill('40');await page.getByRole('button',{name:'Save table',exact:true}).click();
@@ -330,7 +351,7 @@ async function verifyDailyTransactions(page:Page,fixture:Awaited<ReturnType<type
  const receipt=await confirmed;expect(receipt.ok()).toBe(true);expect((await receipt.json()).data.payment.totalAmountPaise).toBe('3000');
  await expect(page.getByLabel('Payment Cash',{exact:true})).toHaveValue('');
  expect(methods.filter(m=>m==='recordPayment')).toHaveLength(3);
- await expectRestoredLottery(page,()=>page.reload());
+ await expectRestoredLottery(page,organizationId,()=>page.reload(),true);
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click();await expect(page.getByLabel('Test seller dispatch',{exact:true})).toHaveValue('100');
  const result=await runLottery(readState(),{method:'getWorkspace',payload:{organizationId:(await runLottery(readState(),{method:'listOrganizations',payload:{}},customer.orbisIdentityId)).result[0].id}},customer.orbisIdentityId,()=>new Date('2026-10-30T10:00:00Z'));
  expect(result.result.draftSales).toHaveLength(0);expect(result.result.sales[0]).toMatchObject({grossSalesPaise:'80000',tdsPaise:'80',netPayablePaise:'76080'});expect(result.result.payments).toHaveLength(2);expect(result.result.payments.some((p:any)=>p.methodSplit.pwtPaise==='2000'&&p.methodSplit.cashPaise==='10000'&&p.methodSplit.bankPaise==='5000')).toBe(true);expect(result.result.summary.methodBalances).toMatchObject({cashPaise:'13000',bankPaise:'5000',pwtPaise:'2000'});expect(result.result.parties.find((p:any)=>p.name==='Test seller').openingBalancePaise).toBe('50000');
@@ -474,6 +495,7 @@ test('lottery commission periods and seller ledger reconcile the posted book',as
 test('lottery TDS payment settings tutorial and module navigation retain the account',async({page,baseURL})=>{
  test.setTimeout(90000);
  await postedLotteryFixture(page,baseURL);
+ const organizationId=await page.getByLabel('Accounting organization').inputValue();
  const header=page.locator('header.module-heading');
  const guide=page.getByRole('complementary',{name:'Lottery accounts guide',exact:true});
  await header.getByLabel('More options').click();
@@ -492,8 +514,8 @@ test('lottery TDS payment settings tutorial and module navigation retain the acc
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await expect(header).toBeVisible();
  await expect(guide).toHaveCount(0);
- await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Khata/}).click();await expect(page.getByRole('region',{name:'Khata Boi',exact:true})).toBeVisible();await page.locator('.module-picker summary').click();await expectRestoredLottery(page,()=>page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/^Lottery$/}).click());
- await header.getByLabel('More options').click();await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'New · blue'}).click();await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');await page.screenshot({path:test.info().outputPath('new-blue-lottery.png'),fullPage:true});await header.getByLabel('More options').click();await header.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();await expectRestoredLottery(page,()=>page.locator('[data-workspace-card="lottery"] button.module').click());
+ await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Khata/}).click();await expect(page.getByRole('region',{name:'Khata Boi',exact:true})).toBeVisible();await page.locator('.module-picker summary').click();await expectRestoredLottery(page,organizationId,()=>page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/^Lottery$/}).click());
+ await header.getByLabel('More options').click();await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'New · blue'}).click();await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');await page.screenshot({path:test.info().outputPath('new-blue-lottery.png'),fullPage:true});await header.getByLabel('More options').click();await header.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();await expectRestoredLottery(page,organizationId,()=>page.locator('[data-workspace-card="lottery"] button.module').click());
  expect(await page.locator('.lottery-module').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
 
