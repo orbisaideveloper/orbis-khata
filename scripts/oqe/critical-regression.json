@@ -55,6 +55,7 @@
     "src/sync/lottery-transfer.test.ts",
     "tests/android/khata-test-signing-preflight.test.ts",
     "tests/daily-ledger/oqe-native-fixture.test.ts",
+    "tests/lottery/host-populated-upgrade.test.ts",
     "tests/lottery/lottery-accounting-service.test.ts",
     "tests/lottery/native-recurring-sqlite.test.ts",
     "tests/omair/financial-recovery-observation.test.ts"

@@ -34,7 +34,7 @@ export async function runLottery(
   if (input.method === 'getWorkspace' && input.payload.view === compactWorkspace) {
     const workspace = await store.client.$transaction(() =>
       service.getWorkspace({ organizationId: input.payload.organizationId }, { includeHistory: false }));
-    return { result: { ...workspace, historyView: compactWorkspace }, state: encodeLottery(store.snapshot()), changes: store.changes() };
+    return { result: { ...workspace, historyView: compactWorkspace, serviceCapabilities: { sellerAtomicSaveV1: true } }, state: encodeLottery(store.snapshot()), changes: store.changes() };
   }
   // Original cloud/device preference is honored by the copied local projection.
   const result = await store.client.$transaction(async () => {
@@ -79,7 +79,7 @@ export async function runLottery(
     }
     return result;
   });
-  return { result: serialize(result), state: encodeLottery(store.snapshot()), changes: store.changes() };
+  return { result: serialize(input.method === "getWorkspace" ? { ...result, serviceCapabilities: { sellerAtomicSaveV1: true } } : result), state: encodeLottery(store.snapshot()), changes: store.changes() };
 }
 
 function checkedObject(value: unknown): Record<string, unknown> {

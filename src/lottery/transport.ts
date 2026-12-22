@@ -76,16 +76,43 @@ async function lotterySession(): Promise<string | Response> {
  }
 }
 
+// Ordinary older gateways cannot safely process a combined financial write.
+// Only an exact successful read from the current owner/workspace advertises it.
+// A new read invalidates the previous capability; never retry as two writes.
+let advertisedAtomic: {owner:string;organizationId:string}|undefined;
+let workspaceGeneration=0;
+let capabilityOwner:string|undefined;
+function hasAtomicCapability(result:unknown,organizationId:unknown) {
+ if(!result||typeof result!=='object'||typeof organizationId!=='string')return false;
+ const value=result as {organization?:{id?:unknown};serviceCapabilities?:{sellerAtomicSaveV1?:unknown}};
+ return value.organization?.id===organizationId&&value.serviceCapabilities?.sellerAtomicSaveV1===true;
+}
+function combinedOrganization(payload:Record<string,unknown>) {
+ const bill=payload.bill;
+ return bill&&typeof bill==='object'&&'organizationId' in bill?bill.organizationId:undefined;
+}
 export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Response>{
  const route=resolveRoute(path,init);
  const owner=await lotterySession();
- if(typeof owner!=='string')return owner;
+ if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
+ const local=androidLocalFirst();
+ if(capabilityOwner!==owner||local){advertisedAtomic=undefined;capabilityOwner=owner;workspaceGeneration++;}
+ const workspaceRead=!local&&route.method==='getWorkspace';
+ const generation=workspaceRead?++workspaceGeneration:workspaceGeneration;
+ if(workspaceRead)advertisedAtomic=undefined;
+ if(!local&&route.method==='saveDailySellerWithReceipt'&&
+    (!advertisedAtomic||advertisedAtomic.owner!==owner||advertisedAtomic.organizationId!==combinedOrganization(route.payload))){
+  return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
+ }
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
  let operationId:string|undefined;
  if(!read){const signature=JSON.stringify(route.payload);let pending;try{pending=JSON.parse(sessionStorage.getItem(key)??'null');}catch{/* Use a fresh operation if storage is unavailable. */}operationId=pending?.signature===signature?pending.id:crypto.randomUUID();sessionStorage.setItem(key,JSON.stringify({id:operationId,signature}));}
  try{
   const result=await requestKhata<unknown>('lottery',{...route,...(operationId?{operationId}:{})});
   const response=lotteryResponse(route.method,result);
+  if(workspaceRead&&generation===workspaceGeneration&&response.ok&&hasAtomicCapability(result,route.payload.organizationId)){
+   advertisedAtomic={owner,organizationId:String(route.payload.organizationId)};
+  }
   if(response.ok&&!read){
    sessionStorage.removeItem(key);
    notifyLotteryStatement(owner,route.method);

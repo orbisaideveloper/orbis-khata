@@ -108,8 +108,8 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "f73ea4d02409255a0f50c9033673da7fe4d0ad57",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
+      "blob": "76e6920221f966f0d5d3fcfc2a49bc1fe75582d8",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
@@ -427,8 +427,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "1be9a337a277b1aef2f1ca8dab12743258ca623b",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
+      "blob": "5e4f5bc094ca45c0f18f83bb51b411f626c1bd7d",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -2706,8 +2706,8 @@
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery/transport.ts": {
-      "blob": "6541a57e3c9863e5c10f39e7957f41ee59b0ad74",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
+      "blob": "8b20b2e387a496e6ac64194743f51759fc778e6e",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
@@ -2756,13 +2756,14 @@
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts": {
-      "blob": "94f6a09358466bf5820b6e804ad661269f6329d2",
-      "behavior": "Recognize additive archived history separate from the active party list.",
+      "blob": "309d228e835586014c6b595c4e3e5acd30c9a111",
+      "behavior": "Recognize additive archived history separate from the active party list. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
         "central-lottery-01"
       ],
       "tests": [
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."

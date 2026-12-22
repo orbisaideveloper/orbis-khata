@@ -301,6 +301,7 @@ interface LotteryCustomerBill {
 
 export interface LotteryWorkspace {
   historyView?: 'compact-v1';
+  serviceCapabilities?: { sellerAtomicSaveV1?: true };
   organization: LotteryOrganization;
   parties: LotteryParty[];
   archivedParties?: LotteryParty[];

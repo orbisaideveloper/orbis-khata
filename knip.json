@@ -19,7 +19,8 @@
     "scripts/verify-lottery-offline-online-local.mjs",
     "scripts/verify-qa-private-http.mjs",
     "scripts/verify-qa-private-sql.mjs",
-    "supabase/functions/orbis-khata-test-relay/index.ts"
+    "supabase/functions/orbis-khata-test-relay/index.ts",
+    "scripts/oqe/host-populated-upgrade.mjs"
   ],
   "playwright": {
     "config": [

@@ -358,6 +358,8 @@ it('commits a matched seller bill and receipt together, rejects an alternate pay
  expect(saved.payment).toMatchObject({partyId:seller.id,direction:'RECEIPT',totalAmountPaise:'200'})
  await expect(run('saveDailySellerWithReceipt',{bill,receipt})).rejects.toThrow('SELLER_FINAL_CONFLICT')
  const book=await run('getWorkspace',{organizationId:org})
+ expect(book.serviceCapabilities).toEqual({sellerAtomicSaveV1:true})
+ expect((await run('getWorkspace',{organizationId:org,view:'compact-v1'})).serviceCapabilities).toEqual({sellerAtomicSaveV1:true})
  expect(book.sales).toHaveLength(1)
  expect(book.payments).toHaveLength(1)
  expect(book.draftSales).toHaveLength(0)
