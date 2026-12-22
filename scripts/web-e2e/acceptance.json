@@ -361,7 +361,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "independent lottery creates masters and verifies scoped customer link lifecycle",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Tutorial default off and manual open; Seller and Stockist creation, scoped customer invitation and cancellation/revocation, unrelated recipient privacy.",
+      "expected": "Tutorial default off and manual open; Seller and Stockist creation, scoped customer invitation and cancellation/revocation, unrelated recipient privacy. Continue with these same masters through daily entry, receipt retry and reload reconciliation.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -377,7 +377,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "lottery saves daily formulas, retries split receipt and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft.",
+      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft. Return to Dashboard for ₹200 combined and ₹130 cash.",
       "profiles": [
         "central-mobile",
         "central-desktop"
