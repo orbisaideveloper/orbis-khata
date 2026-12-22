@@ -17,3 +17,10 @@ test('selects current failed response for assertion rather than masking with pri
  assert.equal(currentWorkspaceRead([failure,read('book',2001,{httpStatus:200})],'book',2000),failure)
  assert.throws(()=>currentWorkspaceRead([], 'book', NaN),/ORIGIN_INVALID/)
 })
+
+test('a newer pending attempt does not allow the previous success to qualify',()=>{
+ const success=read('book',2001,{order:1,httpStatus:200})
+ assert.equal(currentWorkspaceRead([success,read('book',NaN,{order:2,pending:true})],'book',2000),null)
+ assert.equal(currentWorkspaceRead([success,read('book',2010,{order:2,pending:true})],'book',2000),null)
+ assert.equal(currentWorkspaceRead([success,read('book',1900,{order:0,pending:true})],'book',2000),success)
+})

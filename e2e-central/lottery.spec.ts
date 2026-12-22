@@ -242,35 +242,49 @@ test('independent lottery creates masters and verifies scoped customer link life
 // Capture HTTP status and body on the response event, not after navigation.
 // Correlate with the *new document's* epoch and exact organization rather than
 // racing CDP loader events against separate Playwright request events.
-type WorkspaceRead = {organizationId:string;startedAt:number;httpStatus:number;organization?:{id:string;name:string};error?:string}
+type WorkspaceRead = {organizationId:string;startedAt:number;order:number;pending:boolean;httpStatus?:number;organization?:{id:string;name:string};error?:string}
+// The fixture fixes Date for accounting. Read the real document epoch from
+// Chromium's isolated execution world, unaffected by Playwright's page clock.
+async function nativeDocumentOrigin(page:Page){
+ const session=await page.context().newCDPSession(page);
+ try{
+  const {frameTree}=await session.send('Page.getFrameTree');
+  const {executionContextId}=await session.send('Page.createIsolatedWorld',{frameId:frameTree.frame.id,worldName:'oqe-document-epoch'});
+  const {result}=await session.send('Runtime.evaluate',{expression:'performance.timeOrigin',contextId:executionContextId,returnByValue:true});
+  if(typeof result.value!=='number'||!Number.isFinite(result.value)||result.value<=0)throw Error('WORKSPACE_NATIVE_DOCUMENT_ORIGIN_INVALID');
+  return result.value;
+ }finally{await session.detach();}
+}
 async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Promise<unknown>,newDocument=false){
  const reads:WorkspaceRead[]=[];
- const issued=new WeakSet<Request>();
- const previousOrigin=newDocument?await page.evaluate(()=>performance.timeOrigin):0;
+ const issued=new WeakMap<Request,WorkspaceRead>();
+ const previousOrigin=newDocument?await nativeDocumentOrigin(page):0;
  const onRequest=(request:Request)=>{
-  if(request.method()!=='POST'||request.url()!=='https://data.example.test/khata'||request.serviceWorker())return;
-  if(request.frame()===page.mainFrame())issued.add(request);
- };
- const onResponse=(response:Response)=>{
-  const request=response.request();
-  if(!issued.has(request))return;
+  if(request.method()!=='POST'||request.url()!=='https://data.example.test/khata'||request.serviceWorker()||request.frame()!==page.mainFrame())return;
   const body=request.postDataJSON();
   if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==organizationId)return;
-  const record:WorkspaceRead={organizationId,startedAt:request.timing().startTime,httpStatus:response.status()};
-  // Preserve unsuccessful actual responses; a newer error must not be hidden
-  // by a previous successful read. A navigated-away body remains failed evidence.
-  void response.json().then(result=>{record.organization=result.data?.organization;reads.push(record);},
-    ()=>{record.error='WORKSPACE_RESPONSE_BODY_UNAVAILABLE';reads.push(record);});
+  const record:WorkspaceRead={organizationId,startedAt:request.timing().startTime,order:reads.length,pending:true};
+  issued.set(request,record);reads.push(record);
  };
- page.on('request',onRequest);page.on('response',onResponse);
+ const onResponse=(response:Response)=>{
+  const request=response.request(),record=issued.get(request);
+  if(!record)return;
+  record.startedAt=request.timing().startTime;record.httpStatus=response.status();
+  // Preserve unsuccessful actual responses; a newer pending/error read must
+  // not be hidden by a previous successful one.
+  void response.json().then(result=>{record.organization=result.data?.organization;record.pending=false;},
+    ()=>{record.error='WORKSPACE_RESPONSE_BODY_UNAVAILABLE';record.pending=false;});
+ };
+ const onFailed=(request:Request)=>{
+  const record=issued.get(request);if(!record)return;
+  record.startedAt=request.timing().startTime;record.error='WORKSPACE_REQUEST_FAILED';record.pending=false;
+ };
+ page.on('request',onRequest);page.on('response',onResponse);page.on('requestfailed',onFailed);
  try{
   await open();
-  const origin=newDocument?await page.evaluate(()=>performance.timeOrigin):0;
-  if(newDocument){
-   expect(origin).toBeGreaterThan(previousOrigin);
-  }
-  // The earlier waiter used Playwright's default 30s response deadline.
-  // Keep it, the original 5s UI assertion and the enclosing 90s journey.
+  const origin=newDocument?await nativeDocumentOrigin(page):0;
+  if(newDocument)expect(origin).toBeGreaterThan(previousOrigin);
+  // Preserve the earlier response deadline, 5s UI assertion and enclosing 90s journey.
   await expect.poll(()=>currentWorkspaceRead(reads,organizationId,origin),{timeout:30_000,
     message:'Actual workspace response for the current document and organization'}).not.toBeNull();
   const matched=currentWorkspaceRead(reads,organizationId,origin) as WorkspaceRead;
@@ -280,7 +294,7 @@ async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Pr
   await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
   await expect(page.getByLabel('Accounting organization')).toHaveValue(organizationId);
  }finally{
-  page.off('request',onRequest);page.off('response',onResponse);
+  page.off('request',onRequest);page.off('response',onResponse);page.off('requestfailed',onFailed);
  }
 }
 
