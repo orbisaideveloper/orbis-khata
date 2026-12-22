@@ -10,7 +10,7 @@ export function validateRegistry(doc,previous=[],required=[],exists=existsSync){
  return [...doc.tests].sort()
 }
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
-export function priorRegistry(base){
+function priorRegistry(base){
  try{return JSON.parse(git('show',base+':'+path)).tests}
  catch(error){
   // First rollout predates this file. Once it exists, malformed content is never an empty baseline.

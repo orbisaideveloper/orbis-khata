@@ -2,7 +2,7 @@ type CaseStatus='PASS'|'FAIL'|'BLOCKED'|'NOT_RUN'|'INCOMPLETE'
 type Case={id:string;verdict:string;expected?:unknown;actual?:unknown;checks?:readonly {field?:unknown;expected:unknown;actual:unknown}[]}
 type Group={id:string;required:string[]}
 const statuses:CaseStatus[]=['PASS','FAIL','BLOCKED','NOT_RUN','INCOMPLETE']
-export function evidenceStatus(value:unknown):CaseStatus{
+function evidenceStatus(value:unknown):CaseStatus{
  return typeof value==='string'&&statuses.includes(value as CaseStatus)?value as CaseStatus:'INCOMPLETE'
 }
 export function countCases(rows:readonly Case[]){

@@ -1,5 +1,5 @@
 /** Restricted diagnostics: provider strings, paths, user identities and tokens never leave the adapter. */
-export const nativePhases = ['package','hardware','existing-secret','source-open','restore-open','schema','history','reserve','save','edit','delete','rollback','security','reopen','backup','restore','receipt','receipt-reopen','receipt-readback','cleanup'] as const
+const nativePhases = ['package','hardware','existing-secret','source-open','restore-open','schema','history','reserve','save','edit','delete','rollback','security','reopen','backup','restore','receipt','receipt-reopen','receipt-readback','cleanup'] as const
 export type NativePhase=typeof nativePhases[number]
 const codes=new Set([
  'QA_SEED_INVALID','QA_NATIVE_HISTORY_FULL','QA_NATIVE_QUARANTINE_CHANGED','QA_NATIVE_PREVIOUS_RUN_CHANGED','QA_NATIVE_PREVIOUS_RESTORE_CHANGED',
