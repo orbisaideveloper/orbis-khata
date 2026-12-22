@@ -231,7 +231,34 @@ test('independent lottery creates masters and verifies scoped customer link life
  const fixture=await lotteryBrowserFixture(page,baseURL);
  const {shares,revocations}=fixture;
  await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
- await page.getByLabel('Business organization name').fill('Independent lottery');await page.getByRole('button',{name:'Create',exact:true}).click();
+ await page.getByLabel('Business organization name').fill('Independent lottery');
+ const createdOrganization=page.waitForResponse(response=>{
+  const request=response.request();
+  if(request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
+  const body=request.postDataJSON();
+  return body.operation==='lottery'&&body.input?.method==='createOrganization'&&body.input?.payload?.name==='Independent lottery';
+ }).then(async response=>{
+  expect(response.ok()).toBe(true);
+  const saved=(await response.json()).data;
+  expect(saved.name).toBe('Independent lottery');
+  expect(typeof saved.id).toBe('string');expect(saved.id.length).toBeGreaterThan(0);
+  return saved.id as string;
+ });
+ const firstBook=page.waitForResponse(async response=>{
+  const request=response.request();
+  if(request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
+  const body=request.postDataJSON();
+  if(body.operation!=='lottery'||body.input?.method!=='getWorkspace')return false;
+  const orgId=await createdOrganization;
+  if(body.input?.payload?.organizationId!==orgId)return false;
+  expect(response.ok()).toBe(true);
+  const book=(await response.json()).data;
+  expect(book.organization).toMatchObject({id:orgId,name:'Independent lottery'});
+  return true;
+ });
+ await page.getByRole('button',{name:'Create',exact:true}).click();
+ const [newOrgId]=await Promise.all([createdOrganization,firstBook]);
+ await expect(page.getByLabel('Accounting organization')).toHaveValue(newOrgId);
  await expect(page.getByRole('button',{name:/^Net Profit/})).toBeVisible();
  const guide=page.getByRole('complementary',{name:'Lottery accounts guide',exact:true});
  await expect(guide).toHaveCount(0);
