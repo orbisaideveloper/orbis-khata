@@ -1887,8 +1887,8 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/accounting/api.ts": {
-      "blob": "54f4c51b56f1fbd4361875bf22b59565a9f2dd6a",
-      "behavior": "Shared statement transport cancels before late dispatch and records bounded request phases, with same server authorization and QA scope. CP25 uses direct build-time branch expressions so ordinary configured asset output cannot contain the private QA endpoint; ordinary Android ignores a configured QA URL.",
+      "blob": "8dcc811135f0f67d529f7c0f8be6febd306e77b4",
+      "behavior": "Shared statement transport cancels before late dispatch and records bounded request phases, with same server authorization and QA scope. CP25 uses direct build-time branch expressions so ordinary configured asset output cannot contain the private QA endpoint; ordinary Android ignores a configured QA URL. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
       "scenarios": [
         "DB-RELAY-QA-HTTP-01",
         "central-statement-relay-save-receive-01"
@@ -1897,7 +1897,8 @@
         "src/accounting/api-boundaries.test.ts",
         "src/auth/client.test.ts",
         "src/quality-centre/link-readback.test.ts",
-        "src/sync/lottery-transfer.test.ts"
+        "src/sync/lottery-transfer.test.ts",
+        "src/lottery/transport.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
@@ -2706,8 +2707,8 @@
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery/transport.ts": {
-      "blob": "8b20b2e387a496e6ac64194743f51759fc778e6e",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
+      "blob": "2c8dfc3d4e89bbd2c9104277971ff69cb5b2fed8",
+      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
       "scenarios": [
         "central-lottery-01",
         "DB-PARTY-SHARING-01",
@@ -2719,7 +2720,8 @@
       "tests": [
         "src/lottery/transport.test.ts",
         "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/accounting/api-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."

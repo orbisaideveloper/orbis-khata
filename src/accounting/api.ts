@@ -76,6 +76,7 @@ export function createKhataDataClient(options: {
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
     relayPhase?: (phase: RelayPhase) => void;
+    beforeSend?: () => void;
 }) {
     const endpoint = new URL(options.url);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
@@ -109,6 +110,7 @@ export function createKhataDataClient(options: {
         try {
             transportSignal.throwIfAborted();
             if(operation==='customer-relay')options.relayPhase?.('request');
+            options.beforeSend?.();
             response = await (options.fetchImpl ?? fetch)(target.href, {
                 method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: transportSignal,
                 headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
@@ -199,6 +201,33 @@ function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
     }
     if(!liveClient||liveUrl!==url){liveUrl=url;liveClient=createKhataDataClient({url,token:()=>client.central.accessToken()});}
     return liveClient<T>(operation,input);
+}
+/** Bind the initiated Lottery owner to the exact verified transport token.
+ * A later account or workspace switch must not dispatch a pending financial write.
+ */
+export async function requestOwnerBoundLottery<T>(actor: string, input: unknown, beforeDispatch: () => void): Promise<T> {
+    if (androidLocalFirst()) {
+        const runtime = await import('../native-local/runtime');
+        if (runtime.nativeLocalActor() !== actor) throw new Error('AUTH_REQUIRED');
+        beforeDispatch();
+        return runtime.nativeLocalRequest<T>('lottery', input);
+    }
+    if (import.meta.env.DEV && import.meta.env.VITE_KHATA_DEMO === 'true') {
+        beforeDispatch();
+        return (await import('../demo/store')).demoRequest<T>('lottery', input);
+    }
+    const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
+    const client = authClient;
+    if (!url || !client) throw new Error('KHATA_DATA_NOT_CONFIGURED');
+    const session = await client.auth.getRelaySession();
+    const verified = session.data.session;
+    if (session.error || verified?.user.id !== actor || !verified.access_token) throw new Error('AUTH_REQUIRED');
+    const token = verified.access_token;
+    return createKhataDataClient({url,token:async()=>token,beforeSend:()=>{
+        const current=client.central.snapshot();
+        if(current?.customer.orbisIdentityId!==actor||current.accessToken!==token)throw new Error('AUTH_REQUIRED');
+        beforeDispatch();
+    }})<T>('lottery',input);
 }
 async function accountGateway(actor: string, usage?: 'statement-relay', control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}) {
     const qaRelayOnly = import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();

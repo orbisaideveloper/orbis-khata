@@ -261,3 +261,31 @@ it('cancels a live relay transport and refuses late response data',async()=>{
  await expect(pending).rejects.toMatchObject({name:'AbortError'})
  expect(phase.mock.calls).toEqual([['request']])
 })
+
+it('binds ordinary Lottery dispatch to the initiated verified actor and token, with final synchronous guard',async()=>{
+ const actor='11111111-1111-4111-8111-111111111111',other='55555555-5555-4555-8555-555555555555';
+ vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+ let current={customer:{orbisIdentityId:actor},accessToken:'actor-token'}
+ const getRelaySession=vi.fn().mockResolvedValue({data:{session:{user:{id:actor},access_token:'actor-token'}}})
+ vi.doMock('../auth/client',()=>({authClient:{auth:{getRelaySession},central:{snapshot:()=>current}}}))
+ vi.doMock('../native-local/route',()=>({androidLocalFirst:()=>false}))
+ const fetcher=vi.fn().mockResolvedValue(Response.json({data:{saved:true}}))
+ vi.stubGlobal('fetch',fetcher)
+ try{
+  const {requestOwnerBoundLottery}=await import('./api')
+  const command={method:'saveDailySellerWithReceipt',payload:{},operationId:'fixture'}
+  const guard=vi.fn()
+  await expect(requestOwnerBoundLottery(other,command,guard)).rejects.toThrow('AUTH_REQUIRED')
+  expect(fetcher).not.toHaveBeenCalled()
+  current={customer:{orbisIdentityId:other},accessToken:'other-token'}
+  await expect(requestOwnerBoundLottery(actor,command,guard)).rejects.toThrow('AUTH_REQUIRED')
+  expect(fetcher).not.toHaveBeenCalled()
+  current={customer:{orbisIdentityId:actor},accessToken:'actor-token'}
+  await expect(requestOwnerBoundLottery(actor,command,()=>{throw Error('SELLER_COMBINED_NOT_AVAILABLE')})).rejects.toThrow('SELLER_COMBINED_NOT_AVAILABLE')
+  expect(fetcher).not.toHaveBeenCalled()
+  await expect(requestOwnerBoundLottery(actor,command,guard)).resolves.toEqual({saved:true})
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher.mock.calls[0][1].headers.authorization).toBe('Bearer actor-token')
+  expect(JSON.parse(String(fetcher.mock.calls[0][1].body)).input).toEqual(command)
+ }finally{vi.doUnmock('../auth/client');vi.doUnmock('../native-local/route')}
+})

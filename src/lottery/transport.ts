@@ -1,4 +1,4 @@
-import {requestKhata} from '../accounting/api';
+import {requestOwnerBoundLottery} from '../accounting/api';
 import {authClient} from '../auth/client';
 import {androidLocalFirst} from '../native-local/route';
 import {isLotteryRead} from './protocol';
@@ -59,6 +59,7 @@ function lotteryResponse(method:string,result:unknown){
 function lotteryFailureCode(method: string, error: unknown): string {
  if (error && typeof error === 'object' && 'reason' in error) return String(error.reason);
  if (!(error instanceof Error)) return 'LOTTERY_UNAVAILABLE';
+ if (['AUTH_REQUIRED','SELLER_COMBINED_NOT_AVAILABLE'].includes(error.message)) return error.message;
  if (method === 'getWorkspace' &&
   ['KHATA_DATA_RESPONSE_INVALID', 'LOTTERY_WORKSPACE_RESPONSE_INVALID'].includes(error.message)) return error.message;
  if (androidLocalFirst() && /^[A-Z][A-Z0-9_]{2,79}$/u.test(error.message)) return error.message;
@@ -100,15 +101,16 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
  const workspaceRead=!local&&route.method==='getWorkspace';
  const generation=workspaceRead?++workspaceGeneration:workspaceGeneration;
  if(workspaceRead)advertisedAtomic=undefined;
- if(!local&&route.method==='saveDailySellerWithReceipt'&&
-    (!advertisedAtomic||advertisedAtomic.owner!==owner||advertisedAtomic.organizationId!==combinedOrganization(route.payload))){
-  return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
- }
+ const combined=!local&&route.method==='saveDailySellerWithReceipt';
+ const allowed=()=>!combined||(generation===workspaceGeneration&&advertisedAtomic?.owner===owner&&advertisedAtomic.organizationId===combinedOrganization(route.payload));
+ const beforeDispatch=()=>{if(!allowed())throw new Error('SELLER_COMBINED_NOT_AVAILABLE');};
+ if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
+ if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  let operationId:string|undefined;
  if(!read){const signature=JSON.stringify(route.payload);let pending;try{pending=JSON.parse(sessionStorage.getItem(key)??'null');}catch{/* Use a fresh operation if storage is unavailable. */}operationId=pending?.signature===signature?pending.id:crypto.randomUUID();sessionStorage.setItem(key,JSON.stringify({id:operationId,signature}));}
  try{
-  const result=await requestKhata<unknown>('lottery',{...route,...(operationId?{operationId}:{})});
+  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},beforeDispatch);
   const response=lotteryResponse(route.method,result);
   if(workspaceRead&&generation===workspaceGeneration&&response.ok&&hasAtomicCapability(result,route.payload.organizationId)){
    advertisedAtomic={owner,organizationId:String(route.payload.organizationId)};
