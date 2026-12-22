@@ -22,7 +22,7 @@ async function rejectedAs(action: () => Promise<unknown>, code: string, signal?:
 
 /** Drives the real statement-exchange logic with two fresh memory caches and an
  * in-process mailbox. No fetch, credential, real device storage or tenant. */
-export async function exerciseSyntheticReconnect(dataset: Dataset, signal?: AbortSignal): Promise<SyntheticCheck[]> {
+export async function exerciseSyntheticReconnect(dataset: Dataset, signal?: AbortSignal, expectedBalance = '9800'): Promise<SyntheticCheck[]> {
   const id = '11111111-1111-4111-8111-111111111117'
   const link: Link = { ...dataset.scope, id, recipient: 'ORB-U-ABCDEFGH', status: 'accepted',
     outgoing: true, revision: 0, acknowledged: 0, resync: true, detailVersion: 2 }
@@ -90,6 +90,6 @@ export async function exerciseSyntheticReconnect(dataset: Dataset, signal?: Abor
     { field: 'publishes after retry', expected: '1', actual: String(publishes) },
     { field: 'acknowledgements after retry', expected: '1', actual: String(acknowledgements) },
     { field: 'final distinct rows', expected: '2', actual: String(new Set(rows.map(row => row.id)).size) },
-    { field: 'recipient balance paise', expected: '9800', actual: String(rows.reduce((total, row) => total + BigInt(row.amount), 0n)) },
+    { field: 'recipient balance paise', expected: expectedBalance, actual: String(rows.reduce((total, row) => total + BigInt(row.amount), 0n)) },
   ]
 }

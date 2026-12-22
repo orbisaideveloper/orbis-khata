@@ -62,3 +62,15 @@ test('hosted Test-with-Change runs mapped PostgreSQL tests against a disposable 
   assert.match(gate, /test-with-change\.mjs "\$base" --run-tests/u)
   assert.doesNotMatch(gate, /continue-on-error|\|\| true/u)
 })
+
+test('inherited inventory repair requires unchanged exact source and a newly added executable browser case', () => {
+  const current = { files: [{ source: path, controls: [{ id: 'previously-unlisted', occurrences: 1 }] }] }
+  const declarations = { files: { [path]: link }, controls: { [path+'#previously-unlisted']: ['bill'] } }
+  const patch = [{ path: spec, blob:'new' }]
+  const options = { current, declarations, files:patch, inherited:(actual,blob)=>actual===path&&blob==='new', priorBrowser:new Set() }
+  assert.deepEqual(validate(options).errors, [])
+  assert.deepEqual(validate(options).inheritedRepairs,[path+'#previously-unlisted'])
+  for (const bad of [{inherited:()=>false},{priorBrowser:new Set(['bill'])},{files:[]},{files:[{path:spec,blob:'deleted'}]}]) {
+    assert.match(validate({...options,...bad}).errors[0],/New control needs/)
+  }
+})

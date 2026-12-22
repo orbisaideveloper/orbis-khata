@@ -708,3 +708,42 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
     return projection.lotteryProjection(workspace.result, scope, rich)
   })
 }
+
+/** QA-only real native SQLCipher testing through the same shared connection manager.
+ * Never uses primary DB, active identity, or a caller-provided database name.
+ */
+export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
+  return ordered(async () => {
+    signal.throwIfAborted()
+    if (import.meta.env.VITE_KHATA_QA_CENTRE !== 'true') return {status:'BLOCKED' as const,reason:'QA_BUILD_REQUIRED'}
+    const {readQualityBuildInfo}=await import('../quality-centre/build-info')
+    if (!await readQualityBuildInfo()) return {status:'BLOCKED' as const,reason:'QA_PACKAGE_REQUIRED'}
+    signal.throwIfAborted()
+    const hardware=await codec.hardwareStatus()
+    if (!hardware.keyPresent || !hardware.hardwareBacked || !await bridge.hasKeystoreWrappedSecret()) {
+      return {status:'BLOCKED' as const,reason:'EXISTING_HARDWARE_KEYS_REQUIRED'}
+    }
+    const names={source:'orbis-khata-local-oqe-v1',restore:'orbis-khata-local-oqe-restore-v1'} as const
+    const openNames=new Set<string>()
+    const guard=()=>signal.throwIfAborted()
+    let primaryFailure = false
+    try {
+      const {exerciseLedgerQuality}=await import('../quality-centre/native-ledger-quality')
+      const report=await exerciseLedgerQuality(async slot=>{
+        guard()
+        const name=names[slot]
+        if(openNames.has(name)){await bridge.close(name);openNames.delete(name)}
+        const opened=await openVerifiedAndroidSqlcipher(bridge,name)
+        openNames.add(name)
+        await ensureLocalSchema(opened)
+        return opened
+      },codec,seed,guard)
+      return {...report,scope:'NATIVE_SQLCIPHER_ISOLATED_DAILY_LEDGER'}
+    } catch(error) { primaryFailure=true; throw error } finally {
+      // Probe only its two handles; attempt every close even if one fails.
+      let closeFailed=false
+      for(const name of openNames) { try { await bridge.close(name) } catch { closeFailed=true } }
+      if(closeFailed&&!primaryFailure) throw new Error('QA_NATIVE_CLOSE_FAILED')
+    }
+  })
+}

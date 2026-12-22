@@ -17,7 +17,7 @@ function scopeOf(path) {
   return null
 }
 
-export function validateChange({ files, baseline, current, declarations, browser, database, exists }) {
+export function validateChange({ files, baseline, current, declarations, browser, database, exists, inherited = () => false, priorBrowser = new Set() }) {
   const errors = []
   const requested = new Set()
   const source = files.filter(file => scopeOf(file.path))
@@ -53,17 +53,35 @@ export function validateChange({ files, baseline, current, declarations, browser
     if ((scope === 'native' || scope === 'integrity') && !tests.length) errors.push('Integrity or native test required for ' + path)
     for (const file of tests) requested.add(file)
   }
+  const inheritedRepairs = []
   const oldControls = new Map(baseline.files.flatMap(file => file.controls.map(c => [file.source + '#' + c.id, c.occurrences])))
   for (const file of current.files) for (const c of file.controls) {
     const key = file.source + '#' + c.id
     if (c.occurrences <= (oldControls.get(key) ?? 0)) continue
     const ids = declarations.controls[key]
-    if (!Array.isArray(ids) || !ids.length || !ids.every(id => browser.has(id)) ||
-        !source.some(change => change.path === file.source && ids.every(id => declarations.files[file.source]?.scenarios?.includes(id)))) {
+    const link = declarations.files[file.source]
+    const validIds = Array.isArray(ids) && ids.length && new Set(ids).size === ids.length &&
+      ids.every(id => browser.has(id) && link?.scenarios?.includes(id))
+    const sourceChanged = source.some(change => change.path === file.source)
+    // A control already in the exact base source may be missing from that base's
+    // recorded inventory. Repair it without a dummy runtime edit, but only by
+    // adding a new registered executable browser spec in the same change.
+    const recovered = validIds && !sourceChanged && link?.behavior?.trim() &&
+      ['NONE','COMPATIBLE','INTEGRATION REQUIRED','BLOCKED'].includes(link?.syncImpact) &&
+      link?.syncReason?.trim() && inherited(file.source, link.blob) &&
+      ids.every(id => !priorBrowser.has(id) && files.some(change =>
+        change.path === browser.get(id) && change.blob !== 'deleted'))
+    if (!validIds || (!sourceChanged && !recovered)) {
       errors.push('New control needs mapped browser evidence in the same change: ' + key)
+    } else if (recovered) {
+      inheritedRepairs.push(key)
+      for (const test of link.tests ?? []) {
+        if (!testFile.test(test) || test.split('/').includes('..') || !exists(test)) errors.push('Invalid inherited-control regression: ' + test)
+        else requested.add(test)
+      }
     }
   }
-  return { errors, tests: [...requested].sort(), changedProductFiles: source.length }
+  return { errors, tests: [...requested].sort(), changedProductFiles: source.length, inheritedRepairs }
 }
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -89,9 +107,14 @@ function run() {
   for (const scenario of read(registry + 'khata-database-cases.json')) {
     if (existsSync(scenario.spec)) database.set(scenario.id, scenario.spec)
   }
-  const result = validateChange({ files, baseline, current, declarations, browser, database, exists: existsSync })
+  const priorBrowser = new Set(JSON.parse(git('show', base + ':' + registry + 'acceptance.json')).scenarios.map(row => row.id))
+  const inherited = (path, blob) => {
+    try { return typeof blob === 'string' && git('rev-parse', base + ':' + path) === blob && git('hash-object', '--', path) === blob }
+    catch { return false }
+  }
+  const result = validateChange({ files, baseline, current, declarations, browser, database, exists: existsSync, inherited, priorBrowser })
   if (result.errors.length) throw new Error(result.errors.join('\n'))
-  console.log('Test-with-Change: %d product paths checked against %s', result.changedProductFiles, base)
+  console.log('Test-with-Change: %d product paths, %d exact inherited controls checked against %s', result.changedProductFiles, result.inheritedRepairs.length, base)
   if (process.argv.includes('--run-tests') && result.tests.length) {
     const temp = mkdtempSync(resolve(tmpdir(), 'khata-changed-tests-'))
     const report = resolve(temp, 'vitest.json')

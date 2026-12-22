@@ -276,6 +276,30 @@
       "writes": true
     },
     {
+      "id": "KH-AND-FULL-QA-001",
+      "area": "Khata Test one-button Quality Centre and full post-build regression",
+      "flow": "Run both fixture modules with one button on only the signed test package; copy one per-case report. Separately prove persisted record IDs/balances before and after signed in-place upgrade, offline save/reopen and PDF exports, and test only the preapproved test Customer View link. Never substitute the fixture report for the device or hosted evidence.",
+      "status": "planned",
+      "source": "src/quality-centre/khata-full-synthetic.ts",
+      "browserEvidence": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "blocker": "Only the first in-app synthetic tranche is implemented. Android storage and full feature inventory are not yet verified."
+    },
+    {
+      "id": "KH-AND-FIXTURE-HISTORY-01",
+      "area": "Quality Centre test history retention through real package upgrade",
+      "flow": "Run fixtures in signed test APK and record seed and checksum of evidence. Close; install next approved compatible APK without uninstall. Reopen and run once: prior fixture records and historical result must revalidate, seeds must differ, previous report must remain. Test cancellation and explicit confirmation before removing only the named Quality Centre fixture history, checking the seeded accounting book is untouched.",
+      "status": "planned",
+      "source": "src/quality-centre/fixture-history.ts",
+      "browserEvidence": [
+        "central-account-08"
+      ],
+      "blocker": "Local Web Storage evidence is not physical signed upgrade acceptance. Controlled test APK re-install/update required; never run destructive claims in a live profile."
+    },
+    {
       "id": "KH-AND-LEGACY-SELLER-RECOVERY-01",
       "area": "Khata Test upgrade: legacy Seller working copy",
       "flow": "Upgrade without uninstall. Offline compare the existing 19 December Seller bill against the phone ledger. Confirm only if identical, or explicitly archive the older working copy; the existing ₹500 receipt and recorded bill must remain. Review the 21 December failed working copy separately; do not auto-post it. Save a deliberate sample one time and reopen the app; connect only for the approved Test Seller statement delivery.",
@@ -285,6 +309,19 @@
         "central-lottery-01"
       ],
       "reason": "Requires a new signed upgrade and owner device verification. The local fixture proves route isolation and selected archive behavior only.",
+      "writes": true
+    },
+    {
+      "id": "KH-AND-OQE-NATIVE-01",
+      "area": "Isolated native SQLCipher Daily Ledger",
+      "flow": "On signed QA package with preexisting hardware keys, run native repository save, duplicate/conflict denial, edit/reversal, cross-actor denial, close/reopen, authenticated backup restore to separate QA DB, prior retained digest validation. No primary book, real account, or migration touched.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/native-ledger-quality.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "reason": "Host SQLite repository proof is not physical native SQLCipher evidence; exact signed device execution pending.",
       "writes": true
     }
   ]

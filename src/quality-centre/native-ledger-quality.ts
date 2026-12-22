@@ -1,0 +1,103 @@
+import { openDailyLedger } from '../daily-ledger/repository'
+import { summarize, type Command, type Entry } from '../daily-ledger/journal'
+import { sha256 } from '../daily-ledger/backup'
+import { generateFinancialBackupKey } from '../sync/financial-backup'
+import type { SqlitePort } from '../local-db/sqlite-repository'
+import type { NativeRecordCodec } from '../offline-integration/native-transactional-sync-store'
+
+type Run = { owner: string; seed: number; digest: string | null }
+type Open = (slot: 'source' | 'restore') => Promise<SqlitePort>
+const date = '2026-10-30'
+const ordered = (rows: readonly Entry[]) => [...rows].sort((a,b)=>a.command.id.localeCompare(b.command.id))
+const digest = (rows: readonly Entry[]) => sha256(JSON.stringify(ordered(rows)))
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message)
+}
+async function rejects(work: () => Promise<unknown>, code: string) {
+  try { await work() } catch(error) {
+    check(error instanceof Error && error.message === code, 'QA_EXPECTED_REJECTION_MISMATCH')
+    return
+  }
+  throw new Error('QA_EXPECTED_REJECTION_MISSING')
+}
+
+/** Runs the actual Daily Ledger repository only on two fixed, disposable QA SQLCipher books.
+ * The injection is testable on host SQLite; only the native wrapper can attest SQLCipher.
+ * No live actor, account, network, primary DB or credential provisioning is allowed.
+ */
+export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec, seed: number, guard: () => void) {
+  check(Number.isInteger(seed) && seed >= 0 && seed <= 10000,'QA_SEED_INVALID')
+  let source = await open('source')
+  await source.run('CREATE TABLE IF NOT EXISTS oqe_ledger_run_v1 (owner TEXT PRIMARY KEY, seed INTEGER NOT NULL, digest TEXT)')
+  const old = await source.all<Run>('SELECT owner,seed,digest FROM oqe_ledger_run_v1 ORDER BY rowid')
+  check(old.length < 100,'QA_NATIVE_HISTORY_FULL')
+  // Partial runs stay quarantined (never deleted, replayed or treated as a success).
+  const completed = old.filter(prior=>prior.digest!==null)
+  const quarantinedRuns = old.length-completed.length
+  const previousRestore = completed.length ? await open('restore') : null
+  for (const prior of completed) {
+    guard()
+    const ledger=await openDailyLedger(source,codec,prior.owner,guard)
+    check(await digest(await ledger.list())===prior.digest,'QA_NATIVE_PREVIOUS_RUN_CHANGED')
+    if(previousRestore){
+      const restored=await openDailyLedger(previousRestore,codec,prior.owner,guard)
+      check(await digest(await restored.list())===prior.digest,'QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
+    }
+  }
+  const owner=crypto.randomUUID(), foreign=crypto.randomUUID()
+  const ledger=await openDailyLedger(source,codec,owner,guard)
+  check((await ledger.list()).length===0,'QA_NATIVE_OWNER_COLLISION')
+  guard()
+  check((await source.run('INSERT INTO oqe_ledger_run_v1(owner,seed,digest) VALUES(?,?,NULL)',[owner,seed])).changes===1,'QA_NATIVE_RESERVE_FAILED')
+  const head = {version:1,date,note:'OQE synthetic only'} as const
+  const income={...head,id:crypto.randomUUID(),kind:'income',wallet:'cash',amountMinor:String(10000+3*seed)} as const
+  const expense={...head,id:crypto.randomUUID(),kind:'expense',wallet:'cash',amountMinor:String(2000+seed)} as const
+  const reversal = (originalId:string): Command => ({...head,id:crypto.randomUUID(),kind:'reversal',originalId})
+  await ledger.save(income)
+  await ledger.save(expense)
+  await ledger.save(income)
+  await rejects(()=>ledger.save({...income,amountMinor:String(10001+3*seed)}),'DAILY_RETRY_CONFLICT')
+  check((await ledger.list()).length===2,'QA_NATIVE_DUPLICATE_OR_MISSING')
+  const edited = {...expense,id:crypto.randomUUID(),correctionOf:expense.id,amountMinor:String(1500+seed)}
+  await ledger.save(reversal(expense.id))
+  await ledger.save(edited)
+  check(summarize(await ledger.list(),date).balance.cash===BigInt(income.amountMinor)-BigInt(edited.amountMinor),'QA_NATIVE_EDIT_BALANCE')
+  await ledger.save(reversal(edited.id))
+  const before = await ledger.list()
+  check(before.length===5 && summarize(before,date).balance.cash===BigInt(income.amountMinor),'QA_NATIVE_DELETE_BALANCE')
+  const other=await openDailyLedger(source,codec,foreign,guard)
+  check((await other.list()).length===0,'QA_NATIVE_FOREIGN_READ')
+  await rejects(()=>other.save(reversal(income.id)),'DAILY_REVERSAL_INVALID')
+  check(await digest(await ledger.list())===await digest(before),'QA_NATIVE_FOREIGN_WRITE')
+  const expected=await digest(before)
+  source=await open('source')
+  const reopened=await openDailyLedger(source,codec,owner,guard)
+  check(await digest(await reopened.list())===expected,'QA_NATIVE_REOPEN_CHANGED')
+  const key=generateFinancialBackupKey()
+  try {
+    const archive=await reopened.exportBackup(key)
+    await reopened.verifyBackup(archive,key)
+    const target=await open('restore')
+    const restored=await openDailyLedger(target,codec,owner,guard)
+    check((await restored.list()).length===0,'QA_NATIVE_RESTORE_COLLISION')
+    const unrelated=await openDailyLedger(target,codec,foreign,guard)
+    await rejects(()=>unrelated.restoreBackup(archive,key),'FINANCIAL_BACKUP_CONTENT_INVALID')
+    check((await unrelated.list()).length===0,'QA_NATIVE_FOREIGN_RESTORE')
+    const preview=await restored.previewRestore(archive,key)
+    check(preview.toRestore===5 && preview.newerLocalRows===0,'QA_NATIVE_PREVIEW_MISMATCH')
+    const result=await restored.restoreBackup(archive,key)
+    check(result.inserted===5 && await digest(await restored.list())===expected,'QA_NATIVE_RESTORE_CHANGED')
+    const again=await restored.restoreBackup(archive,key)
+    check(again.inserted===0 && again.alreadyPresent===5,'QA_NATIVE_RESTORE_DUPLICATE')
+    const destinationReopened=await openDailyLedger(await open('restore'),codec,owner,guard)
+    check(await digest(await destinationReopened.list())===expected,'QA_NATIVE_RESTORED_REOPEN_CHANGED')
+  } finally { key.fill(0) }
+  guard()
+  check((await source.run('UPDATE oqe_ledger_run_v1 SET digest=? WHERE owner=? AND digest IS NULL',[expected,owner])).changes===1,'QA_NATIVE_RECEIPT_NOT_SAVED')
+  const receipt=await source.get<{digest:string}>('SELECT digest FROM oqe_ledger_run_v1 WHERE owner=?',[owner])
+  check(receipt?.digest===expected,'QA_NATIVE_RECEIPT_READBACK')
+  return {status:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
+    checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
+      {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
+      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'}],verifiedPriorRuns:completed.length,quarantinedRuns,retainedRuns:old.length+1}
+}

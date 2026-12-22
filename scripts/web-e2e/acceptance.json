@@ -1658,6 +1658,70 @@
       ],
       "evidence": "central.json",
       "dependency": "Synthetic host; installed Android/device download and production recipient behavior are separate."
+    },
+    {
+      "id": "central-oqe-panel-01",
+      "suite": "central",
+      "module": "quality",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "QA quality panel retains real fixture history, copies report and resets only confirmed QA data",
+      "preconditions": "Real browser component, test-only native bridge response double.",
+      "expected": "Open/close/Escape, run all ten synthetic checks, copy, fresh seed and history after reload, cancel and confirm reset only QA storage; real acceptance remains FAIL.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-cancel-01",
+      "suite": "central",
+      "module": "quality",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "QA quality cancellation does not write a successful fixture receipt",
+      "preconditions": "Actual browser component and actual fixture runner with controllable delay at its boundary.",
+      "expected": "Cancellation while busy cannot persist successful receipt; aborted result and preserved absence of successful history.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-receipt-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "seller receipt controls validate split values and preserve entered amounts after failure",
+      "preconditions": "Actual SellerReceipt component on synthetic money values with callback boundary double.",
+      "expected": "Exact split, decimal denial, receipt retry values retained on failure, embedded draft change no extra Save.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-phone-recovery-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "seller recovery controls archive only after phone verification and explicit confirmation",
+      "preconditions": "Actual recovery component with local evidence and failed-inspection callback doubles.",
+      "expected": "Check prior save, archive explicit confirmation and cancellation, failed lookup cannot archive, cloud-only labels preserved; no real mutation.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
     }
   ]
 }

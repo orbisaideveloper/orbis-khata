@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
   rows: new Map<string, Uint8Array>(),
+  qualityBuildInfo: vi.fn(),
+  hardwareStatus: vi.fn(),
+  hasWrappedSecret: vi.fn(),
   credential: vi.fn(),
   deviceLockStatus: vi.fn(),
   encryptionConfigured: vi.fn(),
@@ -38,7 +41,8 @@ vi.mock('@capacitor/core', () => ({
     getOrCreatePassphrase: fixture.createPassphrase,
   }),
 }))
-vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({}) }))
+vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({ hasKeystoreWrappedSecret: fixture.hasWrappedSecret }) }))
+vi.mock('../quality-centre/build-info',()=>({readQualityBuildInfo:fixture.qualityBuildInfo}))
 vi.mock('../local-db/native-cipher-gate', () => ({
   openVerifiedAndroidSqlcipher: async () => ({
     all: async () => [],
@@ -77,6 +81,7 @@ vi.mock('../local-db/sqlite-repository', () => ({
 vi.mock('../offline-integration/android-hardware-codec', () => ({
   createAndroidHardwareRecordCodec: () => ({
     verifyDeviceCredential: fixture.credential,
+    hardwareStatus: fixture.hardwareStatus,
     seal: async (text: string) => new TextEncoder().encode(text.padEnd(29)),
     unseal: async (bytes: Uint8Array) => new TextDecoder().decode(bytes).trimEnd(),
   }),
@@ -710,4 +715,24 @@ it('publishes the first accepted Android seller statement from local records wit
   expect(request.mock.calls.map(([command]) => (command as { action: string }).action)).toEqual(['list', 'publish'])
   expect((await read()).links[link.id].publishedRevision).toBe(1)
   expect(fixture.state.workspaceEvents['android-lottery:state']).toEqual(snapshot)
+})
+
+it('native OQE gate refuses ordinary builds, missing QA package, missing existing keys and cancellation',async()=>{
+  const runtime=await import('./runtime')
+  const signal=new AbortController()
+  try {
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','false')
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_BUILD_REQUIRED'})
+    expect(fixture.qualityBuildInfo).not.toHaveBeenCalled()
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+    fixture.qualityBuildInfo.mockResolvedValue(null)
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'})
+    fixture.qualityBuildInfo.mockResolvedValue({packageId:'com.orbisaideveloper.khata.tablettest',apiLevel:35})
+    fixture.hardwareStatus.mockResolvedValue({keyPresent:false,hardwareBacked:false})
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'EXISTING_HARDWARE_KEYS_REQUIRED'})
+    expect(fixture.createPassphrase).not.toHaveBeenCalled()
+    expect(fixture.setEncryptionSecret).not.toHaveBeenCalled()
+    signal.abort()
+    await expect(runtime.runQualityNativeLedger(1,signal.signal)).rejects.toThrow()
+  } finally {vi.unstubAllEnvs()}
 })

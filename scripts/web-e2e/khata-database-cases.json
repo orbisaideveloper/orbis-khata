@@ -40,5 +40,11 @@
     "title": "Private QA HTTP relay isolates original statement delivery and fails closed on rollback",
     "spec": "scripts/verify-qa-private-http.mjs",
     "evidence": "qa-private-http.log"
+  },
+  {
+    "id": "DB-OQE-DURABLE-01",
+    "title": "Seeded actual Khata posting RPC, file-backed close/reopen, idempotency/conflict and foreign actor denial",
+    "spec": "scripts/oqe/durable-book.mjs",
+    "evidence": "oqe-durable-book.json"
   }
 ]

@@ -258,7 +258,7 @@ export async function requestStatementRelay<T>(actor: string, command: RelayComm
     const request = await accountGateway(actor, 'statement-relay');
     const rows = await request<unknown>('customer-relay', { action: 'list-scoped', id: QA_DISCOVERY_ID });
     if (!Array.isArray(rows) || rows.length !== 1 || !isAcceptedQaLink(rows[0])) {
-        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+        throw new Error('KHATA_QA_RELAY_RESPONSE_INVALID');
     }
     const link = rows[0];
     if (command.action === 'list') return rows as T;

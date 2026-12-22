@@ -1,21 +1,70 @@
 {
   "files": {
-    "src/quality-centre/lottery-synthetic.ts": {
-      "blob": "4fd02358debb96f5393a1c60e37f182f36243987",
-      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+    "src/quality-centre/fixture-history.ts": {
+      "blob": "e8dc4d8f81fc75da1c0506d33ae8db0f6b2abdf9",
+      "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
       "scenarios": [
-        "central-lottery-01",
         "central-account-08",
         "central-seller-statement-parity-01",
         "central-statement-relay-save-receive-01"
       ],
       "tests": [
-        "src/quality-centre/lottery-synthetic.test.ts",
         "src/quality-centre/QualityCentreEntry.test.tsx",
-        "src/customer-view/relay/sync.test.ts"
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/fixture-history.test.ts",
+        "src/quality-centre/lottery-synthetic.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
+    },
+    "src/quality-centre/daily-synthetic.ts": {
+      "blob": "21776eb52e36d949c2996f361ac0e77187b378f4",
+      "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
+      "scenarios": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/fixture-history.test.ts",
+        "src/quality-centre/lottery-synthetic.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
+    },
+    "src/quality-centre/khata-full-synthetic.ts": {
+      "blob": "487bb16327eda78b6dc96a40791d666afc2db7a0",
+      "behavior": "Build-scoped diagnostic fixture runner and automatically discovered feature/browser/database/Android catalog; distinguishes mapping from execution and blocks full release claim on unmet evidence.",
+      "scenarios": [
+        "central-account-08",
+        "DB-OQE-DURABLE-01"
+      ],
+      "tests": [
+        "src/quality-centre/coverage-manifest.test.ts",
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "QA-only catalog and synthetic report; no networking, real accounting storage or Sync v2 activation."
+    },
+    "src/quality-centre/lottery-synthetic.ts": {
+      "blob": "b2011e0b94807bfd3c5ab943f195ce46d6b1f1be",
+      "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
+      "scenarios": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/fixture-history.test.ts",
+        "src/quality-centre/lottery-synthetic.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
     },
     "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts": {
       "blob": "e52a29f0da169b07eded2f16e09113f45ec176ef",
@@ -1828,34 +1877,37 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "ee1bc4502452b17653f3feda2362701e59ffbae2",
-      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "blob": "db649192715039cf4b307ac67d9bdcada6a0f93e",
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation. CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01",
         "central-lottery-01",
-        "DB-RELAY-01"
+        "DB-RELAY-01",
+        "central-oqe-panel-01"
       ],
       "tests": [
         "src/native-local/runtime.test.ts",
         "src/customer-view/relay/gateway-wire.test.ts",
         "src/customer-view/relay/storage.test.ts",
         "src/lottery/seller-recovery-phone.test.ts",
-        "src/lottery/SellerRecoveryActions.test.tsx"
+        "src/lottery/SellerRecoveryActions.test.tsx",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged."
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2."
     },
     "src/accounting/api.ts": {
-      "blob": "097e2ed7ef5b44702f14a308f09cb26d82b262de",
-      "behavior": "Allow the existing authenticated Android recipient recent-statement request without widening writer actions. Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent. OP-07 enforces the existing decoded UTF-16 limit during manual Lottery export reads, refusing oversized data before staging. A single transport chunk is decoded in at most 64 KiB blocks before the same aggregate UTF-16 limit and cancel/release. Android diagnostic builds fail closed for cloud books; only the configured accepted outgoing Lottery relay is returned and only its exact scope can publish. QA now requires the distinct server-scoped list/publish wire actions and never falls back to legacy. Dedicated QA role/endpoint; no fallback to ordinary services.",
+      "blob": "8210171f095ef2ca82d4ff77207243f7e607713f",
+      "behavior": "Allow the existing authenticated Android recipient recent-statement request without widening writer actions. Retain the actual gateway HTTP status so only confirmed Daily Ledger no-write responses can release a pending intent. OP-07 enforces the existing decoded UTF-16 limit during manual Lottery export reads, refusing oversized data before staging. A single transport chunk is decoded in at most 64 KiB blocks before the same aggregate UTF-16 limit and cancel/release. Android diagnostic builds fail closed for cloud books; only the configured accepted outgoing Lottery relay is returned and only its exact scope can publish. QA now requires the distinct server-scoped list/publish wire actions and never falls back to legacy. Dedicated QA role/endpoint; no fallback to ordinary services. CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
         "central-customer-lottery-01",
         "DB-PARTY-SHARING-01",
         "central-statement-relay-save-receive-01",
-        "DB-RELAY-01"
+        "DB-RELAY-01",
+        "DB-RELAY-QA-HTTP-01"
       ],
       "tests": [
         "src/accounting/api.test.ts",
@@ -1864,7 +1916,7 @@
         "src/sync/lottery-transfer.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing customer statement read and manual Lottery v1 export only; same size boundary, error and actor scope. No authoritative writer, durable outbox, Sync receipt, change feed, migration or adapter change."
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2."
     },
     "src/demo/store.ts": {
       "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
@@ -1942,19 +1994,18 @@
       "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
     },
     "src/customer-view/useMasterPartyLink.ts": {
-      "blob": "170738ef43fd9ba0911e02cc2e72bc450ced9351",
-      "behavior": "Use existing authorized statement relay for Android, and the existing web route otherwise; native binds actor, company, party and exact recipient after profile save. Extract the existing invite call/recipient guard without changing scoped consent, retry or stale-promise protections.",
+      "blob": "a716fa25584253cdfefc9a16dbedf79bb5dd994e",
+      "behavior": "In signed Android QA package only, shows read-only existing authorized link lookup outcome and refuses invite/revoke; preserves ordinary profile and normal app behavior. CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
       "scenarios": [
-        "central-lottery-01",
-        "central-statement-relay-01",
-        "DB-RELAY-01"
+        "central-statement-relay-invite-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-QA-HTTP-01"
       ],
       "tests": [
-        "src/customer-view/master-party-integration.test.tsx",
         "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload.",
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2.",
       "reuse": "Existing native relay and web master integration assert exact request fields, no cloud fallback for native, and retry with the same key; stale selection tests assert the unchanged completion guard."
     },
     "src/demo/design.css": {
@@ -2736,18 +2787,18 @@
       "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
     },
     "src/customer-view/MasterPartyLink.tsx": {
-      "blob": "1520605a9fbafc121f648319543ac546261066a2",
-      "behavior": "Show optional recipient Orbis ID in native public owner profiles; stay absent when no native actor exists.",
+      "blob": "f5d0e33eda0d2f7e1c2708d224c6012df5d0a519",
+      "behavior": "In signed Android QA package only, shows read-only existing authorized link lookup outcome and refuses invite/revoke; preserves ordinary profile and normal app behavior. CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
       "scenarios": [
-        "central-lottery-01",
-        "central-statement-relay-01"
+        "central-statement-relay-invite-01",
+        "central-statement-relay-save-receive-01",
+        "DB-RELAY-QA-HTTP-01"
       ],
       "tests": [
-        "src/customer-view/master-party-integration.test.tsx",
         "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing foreground recipient-consent statement relay and local read-only owner projection. No financial write, Sync V2 activation, payload/schema migration, or full ledger upload."
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2."
     },
     "src/customer-view/relay/source.ts": {
       "blob": "0879671b917646335de4dcdd93583ffaf1da8919",
@@ -2953,11 +3004,12 @@
     },
     "src/lottery/SellerReceipt.tsx": {
       "blob": "f8141da2383af86716d055225af2acad054329be",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. Reconcile inherited unregistered control signatures with new real browser component acceptance; no runtime change.",
       "scenarios": [
         "central-lottery-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-oqe-receipt-01"
       ],
       "tests": [
         "src/lottery/seller-balance.test.ts",
@@ -3020,20 +3072,22 @@
       "blob": "18c16dac226ee38f9007b536343588c4600bf282"
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "b2dff710573fe3a19a16a1b7385c39360729943e",
-      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "blob": "335a85fad5b3e2d9ca5f06fedf15b89ef626a9b1",
+      "behavior": "Build-scoped diagnostic fixture runner and automatically discovered feature/browser/database/Android catalog; distinguishes mapping from execution and blocks full release claim on unmet evidence. CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
       "scenarios": [
         "central-account-08",
-        "central-seller-statement-parity-01",
-        "central-statement-relay-save-receive-01"
+        "DB-OQE-DURABLE-01",
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
       ],
       "tests": [
+        "src/quality-centre/coverage-manifest.test.ts",
+        "src/quality-centre/khata-full-synthetic.test.ts",
         "src/quality-centre/QualityCentreEntry.test.tsx",
-        "src/quality-centre/lottery-synthetic.test.ts",
-        "src/customer-view/relay/sync.test.ts"
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2."
     },
     "src/quality-centre/build-info.ts": {
       "blob": "176cec56cfd59d9f79306f068e2714fbe953c78e",
@@ -3078,20 +3132,21 @@
       "syncReason": "Isolated in-memory QA only, no protected storage or network access and no Sync v2 activation."
     },
     "src/quality-centre/relay-synthetic.ts": {
-      "blob": "d90eced11c7327a7185b4361533f11501efd94e3",
-      "behavior": "Diagnostics run a synthetic Lottery book through canonical accounting and relay exchange with in-memory snapshot reopen, a failed save and failed ACK, and replay. Actual isolated server or Android acceptance remain distinct.",
+      "blob": "0117d882855a8d7a5d09805a9c163b3cdef23b7d",
+      "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
       "scenarios": [
         "central-account-08",
         "central-seller-statement-parity-01",
         "central-statement-relay-save-receive-01"
       ],
       "tests": [
-        "src/quality-centre/lottery-synthetic.test.ts",
         "src/quality-centre/QualityCentreEntry.test.tsx",
-        "src/customer-view/relay/sync.test.ts"
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/fixture-history.test.ts",
+        "src/quality-centre/lottery-synthetic.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Pure diagnostic fixtures with no fetch, credentials, native writes, actual tenant, schema, live network configuration or Sync v2 activation."
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
     },
     "android/app/build.gradle": {
       "blob": "94f789d6de11afbd6008cf92e45e65da484d8157",
@@ -3201,10 +3256,11 @@
       "blob": "938f0f300bcaa1d71f8b3abf3ba0b95303c8c55a"
     },
     "src/lottery/SellerRecoveryActions.tsx": {
-      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation. Reconcile inherited unregistered control signatures with new real browser component acceptance; no runtime change.",
       "scenarios": [
         "central-lottery-01",
-        "DB-RELAY-01"
+        "DB-RELAY-01",
+        "central-oqe-phone-recovery-01"
       ],
       "tests": [
         "src/lottery/seller-recovery-phone.test.ts",
@@ -3241,6 +3297,33 @@
       "syncImpact": "NONE",
       "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
       "blob": "a1fe14d66e7531d39e57f15b64239e8ff8c9170d"
+    },
+    "src/quality-centre/coverage-manifest.ts": {
+      "blob": "d0d390fe7bb1657ca05562b6dc9d30bbe19b213a",
+      "behavior": "Build-scoped diagnostic fixture runner and automatically discovered feature/browser/database/Android catalog; distinguishes mapping from execution and blocks full release claim on unmet evidence.",
+      "tests": [
+        "src/quality-centre/coverage-manifest.test.ts",
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "scenarios": [
+        "central-account-08",
+        "DB-OQE-DURABLE-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "QA-only catalog and synthetic report; no networking, real accounting storage or Sync v2 activation."
+    },
+    "src/quality-centre/native-ledger-quality.ts": {
+      "blob": "dfce7d42c3d2cf09040d08fd8901a2343442fbbf",
+      "behavior": "Actual isolated Daily Ledger repository save/reopen/restore QA proof CP21 native QA isolated repository integration or bounded existing-link diagnostic without sensitive provider details.",
+      "tests": [
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "scenarios": [
+        "central-oqe-panel-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Exact QA package guard, fixed synthetic DBs, no primary DB or live account mutation, no Sync v2."
     }
   }
 }

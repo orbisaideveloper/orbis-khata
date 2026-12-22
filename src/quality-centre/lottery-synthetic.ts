@@ -43,17 +43,17 @@ function newFixture(signal: AbortSignal | undefined) {
   } });
 }
 
-async function stockistFixture(id: CaseId, signal?: AbortSignal): Promise<Check[]> {
+async function stockistFixture(id: CaseId, signal: AbortSignal | undefined, seed: number): Promise<Check[]> {
   const run = newFixture(signal);
   const organization = await run('createOrganization', { name: 'Quality Centre synthetic organization' });
-  const stockist = await run('createParty', { organizationId: organization.id, name: 'Synthetic stockist', partyType: 'STOCKIST', ticketRatePaise: '900' });
+  const stockist = await run('createParty', { organizationId: organization.id, name: 'Synthetic stockist', partyType: 'STOCKIST', ticketRatePaise: String(900 + seed) });
   const row = { organizationId: organization.id, partyId: stockist.id, occurredAt: fixtureDay,
     purchaseQuantity: '100', morningReturnQuantity: '35', commissionPaise: '0' };
   const entry = await run('saveDailyStockistEntry', { ...row, expectedStockistRevision: { id: null, version: 0 } });
   if (id === 'lottery.stockist.return') {
     return [
       { field: 'netPurchaseQuantity', expected: '65', actual: String(entry.netPurchaseQuantity) },
-      { field: 'grossPurchasePaise', expected: '58500', actual: String(entry.grossPurchasePaise) },
+      { field: 'grossPurchasePaise', expected: String(65 * (900 + seed)), actual: String(entry.grossPurchasePaise) },
     ];
   }
   await run('correctAccountingTransaction', { organizationId: organization.id, entityType: 'STOCKIST_ENTRY',
@@ -75,16 +75,17 @@ async function stockistFixture(id: CaseId, signal?: AbortSignal): Promise<Check[
   ];
 }
 
-async function sellerFixture(id: CaseId, signal?: AbortSignal): Promise<Check[]> {
+async function sellerFixture(id: CaseId, signal: AbortSignal | undefined, seed: number): Promise<Check[]> {
   const run = newFixture(signal);
   const { id: organizationId } = await run('createOrganization', { name: 'Synthetic direct seller posting' });
   const stockist = await run('createParty', { organizationId, name: 'Synthetic stockist', partyType: 'STOCKIST', ticketRatePaise: '900' });
-  const seller = await run('createParty', { organizationId, name: 'Synthetic seller', partyType: 'SELLER', ticketRatePaise: '1000' });
+  const seller = await run('createParty', { organizationId, name: 'Synthetic seller', partyType: 'SELLER', ticketRatePaise: String(1000 + seed) });
   const date = { organizationId, occurredAt: fixtureDay };
   await run('saveDailyStockistEntry', { ...date, partyId: stockist.id, purchaseQuantity: '30', commissionPaise: '0' });
   const bill = { ...date, partyId: seller.id, dispatchQuantity: '10', morningReturnQuantity: '0',
     dayReturnQuantity: '0', eveningReturnQuantity: '0', commissionPaise: '0', expectedStatus: 'NEW', expectedVersion: 0 };
-  const receipt = { totalAmountPaise: '200', methodSplit: { cashPaise: '200' } };
+  const receiptPaise = String(200 + seed);
+  const receipt = { totalAmountPaise: receiptPaise, methodSplit: { cashPaise: receiptPaise } };
   if (id === 'lottery.seller.combined-receipt' || id === 'lottery.customer.reconnect-replay') {
     await run('saveDailySellerWithReceipt', { bill, receipt });
   } else if (id === 'lottery.seller.receipt-only') {
@@ -98,7 +99,7 @@ async function sellerFixture(id: CaseId, signal?: AbortSignal): Promise<Check[]>
     return exerciseSyntheticReconnect(lotteryProjection(book, {
       module: 'lottery', company: organizationId, companyName: 'Synthetic test book',
       party: seller.id, partyName: 'Synthetic seller',
-    }, true), signal);
+    }, true), signal, String(10 * (1000 + seed) - (200 + seed)));
   }
   if (id === 'lottery.seller.combined-receipt' || id === 'lottery.seller.receipt-only') {
     const receiptOnly = id === 'lottery.seller.receipt-only';
@@ -107,20 +108,20 @@ async function sellerFixture(id: CaseId, signal?: AbortSignal): Promise<Check[]>
       { field: 'working drafts', expected: '0', actual: String(book.draftSales.length) },
       { field: 'receipt party', expected: 'SAME_PARTY', actual: book.payments[0]?.partyId === seller.id ? 'SAME_PARTY' : 'OTHER_PARTY' },
       { field: 'posted receipts', expected: '1', actual: String(book.payments.length) },
-      { field: 'received paise', expected: '200', actual: String(book.payments[0]?.totalAmountPaise) },
+      { field: 'received paise', expected: receiptPaise, actual: String(book.payments[0]?.totalAmountPaise) },
     ];
   }
   return [
     { field: 'posted seller rows', expected: '1', actual: String(book.sales.length) },
     { field: 'public working drafts', expected: '0', actual: String(book.draftSales.length) },
-    { field: 'seller bill paise', expected: '10000', actual: String(book.sales[0]?.netPayablePaise) },
+    { field: 'seller bill paise', expected: String(10 * (1000 + seed)), actual: String(book.sales[0]?.netPayablePaise) },
   ];
 }
 
-async function runCase(id: CaseId, signal?: AbortSignal): Promise<CaseResult> {
+async function runCase(id: CaseId, signal: AbortSignal | undefined, seed: number): Promise<CaseResult> {
   try {
     signal?.throwIfAborted();
-    const checks = id.startsWith('lottery.stockist.') ? await stockistFixture(id, signal) : await sellerFixture(id, signal);
+    const checks = id.startsWith('lottery.stockist.') ? await stockistFixture(id, signal, seed) : await sellerFixture(id, signal, seed);
     return { id, verdict: checks.every(check => check.expected === check.actual) ? 'PASS' : 'FAIL', checks };
   } catch {
     return { id, verdict: signal?.aborted ? 'CANCELLED' : 'FAIL', checks: [] };
@@ -131,11 +132,12 @@ async function runCase(id: CaseId, signal?: AbortSignal): Promise<CaseResult> {
 export async function runLotterySyntheticQuality(
   signal?: AbortSignal,
   progress?: (completed: number, total: number) => void,
+  seed = 0,
 ): Promise<LotterySyntheticReport> {
   const results: CaseResult[] = [];
   progress?.(0, caseIds.length);
   for (const id of caseIds) {
-    results.push(await runCase(id, signal));
+    results.push(await runCase(id, signal, seed));
     progress?.(results.length, caseIds.length);
   }
   const status = results.some(result => result.verdict === 'FAIL') ? 'FAIL'

@@ -3,9 +3,9 @@ import {StrictMode,useEffect} from 'react';
 import {act,cleanup,fireEvent,render,renderHook,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MasterPartyLink} from './MasterPartyLink';
-import {useMasterPartyLink,type MasterLink} from './useMasterPartyLink';
-import {requestKhata} from '../accounting/api';
-vi.mock('../accounting/api',()=>({requestKhata:vi.fn()}));
+import {useMasterPartyLink,classifyQaLookupFailure,type MasterLink} from './useMasterPartyLink';
+import {requestKhata,requestStatementRelay} from '../accounting/api';
+vi.mock('../accounting/api',()=>({requestKhata:vi.fn(),requestStatementRelay:vi.fn()}));
 const request=vi.mocked(requestKhata);let hook:MasterLink;
 const shared={id:'link',organizationId:'org',partyId:'party',organization:'Source',party:'Same name',partyType:'SELLER',recipient:'ORB-U-23456789',status:'pending',outgoing:true};
 afterEach(cleanup);
@@ -142,3 +142,45 @@ it('does not clear a newer draft when the earlier invitation finishes',async()=>
     expect(result.current.active).toEqual([shared]);
     expect(invitations()).toHaveLength(1);
 });
+
+it('keeps the QA Master link read-only and distinguishes no match from lookup failure', async () => {
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','true');
+    const platform=vi.spyOn(Capacitor,'getPlatform').mockReturnValue('android');
+    const relay=vi.mocked(requestStatementRelay);
+    try {
+        relay.mockResolvedValue([{id:'bound',module:'lottery',company:'org',party:'party',companyName:'Source',partyName:'Seller',recipient:'ORB-U-23456789',status:'accepted',outgoing:true}] as never);
+        const {result}=renderHook(()=>useMasterPartyLink('org',{actor:'fixture',companyName:'Source'}));
+        await act(async()=>{await result.current.select('party')});
+        const view=render(<MasterPartyLink language="en" link={result.current}/>);
+        expect(screen.getByText('ORB-U-23456789')).toBeVisible();
+        expect(screen.queryByLabelText('Customer Orbis ID')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        act(()=>{result.current.setDraft('ORB-U-ABCDEFGH');result.current.setConfirm(result.current.active[0])});
+        await act(async()=>{expect(await result.current.save('party')).toBe(true);await result.current.revoke()});
+        expect(relay.mock.calls.map(([,command])=>command)).toEqual([{action:'list'}]);
+        await act(async()=>{await result.current.select('other')});
+        view.rerender(<MasterPartyLink language="en" link={result.current}/>);
+        expect(screen.getByText('No existing link matched this party.')).toBeVisible();
+        relay.mockRejectedValueOnce(new Error('PRIVATE_SENTINEL'));
+        await act(async()=>{await result.current.select('party')});
+        view.rerender(<MasterPartyLink language="en" link={result.current}/>);
+        expect(screen.getByRole('alert')).toHaveTextContent('No link was changed.');
+        expect(screen.getByRole('alert')).toHaveTextContent('QA-LINK: unknown');
+        expect(screen.queryByText(/PRIVATE_SENTINEL/)).not.toBeInTheDocument();
+        expect(relay.mock.calls.map(([,command])=>command)).toEqual([{action:'list'},{action:'list'},{action:'list'}]);
+    } finally {relay.mockReset();platform.mockRestore();vi.unstubAllEnvs()}
+});
+
+it.each([
+ [new Error('AUTH_REQUIRED'),'session'],
+ [Object.assign(new Error('private'),{code:'SHARE_NOT_AVAILABLE',status:403}),'binding'],
+ [Object.assign(new Error('private'),{status:403}),'http'],
+ [Object.assign(new Error('private'),{status:503}),'http'],
+ [new Error('KHATA_QA_RELAY_RESPONSE_INVALID'),'response'],
+ [new SyntaxError('private'),'response'],
+ [new TypeError('private'),'transport'],
+ [new Error('KHATA_DATA_NOT_CONFIGURED'),'config'],
+ [new Error('secret private value'),'unknown'],
+])('classifies a QA lookup failure without returning raw details', (failure,expected)=>{
+  expect(classifyQaLookupFailure(failure)).toBe(expected)
+})

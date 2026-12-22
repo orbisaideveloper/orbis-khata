@@ -170,7 +170,7 @@ it('limits Android QA to the exact accepted outgoing Lottery statement, never a 
     for (const data of [[{ ...link, recipient: 'invalid' }], [{ ...link, status: 'pending' }],
       [{ ...link, module: 'khata' }], [link, link], null]) {
       fetcher.mockResolvedValueOnce(Response.json({ data }))
-      await expect(api.requestStatementRelay(sender, { action: 'list' })).rejects.toThrow('KHATA_QA_RELAY_SCOPE_BLOCKED')
+      await expect(api.requestStatementRelay(sender, { action: 'list' })).rejects.toThrow('KHATA_QA_RELAY_RESPONSE_INVALID')
     }
     const allow = (outgoing=true) => fetcher.mockResolvedValueOnce(Response.json({ data: [{ ...link, outgoing }] }))
     allow()

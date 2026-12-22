@@ -1136,23 +1136,11 @@
       "occurrences": 1,
       "kind": "unmapped"
     },
-    "src/lottery/SellerReceipt.tsx#4515dfb18e8c6b9a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerReceipt.tsx#ae6c46af7bfccd0d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
     "src/lottery/SellerReceipt.tsx#c19e65b4b202cbcd": {
       "occurrences": 1,
       "kind": "unmapped"
     },
     "src/lottery/SellerRecoveryActions.tsx#19d2522e553f2a5e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#48f6b333598fb9c6": {
       "occurrences": 1,
       "kind": "unmapped"
     },
@@ -1165,10 +1153,6 @@
       "kind": "unmapped"
     },
     "src/lottery/SellerRecoveryActions.tsx#b067e680ee70e06e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#bffdbd36e24b9e83": {
       "occurrences": 1,
       "kind": "unmapped"
     },
@@ -3604,6 +3588,54 @@
     ],
     "src/daily-ledger/DailyLedger.tsx#f963d6f0aabb8c9c": [
       "central-daily-business-v1-write"
+    ],
+    "src/lottery/SellerReceipt.tsx#9c20d9be3847969a": [
+      "central-oqe-receipt-01"
+    ],
+    "src/lottery/SellerReceipt.tsx#fcaf6cf527c395e9": [
+      "central-oqe-receipt-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#0c464b195a60f331": [
+      "central-oqe-phone-recovery-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#36aae0589662a569": [
+      "central-oqe-phone-recovery-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#4676d98bae9f7bb3": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#4ce704291329c928": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#51d9aefeaa5b3a75": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#64a3921b98071bcf": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#6d3cb71770b49261": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#7226667d2d145ca5": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#7693c275380f78c3": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#9ccba02b48f39d93": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#c3e034677f64a1bf": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
     ]
   }
 }
