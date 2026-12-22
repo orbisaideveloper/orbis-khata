@@ -182,7 +182,49 @@ async function lotteryBrowserFixture(page:Page,baseURL:string|undefined) {
  };
 }
 
-async function addParty(page:Page,type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
+async function addParty(page:Page,type:string,name:string,rate:string){
+ const orgId=await page.getByLabel('Accounting organization').inputValue();
+ await page.getByRole('button',{name:type,exact:true}).click();
+ await page.getByRole('button',{name:'+ Add '+type}).click();
+ await page.getByLabel('Party name').fill(name);
+ await page.getByLabel('Party fixed rate').fill(rate);
+ if(type==='Seller'){
+  await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();
+  await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');
+  await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');
+ }
+ await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');
+ await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');
+ // The master form closes only after the actual create and authoritative
+ // workspace refresh. A click or request-start alone is not proof of saved data.
+ const created=page.waitForResponse(response=>{
+  const request=response.request();
+  if(request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
+  const body=request.postDataJSON();
+  return body.operation==='lottery'&&body.input?.method==='createParty'&&
+   body.input?.payload?.organizationId===orgId&&body.input?.payload?.name===name;
+ }).then(async response=>{
+  expect(response.ok()).toBe(true);
+  const saved=(await response.json()).data;
+  expect(saved).toMatchObject({name,organizationId:orgId,partyType:type.toUpperCase()});
+  expect(typeof saved.id).toBe('string');
+  expect(saved.id.length).toBeGreaterThan(0);
+  return saved;
+ });
+ const visibleInWorkspace=page.waitForResponse(async response=>{
+  const request=response.request();
+  if(request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
+  const body=request.postDataJSON();
+  if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==orgId)return false;
+  const saved=await created;
+  expect(response.ok()).toBe(true);
+  const book=(await response.json()).data;
+  return book.organization.id===orgId&&book.parties.some((party:{id:string})=>party.id===saved.id);
+ });
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ await Promise.all([created,visibleInWorkspace]);
+ await expect(page.getByLabel('Party name')).toHaveCount(0);
+}
 
 test('independent lottery creates masters and verifies scoped customer link lifecycle',async({page,baseURL})=>{
  test.setTimeout(90000);
