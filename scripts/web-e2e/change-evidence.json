@@ -3052,9 +3052,10 @@
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
       "blob": "5b60ba471095ab76026e9d97e66920839d67c87c",
-      "behavior": "Run all current executable oracles and replay the exact retained contract version.",
+      "behavior": "Run all executable oracles; retain historical receipts; cancellation must abort the real fixture runner without recording a successful fixture receipt. Both browser scenarios cover the panel controls on promotion from Main.",
       "scenarios": [
-        "central-oqe-panel-01"
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
       ],
       "tests": [
         "src/quality-centre/advanced-oracle.test.ts",
