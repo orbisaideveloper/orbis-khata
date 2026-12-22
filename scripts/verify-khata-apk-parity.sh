@@ -28,9 +28,9 @@ env -u VITE_KHATA_QA_CENTRE -u VITE_KHATA_QA_STATEMENT_URL -u VITE_KHATA_QA_CI_E
     node node_modules/vite/bin/vite.js build --outDir "$ordinaryDir" > "$reportDir/ordinary-bundle-build.log"
 node scripts/oqe/product-parity.mjs --ordinary-bundle "$ordinaryDir" > "$reportDir/ordinary-bundle.json"
 node scripts/oqe/run-local.mjs "$reportDir/local.json" "$changeBase"
-# A populated old→new host source fixture supplements, never substitutes for signed Android upgrade.
+# A populated old→new→old host source fixture supplements, never substitutes for signed Android upgrade.
 node scripts/oqe/host-populated-upgrade.mjs "$baseline" > "$reportDir/host-populated-upgrade.log"
-central=(e2e-central/seller-statement-parity.spec.ts e2e-central/lottery-results.spec.ts e2e-central/oqe-controls.spec.ts)
+central=(e2e-central/lottery.spec.ts e2e-central/seller-statement-parity.spec.ts e2e-central/lottery-results.spec.ts e2e-central/oqe-controls.spec.ts)
 ledger=(e2e-ledger/accounting.spec.ts)
 PLAYWRIGHT_JSON_OUTPUT_FILE="$reportDir/central.json" node_modules/.bin/playwright test --config playwright.central.config.ts --reporter=list,json "${central[@]}"
 node scripts/oqe/browser-receipt.mjs central "$reportDir/central.json" "${central[@]}" > "$reportDir/central-verified.json"
