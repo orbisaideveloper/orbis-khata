@@ -3146,31 +3146,33 @@
       "syncReason": "Build lane only; no sync activation or shared accounting behavior change."
     },
     "src/accounting/server-gateway.ts": {
-      "behavior": "The authenticated Customer View gateway accepts strictly shaped explicit scoped QA relay operations without rewriting them to legacy generic commands.",
+      "behavior": "Ordinary endpoint rejects all private scoped relay commands before live authorization/admission/database; explicit QA statement-only endpoint accepts only scoped relay commands and rejects ordinary business actions before authorization.",
       "scenarios": [
         "DB-RELAY-01",
         "central-statement-relay-save-receive-01"
       ],
       "tests": [
         "src/customer-view/relay/gateway-wire.test.ts",
-        "src/accounting/server-gateway.test.ts"
+        "src/accounting/server-gateway.test.ts",
+        "src/customer-view/relay/qa-endpoint.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Only Customer View statement gateway routing; no book syncing, migration activation, or Sync v2.",
-      "blob": "11c158873d108cdceef6df82b781a145c0fa23e3"
+      "blob": "060ef09f4607f775a25aeea670517386ef2827db"
     },
     "src/customer-view/relay/qa-endpoint.ts": {
-      "behavior": "Only the dedicated endpoint can execute scoped QA actions; all ordinary accounting and legacy relay operations are rejected.",
+      "behavior": "Ordinary endpoint rejects all private scoped relay commands before live authorization/admission/database; explicit QA statement-only endpoint accepts only scoped relay commands and rejects ordinary business actions before authorization.",
       "scenarios": [
         "DB-RELAY-01",
         "central-statement-relay-save-receive-01"
       ],
       "tests": [
-        "src/customer-view/relay/qa-endpoint.test.ts"
+        "src/customer-view/relay/qa-endpoint.test.ts",
+        "src/accounting/server-gateway.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Dedicated QA statement transport, no regular accounting or Sync v2.",
-      "blob": "555ecab69813d755173177604c9605214e88a57f"
+      "blob": "fb2d1351f1fe2d7c81a718e69e3e83dc543050ad"
     },
     "supabase/functions/orbis-khata-test-relay/index.ts": {
       "behavior": "Use the same verified Customer identity with the dedicated QA database adapter; no production endpoint or fallback.",
