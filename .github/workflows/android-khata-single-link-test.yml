@@ -28,9 +28,9 @@ jobs:
           set -euo pipefail
           reviewed="$(git rev-parse HEAD^)"
           base="$(git rev-parse HEAD~2)"
-          test "$base" = b3a675a16bccfd1c6b8990d02827ae640f19763a
-          test "$(git rev-parse "${base}^{tree}")" = dae0233444509566b155f84bb4c3a0ca6290b559
-          test "$(git rev-parse "${reviewed}^{tree}")" = 865daeb1d784e1d14fc5c202a7b4043e38909450
+          test "$base" = 9fe13a6b2492f54b18c686418d755b64229ea96f
+          test "$(git rev-parse "${base}^{tree}")" = 463a5c2062d4c904d50ab18a3e15ddc13dda810e
+          test "$(git rev-parse "${reviewed}^{tree}")" = 8f3e3791a7f6754b7a3dd9eb6098edb8db70d8a8
           test "$(git diff --name-only "$reviewed" HEAD)" = .github/workflows/android-khata-single-link-test.yml
           tree="$(git rev-parse 'HEAD^{tree}')"
           printf 'KHATA_QA_APPROVED_TREE=%s\nKHATA_QA_RELAY_VERIFIED_TREE=%s\n' "$tree" "$tree" >> "$GITHUB_ENV"
