@@ -20,14 +20,14 @@ try {
   mkdirSync(dirname(join(old,test)),{recursive:true})
   copyFileSync(join(root,test),join(old,test)) // test-only harness, never touches original product sources
   symlinkSync(resolve(root,'node_modules'),join(old,'node_modules'),'dir')
-  for(const [phase,cwd] of [['seed',old],['verify',root]]){
+  for(const [phase,cwd] of [['seed',old],['verify',root],['rollback',old]]){
     const result=spawnSync(process.execPath,[join(root,'node_modules/vitest/vitest.mjs'),'run','--maxWorkers=1','--testTimeout=30000',test],{
       cwd,env:{...env,KHATA_HOST_UPGRADE_PHASE:phase,KHATA_HOST_UPGRADE_DIR:fixtureDir},stdio:'inherit',timeout:180000
     })
     if(result.status!==0||result.error)throw Error('HOST_UPGRADE_'+phase.toUpperCase()+'_FAILED')
   }
   if(git('status','--porcelain')||git('rev-parse','HEAD^{tree}')!==tree)throw Error('HOST_UPGRADE_SOURCE_CHANGED')
-  console.log(JSON.stringify({status:'PASS',scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',baseline,baselineTree,candidate,tree,isolatedSynthetic:true,signedAndroid:'NOT_VERIFIED'}))
+  console.log(JSON.stringify({status:'PASS',scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',baseline,baselineTree,candidate,tree,isolatedSynthetic:true,rollbackSourceReadback:true,signedAndroid:'NOT_VERIFIED'}))
 } finally{
   if(created)git('worktree','remove','--force',old)
   rmSync(dir,{recursive:true,force:true})

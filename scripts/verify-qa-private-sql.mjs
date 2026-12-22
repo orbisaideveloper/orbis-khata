@@ -1,6 +1,9 @@
 import {PGlite} from '@electric-sql/pglite'
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {readFile,writeFile,mkdtemp,rename,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {applyEnvelope,difference} from '../src/customer-view/relay/model.ts'
 
 const db = new PGlite()
 const run = (sql,params=[]) => db.query(sql,params)
@@ -93,6 +96,74 @@ try {
    await assert.rejects(request('ack-scoped',{revision:2}),/SHARE_ACK_INVALID/)
    await run('update orbis_khata_qa.statement_delivery set enabled=false where link_id=$1',[id])
    await assert.rejects(request('list-scoped'),/SHARE_NOT_AVAILABLE/)
+   assert.deepEqual(await snapshot(),before)
+ })
+ // Independent synthetic reproduction of the ₹2051 / ₹4553 observation.
+ // No real customer data, no QA-to-ordinary transfer; both relay functions
+ // execute against the same isolated accepted link, with independent sources.
+ await check('CP27 ordinary and QA revision isolation, independent balance and durable save-before-ACK',async()=>{
+   const folder=await mkdtemp(join(tmpdir(),'khata-cp27-relay-'))
+   const disk=join(folder,'recipient.json')
+   const save=async value=>{await writeFile(disk+'.next',JSON.stringify(value),{mode:0o600});await rename(disk+'.next',disk)}
+   const load=async()=>JSON.parse(await readFile(disk,'utf8'))
+   const balance=rows=>rows.reduce((sum,row)=>sum+BigInt(row.amount),0n)
+   const makeRow=(id,kind,amount)=>({id,date:'2026-12-19',reference:id,kind,account:'receivable',amount})
+   const ordinaryRows=[makeRow('ordinary-bill','POSTED','255100'),makeRow('ordinary-receipt','payment','-50000')]
+   const ordinaryDataset={scope,rows:ordinaryRows}
+   const qaDataset={scope,rows:[makeRow('qa-only-bill','POSTED','455300')]}
+   const nextOrdinary={scope,rows:[...ordinaryRows,makeRow('ordinary-new-bill','POSTED','250200')]}
+   const ordinary = async command => (await run('select orbis_khata.statement_relay_v1($1::text::jsonb) as r',[JSON.stringify(command)])).rows[0].r
+   async function ordinaryActor(actor,display) {
+     await act(actor)
+     await run("select set_config('orbis.khata.gateway_verified','v1',false),set_config('orbis.khata.identity',$1,false),set_config('orbis.khata.display_id',$2,false)",[actor,display])
+   }
+   try {
+     await db.exec('begin')
+     await run('update orbis_khata_qa.statement_delivery set enabled=true where link_id=$1',[id])
+     await act(viewer);await request('resync-scoped')
+     await act(sender)
+     const qaLink=(await request('list-scoped'))[0]
+     const qaRevision=(await request('publish-scoped',{base:qaLink.revision,patch:difference(qaDataset)})).revision
+     await act(viewer)
+     const qaEnvelope=await request('pull-scoped')
+     assert.equal(qaEnvelope.revision,qaRevision)
+     assert.equal(balance(qaEnvelope.patch.upsert),455300n)
+     // The ordinary row and revision remain independent even while QA is pending.
+     await ordinaryActor(viewer,recipient)
+     const ordinaryLink=(await ordinary({action:'list'})).find(row=>row.id===id)
+     assert.equal(ordinaryLink.revision,5)
+     assert.equal(ordinaryLink.acknowledged,5)
+     await save({link:ordinaryLink,revision:5,dataset:ordinaryDataset})
+     assert.equal(balance((await load()).dataset.rows),205100n)
+     assert.equal((await ordinary({action:'pull',id})).revision,5)
+     // Only a freshly generated, ordinary authorized synthetic source supplies
+     // the missing amount. No row from the QA packet is copied into this source.
+     await ordinaryActor(sender,'ORB-U-23456789')
+     assert.deepEqual(await ordinary({action:'publish',id,base:5,patch:difference(nextOrdinary,ordinaryDataset)}),{revision:6})
+     await ordinaryActor(viewer,recipient)
+     const delivery=await ordinary({action:'pull',id})
+     const staged=applyEnvelope(await load(),delivery)
+     assert.equal(balance(staged.dataset.rows),455300n)
+     assert.equal(staged.dataset.rows.some(row=>row.id.startsWith('qa-only')),false)
+     // Before durable commit, an interrupted recipient must leave ACK and mailbox untouched.
+     assert.equal(balance((await load()).dataset.rows),205100n)
+     assert.equal((await ordinary({action:'list'})).find(row=>row.id===id).acknowledged,5)
+     assert.deepEqual(await ordinary({action:'pull',id}),delivery)
+     await save(staged)
+     assert.equal(balance((await load()).dataset.rows),455300n)
+     const replay=applyEnvelope(await load(),await ordinary({action:'pull',id}))
+     assert.deepEqual(replay.dataset.rows,staged.dataset.rows)
+     await ordinary({action:'ack',id,revision:6})
+     await ordinary({action:'ack',id,revision:6})
+     assert.equal(await ordinary({action:'pull',id}),null)
+     assert.equal((await ordinary({action:'list'})).find(row=>row.id===id).acknowledged,6)
+     // Ordinary ACK must not remove the QA pending delivery.
+     await act(viewer)
+     assert.equal((await request('pull-scoped')).revision,qaRevision)
+     assert.deepEqual((await snapshot()).records,before.records)
+   } finally {
+     await db.exec('rollback');await rm(folder,{recursive:true,force:true})
+   }
    assert.deepEqual(await snapshot(),before)
  })
  await check('consent revocation disables test route; no cross-table cascade',async()=>{

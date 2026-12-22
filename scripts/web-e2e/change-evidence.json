@@ -2707,15 +2707,19 @@
       "syncReason": "Read-only Customer View projection; no ledger persistence, mailbox contract or Sync v2 change."
     },
     "supabase/functions/orbis-khata-data/index.ts": {
-      "blob": "75cb551dc8cbe5e21355a2af253d253676e6b453",
-      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation.",
+      "blob": "e569ab8b617ceb33909c405ec90376bc4ff879df",
+      "behavior": "Use a validated typed detail payload and a v1-compatible read boundary; keep save-before-ACK and exact linked party isolation. CP27 shared atomic Lottery command adapter invokes one versioned SQL commit with explicit JSON-text binding; actual isolated transaction test proves failure rollback and mixed-version receipt preservation.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01",
-        "DB-RELAY-01"
+        "DB-RELAY-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
-        "src/customer-view/relay/gateway-wire.test.ts"
+        "src/customer-view/relay/gateway-wire.test.ts",
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
@@ -3520,6 +3524,20 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+    },
+    "supabase/functions/orbis-khata-data/lottery-command.ts": {
+      "blob": "373ea82686e06ea2a60d7246392911d5c2ad5a65",
+      "behavior": "Shared actual authenticated Edge Lottery load/replay/whole-command commit orchestration; existing compact bound and error contract preserved. SQL fixture exercises joined bill+receipt, injected mid-commit failure, exact mixed-version balance.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Existing Lottery row storage v2 RPC only, no Sync v2 activation, no schema mutation."
     }
   }
 }

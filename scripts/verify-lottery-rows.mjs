@@ -3,6 +3,8 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {runLottery} from '../src/lottery/service.ts';
+import {executeLotteryCommand} from '../supabase/functions/orbis-khata-data/lottery-command.ts';
+import {partyStatement} from '../src/customer-view/statement.ts';
 import { loadCompactLottery, readLotteryHistory } from '../supabase/functions/orbis-khata-data/lottery-workspace-read.ts';
 const {PGlite}=await import(process.env.KHATA_PGLITE_MODULE??'@electric-sql/pglite');
 const db=new PGlite();
@@ -136,6 +138,59 @@ assert.equal(books.draftSales.length,0);
 assert.equal(books.payments.length,2);
 assert.notEqual(books.payments[0].id,books.payments[1].id);
 assert.equal(books.summary.methodBalances.cashPaise,'40000');
+// CP27: exercise the actual production command orchestrator inside an isolated
+// SQL transaction, not a duplicate domain-level approximation. Old clients
+// continue to use the existing command names and the same persisted row schema.
+const edgeCommand = (method,payload,operationId) => db.transaction(async transaction => {
+  const request={method,payload,...(operationId?{operationId}:{})};
+  const execute = async command => (await transaction.query(
+    'select public.khata_lottery_store_v2($1::text::jsonb) as data',
+    [JSON.stringify(command)])).rows[0].data;
+  return executeLotteryCommand(execute,request,owner,null,sellerClock);
+});
+const mixedOrg=await edgeCommand('createOrganization',{name:'CP27 mixed client fixture'},crypto.randomUUID());
+const mixedId=mixedOrg.id;
+const mixedStockist=await edgeCommand('createParty',{organizationId:mixedId,name:'CP27 stockist',partyType:'STOCKIST',ticketRatePaise:'900'},crypto.randomUUID());
+const mixedSeller=await edgeCommand('createParty',{organizationId:mixedId,name:'CP27 seller',partyType:'SELLER',ticketRatePaise:'1000',openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'},crypto.randomUUID());
+const mixedScope={organizationId:mixedId,partyId:mixedSeller.id,occurredAt:businessDay};
+await edgeCommand('saveDailyStockistEntry',{...mixedScope,partyId:mixedStockist.id,purchaseQuantity:'100',commissionPaise:'0'},crypto.randomUUID());
+const combined={bill:{...mixedScope,dispatchQuantity:'10',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',expectedStatus:'NEW',expectedVersion:0},receipt:{totalAmountPaise:'2000',methodSplit:{cashPaise:'2000'}}};
+const beforeCombined=await rpc({action:'load'});
+const combinedOperation=crypto.randomUUID();
+const beforeReceiptCount=(await db.query('select count(*)::int as count from khata_lottery_operations where owner_id=$1',[owner])).rows[0].count;
+const invalid=await edgeCommand('saveDailySellerWithReceipt',{...combined,receipt:{...combined.receipt,bankChannel:'invalid'}},crypto.randomUUID());
+assert.equal(typeof invalid.lotteryError,'string');
+assert.deepEqual(await rpc({action:'load'}),beforeCombined);
+await db.exec(`create function reject_cp27_receipt() returns trigger language plpgsql as $$begin
+  if new.model='foundationLotteryPayment' and new.value->>'organizationId'='${mixedId}' then raise exception 'CP27_INJECTED_RECEIPT_FAILURE'; end if;
+  return new; end$$;
+  create trigger cp27_receipt_fault before insert or update on khata_lottery_records for each row execute function reject_cp27_receipt();`);
+await assert.rejects(edgeCommand('saveDailySellerWithReceipt',combined,combinedOperation),/CP27_INJECTED_RECEIPT_FAILURE/);
+assert.deepEqual(await rpc({action:'load'}),beforeCombined);
+assert.equal((await db.query('select count(*)::int as count from khata_lottery_operations where owner_id=$1',[owner])).rows[0].count,beforeReceiptCount);
+await db.exec('drop trigger cp27_receipt_fault on khata_lottery_records; drop function reject_cp27_receipt()');
+const both=await edgeCommand('saveDailySellerWithReceipt',combined,combinedOperation);
+assert.equal(both.sale.partyId,mixedSeller.id);
+assert.equal(both.sale.netPayablePaise,'10000');
+assert.equal(both.payment.totalAmountPaise,'2000');
+assert.deepEqual(await edgeCommand('saveDailySellerWithReceipt',combined,combinedOperation),both);
+await assert.rejects(edgeCommand('saveDailySellerWithReceipt',{...combined,receipt:{totalAmountPaise:'3000',methodSplit:{cashPaise:'3000'}}},combinedOperation),/IDEMPOTENCY_CONFLICT/);
+const mixedBook=await edgeCommand('getWorkspace',{organizationId:mixedId});
+assert.deepEqual(mixedBook.serviceCapabilities,{sellerAtomicSaveV1:true});
+assert.equal(mixedBook.sales.length,1);
+assert.equal(mixedBook.payments.length,1);
+assert.equal(mixedBook.draftSales.length,0);
+assert.equal(partyStatement(mixedBook,mixedSeller.id,businessDay,businessDay).balance,'58000');
+// Old-client payment-only command operates on the combined bill without repost.
+const legacyOperation=crypto.randomUUID();
+const oldReceipt=await edgeCommand('recordPayment',{...mixedScope,direction:'RECEIPT',totalAmountPaise:'3000',methodSplit:{cashPaise:'3000'}},legacyOperation);
+assert.deepEqual(await edgeCommand('recordPayment',{...mixedScope,direction:'RECEIPT',totalAmountPaise:'3000',methodSplit:{cashPaise:'3000'}},legacyOperation),oldReceipt);
+const afterLegacy=await edgeCommand('getWorkspace',{organizationId:mixedId});
+assert.equal(afterLegacy.sales.length,1);
+assert.equal(afterLegacy.payments.length,2);
+assert.equal(partyStatement(afterLegacy,mixedSeller.id,businessDay,businessDay).balance,'55000');
+assert.equal(afterLegacy.summary.methodBalances.cashPaise,'5000');
+console.log('PASS: CP27 actual Edge command adapter on isolated SQL: joint bill/receipt, injected mid-commit failure rollback, idempotent replay/conflict, old-client payment, exact balance.');
 await config(other);
 const foreignPosting=(await rpc({action:'load'})).state;
 assert(!JSON.stringify(foreignPosting).includes(posted.sale.id));
@@ -143,7 +198,7 @@ await db.close();
 const sellerFinalEvidence=process.env.KHATA_SELLER_FINAL_EVIDENCE_FILE;
 if (sellerFinalEvidence) {
   await writeFile(sellerFinalEvidence, JSON.stringify({id:'DB-LOTTERY-SELLER-FINAL-01',
-    passed:true,draftNotPosted:true,replay:true,atomicCorrection:true,distinctReceipts:true,ownerScope:true})+'\n');
+    passed:true,draftNotPosted:true,replay:true,atomicCorrection:true,distinctReceipts:true,ownerScope:true,atomicCombinedSave:true,midCommitRollback:true,mixedVersionLegacyReceipt:true,independentBalancePaise:'55000'})+'\n');
 }
 console.log('PASS: seller draft finalization, replay, atomic correction, distinct receipts and owner isolation.');
 console.log('PASS: legacy preservation, write isolation, bounded history, exact IDs and fragments, tenant isolation and correction invalidation.');
