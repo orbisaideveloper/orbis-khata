@@ -254,6 +254,7 @@ async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Pr
   });
  }
  const onRequest=(request:Request)=>{
+  if(request.method()!=='POST'||request.url()!=='https://data.example.test/khata'||request.serviceWorker())return;
   if(request.frame()===page.mainFrame())requestGeneration.set(request,generation);
  };
  page.on('request',onRequest);
