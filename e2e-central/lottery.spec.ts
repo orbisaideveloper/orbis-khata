@@ -179,9 +179,9 @@ async function lotteryBrowserFixture(page:Page,baseURL:string|undefined) {
 
 async function addParty(page:Page,type:string,name:string,rate:string){await page.getByRole('button',{name:type,exact:true}).click();await page.getByRole('button',{name:'+ Add '+type}).click();await page.getByLabel('Party name').fill(name);await page.getByLabel('Party fixed rate').fill(rate);if(type==='Seller'){await expect(page.getByLabel('Customer Orbis ID')).toBeEnabled();await page.getByLabel('Customer Orbis ID').fill('orb-u-abcdefgh');await expect(page.getByLabel('Customer Orbis ID')).toHaveValue('ORB-U-ABCDEFGH');}await page.getByLabel('Opening balance amount').fill(type==='Seller'?'500':'250');await page.getByLabel('Opening balance date').fill(type==='Seller'?'2026-10-20':'2026-10-29');await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByLabel('Party name')).toHaveCount(0);}
 
-test('independent lottery creates masters, saves daily formulas, receives split payment and restores after reload',async({page,baseURL})=>{
+test('independent lottery creates masters and verifies scoped customer link lifecycle',async({page,baseURL})=>{
  test.setTimeout(90000);
- const {customer,methods,shares,revocations,readState,failNext}=await lotteryBrowserFixture(page,baseURL);
+ const {shares,revocations}=await lotteryBrowserFixture(page,baseURL);
  await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
  await page.getByLabel('Business organization name').fill('Independent lottery');await page.getByRole('button',{name:'Create',exact:true}).click();
  await expect(page.getByRole('button',{name:/^Net Profit/})).toBeVisible();
@@ -230,6 +230,41 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  await expect(linkPanel.getByText('ORB-U-ABCDEFGH',{exact:true})).toHaveCount(0);
  expect(revocations).toHaveLength(1);
  await page.getByRole('button',{name:'Close',exact:true}).click();
+});
+
+async function openSeededLottery(page:Page){
+ await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
+ await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
+}
+
+async function postedLotteryFixture(page:Page,baseURL:string|undefined){
+ const fixture=await lotteryBrowserFixture(page,baseURL);
+ const {seed}=fixture;
+ const {id:organizationId}=await seed('createOrganization',{name:'Independent lottery'});
+ const seller=await seed('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000',
+  openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'});
+ const stockist=await seed('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900',
+  openingBalancePaise:'25000',openingBalanceDate:'2026-10-29'});
+ const occurredAt='2026-10-30';
+ await seed('saveDailyStockistEntry',{organizationId,partyId:stockist.id,occurredAt,purchaseQuantity:'100',commissionPaise:'4000'});
+ await seed('finalizeDailySellerEntry',{organizationId,partyId:seller.id,occurredAt,dispatchQuantity:'100',
+  morningReturnQuantity:'5',dayReturnQuantity:'10',eveningReturnQuantity:'5',commissionPaise:'4000',expectedStatus:'NEW',expectedVersion:0});
+ for(const [totalAmountPaise,methodSplit] of [
+  ['17000',{cashPaise:'10000',bankPaise:'5000',pwtPaise:'2000'}],
+  ['3000',{cashPaise:'3000'}],
+ ] as const)await seed('recordPayment',{organizationId,partyId:seller.id,occurredAt,direction:'RECEIPT',totalAmountPaise,methodSplit});
+ await openSeededLottery(page);
+ return fixture;
+}
+
+test('lottery saves daily formulas, retries split receipt and restores after reload',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ const {customer,methods,readState,failNext,seed}=await lotteryBrowserFixture(page,baseURL);
+ const {id:organizationId}=await seed('createOrganization',{name:'Independent lottery'});
+ await seed('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000',openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'});
+ await seed('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900',openingBalancePaise:'25000',openingBalanceDate:'2026-10-29'});
+ await openSeededLottery(page);
+ const tabs=page.getByLabel('Accounting workspace sections');
  await tabs.getByRole('button',{name:'Daily entry',exact:true}).click();await page.getByRole('button',{name:'Stockist Purchase',exact:true}).click();
  await page.getByLabel('Test stockist purchase', {exact:true}).fill('100');await page.getByLabel('Test stockist commission amount').fill('40');await page.getByRole('button',{name:'Save table',exact:true}).click();
  await expect.poll(()=>methods.filter(m=>m==='saveDailyStockistEntry').length).toBeGreaterThan(0);
@@ -267,24 +302,9 @@ test('independent lottery creates masters, saves daily formulas, receives split 
  expect(result.result.draftSales).toHaveLength(0);expect(result.result.sales[0]).toMatchObject({grossSalesPaise:'80000',tdsPaise:'80',netPayablePaise:'76080'});expect(result.result.payments).toHaveLength(2);expect(result.result.payments.some((p:any)=>p.methodSplit.pwtPaise==='2000'&&p.methodSplit.cashPaise==='10000'&&p.methodSplit.bankPaise==='5000')).toBe(true);expect(result.result.summary.methodBalances).toMatchObject({cashPaise:'13000',bankPaise:'5000',pwtPaise:'2000'});expect(result.result.parties.find((p:any)=>p.name==='Test seller').openingBalancePaise).toBe('50000');
 });
 
-test('lottery dashboard, commission, ledger and archive actions keep the posted book unchanged',async({page,baseURL})=>{
+test('lottery dashboard payment layout and exact dated receivables',async({page,baseURL})=>{
  test.setTimeout(90000);
- const {methods,seed}=await lotteryBrowserFixture(page,baseURL);
- const {id:organizationId}=await seed('createOrganization',{name:'Independent lottery'});
- const seller=await seed('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000',
-  openingBalancePaise:'50000',openingBalanceDate:'2026-10-20'});
- const stockist=await seed('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900',
-  openingBalancePaise:'25000',openingBalanceDate:'2026-10-29'});
- const occurredAt='2026-10-30';
- await seed('saveDailyStockistEntry',{organizationId,partyId:stockist.id,occurredAt,purchaseQuantity:'100',commissionPaise:'4000'});
- await seed('finalizeDailySellerEntry',{organizationId,partyId:seller.id,occurredAt,dispatchQuantity:'100',
-  morningReturnQuantity:'5',dayReturnQuantity:'10',eveningReturnQuantity:'5',commissionPaise:'4000',expectedStatus:'NEW',expectedVersion:0});
- for(const [totalAmountPaise,methodSplit] of [
-  ['17000',{cashPaise:'10000',bankPaise:'5000',pwtPaise:'2000'}],
-  ['3000',{cashPaise:'3000'}],
- ] as const)await seed('recordPayment',{organizationId,partyId:seller.id,occurredAt,direction:'RECEIPT',totalAmountPaise,methodSplit});
- await page.goto('/');await page.locator('[data-workspace-card="lottery"] button.module').click();
- await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
+ await postedLotteryFixture(page,baseURL);
  const guide=page.getByRole('complementary',{name:'Lottery accounts guide',exact:true});
  await page.getByLabel('More options',{exact:true}).click();
  await page.getByRole('button',{name:'Help & Tutorials',exact:true}).click();
@@ -297,6 +317,11 @@ test('lottery dashboard, commission, ledger and archive actions keep the posted 
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await expect(page.locator('.orbis-public-money-panel')).toHaveCount(0);
  await reviewReceivable(page);
+});
+
+test('lottery responsive menus language appearance and sticky header',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ await postedLotteryFixture(page,baseURL);
  const header=page.locator('header.module-heading');
  const originalViewport=page.viewportSize()!;
  for(const width of [320,360,originalViewport.width]){
@@ -339,6 +364,13 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(100);
  expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await header.boundingBox())!.y).toBeLessThan(40);
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);await page.screenshot({path:test.info().outputPath('lottery-home.png')});
+});
+
+test('lottery dashboard money detail and period labels preserve posted balances',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ await postedLotteryFixture(page,baseURL);
+ const header=page.locator('header.module-heading');
+ await page.getByLabel('Dashboard period').getByRole('button',{name:'Today',exact:true}).click();
  // Combined money: cash 100 + 30, bank 50, PWD 20 = 200; the cash ledger remains 130.
  const combinedMoney=page.getByRole('button',{name:/^Cash.*₹200.00/});
  await expect(combinedMoney).toBeVisible();
@@ -373,6 +405,12 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  finally { await largerPeriodText.evaluate(style=>style.remove()); }
  await page.screenshot({path:test.info().outputPath('lottery-period-320.png'),scale:'css',animations:'disabled',caret:'hide'});
  await page.setViewportSize(dashboardViewport);
+});
+
+test('lottery commission periods and seller ledger reconcile the posted book',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ await postedLotteryFixture(page,baseURL);
+ const periods=page.getByLabel('Dashboard period');
  await periods.getByRole('button',{name:'Yesterday',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();await expect(page.getByLabel('Commission statement').getByRole('button',{name:'2026-10-29',exact:true})).toBeVisible();await page.getByRole('button',{name:/Back/}).click();
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Masters',exact:true}).click();await addParty(page,'Seller','Missing seller','10');await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Dashboard',exact:true}).click();
  await page.getByLabel('Dashboard period').getByRole('button',{name:'This week',exact:true}).click();await page.getByRole('button',{name:/^Commission/}).click();const commission=page.getByLabel('Commission statement');await expect(commission.getByRole('button',{name:'2026-10-26',exact:true})).toBeVisible();await expect(commission.getByRole('button',{name:'2026-11-01',exact:true})).toBeVisible();
@@ -397,6 +435,18 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await sellerBook.selectOption({label:'Missing seller'});
  await expect(saleSummary).toHaveText(/Tickets0Gross₹0\.00Net bills₹0\.00/);
  await book.selectOption(priorBook);
+});
+
+test('lottery TDS payment settings tutorial and module navigation retain the account',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ await postedLotteryFixture(page,baseURL);
+ const header=page.locator('header.module-heading');
+ const guide=page.getByRole('complementary',{name:'Lottery accounts guide',exact:true});
+ await header.getByLabel('More options').click();
+ await header.getByRole('button',{name:'Help & Tutorials',exact:true}).click();
+ const tutorialSwitch=page.getByRole('switch',{name:'Tutorials'});
+ await tutorialSwitch.check();
+ await page.getByRole('button',{name:'Back',exact:true}).click();
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'TDS',exact:true}).click();const tdsSettings=page.getByRole('region',{name:'TDS settings',exact:true});await expect(tdsSettings).toBeVisible();await tdsSettings.getByLabel('TDS percentage').fill('3');await tdsSettings.getByLabel('TDS effective from').fill('2026-11-01');await tdsSettings.getByRole('button',{name:'Save',exact:true}).click();await expect(tdsSettings.getByRole('status')).toHaveText('Saved');await expect(tdsSettings.getByRole('cell',{name:'2026-11-01',exact:true})).toBeVisible();await tdsSettings.getByRole('button',{name:/Back/}).click();
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'Payment methods',exact:true}).click();const methodsSettings=page.getByRole('region',{name:'Payment settings',exact:true});await methodsSettings.getByLabel('Bank folders').fill('GPay\nPhonePe');await methodsSettings.getByRole('button',{name:'Save',exact:true}).click();await expect(methodsSettings.getByRole('status')).toHaveText('Saved');await methodsSettings.getByRole('button',{name:/Back/}).click();
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Payment',exact:true}).click();await expect(page.getByLabel('Payment UPI',{exact:true})).toHaveCount(0);await expect(page.getByLabel('Payment Cheque',{exact:true})).toHaveCount(0);await page.getByLabel('Bank folder').selectOption('GPay');
@@ -411,6 +461,19 @@ await expect(header.getByRole('combobox')).toHaveCount(0);await header.getByLabe
  await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Khata/}).click();await expect(page.getByRole('region',{name:'Khata Boi',exact:true})).toBeVisible();await page.locator('.module-picker summary').click();await page.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/^Lottery$/}).click();await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
  await header.getByLabel('More options').click();await header.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'New · blue'}).click();await page.getByRole('button',{name:'Back',exact:true}).click();await expect(header).toBeVisible();await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');await page.screenshot({path:test.info().outputPath('new-blue-lottery.png'),fullPage:true});await header.getByLabel('More options').click();await header.getByRole('button',{name:'Main home',exact:true}).click();await expect(page.getByRole('button',{name:/Khata Boi.*Open/})).toBeVisible();await page.locator('[data-workspace-card="lottery"] button.module').click();
  expect(await page.locator('.lottery-module').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
+
+test('lottery inactive stockist statement and reactivation preserve the same account',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ const {methods}=await postedLotteryFixture(page,baseURL);
+ const header=page.locator('header.module-heading');
+ // Match the original review journey's smart theme for archive geometry.
+ await header.getByLabel('More options').click();
+ await header.getByRole('button',{name:'Appearance',exact:true}).click();
+ await page.getByRole('button',{name:'New · blue'}).click();
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await expect(page.locator('main.phone')).toHaveAttribute('data-theme','smart');
+ await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
  // Archive an existing stockist, verify live entry filtering, then restore the same account.
  const sections=page.getByLabel('Accounting workspace sections');
  await sections.getByRole('button',{name:'Masters',exact:true}).click();

@@ -359,9 +359,25 @@
       "module": "lottery",
       "file": "lottery.spec.ts",
       "spec": "e2e-central/lottery.spec.ts",
-      "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
+      "title": "independent lottery creates masters and verifies scoped customer link lifecycle",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Tutorial is off by default and can be opened manually. Create Seller and Stockist and confirm scoped customer invite and cancellation/revocation. Typing does not post a draft or bill. One deliberate Save commits the seller bill. A failed receipt leaves entered split amounts unchanged; retry uses the same Save control. After reload gross, TDS, dated net bill, receipts, payment method balances, and opening balance exactly match the saved ledger, and no draft is left.",
+      "expected": "Tutorial default off and manual open; Seller and Stockist creation, scoped customer invitation and cancellation/revocation, unrelated recipient privacy.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-transactions-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery saves daily formulas, retries split receipt and restores after reload",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -375,9 +391,89 @@
       "module": "lottery",
       "file": "lottery.spec.ts",
       "spec": "e2e-central/lottery.spec.ts",
-      "title": "lottery dashboard, commission, ledger and archive actions keep the posted book unchanged",
+      "title": "lottery dashboard payment layout and exact dated receivables",
       "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
-      "expected": "Retain existing responsive receipt, payment and dashboard checks, narrow widths and font containment, owner exact statement and dated receipt detail, focus, net commission, posted history, commission periods and both edit links, TDS and bank folders, menu order, language/theme, tour opt-out, navigation, archive cancellation and restore of the same party, and inactive statement totals. Uses a separate case so its 90-second limit does not include full master creation, Save, retries and reload already exercised by central-lottery-01.",
+      "expected": "Tutorial, responsive receipt/payment/dashboard layout and owner exact dated receivable detail.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-layout-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery responsive menus language appearance and sticky header",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Responsive widths, menu order, language/theme, header and scroll containment.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-money-period-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery dashboard money detail and period labels preserve posted balances",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Money detail exact cash, split method totals, period containment with enlarged font.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-commission-ledger-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery commission periods and seller ledger reconcile the posted book",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Commission periods, missing entry, both edit links, exact ledger and focus.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-settings-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery TDS payment settings tutorial and module navigation retain the account",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "TDS and bank folder, tutorial opt-out, navigation and account identity.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-archive-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery inactive stockist statement and reactivation preserve the same account",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Archive cancellation, inactive statement totals and restore same party.",
       "profiles": [
         "central-mobile",
         "central-desktop"

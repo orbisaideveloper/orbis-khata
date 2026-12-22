@@ -271,7 +271,13 @@
       "backend": "Use Lottery contracts for tested sale/payment flows",
       "positive": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
         "central-lottery-results-01",
         "central-oqe-receipt-01",
         "central-oqe-phone-recovery-01"

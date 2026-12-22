@@ -67,6 +67,7 @@
       "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -82,6 +83,7 @@
       "behavior": "Working Seller drafts do not post; explicit Save commits one authoritative bill or correction for the Ledger and linked Customer View.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -97,6 +99,7 @@
       "behavior": "Use the explicit shared type for the existing void predicate; a voided Seller draft remains ineligible for Final Save.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -112,6 +115,7 @@
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -183,6 +187,7 @@
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -442,10 +447,16 @@
       ],
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01",
-        "central-lottery-review-01"
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01"
       ],
       "syncImpact": "NONE",
       "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
@@ -557,8 +568,14 @@
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-customer-lottery-01",
-        "central-lottery-review-01"
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
@@ -694,7 +711,12 @@
         "central-account-07",
         "central-account-12",
         "central-account-08",
-        "central-lottery-review-01"
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01"
       ],
       "tests": [
         "src/WorkspaceMenu.test.tsx",
@@ -919,6 +941,7 @@
         "central-business-reports-01",
         "central-customer-statement-01",
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-overview-01",
         "central-production-01"
       ],
@@ -984,7 +1007,8 @@
         "central-account-07",
         "central-account-12",
         "central-business-reports-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/onboarding.test.ts"
@@ -1909,6 +1933,7 @@
       "behavior": "Preserve canonical Lottery workspace-open persistence and replay. Local expense read indexes first eligible originals, effective reversals, active settlements, and first-seen categories without changing the ordered journal, balances or result.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-optional-expenses-01"
       ],
       "tests": [
@@ -1934,7 +1959,8 @@
       "behavior": "Scope the new header grid to the wordmark; retain inactive list and existing lottery layouts. The responsive payment form keeps PWD/Total amount and Date/Receive inline without clipping before/after amounts.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
@@ -1962,6 +1988,7 @@
       "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -2511,7 +2538,8 @@
       "blob": "4ecb52a458febec1cc1c3766d68d20f213ba91b8",
       "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary. Clean rows refresh from canonical Ledger revisions without an extra write; unsaved edits survive refresh and stale recovered drafts cannot overwrite a known newer Ledger revision automatically. Existing correction and row identity are sent with the save; a server conflict preserves the working row and prompts review. Typing, recovery and visibility changes no longer post stockist entries. One explicit bottom Save submits only selected changed parties with original revision guards.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/lottery/stockist-return-ui.test.tsx",
@@ -2524,7 +2552,8 @@
       "blob": "56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
       "behavior": "Use one accessible grid/table/date row with a single-grid customer mode and date control.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [],
       "syncImpact": "NONE",
@@ -2534,7 +2563,8 @@
       "blob": "c1221c1ec9e3b2121f902b280d94c14bbc75fcc2",
       "behavior": "Expose selected state and stable two-row phone tab pattern.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [],
       "syncImpact": "NONE",
@@ -2662,6 +2692,7 @@
       "behavior": "Only posted Seller bills contribute to every recipient statement range; draft rows never affect visible totals or brought-forward balances. Posted history for inactive parties remains readable with the same scope.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-customer-statement-01",
         "central-customer-lottery-01",
         "central-seller-statement-parity-01",
@@ -2694,6 +2725,7 @@
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
@@ -2711,6 +2743,7 @@
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01",
         "central-statement-relay-save-receive-01",
         "DB-RELAY-01",
@@ -2731,6 +2764,7 @@
       "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties. In the same stockist save transaction, compare the optional reviewed row identity and correction revision before any write; maintain compatibility with older callers.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01"
       ],
       "tests": [
@@ -2746,6 +2780,7 @@
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -2761,7 +2796,8 @@
       "blob": "309d228e835586014c6b595c4e3e5acd30c9a111",
       "behavior": "Recognize additive archived history separate from the active party list. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
@@ -2827,7 +2863,8 @@
       "behavior": "Share the approved ORBIS wordmark across Results and Lottery.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx"
@@ -2840,7 +2877,8 @@
       "behavior": "Use consistent live lettering and different contextual sizing without changing the rest of either screen.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-lottery-transactions-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx"
@@ -2854,9 +2892,15 @@
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01",
-        "central-lottery-review-01"
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
@@ -2871,6 +2915,7 @@
       "behavior": "Localize only the read-only Total amount label in English, Bengali and Hindi without changing formatted amounts or persisted payment data.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01"
       ],
       "tests": [
@@ -2884,6 +2929,7 @@
       "behavior": "Lottery dashboard and accounting health share a single dated scan for receivables/payables. Preserve exact signed paise, parties (including archived), cutoff and ordering, expenses and separate payment direction. No write/storage changes. Flatten payment-direction filtering, extract unchanged expense row projection and sort the same local arrays separately.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01"
       ],
       "tests": [
@@ -2969,6 +3015,7 @@
       "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-RELAY-01"
       ],
@@ -2989,6 +3036,7 @@
       "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. Reconcile inherited unregistered control signatures with new real browser component acceptance; no runtime change.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01",
         "central-oqe-receipt-01"
@@ -3009,6 +3057,7 @@
       "behavior": "Finalized Seller receipt preview excludes prior drafts and subtracts dated posted receipts once.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
@@ -3026,6 +3075,7 @@
       "behavior": "Hide only a pending working row that exactly matches the canonical posted bill; preserve divergent rows and never delete them.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01"
       ],
       "tests": [
@@ -3041,6 +3091,7 @@
       "behavior": "Recovery-only edits independently preserve a working seller row without creating, replaying or replacing a legacy cloud operation. Existing legacy storage behavior remains intact.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-seller-statement-parity-01"
       ],
       "tests": [
@@ -3236,6 +3287,7 @@
       "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation. Reconcile inherited unregistered control signatures with new real browser component acceptance; no runtime change.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-RELAY-01",
         "central-oqe-phone-recovery-01"
       ],
@@ -3252,6 +3304,7 @@
       "behavior": "Android recovery is capability based instead of QA-feature-flag; no cloud replay",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
@@ -3264,6 +3317,7 @@
       "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
       "scenarios": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "DB-RELAY-01"
       ],
       "tests": [
