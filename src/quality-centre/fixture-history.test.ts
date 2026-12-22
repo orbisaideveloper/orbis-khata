@@ -55,3 +55,11 @@ function memoryStorageForAdvanced(){
  const map=new Map<string,string>()
  return {getItem:(key:string)=>map.get(key)??null,setItem:(key:string,value:string)=>{map.set(key,value)},removeItem:(key:string)=>{map.delete(key)}}
 }
+
+it('retains a v2 oracle receipt without changing a historical v1 receipt',()=>{
+ const port=memoryStorageForAdvanced()
+ const old={seed:1,build:'old',records:{book:{entries:[{},{}]},daily:[{},{},{},{},{},{},{}]} as never,expected:'[]',advancedExpected:'[]'}
+ saveFixtureRun(port,[],old)
+ saveFixtureRun(port,[old],{...old,seed:2,advancedVersion:2})
+ expect(readFixtureHistory(port)).toEqual([old,{...old,seed:2,advancedVersion:2}])
+})

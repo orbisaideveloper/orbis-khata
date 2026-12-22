@@ -81,6 +81,21 @@ export function createCentralAccount(options: Parameters<typeof createCustomerSe
           return { data: { session: null }, error: error instanceof RecoveryLinkError || rejected ? error : new CentralAccountError('CENTRAL_ACCOUNT_UNAVAILABLE') }
         }
       },
+      // The product relay verifies the live central session again server-side.
+      // Avoid a redundant network verification for an already verified runtime
+      // session; cold/expired sessions and an in-flight refresh still use restore.
+      async getRelaySession() {
+        if (invalidRecoveryLink || recoveryHash || recoveryOperation || recovering) return this.getSession()
+        const expected = revision
+        try {
+          const token = await central.accessToken()
+          const snapshot = central.snapshot()
+          if (expected !== revision || !token || !snapshot || snapshot.accessToken !== token) return failure()
+          return { data: { session: wrap(snapshot) }, error: null }
+        } catch (error) {
+          return { data: { session: null }, error: error instanceof CustomerSessionError && error.code === 'CUSTOMER_LOGIN_REQUIRED' ? error : new CentralAccountError('CENTRAL_ACCOUNT_UNAVAILABLE') }
+        }
+      },
       async getUser() {
         const session = await this.getSession()
         return { data: { user: session.data.session?.user ?? null }, error: session.error }

@@ -44,7 +44,7 @@ it('reads cloud companies with the matching ORBIS session only', async () => {
   vi.resetModules()
   vi.stubEnv('VITE_KHATA_DATA_URL', 'https://data.example/khata')
   const getSession = vi.fn().mockResolvedValue({ data: { session: { user: { id: 'actor' }, access_token: 'bound.token' } } })
-  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession } } }))
+  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession, getRelaySession:getSession } } }))
   const fetcher = vi.fn().mockResolvedValueOnce(Response.json({ data: [{ id: 'cloud-company', name: 'Cloud' }] }))
     .mockResolvedValueOnce(Response.json({ data: [{ id: 'invalid' }] }))
   vi.stubGlobal('fetch', fetcher)
@@ -121,7 +121,7 @@ it('loads the recent statement through the authenticated Android customer gatewa
   const getSession = vi.fn().mockResolvedValue({
     data: { session: { user: { id: 'recipient' }, access_token: 'recipient.synthetic' } }, error: null,
   })
-  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession } } }))
+  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession, getRelaySession:getSession } } }))
   const fetcher = vi.fn().mockResolvedValue(Response.json({ data: { rows: [] } }))
   vi.stubGlobal('fetch', fetcher)
   try {
@@ -154,7 +154,7 @@ it('limits Android QA to the exact accepted outgoing Lottery statement, never a 
   const publish = { action: 'publish' as const, id, base: 0, patch }
   const getSession = vi.fn().mockResolvedValue({ data: { session: { user: { id: sender }, access_token: 'qa-fixture' } } })
   vi.doMock('../native-local/route', () => ({ androidLocalFirst: () => true }))
-  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession } } }))
+  vi.doMock('../auth/client', () => ({ authClient: { auth: { getSession, getRelaySession:getSession } } }))
   vi.stubEnv('VITE_KHATA_QA_CENTRE', 'true')
   vi.stubEnv('VITE_KHATA_QA_STATEMENT_URL', 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay')
   const fetcher = vi.fn<typeof fetch>()
@@ -209,4 +209,36 @@ it('retains only HTTP status for invalid relay JSON and rejects an oversized str
  await expect(malformed('customer-relay',{action:'list'})).rejects.toMatchObject({message:'KHATA_DATA_RESPONSE_INVALID',status:503})
  const huge=api.createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl:vi.fn().mockResolvedValue(new Response('x'.repeat(2000001)))})
  await expect(huge('customer-relay',{action:'list'})).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+})
+
+it('does not start a relay POST after the diagnostic cancelled a stalled central session',async()=>{
+ vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+ let finish!:(value:unknown)=>void
+ const getRelaySession=vi.fn(()=>new Promise(resolve=>{finish=resolve}))
+ vi.doMock('../auth/client',()=>({authClient:{auth:{getRelaySession}}}))
+ vi.doMock('../native-local/route',()=>({androidLocalFirst:()=>false}))
+ const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher)
+ try{
+  const {requestStatementRelay}=await import('./api')
+  const control=new AbortController(), phase=vi.fn()
+  const run=requestStatementRelay('actor',{action:'list'},{signal:control.signal,phase})
+  control.abort()
+  finish({data:{session:{user:{id:'actor'},access_token:'fixture-token'}}})
+  await expect(run).rejects.toMatchObject({name:'AbortError'})
+  expect(fetcher).not.toHaveBeenCalled()
+  expect(phase.mock.calls).toEqual([['session']])
+ }finally{vi.doUnmock('../auth/client');vi.doUnmock('../native-local/route')}
+})
+it('cancels a live relay transport and refuses late response data',async()=>{
+ const controller=new AbortController(),phase=vi.fn()
+ let finish!:(r:Response)=>void
+ const fetchImpl=vi.fn<typeof fetch>().mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ const request=createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl,signal:controller.signal,relayPhase:phase})
+ const pending=request('customer-relay',{action:'list'})
+ await Promise.resolve()
+ controller.abort()
+ expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true)
+ finish(Response.json({data:[]}))
+ await expect(pending).rejects.toMatchObject({name:'AbortError'})
+ expect(phase.mock.calls).toEqual([['request']])
 })

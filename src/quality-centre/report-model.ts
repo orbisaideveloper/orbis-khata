@@ -1,5 +1,5 @@
 type CaseStatus='PASS'|'FAIL'|'BLOCKED'|'NOT_RUN'|'INCOMPLETE'
-type Case={id:string;verdict:string;expected?:unknown;actual?:unknown}
+type Case={id:string;verdict:string;expected?:unknown;actual?:unknown;checks?:readonly {field?:unknown;expected:unknown;actual:unknown}[]}
 type Group={id:string;required:string[]}
 const statuses:CaseStatus[]=['PASS','FAIL','BLOCKED','NOT_RUN','INCOMPLETE']
 export function evidenceStatus(value:unknown):CaseStatus{
@@ -17,6 +17,11 @@ export function reportGates(mappingGate:unknown,fixtures:readonly Case[],groups:
  if(new Set(observed.map(row=>row.id)).size!==observed.length)executionProblems.push('DUPLICATE_EXECUTED_CASE')
  if(new Set(catalogue.map(row=>row.id)).size!==catalogue.length)executionProblems.push('DUPLICATE_CATALOGUE_CASE')
  if(requiredOracle.some(id=>observed.filter(row=>row.id===id).length!==1))executionProblems.push('MISSING_ORACLE_EXECUTION_RECEIPT')
+ if(fixtures.some(row=>requiredOracle.includes(row.id)&&row.verdict==='PASS'&&(!Array.isArray(row.checks)||!row.checks.length||
+   row.checks.some(check=>typeof check.field!=='string'||!check.field||typeof check.expected!=='string'||typeof check.actual!=='string'||check.expected!==check.actual))))
+   executionProblems.push('INVALID_ORACLE_PASS_EVIDENCE')
+ if(requiredOracle.some(id=>{const actual=fixtures.find(x=>x.id===id),mapped=lookup.get(id);return actual!==undefined&&evidenceStatus(actual.verdict)!==evidenceStatus(mapped?.verdict)}))
+   executionProblems.push('ORACLE_CATALOGUE_RECEIPT_MISMATCH')
  const coverage=groups.map(group=>({id:group.id,...countCases(group.required.map(id=>lookup.get(id)??{id,verdict:'NOT_RUN'}))}))
  const totals=countCases(observed)
  const catalogueTotals=countCases(catalogue)

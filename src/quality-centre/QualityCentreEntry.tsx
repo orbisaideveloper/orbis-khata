@@ -85,7 +85,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
           return
         }
         if(prior.advancedExpected!==undefined){
-          const priorOracle=await runAdvancedOracle(prior.seed,controller.signal)
+          const priorOracle=await runAdvancedOracle(prior.seed,controller.signal,prior.advancedVersion??1)
           controller.signal.throwIfAborted()
           if(priorOracle.some(row=>row.verdict!=='PASS')||stableOracle(priorOracle)!==prior.advancedExpected){
             if(running.current===controller)setReport(JSON.stringify({...evidence,result:{status:'FAIL',reason:'PREVIOUS_ADVANCED_ORACLE_CHANGED',previousBuild:prior.build,previousSeed:prior.seed,details:priorOracle},...await diagnosticReport(),releaseGate:'FAIL'},null,2))
@@ -128,7 +128,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         result.coverage.cases=result.coverage.cases.map(row=>{const test=oracleResults.get(row.id as typeof advanced[number]['id']);return test?{...row,verdict:test.verdict,actual:'SYNTHETIC_PRODUCT_ORACLE; see expected/actual checks'}:row})
       }
       const stored = result.fixtureStatus === 'PASS' && advanced.every(row=>row.verdict==='PASS') && !controller.signal.aborted
-      if (stored) saveFixtureRun(localStorage, archive, { seed, build: evidence.release, records, expected: JSON.stringify(result.results),advancedExpected:stableOracle(advanced) })
+      if (stored) saveFixtureRun(localStorage, archive, { seed, build: evidence.release, records, expected: JSON.stringify(result.results),advancedExpected:stableOracle(advanced),advancedVersion:2 })
       const history = {
         previous: last ? { status: 'PASS', build: last.build, seed: last.seed } : { status: 'NOT_RUN', reason: 'NO_PREVIOUS_TEST_RUN' },
         verifiedPriorRuns: archive.length, advancedVerifiedPriorRuns, retainedRuns: archive.length + Number(stored), currentSaved: stored, storage: 'TEST_PACKAGE_WEBVIEW_ONLY',

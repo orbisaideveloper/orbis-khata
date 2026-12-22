@@ -1,6 +1,7 @@
 import { openDailyLedger } from '../daily-ledger/repository'
 import { summarize, type Command, type Entry } from '../daily-ledger/journal'
 import { sha256 } from '../daily-ledger/backup'
+import { classifyQuarantinedContent } from './native-history-forensics'
 import type { NativePhase } from './native-diagnostics'
 import { generateFinancialBackupKey } from '../sync/financial-backup'
 import type { SqlitePort } from '../local-db/sqlite-repository'
@@ -37,7 +38,7 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   // Partial runs stay quarantined (never deleted, replayed or treated as a success).
   const completed = old.filter(prior=>prior.digest!==null)
   const quarantinedRuns = old.length-completed.length
-  const previousRestore = completed.length ? await open('restore') : null
+  const previousRestore = old.length ? await open('restore') : null
   for (const prior of completed) {
     guard()
     const ledger=await openDailyLedger(source,codec,prior.owner,guard)
@@ -47,6 +48,28 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
       check(await digest(await restored.list())===prior.digest,'QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
     }
   }
+  // Old missing receipts are inspected in place without issuing another financial
+  // command, changing the existing digest, or promoting historical execution.
+  const quarantineEvidence=[]
+  for(const prior of old.filter(row=>row.digest===null)){
+    guard()
+    check(previousRestore,'QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
+    const original=await openDailyLedger(source,codec,prior.owner,guard)
+    const destination=await openDailyLedger(previousRestore,codec,prior.owner,guard)
+    const sourceRows=await original.list(),restoreRows=await destination.list()
+    const sourceDigest=await digest(sourceRows),restoreDigest=await digest(restoreRows)
+    const disposition=classifyQuarantinedContent(prior.seed,sourceRows,restoreRows,sourceDigest,restoreDigest)
+    // Independently verify the existing sealed journal/outbox and backup contract.
+    const key=generateFinancialBackupKey()
+    try{
+      await original.verifyBackup(await original.exportBackup(key),key)
+      await destination.verifyBackup(await destination.exportBackup(key),key)
+    }finally{key.fill(0)}
+    check(await digest(await original.list())===sourceDigest&&await digest(await destination.list())===restoreDigest,'QA_NATIVE_QUARANTINE_CHANGED')
+    quarantineEvidence.push({seed:prior.seed,sourceRows:sourceRows.length,restoreRows:restoreRows.length,sourceDigest,restoreDigest,
+      disposition,originalReceipt:'MISSING',historicalExecution:'INCOMPLETE',journalAndOutbox:'VERIFIED_NOW'})
+  }
+  const verifiedQuarantineContent=quarantineEvidence.filter(row=>row.disposition==='COMPLETE_CONTENT_VERIFIED').length
   phase('reserve')
   const owner=crypto.randomUUID(), foreign=crypto.randomUUID()
   const ledger=await openDailyLedger(source,codec,owner,guard)
@@ -125,8 +148,8 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(receipt?.digest===expected,'QA_NATIVE_RECEIPT_READBACK')
   const persisted=await openDailyLedger(source,codec,owner,guard)
   check(await digest(await persisted.list())===expected,'QA_NATIVE_RECEIPT_READBACK')
-  return {status:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
+  return {status:quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID')?'FAIL' as const:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
-      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,retainedRuns:old.length+1}
+      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}
 }

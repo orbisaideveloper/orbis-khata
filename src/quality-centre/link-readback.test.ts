@@ -26,3 +26,20 @@ it('cancels or bounds a stalled discovery without publishing or reporting succes
   expect(await stopped).toMatchObject({status:'INCOMPLETE',reason:'CANCELLED'})
  }finally{vi.useRealTimers()}
 })
+
+it('records only bounded phase timing and aborts the owned read on timeout',async()=>{
+ vi.useFakeTimers()
+ try{
+  let owned:AbortSignal|undefined
+  const result=inspectApprovedLink('actor',(_actor,control)=>{owned=control.signal;control.phase('session');return new Promise(()=>{})},new AbortController().signal)
+  await vi.advanceTimersByTimeAsync(20001)
+  expect(owned?.aborted).toBe(true)
+  expect(await result).toMatchObject({status:'BLOCKED',reason:'READ_TIMEOUT',stages:[{phase:'session',elapsedMs:0}]})
+ }finally{vi.useRealTimers()}
+})
+
+it('does not certify a binding returned after the active native actor changes',async()=>{
+ let actor:string|null='actor'
+ const result=await inspectApprovedLink(actor,async()=>{actor=null;return [binding]},new AbortController().signal,()=>actor)
+ expect(result).toMatchObject({status:'BLOCKED',reason:'ACTOR_CHANGED'})
+})

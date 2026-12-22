@@ -24,6 +24,8 @@ function workspaceFailureStage(stage: WorkspaceDiagnostic['stage'], cause: unkno
     return stage;
 }
 
+export type RelayPhase = "session" | "session-ready" | "request" | "response-headers" | "response-body" | "validated";
+
 const responseCharacterLimit = 2_000_000;
 const exportDecodeBlockBytes = 64 * 1024;
 
@@ -72,6 +74,8 @@ export function createKhataDataClient(options: {
     url: string;
     token: () => Promise<string | null>;
     fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
+    relayPhase?: (phase: RelayPhase) => void;
 }) {
     const endpoint = new URL(options.url);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
@@ -88,14 +92,34 @@ export function createKhataDataClient(options: {
         let stage: WorkspaceDiagnostic['stage'] = 'fetch';
         let response: Response | undefined;
         let decodedChars: number | null = null;
+        // Keep the original transport deadline on every ordinary product request.
+        // A caller-controlled diagnostic composes its own cancellation without
+        // replacing the ordinary request's established signal contract.
+        const deadline = AbortSignal.timeout(15000);
+        const controller = options.signal ? new AbortController() : null;
+        const transportSignal = controller?.signal ?? deadline;
+        const abort = () => controller?.abort(options.signal?.reason);
+        const expire = () => controller?.abort(deadline.reason);
+        if(controller){
+            options.signal?.addEventListener('abort', abort, {once:true});
+            deadline.addEventListener('abort', expire, {once:true});
+            if(options.signal?.aborted) abort();
+            else if(deadline.aborted) expire();
+        }
         try {
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('request');
             response = await (options.fetchImpl ?? fetch)(target.href, {
-                method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
+                method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: transportSignal,
                 headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
                 body: JSON.stringify({ version: 'orbis.khata.data.v1', operation, input }),
             });
             stage = 'body';
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('response-headers');
             const text = await readDataResponseText(response, operation);
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('response-body');
             decodedChars = text.length;
             stage = 'size';
             if (text.length > responseCharacterLimit) {
@@ -128,12 +152,15 @@ export function createKhataDataClient(options: {
                 stage = failure.stage;
                 throw failure.error;
             }
+            if(operation==='customer-relay')options.relayPhase?.('validated');
             return value.data;
         } catch (cause) {
             if (!workspace) throw cause;
             const error = cause instanceof Error ? cause : new Error('LOTTERY_UNAVAILABLE');
             const failureStage = workspaceFailureStage(stage, cause);
             throw Object.assign(error, { workspaceDiagnostic: workspaceDiagnostic(startedAt, failureStage, response, decodedChars) });
+        } finally {
+            options.signal?.removeEventListener('abort', abort); deadline.removeEventListener('abort', expire);
         }
     }
     async function request<T>(operation:string,input:unknown):Promise<T>{
@@ -174,7 +201,7 @@ function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
     if(!liveClient||liveUrl!==url){liveUrl=url;liveClient=createKhataDataClient({url,token:()=>client.central.accessToken()});}
     return liveClient<T>(operation,input);
 }
-async function accountGateway(actor: string, usage?: 'statement-relay') {
+async function accountGateway(actor: string, usage?: 'statement-relay', control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}) {
     if (qaRelayOnly() && usage !== 'statement-relay') throw new Error('KHATA_QA_CLOUD_BOOK_BLOCKED');
     const url = qaRelayOnly()
         ? import.meta.env.VITE_KHATA_QA_STATEMENT_URL
@@ -183,12 +210,17 @@ async function accountGateway(actor: string, usage?: 'statement-relay') {
     if (qaRelayOnly() && url !== 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay') {
         throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
     }
-    const session = await authClient?.auth.getSession();
+    control?.signal?.throwIfAborted();
+    control?.phase?.('session');
+    const session = await (usage==='statement-relay' ? authClient?.auth.getRelaySession() : authClient?.auth.getSession());
+    // A timed-out discovery must never issue a late request after session restore.
+    control?.signal?.throwIfAborted();
+    control?.phase?.('session-ready');
     const verified = session?.data.session;
     if (session?.error || verified?.user.id !== actor || !verified.access_token) {
         throw new Error('AUTH_REQUIRED');
     }
-    return createKhataDataClient({ url, token: async () => verified.access_token });
+    return createKhataDataClient({ url, token: async () => verified.access_token, signal:control?.signal, relayPhase: control?.phase });
 }
 
 export async function requestOnlineDailyLedger<T>(actor: string, input: unknown): Promise<T> {
@@ -254,12 +286,12 @@ export function rejected(error: unknown): boolean {
 export async function expenseReport(company: string, from: string, to: string, offset: number): Promise<import('./expense-model').ExpenseReport> { return requestKhata('expense-report', { company, from, to, offset }); }
 export async function postExpense(command: import('./expense-model').ExpenseCommand): Promise<void> { await requestKhata('expense-post', command); }
 
-export async function requestStatementRelay<T>(actor: string, command: RelayCommand): Promise<T> {
-    if (!qaRelayOnly()) return (await accountGateway(actor))<T>('customer-relay', command);
+export async function requestStatementRelay<T>(actor: string, command: RelayCommand, control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}): Promise<T> {
+    if (!qaRelayOnly()) return (await accountGateway(actor,'statement-relay',control))<T>('customer-relay', command);
     if (!relayCommand(command) || command.action === 'invite' || command.action === 'accept' || command.action === 'revoke') {
         throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
     }
-    const request = await accountGateway(actor, 'statement-relay');
+    const request = await accountGateway(actor, 'statement-relay',control);
     const rows = await request<unknown>('customer-relay', { action: 'list-scoped', id: QA_DISCOVERY_ID });
     if (!Array.isArray(rows) || rows.length !== 1 || !isAcceptedQaLink(rows[0])) {
         throw new Error('KHATA_QA_RELAY_RESPONSE_INVALID');

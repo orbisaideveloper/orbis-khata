@@ -14,3 +14,11 @@ it('does not fabricate execution when cancelled',async()=>{
  const controller=new AbortController();controller.abort()
  expect((await runAdvancedOracle(5,controller.signal)).every(row=>row.verdict==='NOT_RUN'&&row.checks.length===0)).toBe(true)
 })
+it('preserves the exact legacy CP23 eight-oracle replay independently of new controls',async()=>{
+ const old=await runAdvancedOracle(1669,undefined,1),current=await runAdvancedOracle(1669)
+ const stable=(rows:typeof old)=>rows.map(({id,verdict,checks})=>({id,verdict,checks}))
+ expect(old).toHaveLength(8)
+ expect(current).toHaveLength(13)
+ expect(stable(current.slice(0,8))).toEqual(stable(old))
+ expect(current.slice(8).every(row=>row.verdict==='PASS')).toBe(true)
+})

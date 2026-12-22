@@ -35,12 +35,21 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     const partial=crypto.randomUUID()
     await source.run('INSERT INTO oqe_ledger_run_v1(owner,seed,digest) VALUES(?,?,NULL)',[partial,125])
     const later=await exerciseLedgerQuality(open,codec,126,()=>{})
-    expect(later).toMatchObject({status:'INCOMPLETE',currentRun:'PASS',quarantinedRuns:1,retainedRuns:4,verifiedPriorRuns:2})
+    expect(later).toMatchObject({status:'INCOMPLETE',currentRun:'PASS',quarantinedRuns:1,retainedRuns:4,verifiedPriorRuns:2,verifiedQuarantineContent:0,quarantineEvidence:[{seed:125,sourceRows:0,restoreRows:0,disposition:'EMPTY_RESERVATION',originalReceipt:'MISSING',historicalExecution:'INCOMPLETE'}]})
     const recheck=await open('source')
     expect(await recheck.get('SELECT digest FROM oqe_ledger_run_v1 WHERE owner=?',[partial])).toEqual({digest:null})
+    const interruptedSeed=127
+    await expect(exerciseLedgerQuality(open,codec,interruptedSeed,()=>{},step=>{if(step==='receipt')throw Error('INJECTED_RECEIPT_FAILURE')})).rejects.toThrow('INJECTED_RECEIPT_FAILURE')
+    const recovered=await exerciseLedgerQuality(open,codec,128,()=>{})
+    expect(recovered).toMatchObject({status:'INCOMPLETE',currentRun:'PASS',quarantinedRuns:2,verifiedQuarantineContent:1})
+    expect(recovered.quarantineEvidence).toContainEqual(expect.objectContaining({seed:127,disposition:'COMPLETE_CONTENT_VERIFIED',sourceRows:5,restoreRows:5,historicalExecution:'INCOMPLETE'}))
     const restore=await open('restore')
     await restore.run('DELETE FROM personal_ledger_outbox_v1 WHERE owner=?',[first.owner])
     await restore.run('DELETE FROM personal_ledger_journal_v1 WHERE owner=?',[first.owner])
     await expect(exerciseLedgerQuality(open,codec,125,()=>{})).rejects.toThrow('QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
   } finally {for(const sql of handles.values())sql.close();rmSync(dir,{recursive:true,force:true})}
 })
+
+// Separate pure oracle cases are in the quality-centre suite; this regression
+// verifies that an interrupted receipt leaves the two real file-backed books.
+// Missing execution receipts remain incomplete and must not be silently repaired.

@@ -1,3 +1,4 @@
+import { extendedOracles } from './extended-oracles'
 import { amountFromRate, rateFromAmount } from '../billing/amounts'
 import { ledgerRows } from '../accounting/ledger-model'
 import type { Report, Voucher } from '../accounting/model'
@@ -148,7 +149,7 @@ async function lottery(seed:number,signal?:AbortSignal){
   eq('customer independent closing',net-paid,projection.rows.reduce((n,row)=>n+BigInt(row.amount),0n)),
   ...await exerciseSyntheticReconnect(projection,signal,String(net-paid))]
 }
-const registry=[
+const legacyRegistry=[
  {id:'KH-AND-OQE-ORACLE-KHATA-01',feature:'BUS-01',expected:'Backdated reversal, merged receipt, independent balance and scoped customer projection',execute:khata},
  {id:'KH-AND-OQE-ORACLE-PRICE-01',feature:'BUS-02',expected:'Seeded integer paise amounts and decimal boundary',execute:pricing},
  {id:'KH-AND-OQE-ORACLE-STOCK-01',feature:'STOCK-01',expected:'Independent fractional inventory bill and transfer validation',execute:inventory},
@@ -158,10 +159,11 @@ const registry=[
  {id:'KH-AND-OQE-ORACLE-DOC-01',feature:'DOC-01',expected:'Real XLSX bytes reconcile expected values; no physical PDF claim',execute:documentOracle},
  {id:'KH-AND-OQE-ORACLE-LOTTERY-01',feature:'LOT-01',expected:'Canonical Lottery service, independent ticket commission/TDS, PWD split, idempotent reconnect',execute:lottery},
 ] as const
+const registry=[...legacyRegistry,...extendedOracles] as const
 export const advancedOracleCatalogue=registry.map(({id,feature,expected})=>({id,feature,expected}))
-export async function runAdvancedOracle(seed:number,signal?:AbortSignal){
+export async function runAdvancedOracle(seed:number,signal?:AbortSignal,version:1|2=2){
  const results=[]
- for(const row of registry){
+ for(const row of version===1?legacyRegistry:registry){
   if(signal?.aborted){results.push({id:row.id,verdict:'NOT_RUN' as const,checks:[] as SyntheticCheck[],scope:'SYNTHETIC_PRODUCT_ORACLE'});continue}
   const start=performance.now()
   let checks: SyntheticCheck[]=[]

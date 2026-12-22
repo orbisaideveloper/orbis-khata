@@ -2,7 +2,7 @@
 export const nativePhases = ['package','hardware','existing-secret','source-open','restore-open','schema','history','reserve','save','edit','delete','rollback','security','reopen','backup','restore','receipt','receipt-reopen','receipt-readback','cleanup'] as const
 export type NativePhase=typeof nativePhases[number]
 const codes=new Set([
- 'QA_SEED_INVALID','QA_NATIVE_HISTORY_FULL','QA_NATIVE_PREVIOUS_RUN_CHANGED','QA_NATIVE_PREVIOUS_RESTORE_CHANGED',
+ 'QA_SEED_INVALID','QA_NATIVE_HISTORY_FULL','QA_NATIVE_QUARANTINE_CHANGED','QA_NATIVE_PREVIOUS_RUN_CHANGED','QA_NATIVE_PREVIOUS_RESTORE_CHANGED',
  'QA_NATIVE_OWNER_COLLISION','QA_NATIVE_RESERVE_FAILED','QA_NATIVE_DUPLICATE_OR_MISSING','QA_NATIVE_EDIT_BALANCE',
  'QA_NATIVE_DELETE_BALANCE','QA_NATIVE_FOREIGN_READ','QA_NATIVE_FOREIGN_WRITE','QA_NATIVE_REOPEN_CHANGED',
  'QA_NATIVE_RESTORE_COLLISION','QA_NATIVE_FOREIGN_RESTORE','QA_NATIVE_PREVIEW_MISMATCH','QA_NATIVE_RESTORE_CHANGED',
