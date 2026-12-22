@@ -42,3 +42,16 @@ it('does not reuse values when a prior attempt was cancelled before saving recor
   resetFixtureHistory(p)
   expect([...p.rows]).toEqual([['live-key', 'keep']])
 })
+
+it('retains optional advanced evidence without requiring it on old fixture histories',()=>{
+ const port=memoryStorageForAdvanced()
+ const old={seed:1,build:'old',records:{book:{entries:[{},{}],parties:[],balances:{},ledger_balances:{},count:2,as_of:'2026-10-30'},daily:[{},{},{},{},{},{},{}]} as never,expected:'[]'}
+ saveFixtureRun(port,[],old)
+ const advanced={...old,seed:2,build:'new',advancedExpected:'[{"id":"oracle","verdict":"PASS"}]'}
+ saveFixtureRun(port,[old],advanced)
+ expect(readFixtureHistory(port)).toEqual([old,advanced])
+})
+function memoryStorageForAdvanced(){
+ const map=new Map<string,string>()
+ return {getItem:(key:string)=>map.get(key)??null,setItem:(key:string,value:string)=>{map.set(key,value)},removeItem:(key:string)=>{map.delete(key)}}
+}

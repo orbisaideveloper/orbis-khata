@@ -117,8 +117,14 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   phase('receipt')
   guard()
   check((await source.run('UPDATE oqe_ledger_run_v1 SET digest=? WHERE owner=? AND digest IS NULL',[expected,owner])).changes===1,'QA_NATIVE_RECEIPT_NOT_SAVED')
+  // A receipt is only accepted after close/reopen, not just on the writing handle.
+  phase('receipt-reopen')
+  source=await open('source')
+  phase('receipt-readback')
   const receipt=await source.get<{digest:string}>('SELECT digest FROM oqe_ledger_run_v1 WHERE owner=?',[owner])
   check(receipt?.digest===expected,'QA_NATIVE_RECEIPT_READBACK')
+  const persisted=await openDailyLedger(source,codec,owner,guard)
+  check(await digest(await persisted.list())===expected,'QA_NATIVE_RECEIPT_READBACK')
   return {status:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},

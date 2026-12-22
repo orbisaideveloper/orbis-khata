@@ -25,7 +25,10 @@ export async function performBoundQaStatement(
       set_config('orbis.khata.qa_identity',$1,true), set_config('request.jwt.claims',$2,true),
       set_config('request.jwt.claim.sub',$3,true)`,
       [actor, JSON.stringify({ sub: participant, role: 'authenticated' }), participant])
-  const rows = await query('select orbis_khata_qa.statement_relay_v2($1::jsonb) as data', [JSON.stringify({ ...input, id: link })])
+  // postgres.js 3.4.7 infers JSONB (OID 3802) for $1::jsonb and
+  // serializes an already-stringified payload again. Bind text exactly once
+  // and let PostgreSQL parse it as JSONB; an object, never a JSON string.
+  const rows = await query('select orbis_khata_qa.statement_relay_v2($1::text::jsonb) as data', [JSON.stringify({ ...input, id: link })])
   if (rows.length !== 1 || !Object.hasOwn(rows[0], 'data')) {
     throw new GatewayRejection(503, 'KHATA_DATA_UNAVAILABLE')
   }

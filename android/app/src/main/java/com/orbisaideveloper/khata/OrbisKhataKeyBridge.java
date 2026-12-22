@@ -108,6 +108,39 @@ public class OrbisKhataKeyBridge extends Plugin {
                 return new String(cipher.doFinal(sealed), StandardCharsets.US_ASCII);
     }
 
+
+    /**
+     * Non-destructive equality proof against the initialized SQLite plugin's
+     * encrypted preferences. CapacitorSQLite.checkEncryptionSecret closes ALL
+     * native DB connections before comparing; never call it during an owned book.
+     * UtilsSecret.getPassphrase is a read-only API in pinned SQLite 8.1.1.
+     * No caller-provided credentials, no secret returned, no key creation.
+     */
+    @PluginMethod
+    public synchronized void verifyExistingPassphraseWithoutReconcile(PluginCall call) {
+        byte[] protectedBytes = null;
+        byte[] pluginBytes = null;
+        try {
+            if (!hasEnvelope()) throw new SecurityException("KEY_ENVELOPE_INVALID");
+            String protectedSecret = decryptExistingEnvelope(requireHardwareKey(false));
+            String pluginSecret = com.getcapacitor.community.database.sqlite.SQLite.UtilsSecret.getPassphrase();
+            if (protectedSecret.length() < 48 || pluginSecret == null || pluginSecret.isEmpty()) {
+                throw new SecurityException("KEYSTORE_EXISTING_SECRET_REQUIRED");
+            }
+            protectedBytes = protectedSecret.getBytes(StandardCharsets.UTF_8);
+            pluginBytes = pluginSecret.getBytes(StandardCharsets.UTF_8);
+            JSObject result = new JSObject();
+            result.put("matches", java.security.MessageDigest.isEqual(protectedBytes, pluginBytes));
+            result.put("hardwareBacked", true);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("KEYSTORE_EXISTING_SECRET_CHECK_FAILED");
+        } finally {
+            if (protectedBytes != null) java.util.Arrays.fill(protectedBytes, (byte) 0);
+            if (pluginBytes != null) java.util.Arrays.fill(pluginBytes, (byte) 0);
+        }
+    }
+
     /** QA may verify an existing protected passphrase but may never create or rotate one. */
     @PluginMethod
     public synchronized void readExistingQualityPassphrase(PluginCall call) {

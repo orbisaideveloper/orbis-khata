@@ -116,9 +116,17 @@ async function openDatabase() {
   } else if (!(status.secretPresent && status.hardwareBacked)) {
     throw new Error('ANDROID_LOCAL_HARDWARE_KEY_MISSING')
   }
-  const opened = await openVerifiedAndroidSqlcipher(bridge,DATABASE)
-  await ensureLocalSchema(opened)
-  return opened
+  // If a previous attempt created but never initialized our primary handle,
+  // retire only that owned handle. A foreign or untracked handle is not touched.
+  if(bridge.ownsConnection?.(DATABASE)) await bridge.close(DATABASE)
+  try {
+    const opened = await openVerifiedAndroidSqlcipher(bridge,DATABASE)
+    await ensureLocalSchema(opened)
+    return opened
+  } catch(error) {
+    if(bridge.ownsConnection?.(DATABASE))try{await bridge.close(DATABASE)}catch{/* retain owned handle for bounded next attempt */}
+    throw error
+  }
 }
 async function requireDatabase() {
   db ??= await openDatabase()
@@ -720,6 +728,7 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
     const trace=nativeTrace()
     const names={source:'orbis-khata-local-oqe-v1',restore:'orbis-khata-local-oqe-restore-v1'} as const
     const openNames=new Set<string>()
+    const primaryOwnedBefore=bridge.ownsConnection?.(DATABASE)===true
     const guard=()=>signal.throwIfAborted()
     let outcome:Record<string,unknown>
     try {
@@ -731,13 +740,15 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
       if (!hardware.keyPresent || !hardware.hardwareBacked || !await bridge.hasKeystoreWrappedSecret()) {
         return {status:'BLOCKED' as const,reason:'EXISTING_HARDWARE_KEYS_REQUIRED',trace:trace.snapshot()}
       }
+      // Retire only previous known-owned QA handles in this ordered lane.
+      for(const name of Object.values(names))if(bridge.ownsConnection?.(name)){openNames.add(name);await bridge.close(name);openNames.delete(name)}
       const {exerciseLedgerQuality}=await import('../quality-centre/native-ledger-quality')
       const report=await exerciseLedgerQuality(async slot=>{
         guard();trace.step(slot==='source'?'source-open':'restore-open')
         const name=names[slot]
         if(openNames.has(name)){await bridge.close(name);openNames.delete(name)}
+        openNames.add(name) // includes partial open; bridge.close never closes unowned handles
         const opened=await openVerifiedAndroidSqlcipher(bridge,name)
-        openNames.add(name)
         trace.step('schema')
         await ensureLocalSchema(opened)
         return opened
@@ -748,9 +759,13 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
     }
     trace.step('cleanup')
     let closeFailed=false
-    for(const name of openNames) { try { await bridge.close(name) } catch { closeFailed=true } }
-    if(closeFailed) outcome={...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
+    const cleanupFailures=[]
+    for(const name of openNames) { try { await bridge.close(name) } catch(error) { closeFailed=true;cleanupFailures.push({slot:name===names.source?'source':'restore',...nativeFailure(error,'cleanup')}) } }
+    const stillOwned=Object.values(names).filter(name=>bridge.ownsConnection?.(name)).length
+    const primaryOwnershipUnchanged=(bridge.ownsConnection?.(DATABASE)===true)===primaryOwnedBefore
+    if(closeFailed||stillOwned!==0||!primaryOwnershipUnchanged) outcome={...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
     else outcome={...outcome,cleanup:'PASS'}
+    outcome={...outcome,cleanupFailures,ownership:{qaHandlesRemaining:stillOwned,primaryOwnershipUnchanged,scope:'BRIDGE_OWNERSHIP_NOT_GPU_OR_OS_LEAK_PROOF'}}
     return {...outcome,trace:trace.snapshot()}
   })
 }

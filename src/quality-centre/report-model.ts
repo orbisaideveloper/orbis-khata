@@ -12,12 +12,18 @@ export function countCases(rows:readonly Case[]){
 export function reportGates(mappingGate:unknown,fixtures:readonly Case[],groups:readonly Group[],catalogue:readonly Case[],native:Record<string,unknown>,link:Record<string,unknown>){
  const lookup=new Map(catalogue.map(row=>[row.id,row]))
  const observed=[...fixtures,{id:String(native.id),verdict:evidenceStatus(native.status)},{id:String(link.id),verdict:evidenceStatus(link.status)}]
+ const requiredOracle=catalogue.filter(row=>row.id.startsWith('KH-AND-OQE-ORACLE-')).map(row=>row.id)
+ const executionProblems:string[]=[]
+ if(new Set(observed.map(row=>row.id)).size!==observed.length)executionProblems.push('DUPLICATE_EXECUTED_CASE')
+ if(new Set(catalogue.map(row=>row.id)).size!==catalogue.length)executionProblems.push('DUPLICATE_CATALOGUE_CASE')
+ if(requiredOracle.some(id=>observed.filter(row=>row.id===id).length!==1))executionProblems.push('MISSING_ORACLE_EXECUTION_RECEIPT')
  const coverage=groups.map(group=>({id:group.id,...countCases(group.required.map(id=>lookup.get(id)??{id,verdict:'NOT_RUN'}))}))
  const totals=countCases(observed)
- return {mappingGate:mappingGate==='PASS'?'PASS':'FAIL',
-   executionGate:totals.FAIL?'FAIL':totals.BLOCKED||totals.NOT_RUN||totals.INCOMPLETE?'INCOMPLETE':'PASS_SCOPED',
+ const catalogueTotals=countCases(catalogue)
+ return {mappingGate:mappingGate==='PASS'&&!executionProblems.length?'PASS':'FAIL',
+   executionGate:executionProblems.length||totals.FAIL?'FAIL':totals.BLOCKED||totals.NOT_RUN||totals.INCOMPLETE?'INCOMPLETE':'PASS_SCOPED',
    safetyGate:'INCOMPLETE_NOT_FULLY_CERTIFIED',releaseGate:'FAIL',onDevice:totals,featureCoverage:coverage,
-   catalogue:countCases(catalogue),limitations:['Catalogue is not execution evidence','Post-sign upgrade, display/PDF, actual hosted delivery and full security remain separate where not tested.']}
+   executionProblems, catalogue:{...catalogueTotals,remaining:catalogueTotals.total-catalogueTotals.executed,implementedInApp:catalogue.filter(row=>row.id.startsWith('KH-AND-OQE-ORACLE-')||['KH-AND-OQE-NATIVE-01','KH-AND-OQE-LINK-READ-01'].includes(row.id)).length},limitations:['Catalogue is not execution evidence','Post-sign upgrade, display/PDF, actual hosted delivery and full security remain separate where not tested.']}
 }
 let active=false
 export function acquireQualityRun(){

@@ -1,6 +1,7 @@
 import {PGlite} from '@electric-sql/pglite'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import {inferType,types as pgTypes} from '../node_modules/postgres/src/types.js'
 import {createQaStatementEndpoint} from '../src/customer-view/relay/qa-endpoint.ts'
 import {performBoundQaStatement} from '../src/customer-view/relay/qa-rpc-adapter.ts'
 
@@ -54,6 +55,26 @@ try{
  await query('update orbis_khata_qa.statement_delivery set enabled=true where link_id=$1',[id])
  assert.equal((await act('outsider','list-scoped')).status,403)
  assert.equal((await act('sender','list-scoped',{id:foreign})).status,403)
+ // Reproduce the exact v9 driver binding failure using the pinned postgres.js
+ // serializer plus real PostgreSQL parameter inference in disposable PGlite.
+ // postgres.js Bind uses the server's ParameterDescription OID when inferType is zero.
+ const input={action:'list-scoped',id};const encoded=JSON.stringify(input)
+ assert.equal(inferType(encoded),0)
+ const driverSource=await read('node_modules/postgres/src/connection.js')
+ assert.match(driverSource,/query\.statement\.types\[i\] = x\.readUInt32BE/)
+ assert.match(driverSource,/options\.serializers\[type\]\(x\)/)
+ await db.exec("prepare oqe_legacy_wire as select jsonb_typeof($1::jsonb),($1::jsonb)->>'id'; prepare oqe_fixed_wire as select jsonb_typeof($1::text::jsonb),($1::text::jsonb)->>'id';")
+ const typed=(await query("select name, parameter_types::text as types from pg_prepared_statements where name in ('oqe_legacy_wire','oqe_fixed_wire') order by name")).rows
+ assert.deepEqual(typed,[{name:'oqe_fixed_wire',types:'{text}'},{name:'oqe_legacy_wire',types:'{jsonb}'}])
+ const doubleEncoded=pgTypes.json.serialize(encoded)
+ assert.equal(JSON.parse(doubleEncoded),encoded)
+ assert.deepEqual((await query("select jsonb_typeof($1::text::jsonb) as kind,($1::text::jsonb)->>'id' as id",[doubleEncoded])).rows,[{kind:'string',id:null}])
+ await assert.rejects(db.transaction(async tx=>{
+   await tx.query("select set_config('orbis.khata.qa_verified','single-link-v2',true),set_config('orbis.khata.qa_identity',$1,true),set_config('request.jwt.claims',$2,true)",[sender,JSON.stringify({sub:sender,role:'authenticated'})])
+   await tx.query('select orbis_khata_qa.statement_relay_v2($1::text::jsonb)',[doubleEncoded])
+ }),/SHARE_NOT_AVAILABLE/)
+ assert.deepEqual((await query("select jsonb_typeof($1::text::jsonb) as kind,($1::text::jsonb)->>'id' as id",[pgTypes.string.serialize(encoded)])).rows,[{kind:'object',id}])
+ console.log('PASS exact v9 JSON double-serialization reproduction (P0001 SHARE_NOT_AVAILABLE); text binding preserves object id')
  const discovery='00000000-0000-4000-8000-000000000001'
  assert.equal((await act('sender','list-scoped',{id:discovery})).data.data[0].id,id)
  assert.equal((await act('outsider','list-scoped',{id:discovery})).status,403)

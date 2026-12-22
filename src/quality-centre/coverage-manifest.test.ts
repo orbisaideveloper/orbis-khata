@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { describeCoverage, fullAppCoverage } from './coverage-manifest'
+import { advancedOracleCatalogue } from './advanced-oracle'
 
 it('automatically includes a registered new feature and its checks without claiming an execution', () => {
   const cases = [{ id: 'DB-new', level: 'database' as const, expected: 'durable' }]
@@ -27,4 +28,14 @@ it('uses current actual browser, database and Android catalogues, not a hand-sel
   expect(coverage.groups.length).toBeGreaterThan(5)
   expect(new Set(coverage.cases.map(row => row.level))).toEqual(new Set(['browser', 'database', 'android']))
   expect(coverage.cases.every(row => row.verdict === 'NOT_RUN')).toBe(true)
+})
+
+it('registers each executable oracle automatically against its exact declared feature and Android mapping',()=>{
+ const report=fullAppCoverage()
+ expect(report.mappingGate).toBe('PASS')
+ for(const row of advancedOracleCatalogue){
+  expect(report.groups.find(group=>group.id===row.feature)?.required).toContain(row.id)
+  expect(report.cases.filter(c=>c.id===row.id)).toHaveLength(1)
+  expect(report.cases.find(c=>c.id===row.id)?.verdict).toBe('NOT_RUN')
+ }
 })

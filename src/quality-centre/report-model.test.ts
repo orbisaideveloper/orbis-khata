@@ -15,3 +15,12 @@ it('does not permit a second run while the previous operation is draining',()=>{
  expect(acquireQualityRun()).toBeNull()
  next?.()
 })
+
+it('fails closed on missing or duplicate executable oracle receipts',()=>{
+ const catalogue=[{id:'KH-AND-OQE-ORACLE-X',verdict:'NOT_RUN'}]
+ const link={id:'link',status:'PASS'},native={id:'native',status:'PASS'}
+ expect(reportGates('PASS',[],[],catalogue,native,link)).toMatchObject({mappingGate:'FAIL',executionGate:'FAIL',executionProblems:['MISSING_ORACLE_EXECUTION_RECEIPT']})
+ const result={id:catalogue[0].id,verdict:'PASS'}
+ expect(reportGates('PASS',[result,result],[],catalogue,native,link).executionGate).toBe('FAIL')
+ expect(reportGates('PASS',[result],[],[{...catalogue[0],verdict:'PASS'}],native,link)).toMatchObject({mappingGate:'PASS',executionGate:'PASS_SCOPED',releaseGate:'FAIL',catalogue:{remaining:0}})
+})

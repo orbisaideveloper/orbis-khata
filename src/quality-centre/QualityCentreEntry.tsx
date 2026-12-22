@@ -3,14 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
-import { readQualityBuildInfo, readQualityMetrics, describeQualityMetrics } from './build-info'
+import { readQualityBuildInfo } from './build-info'
+import { startQualitySampling } from './metrics-sampler'
 import { readExternalEvidence } from './external-evidence'
 import { acquireQualityRun, reportGates } from './report-model'
 import { runApprovedLinkReadback } from './link-readback'
 import { exportQualityReport } from './export-report'
 import { runKhataFullSynthetic } from './khata-full-synthetic'
+import { runAdvancedOracle } from './advanced-oracle'
 import { reserveFixtureSeed, readFixtureHistory, resetFixtureHistory, saveFixtureRun } from './fixture-history'
 
+const stableOracle=(rows:Awaited<ReturnType<typeof runAdvancedOracle>>)=>JSON.stringify(rows.map(({id,verdict,checks})=>({id,verdict,checks})))
 type Build = NonNullable<Awaited<ReturnType<typeof readQualityBuildInfo>>>
 type PanelProps = Readonly<{ build: Build; language: Language; onClose: () => void }>
 
@@ -60,8 +63,8 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     }
     const external=readExternalEvidence(import.meta.env.VITE_KHATA_QA_CI_EVIDENCE,evidence.sourceSha,build.versionCode)
     const linkPromise=runApprovedLinkReadback(controller.signal).catch(()=>({id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'READBACK_UNAVAILABLE'}))
-    const metricsBefore=readQualityMetrics()
-    const diagnosticReport=async()=>({external,link:await linkPromise,metrics:describeQualityMetrics(await metricsBefore,await readQualityMetrics())})
+    const sampling=startQualitySampling()
+    const diagnosticReport=async()=>({external,link:await linkPromise,metrics:await sampling.finish()})
     const deadline=setTimeout(()=>{
       controller.abort()
       if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP'},releaseGate:'FAIL'},null,2))
@@ -70,6 +73,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     try {
       const archive = readFixtureHistory(localStorage)
       const last = archive.at(-1)
+      let advancedVerifiedPriorRuns=0
       for (const prior of archive) {
         const replay = await runKhataFullSynthetic(controller.signal, undefined, prior.seed, prior.records)
         controller.signal.throwIfAborted()
@@ -80,12 +84,23 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
           }
           return
         }
+        if(prior.advancedExpected!==undefined){
+          const priorOracle=await runAdvancedOracle(prior.seed,controller.signal)
+          controller.signal.throwIfAborted()
+          if(priorOracle.some(row=>row.verdict!=='PASS')||stableOracle(priorOracle)!==prior.advancedExpected){
+            if(running.current===controller)setReport(JSON.stringify({...evidence,result:{status:'FAIL',reason:'PREVIOUS_ADVANCED_ORACLE_CHANGED',previousBuild:prior.build,previousSeed:prior.seed,details:priorOracle},...await diagnosticReport(),releaseGate:'FAIL'},null,2))
+            return
+          }
+          advancedVerifiedPriorRuns++
+        }
       }
       const seed = reserveFixtureSeed(localStorage, archive)
       const { records, ...result } = await runKhataFullSynthetic(controller.signal, (count, total) => {
         if (running.current === controller) setProgress(count + '/' + total)
       }, seed)
       if (running.current !== controller) return
+      // Keep the v8/v9 fixture replay contract identical; new oracles have their own IDs.
+      const advanced=await runAdvancedOracle(seed,controller.signal)
       let nativeLedger: Record<string,unknown>={status:'NOT_RUN',reason:'NATIVE_QA_BUILD_REQUIRED'}
       if (!controller.signal.aborted && import.meta.env.VITE_KHATA_QA_CENTRE==='true') {
         try {
@@ -103,21 +118,24 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       const nativeCase='KH-AND-OQE-NATIVE-01'
       nativeLedger={...nativeLedger,id:nativeCase}
       if(result.coverage){
-        const verified = nativeLedger.status==='PASS' && nativeLedger.scope==='NATIVE_SQLCIPHER_ISOLATED_DAILY_LEDGER'
+        const currentVerified = nativeLedger.currentRun==='PASS' && nativeLedger.cleanup==='PASS' && nativeLedger.scope==='NATIVE_SQLCIPHER_ISOLATED_DAILY_LEDGER'
+        const verified = currentVerified && nativeLedger.status==='PASS'
         result.coverage.cases=result.coverage.cases.map(row=>row.id!==nativeCase?row:{
-          ...row,verdict:verified?'PASS':nativeLedger.status==='FAIL'?'FAIL':'NOT_RUN',
-          actual:verified?'Passed actual isolated SQLCipher Daily Ledger repository checks':'No accepted native proof'})
+          ...row,verdict:verified?'PASS':nativeLedger.status==='FAIL'?'FAIL':currentVerified?'INCOMPLETE':'NOT_RUN',
+          actual:verified?'Passed actual isolated SQLCipher Daily Ledger repository checks':currentVerified?'Current run PASS; earlier quarantined history remains INCOMPLETE':'No accepted native proof'})
         result.coverage.cases=result.coverage.cases.map(row=>row.id!==diagnostics.link.id?row:{...row,verdict:diagnostics.link.status,actual:'Read-only approved binding discovery; delivery separately unverified'})
+        const oracleResults=new Map(advanced.map(row=>[row.id,row]))
+        result.coverage.cases=result.coverage.cases.map(row=>{const test=oracleResults.get(row.id as typeof advanced[number]['id']);return test?{...row,verdict:test.verdict,actual:'SYNTHETIC_PRODUCT_ORACLE; see expected/actual checks'}:row})
       }
-      const stored = result.fixtureStatus === 'PASS' && !controller.signal.aborted
-      if (stored) saveFixtureRun(localStorage, archive, { seed, build: evidence.release, records, expected: JSON.stringify(result.results) })
+      const stored = result.fixtureStatus === 'PASS' && advanced.every(row=>row.verdict==='PASS') && !controller.signal.aborted
+      if (stored) saveFixtureRun(localStorage, archive, { seed, build: evidence.release, records, expected: JSON.stringify(result.results),advancedExpected:stableOracle(advanced) })
       const history = {
         previous: last ? { status: 'PASS', build: last.build, seed: last.seed } : { status: 'NOT_RUN', reason: 'NO_PREVIOUS_TEST_RUN' },
-        verifiedPriorRuns: archive.length, retainedRuns: archive.length + Number(stored), currentSaved: stored, storage: 'TEST_PACKAGE_WEBVIEW_ONLY',
+        verifiedPriorRuns: archive.length, advancedVerifiedPriorRuns, retainedRuns: archive.length + Number(stored), currentSaved: stored, storage: 'TEST_PACKAGE_WEBVIEW_ONLY',
       }
-      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,...diagnostics,history,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
-      const qualityGates=reportGates(result.coverage?.mappingGate,result.results,result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
-      setReport(JSON.stringify({ ...evidence, durationMs: Math.round(performance.now() - start), history, result, nativeLedger, ...diagnostics, qualityGates }, null, 2))
+      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
+      const qualityGates=reportGates(result.coverage?.mappingGate,[...result.results,...advanced],result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
+      setReport(JSON.stringify({ ...evidence, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates }, null, 2))
       setSummary(result.fixtureStatus === 'PASS'
         ? l('নমুনা পরীক্ষা পাস। বাস্তব যাচাই বাকি।','नमूना जाँच पास। वास्तविक जाँच बाकी।','Fixture checks passed. Real acceptance is pending.')
         : l('নমুনা পরীক্ষা অসম্পূর্ণ বা ব্যর্থ। রিপোর্ট দেখুন।','नमूना जाँच अधूरी या असफल। रिपोर्ट देखें।','Fixture checks did not pass or were interrupted. See the report.'))
@@ -128,7 +146,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         ...await diagnosticReport(),releaseGate:'FAIL',
       }, null, 2))
     } finally {
-      clearTimeout(deadline);releaseRun()
+      clearTimeout(deadline);sampling.stop();releaseRun()
       if (running.current === controller) {
         running.current = null
         setBusy(false)

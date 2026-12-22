@@ -19,7 +19,7 @@ it('sets transaction-local claims and calls only the isolated v2 RPC with parame
     .mockResolvedValueOnce([]).mockResolvedValueOnce([{data:null}])
   await expect(performBoundQaStatement(query,actor,input)).resolves.toBeNull()
   expect(query.mock.calls[2]?.[0]).toContain("'single-link-v2',true")
-  expect(query.mock.calls[3]?.[0]).toBe('select orbis_khata_qa.statement_relay_v2($1::jsonb) as data')
+  expect(query.mock.calls[3]?.[0]).toBe('select orbis_khata_qa.statement_relay_v2($1::text::jsonb) as data')
   expect(query.mock.calls[3]?.[1]).toEqual([JSON.stringify(input)])
 })
 

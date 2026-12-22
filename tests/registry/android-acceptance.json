@@ -335,6 +335,102 @@
       ],
       "reason": "Requires valid device session and real approved link. Delivery and content reconciliation are separate.",
       "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-KHATA-01",
+      "area": "Khata journal and customer projection",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-PRICE-01",
+      "area": "Independent decimal pricing",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-STOCK-01",
+      "area": "Inventory amount and transfer validation",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-DAILY-01",
+      "area": "Daily Ledger independent wallet and double entry",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-SBA-01",
+      "area": "SBA reference and balance oracle",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-MASTERS-01",
+      "area": "Masters input boundaries",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-DOC-01",
+      "area": "Actual workbook bytes and expected totals",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-LOTTERY-01",
+      "area": "Lottery independent financial and reconnect oracle",
+      "flow": "Execute shared Lottery service with synthetic ticket quantities, commission and TDS, cash/PWD/bank receipt, idempotency and simulated reconnect/ACK. No live hosted data or actual SQLCipher.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic oracle; physical signed execution and live delivery pending.",
+      "writes": false
     }
   ]
 }

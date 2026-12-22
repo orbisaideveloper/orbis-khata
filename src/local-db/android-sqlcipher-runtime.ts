@@ -14,6 +14,7 @@ export interface KhataKeyPlugin {
   status(): Promise<{ nativePlatform: string; hardwareBacked: boolean; secretPresent: boolean }>
   getOrCreatePassphrase(): Promise<{ passphrase: string; hardwareBacked: boolean }>
   readExistingQualityPassphrase?(): Promise<{ passphrase: string; hardwareBacked: boolean }>
+  verifyExistingPassphraseWithoutReconcile?(): Promise<{matches:boolean;hardwareBacked:boolean}>
 }
 const keys = registerPlugin<KhataKeyPlugin>('OrbisKhataKeyBridge')
 const MAX_ENCRYPTED_BLOB = 1024 * 1024
@@ -45,45 +46,59 @@ export function toSafeNativeParams(sql: string, params: SqlParams = []): { state
   return { statement, values }
 }
 
+/** Bounded provider evidence. Never forward raw SQL, file paths or values. */
+async function providerCall<T>(code:string,work:()=>Promise<T>):Promise<T>{
+  try{return await work()}catch(error){
+    const message=error instanceof Error?error.message:typeof error==='object'&&error&&'message' in error?String(error.message):''
+    if(/No available connection for database|database .* not open/i.test(message))throw Error('NATIVE_PROVIDER_CONNECTION_UNAVAILABLE')
+    throw Error(code)
+  }
+}
+
 /** Use SQLCipher plugin's explicit transaction API; default auto-transactions disabled. */
 function wrapNativeConnection(nativeDb: SQLiteDBConnection): SqlitePort {
-  let insideTransaction = false
+  let insideTransaction = false, poisoned = false
+  const usable=()=>{if(poisoned)throw Error("NATIVE_PROVIDER_CONNECTION_QUARANTINED")}
   return {
     async run(sql, params = []) {
+      usable()
       const { statement, values } = toSafeNativeParams(sql, params)
       if (/^\s*(?:PRAGMA|CREATE|ALTER|DROP)\b/iu.test(statement)) {
-        const r = await nativeDb.execute(statement, false)
+        const r = await providerCall('NATIVE_PROVIDER_EXECUTE_FAILED',()=>nativeDb.execute(statement,false))
         const changes = r.changes?.changes
         if (typeof changes !== 'number' || !Number.isSafeInteger(changes) || changes < 0) throw new Error('NATIVE_SQL_EXECUTE_FAILED')
         return { changes }
       }
-      const r = await nativeDb.run(statement, values, false)
+      const r = await providerCall('NATIVE_PROVIDER_RUN_FAILED',()=>nativeDb.run(statement,values,false))
       const changes = r.changes?.changes
       if (typeof changes !== 'number' || !Number.isSafeInteger(changes) || changes < 0) throw new Error('NATIVE_SQL_RUN_FAILED')
       return { changes }
     },
     async get<T extends object>(sql: string, params: SqlParams = []) {
+      usable()
       const { statement, values } = toSafeNativeParams(sql, params)
-      const result = await nativeDb.query(statement, values)
+      const result = await providerCall('NATIVE_PROVIDER_QUERY_FAILED',()=>nativeDb.query(statement,values))
       return result.values?.[0] as T | undefined
     },
     async all<T extends object>(sql: string, params: SqlParams = []) {
+      usable()
       const { statement, values } = toSafeNativeParams(sql, params)
-      const result = await nativeDb.query(statement, values)
+      const result = await providerCall('NATIVE_PROVIDER_QUERY_FAILED',()=>nativeDb.query(statement,values))
       return (result.values ?? []) as readonly T[]
     },
     async transaction<T>(action: () => Promise<T>): Promise<T> {
+      usable()
       if (insideTransaction) throw new Error('NATIVE_NESTED_TRANSACTION_FORBIDDEN')
       insideTransaction = true
       let begun = false
       try {
-        await nativeDb.beginTransaction()
+        await providerCall('NATIVE_PROVIDER_BEGIN_FAILED',()=>nativeDb.beginTransaction())
         begun = true
         const value = await action()
-        await nativeDb.commitTransaction()
+        await providerCall('NATIVE_PROVIDER_COMMIT_FAILED',()=>nativeDb.commitTransaction())
         return value
       } catch (err) {
-        if (begun) { try { await nativeDb.rollbackTransaction() } catch { /* preserve original */ } }
+        if (begun) { try { await providerCall('NATIVE_PROVIDER_ROLLBACK_FAILED',()=>nativeDb.rollbackTransaction()) } catch { poisoned=true;throw Error('NATIVE_PROVIDER_ROLLBACK_FAILED') } }
         throw err
       } finally { insideTransaction = false }
     },
@@ -100,14 +115,20 @@ async function verifyConnectionSecret(sql: SQLiteConnection, keyPlugin: KhataKey
   if (!stored && status.secretPresent) throw new Error('NATIVE_PLUGIN_SECRET_MISSING')
   if (!stored && (await sql.isDatabase(name)).result === true) throw new Error('NATIVE_ENCRYPTED_DB_KEY_MISSING')
   if(existingOnly&&(!stored||!status.secretPresent||!status.hardwareBacked)) throw new Error('NATIVE_QA_EXISTING_SECRET_REQUIRED')
-  if(existingOnly&&!keyPlugin.readExistingQualityPassphrase)throw new Error('NATIVE_QA_EXISTING_KEY_API_REQUIRED')
-  const retrieved = existingOnly ? await keyPlugin.readExistingQualityPassphrase!() : await keyPlugin.getOrCreatePassphrase()
-  if (!retrieved.hardwareBacked || retrieved.passphrase.length < 48) throw new Error('NATIVE_UNPROTECTED_SECRET')
+  // The community plugin's checkEncryptionSecret() calls closeAllConnections().
+  // Compare against its initialized encrypted secret in the hardware bridge.
+  // Never call that destructive method with any owned handles, in either product.
+  if (stored) {
+    if (!keyPlugin.verifyExistingPassphraseWithoutReconcile) throw new Error('NATIVE_NONDESTRUCTIVE_SECRET_API_REQUIRED')
+    const proof = await keyPlugin.verifyExistingPassphraseWithoutReconcile()
+    if (proof.hardwareBacked !== true || proof.matches !== true) throw new Error('NATIVE_PLUGIN_SECRET_MISMATCH')
+    return
+  }
+  const retrieved = await keyPlugin.getOrCreatePassphrase()
   try {
-    if (!stored) await sql.setEncryptionSecret(retrieved.passphrase)
-    else if ((await sql.checkEncryptionSecret(retrieved.passphrase)).result !== true) throw new Error('NATIVE_PLUGIN_SECRET_MISMATCH')
+    if (!retrieved.hardwareBacked || retrieved.passphrase.length < 48) throw new Error('NATIVE_UNPROTECTED_SECRET')
+    await sql.setEncryptionSecret(retrieved.passphrase)
   } finally {
-    // Ephemeral secret is not retained in application code; plugin bridges may copy it.
     retrieved.passphrase = ''
   }
 }
@@ -132,14 +153,14 @@ export function createAndroidSqlcipherRuntime(keyPlugin: KhataKeyPlugin = keys):
       if ((await sql.isInConfigEncryption()).result !== true) throw new Error('NATIVE_SQLCIPHER_DISABLED')
       const qa = qaDatabaseNames.has(name)
       await verifyConnectionSecret(sql, keyPlugin, name, qa)
-      // The plugin's global consistency check may close all handles or remove
-      // untracked native connections. An isolated QA probe must not invoke it.
-      // Existing bookkeeping handles are left untouched; unknown QA handles fail closed.
-      const existing = qa ? false : (await sql.checkConnectionsConsistency()).result && (await sql.isConnection(name, false)).result
-      if (qa && (opened.has(name) || (await sql.isConnection(name,false)).result)) throw new Error('NATIVE_QA_CONNECTION_CONFLICT')
+      // No global consistency check: it can destroy unrelated primary or QA handles.
+      // An existing or untracked same-name handle is never forcibly retired.
+      if (opened.has(name) || (await sql.isConnection(name,false)).result) throw new Error(qa?'NATIVE_QA_CONNECTION_CONFLICT':'NATIVE_CONNECTION_CONFLICT')
       let db: SQLiteDBConnection
-      try { db = existing ? await sql.retrieveConnection(name, false) : await sql.createConnection(name, true, 'secret', 1, false) }
+      try { db = await sql.createConnection(name, true, 'secret', 1, false) }
       catch(error) { if(qa)throw new Error('NATIVE_QA_CONNECTION_CREATE_FAILED');throw error }
+      // Retain ownership immediately after creation, including on partial open.
+      opened.set(name,db)
       try {
         try { await db.open() } catch(error) { if(qa)throw new Error('NATIVE_QA_CONNECTION_OPEN_FAILED');throw error }
         // Materialize a newly opened encrypted database before checking its on-disk cipher state.
@@ -149,19 +170,19 @@ export function createAndroidSqlcipherRuntime(keyPlugin: KhataKeyPlugin = keys):
         const cipher = await db.query('PRAGMA cipher_version')
         const version = cipher.values?.[0]
         if (!version || typeof version.cipher_version !== 'string' || version.cipher_version.length < 3) throw new Error('NATIVE_SQLCIPHER_VERSION_MISSING')
-        opened.set(name, db)
         return wrapNativeConnection(db)
       } catch (error) {
-        try { await sql.closeConnection(name, false) } catch { /* keep original */ }
+        try { await sql.closeConnection(name, false); opened.delete(name) } catch { /* preserve ownership; caller may retry its own close */ }
         throw error
       }
     },
     async isDatabaseEncrypted(name) {
       return (await sql.isDatabaseEncrypted(name)).result === true
     },
+    ownsConnection(name) { return opened.has(name) },
     async close(name) {
       if (opened.has(name)) {
-        await sql.closeConnection(name, false)
+        await providerCall('NATIVE_PROVIDER_CLOSE_FAILED',()=>sql.closeConnection(name,false))
         opened.delete(name)
       }
     },
