@@ -133,13 +133,14 @@ try {
      const ordinaryLink=(await ordinary({action:'list'})).find(row=>row.id===id)
      assert.equal(ordinaryLink.revision,5)
      assert.equal(ordinaryLink.acknowledged,5)
+     assert.equal(ordinaryLink.resync,true,'Fixture has a pending full reset; incremental publish would be rejected')
      await save({link:ordinaryLink,revision:5,dataset:ordinaryDataset})
      assert.equal(balance((await load()).dataset.rows),205100n)
      assert.equal((await ordinary({action:'pull',id})).revision,5)
      // Only a freshly generated, ordinary authorized synthetic source supplies
      // the missing amount. No row from the QA packet is copied into this source.
      await ordinaryActor(sender,'ORB-U-23456789')
-     assert.deepEqual(await ordinary({action:'publish',id,base:5,patch:difference(nextOrdinary,ordinaryDataset)}),{revision:6})
+     assert.deepEqual(await ordinary({action:'publish',id,base:5,patch:difference(nextOrdinary)}),{revision:6})
      await ordinaryActor(viewer,recipient)
      const delivery=await ordinary({action:'pull',id})
      const staged=applyEnvelope(await load(),delivery)
