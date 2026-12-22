@@ -70,6 +70,16 @@
       "date": "2026-12-20",
       "slot": "6pm",
       "officialSource": "sikkim-6pm"
+    },
+    {
+      "date": "2026-12-21",
+      "slot": "8pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/EN211226.PDF"
+    },
+    {
+      "date": "2026-12-21",
+      "slot": "1pm",
+      "officialUrl": "https://nagalandlotteries.com/old_results/MN211226.PDF"
     }
   ]
 }
