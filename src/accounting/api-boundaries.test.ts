@@ -203,6 +203,25 @@ it('limits Android QA to the exact accepted outgoing Lottery statement, never a 
   }
 })
 
+it('ordinary Android ignores a configured QA URL and never adds a private scope action',async()=>{
+ const actor='11111111-1111-4111-8111-111111111111'
+ vi.stubEnv('VITE_KHATA_QA_CENTRE','false')
+ vi.stubEnv('VITE_KHATA_QA_STATEMENT_URL','https://private.example.test/orbis-khata-test-relay')
+ vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+ const getRelaySession=vi.fn().mockResolvedValue({data:{session:{user:{id:actor},access_token:'fixture'}}})
+ vi.doMock('../auth/client',()=>({authClient:{auth:{getRelaySession}}}))
+ vi.doMock('../native-local/route',()=>({androidLocalFirst:()=>true}))
+ const fetcher=vi.fn().mockResolvedValue(Response.json({data:[]}))
+ vi.stubGlobal('fetch',fetcher)
+ try {
+   const {requestStatementRelay}=await import('./api')
+   await expect(requestStatementRelay(actor,{action:'list'})).resolves.toEqual([])
+   expect(fetcher).toHaveBeenCalledTimes(1)
+   expect(String(fetcher.mock.calls[0][0])).toBe('https://data.example/khata/customer-relay')
+   expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body)).input).toEqual({action:'list'})
+ }finally{vi.doUnmock('../auth/client');vi.doUnmock('../native-local/route')}
+})
+
 it('retains only HTTP status for invalid relay JSON and rejects an oversized stream without accepting data',async()=>{
  const api=await import('./api')
  const malformed=api.createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl:vi.fn().mockResolvedValue(new Response('<html>private value</html>',{status:503}))})

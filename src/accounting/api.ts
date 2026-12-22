@@ -190,9 +190,8 @@ export async function requestKhata<T>(operation: string, input: unknown): Promis
 }
 
 // This additional restriction is compiled only into the diagnostic Android bundle.
-const qaRelayOnly = () => import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
 function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
-    if (qaRelayOnly()) return Promise.reject(new Error('KHATA_QA_CLOUD_BOOK_BLOCKED'));
+    if (import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst()) return Promise.reject(new Error('KHATA_QA_CLOUD_BOOK_BLOCKED'));
     const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     const client = authClient;
     if (!url || !client) {
@@ -202,12 +201,13 @@ function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
     return liveClient<T>(operation,input);
 }
 async function accountGateway(actor: string, usage?: 'statement-relay', control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}) {
-    if (qaRelayOnly() && usage !== 'statement-relay') throw new Error('KHATA_QA_CLOUD_BOOK_BLOCKED');
-    const url = qaRelayOnly()
+    const qaRelayOnly = import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
+    if (qaRelayOnly && usage !== 'statement-relay') throw new Error('KHATA_QA_CLOUD_BOOK_BLOCKED');
+    const url = qaRelayOnly
         ? import.meta.env.VITE_KHATA_QA_STATEMENT_URL
         : import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     if (!url) throw new Error('KHATA_DATA_NOT_CONFIGURED');
-    if (qaRelayOnly() && url !== 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay') {
+    if (qaRelayOnly && url !== 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay') {
         throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
     }
     control?.signal?.throwIfAborted();
@@ -287,7 +287,7 @@ export async function expenseReport(company: string, from: string, to: string, o
 export async function postExpense(command: import('./expense-model').ExpenseCommand): Promise<void> { await requestKhata('expense-post', command); }
 
 export async function requestStatementRelay<T>(actor: string, command: RelayCommand, control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}): Promise<T> {
-    if (!qaRelayOnly()) return (await accountGateway(actor,'statement-relay',control))<T>('customer-relay', command);
+    if (import.meta.env.VITE_KHATA_QA_CENTRE !== 'true' || !androidLocalFirst()) return (await accountGateway(actor,'statement-relay',control))<T>('customer-relay', command);
     if (!relayCommand(command) || command.action === 'invite' || command.action === 'accept' || command.action === 'revoke') {
         throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
     }

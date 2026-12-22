@@ -1,7 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {inspectQaFlags} from './product-parity.mjs'
+import {inspectQaFlags,inspectOrdinaryBundle} from './product-parity.mjs'
 test('rejects accounting business rule divergence while allowing reviewed QA-only boundaries',()=>{
  const flag='import.meta.env.VITE_KHATA_QA_CENTRE'
  assert.deepEqual(inspectQaFlags([{path:'src/accounting/new-rule.ts',contents:flag},{path:'src/quality-centre/runner.ts',contents:flag},{path:'src/WorkspaceMenu.tsx',contents:flag}]),['src/accounting/new-rule.ts'])
+})
+
+test('ordinary artifact scan fails missing assets and detects private endpoint and diagnostic UI strings in any chunk',()=>{
+ assert.throws(()=>inspectOrdinaryBundle([]),/ORDINARY_BUNDLE_MISSING/)
+ assert.throws(()=>inspectOrdinaryBundle([{path:'chunk.js',contents:''}]),/ORDINARY_BUNDLE_MISSING/)
+ assert.deepEqual(inspectOrdinaryBundle([{path:'app.js',contents:'ordinary ledger'}]),[])
+ assert.deepEqual(inspectOrdinaryBundle([{path:'private.js',contents:'orbis-khata-test-relay qualityCentreMetrics'}]),[
+  {path:'private.js',marker:'orbis-khata-test-relay'},{path:'private.js',marker:'qualityCentreMetrics'}])
 })

@@ -1887,8 +1887,8 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/accounting/api.ts": {
-      "blob": "f6c36c72b0d9a1cecc658d372cc5849cbd1400e4",
-      "behavior": "Shared statement transport cancels before late dispatch and records bounded request phases, with same server authorization and QA scope.",
+      "blob": "54f4c51b56f1fbd4361875bf22b59565a9f2dd6a",
+      "behavior": "Shared statement transport cancels before late dispatch and records bounded request phases, with same server authorization and QA scope. CP25 uses direct build-time branch expressions so ordinary configured asset output cannot contain the private QA endpoint; ordinary Android ignores a configured QA URL.",
       "scenarios": [
         "DB-RELAY-QA-HTTP-01",
         "central-statement-relay-save-receive-01"
