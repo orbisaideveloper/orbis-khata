@@ -377,7 +377,7 @@
       "spec": "e2e-central/lottery.spec.ts",
       "title": "lottery saves daily formulas, retries split receipt and restores after reload",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft. Return to Dashboard for ₹200 combined and ₹130 cash.",
+      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft. Return to Dashboard for ₹200 combined and ₹130 cash. Reopened organization is proved by current-document HTTP workspace evidence, exact ID and UI readback; stale previous-document response cannot qualify.",
       "profiles": [
         "central-mobile",
         "central-desktop"

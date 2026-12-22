@@ -1,6 +1,7 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
-import {test,expect,type Page,type Request} from '@playwright/test';
+import {test,expect,type Page,type Request,type Response} from '@playwright/test';
 import {runLottery,type LotteryInput} from '../src/lottery/service';
+import {currentWorkspaceRead} from './workspace-read-evidence.mjs';
 // Exercise the same bundled application as the recovery and statement journeys.
 // The fixture derives CORS and session storage from this origin.
 test.use({baseURL:'http://127.0.0.1:4188'});
@@ -238,51 +239,48 @@ test('independent lottery creates masters and verifies scoped customer link life
  await verifyDailyTransactions(page,fixture);
 });
 
-// Read the matching response body while it still exists. Requests from the
-// previous document may finish during reload; they cannot prove new UI readiness.
+// Capture HTTP status and body on the response event, not after navigation.
+// Correlate with the *new document's* epoch and exact organization rather than
+// racing CDP loader events against separate Playwright request events.
+type WorkspaceRead = {organizationId:string;startedAt:number;httpStatus:number;organization?:{id:string;name:string};error?:string}
 async function expectRestoredLottery(page:Page,organizationId:string,open:()=>Promise<unknown>,newDocument=false){
- let generation=0;
- const requestGeneration=new WeakMap<Request,number>();
- // SPA history.pushState is not a new document. Chromium's Page.frameNavigated
- // carries the actual document loader, unlike the general Playwright event.
- const session=newDocument?await page.context().newCDPSession(page):undefined;
- if(session){
-  await session.send('Page.enable');
-  let loader=(await session.send('Page.getFrameTree')).frameTree.frame.loaderId;
-  session.on('Page.frameNavigated',({frame})=>{
-   if(!frame.parentId&&frame.loaderId!==loader){loader=frame.loaderId;generation++;}
-  });
- }
+ const reads:WorkspaceRead[]=[];
+ const issued=new WeakSet<Request>();
+ const previousOrigin=newDocument?await page.evaluate(()=>performance.timeOrigin):0;
  const onRequest=(request:Request)=>{
   if(request.method()!=='POST'||request.url()!=='https://data.example.test/khata'||request.serviceWorker())return;
-  if(request.frame()===page.mainFrame())requestGeneration.set(request,generation);
+  if(request.frame()===page.mainFrame())issued.add(request);
  };
- page.on('request',onRequest);
- let organization: {id:string;name:string}|undefined;
- try {
-  const [response]=await Promise.all([
-   page.waitForResponse(async response=>{
-    const request=response.request();
-    const started=requestGeneration.get(request);
-    if(started===undefined||started!==generation||(newDocument&&generation===0)||
-       request.method()!=='POST'||response.url()!=='https://data.example.test/khata')return false;
-    const body=request.postDataJSON();
-    if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==organizationId)return false;
-    expect(response.ok()).toBe(true);
-    const result=await response.json();
-    if(generation!==started)return false;
-    organization=result.data.organization;
-    return true;
-   }),
-   open(),
-  ]);
-  expect(response.ok()).toBe(true);
-  expect(organization).toMatchObject({id:organizationId,name:'Independent lottery'});
+ const onResponse=(response:Response)=>{
+  const request=response.request();
+  if(!issued.has(request))return;
+  const body=request.postDataJSON();
+  if(body.operation!=='lottery'||body.input?.method!=='getWorkspace'||body.input?.payload?.organizationId!==organizationId)return;
+  const record:WorkspaceRead={organizationId,startedAt:request.timing().startTime,httpStatus:response.status()};
+  // Preserve unsuccessful actual responses; a newer error must not be hidden
+  // by a previous successful read. A navigated-away body remains failed evidence.
+  void response.json().then(result=>{record.organization=result.data?.organization;reads.push(record);},
+    ()=>{record.error='WORKSPACE_RESPONSE_BODY_UNAVAILABLE';reads.push(record);});
+ };
+ page.on('request',onRequest);page.on('response',onResponse);
+ try{
+  await open();
+  const origin=newDocument?await page.evaluate(()=>performance.timeOrigin):0;
+  if(newDocument){
+   expect(origin).toBeGreaterThan(previousOrigin);
+  }
+  // The earlier waiter used Playwright's default 30s response deadline.
+  // Keep it, the original 5s UI assertion and the enclosing 90s journey.
+  await expect.poll(()=>currentWorkspaceRead(reads,organizationId,origin),{timeout:30_000,
+    message:'Actual workspace response for the current document and organization'}).not.toBeNull();
+  const matched=currentWorkspaceRead(reads,organizationId,origin) as WorkspaceRead;
+  expect(matched.httpStatus).toBe(200);
+  expect(matched.error).toBeUndefined();
+  expect(matched.organization).toMatchObject({id:organizationId,name:'Independent lottery'});
   await expect(page.getByLabel('Accounting organization')).toContainText('Independent lottery');
   await expect(page.getByLabel('Accounting organization')).toHaveValue(organizationId);
- } finally {
-  page.off('request',onRequest);
-  await session?.detach();
+ }finally{
+  page.off('request',onRequest);page.off('response',onResponse);
  }
 }
 
@@ -341,7 +339,7 @@ async function verifyDailyTransactions(page:Page,fixture:Awaited<ReturnType<type
  const finalized=page.waitForResponse(r=>r.request().method()==='POST'&&r.request().postDataJSON()?.input?.method==='finalizeDailySellerEntry');
  await page.getByRole('button',{name:'Save row',exact:true}).click();
  expect((await (await finalized).json()).data.sale).toMatchObject({status:'POSTED',netPayablePaise:'76080'});
- await page.screenshot({path:test.info().outputPath('lottery-daily.png'),fullPage:true});
+ await page.screenshot({path:test.info().outputPath('lottery-daily.png'),fullPage:true,animations:'disabled',scale:'css'});
  await page.getByLabel('Receipt Cash',{exact:true}).fill('100');await page.getByLabel('Receipt Bank',{exact:true}).fill('50');await page.getByLabel('Receipt PWD',{exact:true}).fill('20');failNext();await expect(page.getByRole('button',{name:'Save receipt',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Save row',exact:true}).click();await expect(page.getByRole('region',{name:'Daily seller entry'}).getByRole('alert')).toBeVisible();await expect(page.getByLabel('Receipt Cash')).toHaveValue('100');expect(methods.filter(m=>m==='recordPayment')).toHaveLength(1);
  const retriedReceipt=page.waitForResponse(response=>response.request().method()==='POST'&&response.request().postDataJSON()?.input?.method==='recordPayment');
  await page.getByRole('button',{name:'Save row',exact:true}).click();
@@ -362,7 +360,7 @@ async function verifyDailyTransactions(page:Page,fixture:Awaited<ReturnType<type
  const receipt=await confirmed;expect(receipt.ok()).toBe(true);expect((await receipt.json()).data.payment.totalAmountPaise).toBe('3000');
  await expect(page.getByLabel('Payment Cash',{exact:true})).toHaveValue('');
  expect(methods.filter(m=>m==='recordPayment')).toHaveLength(3);
- await expectRestoredLottery(page,organizationId,()=>page.reload(),true);
+ await expectRestoredLottery(page,organizationId,()=>page.reload({waitUntil:'commit'}),true);
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click();await expect(page.getByLabel('Test seller dispatch',{exact:true})).toHaveValue('100');
  const result=await runLottery(readState(),{method:'getWorkspace',payload:{organizationId:(await runLottery(readState(),{method:'listOrganizations',payload:{}},customer.orbisIdentityId)).result[0].id}},customer.orbisIdentityId,()=>new Date('2026-10-30T10:00:00Z'));
  expect(result.result.draftSales).toHaveLength(0);expect(result.result.sales[0]).toMatchObject({grossSalesPaise:'80000',tdsPaise:'80',netPayablePaise:'76080'});expect(result.result.payments).toHaveLength(2);expect(result.result.payments.some((p:any)=>p.methodSplit.pwtPaise==='2000'&&p.methodSplit.cashPaise==='10000'&&p.methodSplit.bankPaise==='5000')).toBe(true);expect(result.result.summary.methodBalances).toMatchObject({cashPaise:'13000',bankPaise:'5000',pwtPaise:'2000'});expect(result.result.parties.find((p:any)=>p.name==='Test seller').openingBalancePaise).toBe('50000');

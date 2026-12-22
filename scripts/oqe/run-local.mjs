@@ -37,7 +37,7 @@ let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.
     'src/native-local/seller-posted-customer-statement.test.ts','src/lottery/SellerRecoveryActions.test.tsx',
     'tests/daily-ledger/oqe-native-fixture.test.ts','tests/android/khata-test-signing-preflight.test.ts']
 const plan = [
-  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs']],
+  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs']],
   ['feature-map',node,['scripts/web-e2e/check-register.mjs']],
   ['changed-code-mapping',node,['scripts/web-e2e/test-with-change.mjs',baseline]],
   ['control-inventory',node,['scripts/web-e2e/inventory.mjs']],
