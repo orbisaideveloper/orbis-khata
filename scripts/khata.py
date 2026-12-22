@@ -121,13 +121,59 @@ def env_versions():
     return versions
 
 
-def baseline():
+CP28_BRANCH = 'cp28-verify/20261222'
+CP28_PARENT = '186d69b649177b1a3bf1a1dbb279f432af1fcf48'
+CP28_TREE = 'eaaf2752e203a252ebecd6177d6593dbe2ffaf71'
+CP28_PATHS = ['.github/workflows/android.yml', 'scripts/khata-selftest.py', 'scripts/khata.py',
+              'src/accounting/PartyLedger.test.tsx', 'src/auth/AppSession.test.tsx']
+
+
+def authorize_cp28(branch, head):
+    """Only the reviewed Android dispatch may use this non-main checkout."""
+    ref = 'refs/heads/' + CP28_BRANCH
+    required = {
+        'CI': 'true', 'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+        'GITHUB_REPOSITORY': EXPECTED_REMOTE, 'GITHUB_REF': ref, 'GITHUB_REF_TYPE': 'branch',
+        'GITHUB_SHA': head, 'GITHUB_WORKFLOW_SHA': head,
+        'GITHUB_WORKFLOW_REF': EXPECTED_REMOTE + '/.github/workflows/android.yml@' + ref,
+    }
+    if (branch != CP28_BRANCH or not re.fullmatch('[0-9a-f]{40}', head)
+            or any(os.environ.get(k) != v for k, v in required.items())):
+        raise RuntimeError('CP28 dispatch context mismatch')
+
+    def unique_fields(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError('Duplicate event field')
+        return dict(pairs)
+
+    try:
+        event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'),
+                           object_pairs_hook=unique_fields)
+    except (KeyError, OSError, ValueError) as exc:
+        raise RuntimeError('CP28 dispatch event unavailable') from exc
+    if (not isinstance(event, dict) or event.get('ref') not in (CP28_BRANCH, ref)
+            or not isinstance(event.get('repository'), dict)
+            or event['repository'].get('full_name') != EXPECTED_REMOTE
+            or event.get('inputs') != {'signed_release': 'true', 'version_code': '33', 'version_name': '1.0.32'}):
+        raise RuntimeError('CP28 dispatch payload mismatch')
+    if (git('show', '-s', '--format=%P', 'HEAD') != CP28_PARENT
+            or git('rev-parse', CP28_PARENT + '^{tree}') != CP28_TREE
+            or git('diff', '--no-renames', '--name-only', '-z', CP28_PARENT, 'HEAD') != '\0'.join(CP28_PATHS) + '\0'
+            or git('status', '--porcelain=v1', '--untracked-files=all')):
+        raise RuntimeError('CP28 source mismatch')
+
+
+def baseline(*, android=False, cp28_only=False):
     if ROOT.name != 'orbis-khata' or not (ROOT / '.git').exists():
         raise RuntimeError('Wrong repository root: ' + str(ROOT))
     branch = git('branch', '--show-current')
     head = git('rev-parse', 'HEAD')
     remote = git('remote', 'get-url', 'origin')
-    if branch != 'main' or remote not in (
+    if cp28_only or (android and (branch != 'main' or os.environ.get('GITHUB_REF') == 'refs/heads/' + CP28_BRANCH)):
+        authorize_cp28(branch, head)
+    elif branch != 'main':
+        raise RuntimeError('Unexpected branch: ' + branch)
+    if remote not in (
             'https://github.com/' + EXPECTED_REMOTE,
             'https://github.com/' + EXPECTED_REMOTE + '.git',
             'git@github.com:' + EXPECTED_REMOTE + '.git'):
@@ -562,7 +608,11 @@ def android_verify_bundle():
 
 
 def android_build(release=False, device=False):
-    baseline()
+    branch, _, _ = baseline(android=True)
+    if branch == CP28_BRANCH and release and (
+            os.environ.get('KHATA_ANDROID_VERSION_CODE') != '33'
+            or os.environ.get('KHATA_ANDROID_VERSION_NAME') != '1.0.32'):
+        raise RuntimeError('CP28 release version mismatch')
     android_preflight()
     source = fingerprint(safe_files())
     before = git('status', '--porcelain=v1', '-z', '--untracked-files=all')
@@ -601,6 +651,8 @@ def android_build(release=False, device=False):
 
 
 def android_job(release=False, device=False):
+    if git('branch', '--show-current') != 'main' or os.environ.get('GITHUB_REF') == 'refs/heads/' + CP28_BRANCH:
+        baseline(cp28_only=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / 'verify.lock').open('a') as lock:
         try:
@@ -653,7 +705,10 @@ def main():
     if len(sys.argv) < 2:
         raise RuntimeError('Usage: khata doctor|test|preview|verify|status|resume')
     action = sys.argv[1]
-    if action == 'status':
+    if sys.argv[1:] == ['authorize-cp28']:
+        baseline(cp28_only=True)
+        print('CP28 Android dispatch authorized')
+    elif action == 'status':
         status()
     elif action == 'doctor':
         doctor()

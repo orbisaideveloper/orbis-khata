@@ -32,6 +32,60 @@ for remote in ('https://github.com/other/orbis-khata',
             pass
         else:
             raise AssertionError('Wrong repository accepted')
+# No signing material, network calls or real CI event are used here.
+with tempfile.TemporaryDirectory() as td:
+    event_file = Path(td) / 'event.json'
+    branch = 'cp28-verify/20261222'
+    ref = 'refs/heads/' + branch
+    repo = 'orbisaideveloper/orbis-khata'
+    head = 'a' * 40
+    inputs = {'signed_release': 'true', 'version_code': '33', 'version_name': '1.0.32'}
+    event = {'ref': branch, 'repository': {'full_name': repo}, 'inputs': inputs}
+    env = {'GITHUB_ACTIONS': 'true', 'CI': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+           'GITHUB_REPOSITORY': repo, 'GITHUB_REF': ref, 'GITHUB_REF_TYPE': 'branch',
+           'GITHUB_WORKFLOW_REF': repo + '/.github/workflows/android.yml@' + ref,
+           'GITHUB_WORKFLOW_SHA': head, 'GITHUB_SHA': head, 'GITHUB_EVENT_PATH': str(event_file)}
+    paths = '.github/workflows/android.yml\0scripts/khata-selftest.py\0scripts/khata.py\0src/accounting/PartyLedger.test.tsx\0src/auth/AppSession.test.tsx\0'
+    answers = [branch, head, 'https://github.com/' + repo + '.git',
+               '186d69b649177b1a3bf1a1dbb279f432af1fcf48', 'eaaf2752e203a252ebecd6177d6593dbe2ffaf71',
+               paths, '']
+
+    def dispatch_case(valid=False, context=env, payload=event, checkout=answers, android=True):
+        event_file.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding='utf-8')
+        with patch.dict(os.environ, context, clear=True), patch.object(module, 'git', side_effect=checkout), \
+                patch.object(module, 'cmd', return_value=SimpleNamespace(returncode=0)):
+            try:
+                result = module.baseline(android=android)
+            except RuntimeError:
+                assert not valid
+            else:
+                assert valid and result == tuple(answers[:3]), 'Unexpected CP28 authorization'
+
+    dispatch_case(True)
+    dispatch_case(True, payload={**event, 'ref': ref})
+    dispatch_case(android=False)
+    for key in env:
+        dispatch_case(context={k: v for k, v in env.items() if k != key})
+        dispatch_case(context={**env, key: env[key] + '-wrong'})
+    for key, value in [('GITHUB_EVENT_NAME', 'push'), ('GITHUB_EVENT_NAME', 'pull_request'),
+                       ('GITHUB_REF', ref.upper()), ('GITHUB_REPOSITORY', repo.upper())]:
+        dispatch_case(context={**env, key: value})
+    for payload in ['{', 'null', '[]', '{}', '{"ref":"wrong",' + json.dumps(event)[1:],
+                    {**event, 'ref': 'main'}, {**event, 'repository': {'full_name': repo.upper()}},
+                    {**event, 'inputs': None}, {**event, 'inputs': {**inputs, 'extra': 'true'}}]:
+        dispatch_case(payload=payload)
+    for key, value in [('signed_release', False), ('signed_release', True), ('signed_release', 'false'),
+                       ('version_code', 33), ('version_code', '033'), ('version_name', '1.0.33')]:
+        dispatch_case(payload={**event, 'inputs': {**inputs, key: value}})
+        dispatch_case(payload={**event, 'inputs': {k: v for k, v in inputs.items() if k != key}})
+    for index, value in [(0, 'main'), (0, branch.upper()), (1, 'b' * 40), (2, 'https://github.com/other/repo'),
+                         (3, 'b' * 40), (3, answers[3] + ' ' + head), (4, 'b' * 40),
+                         (5, paths.replace('AppSession.test.tsx', 'AppSession.tsx')),
+                         (5, paths.replace('PartyLedger.test.tsx', 'PartyLedger.tsx')),
+                         (5, paths + 'src/App.tsx\0'), (5, ''), (6, ' M scripts/khata.py'), (6, '?? x')]:
+        dispatch_case(checkout=answers[:index] + [value] + answers[index + 1:])
+    print('PASS CP28 Android-only dispatch, event, version, repository and exact source cases')
+
 with tempfile.TemporaryDirectory() as td:
     work = Path(td)
     (work / 'src').mkdir()

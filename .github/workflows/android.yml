@@ -34,7 +34,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   debug-candidate:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.repository == 'orbisaideveloper/orbis-khata' &&
+       github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/cp28-verify/20261222' &&
+       inputs.signed_release == true &&
+       inputs.version_code == '33' && inputs.version_name == '1.0.32')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -45,6 +51,14 @@ jobs:
       VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL || 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-data' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: ${{ github.ref == 'refs/heads/main' && 1 || 2 }}
+          persist-credentials: ${{ github.ref == 'refs/heads/main' }}
+      - name: Authorize exact CP28 source before setup
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            python3 scripts/khata.py authorize-cp28
+          fi
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -109,6 +123,12 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Recheck isolated dispatch before exposing upload secrets
+        if: github.ref == 'refs/heads/cp28-verify/20261222'
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          python3 scripts/khata.py authorize-cp28
       - name: Build and verify owner signed bundle
         if: github.event_name == 'workflow_dispatch' && inputs.signed_release
         env:
