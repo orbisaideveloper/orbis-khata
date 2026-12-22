@@ -26,7 +26,7 @@ const plugin = vi.hoisted(() => ({
 }))
 
 const getPlatform = vi.hoisted(() => vi.fn())
-const key = vi.hoisted(() => ({ status: vi.fn(), getOrCreatePassphrase: vi.fn() }))
+const key = vi.hoisted(() => ({ status: vi.fn(), getOrCreatePassphrase: vi.fn(), readExistingQualityPassphrase: vi.fn() }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform }, registerPlugin: () => key }))
 vi.mock('@capacitor-community/sqlite', () => ({
   CapacitorSQLite: {},
@@ -43,6 +43,7 @@ beforeEach(() => {
   plugin.isInConfigEncryption.mockResolvedValue({ result: true })
   plugin.isSecretStored.mockResolvedValue({ result: true })
   plugin.checkEncryptionSecret.mockResolvedValue({ result: true })
+  plugin.isDatabase.mockResolvedValue({ result: false })
   plugin.isDatabaseEncrypted.mockResolvedValue({ result: true })
   plugin.checkConnectionsConsistency.mockResolvedValue({ result: true })
   plugin.isConnection.mockResolvedValue({ result: false })
@@ -50,6 +51,7 @@ beforeEach(() => {
   native.execute.mockResolvedValue({ changes: { changes: 0 } })
   native.query.mockResolvedValue({ values: [{ cipher_version: '4.6.1' }] })
   key.status.mockResolvedValue({ nativePlatform: 'android', hardwareBacked: true, secretPresent: true })
+  key.readExistingQualityPassphrase.mockImplementation(async () => ({ passphrase: 'a'.repeat(48), hardwareBacked: true }))
   key.getOrCreatePassphrase.mockImplementation(async () => ({ passphrase: 'a'.repeat(48), hardwareBacked: true }))
 })
 
@@ -122,5 +124,32 @@ describe('SQLCipher connection lifecycle', () => {
     await expect(bridge.openEncrypted(name)).rejects.toThrow('NATIVE_DB_NAME_INVALID')
     expect(plugin.isInConfigEncryption).not.toHaveBeenCalled()
     expect(key.status).not.toHaveBeenCalled()
+  })
+})
+
+describe('isolated QA connection does not reconcile primary connections',()=>{
+  const qa='orbis-khata-local-oqe-v1'
+  it('uses only existing keys and closes only its own connection',async()=>{
+    const bridge=createAndroidSqlcipherRuntime(key)
+    await bridge.openEncrypted(qa)
+    await bridge.close(qa)
+    expect(key.readExistingQualityPassphrase).toHaveBeenCalledOnce()
+    expect(key.getOrCreatePassphrase).not.toHaveBeenCalled()
+    expect(plugin.checkConnectionsConsistency).not.toHaveBeenCalled()
+    expect(plugin.setEncryptionSecret).not.toHaveBeenCalled()
+    expect(plugin.closeConnection).toHaveBeenCalledExactlyOnceWith(qa,false)
+  })
+  it('fails closed when an unrelated or existing named handle may own the connection',async()=>{
+    plugin.isConnection.mockResolvedValue({result:true})
+    await expect(createAndroidSqlcipherRuntime(key).openEncrypted(qa)).rejects.toThrow('NATIVE_QA_CONNECTION_CONFLICT')
+    expect(plugin.closeConnection).not.toHaveBeenCalled()
+    expect(plugin.createConnection).not.toHaveBeenCalled()
+  })
+  it('does not provision a new shared key when QA is not initialized',async()=>{
+    plugin.isSecretStored.mockResolvedValue({result:false})
+    key.status.mockResolvedValue({nativePlatform:'android',hardwareBacked:true,secretPresent:false})
+    await expect(createAndroidSqlcipherRuntime(key).openEncrypted(qa)).rejects.toThrow('NATIVE_QA_EXISTING_SECRET_REQUIRED')
+    expect(key.getOrCreatePassphrase).not.toHaveBeenCalled()
+    expect(plugin.setEncryptionSecret).not.toHaveBeenCalled()
   })
 })

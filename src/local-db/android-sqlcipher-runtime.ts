@@ -13,6 +13,7 @@ import { createLocalSqliteRepository, ensureLocalSchema, type SqlitePort, type S
 export interface KhataKeyPlugin {
   status(): Promise<{ nativePlatform: string; hardwareBacked: boolean; secretPresent: boolean }>
   getOrCreatePassphrase(): Promise<{ passphrase: string; hardwareBacked: boolean }>
+  readExistingQualityPassphrase?(): Promise<{ passphrase: string; hardwareBacked: boolean }>
 }
 const keys = registerPlugin<KhataKeyPlugin>('OrbisKhataKeyBridge')
 const MAX_ENCRYPTED_BLOB = 1024 * 1024
@@ -89,7 +90,8 @@ function wrapNativeConnection(nativeDb: SQLiteDBConnection): SqlitePort {
   }
 }
 
-async function verifyConnectionSecret(sql: SQLiteConnection, keyPlugin: KhataKeyPlugin, name: string): Promise<void> {
+const qaDatabaseNames = new Set(['orbis-khata-local-oqe-v1','orbis-khata-local-oqe-restore-v1'])
+async function verifyConnectionSecret(sql: SQLiteConnection, keyPlugin: KhataKeyPlugin, name: string, existingOnly=false): Promise<void> {
   const status = await keyPlugin.status()
   if (status.nativePlatform !== 'android') throw new Error('NATIVE_NOT_ANDROID')
   // If the community plugin has a secret, the corresponding Keystore wrapper MUST exist.
@@ -97,7 +99,9 @@ async function verifyConnectionSecret(sql: SQLiteConnection, keyPlugin: KhataKey
   if (stored && !(status.secretPresent && status.hardwareBacked)) throw new Error('NATIVE_SECRET_KEY_LOST')
   if (!stored && status.secretPresent) throw new Error('NATIVE_PLUGIN_SECRET_MISSING')
   if (!stored && (await sql.isDatabase(name)).result === true) throw new Error('NATIVE_ENCRYPTED_DB_KEY_MISSING')
-  const retrieved = await keyPlugin.getOrCreatePassphrase()
+  if(existingOnly&&(!stored||!status.secretPresent||!status.hardwareBacked)) throw new Error('NATIVE_QA_EXISTING_SECRET_REQUIRED')
+  if(existingOnly&&!keyPlugin.readExistingQualityPassphrase)throw new Error('NATIVE_QA_EXISTING_KEY_API_REQUIRED')
+  const retrieved = existingOnly ? await keyPlugin.readExistingQualityPassphrase!() : await keyPlugin.getOrCreatePassphrase()
   if (!retrieved.hardwareBacked || retrieved.passphrase.length < 48) throw new Error('NATIVE_UNPROTECTED_SECRET')
   try {
     if (!stored) await sql.setEncryptionSecret(retrieved.passphrase)
@@ -126,14 +130,21 @@ export function createAndroidSqlcipherRuntime(keyPlugin: KhataKeyPlugin = keys):
     async openEncrypted(name) {
       if (platform() !== 'android' || !/^orbis-khata-local-[a-z0-9_-]{1,48}$/u.test(name)) throw new Error('NATIVE_DB_NAME_INVALID')
       if ((await sql.isInConfigEncryption()).result !== true) throw new Error('NATIVE_SQLCIPHER_DISABLED')
-      await verifyConnectionSecret(sql, keyPlugin, name)
-      const existing = (await sql.checkConnectionsConsistency()).result && (await sql.isConnection(name, false)).result
-      const db = existing ? await sql.retrieveConnection(name, false) : await sql.createConnection(name, true, 'secret', 1, false)
+      const qa = qaDatabaseNames.has(name)
+      await verifyConnectionSecret(sql, keyPlugin, name, qa)
+      // The plugin's global consistency check may close all handles or remove
+      // untracked native connections. An isolated QA probe must not invoke it.
+      // Existing bookkeeping handles are left untouched; unknown QA handles fail closed.
+      const existing = qa ? false : (await sql.checkConnectionsConsistency()).result && (await sql.isConnection(name, false)).result
+      if (qa && (opened.has(name) || (await sql.isConnection(name,false)).result)) throw new Error('NATIVE_QA_CONNECTION_CONFLICT')
+      let db: SQLiteDBConnection
+      try { db = existing ? await sql.retrieveConnection(name, false) : await sql.createConnection(name, true, 'secret', 1, false) }
+      catch(error) { if(qa)throw new Error('NATIVE_QA_CONNECTION_CREATE_FAILED');throw error }
       try {
-        await db.open()
+        try { await db.open() } catch(error) { if(qa)throw new Error('NATIVE_QA_CONNECTION_OPEN_FAILED');throw error }
         // Materialize a newly opened encrypted database before checking its on-disk cipher state.
         // Fail closed if the native plugin still reports that this database is not encrypted.
-        await db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false)
+        try { await db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false) } catch(error) { if(qa)throw new Error('NATIVE_QA_CIPHER_BOOTSTRAP_FAILED');throw error }
         if ((await sql.isDatabaseEncrypted(name)).result !== true) throw new Error('NATIVE_SQLCIPHER_NOT_ENCRYPTED')
         const cipher = await db.query('PRAGMA cipher_version')
         const version = cipher.values?.[0]

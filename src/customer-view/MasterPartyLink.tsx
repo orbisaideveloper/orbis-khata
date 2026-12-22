@@ -14,7 +14,7 @@ export function MasterPartyLink({ link, language }: Readonly<{
         {link.active.map(item => <div className="master-link-row" key={item.id}><span><strong>{item.recipient}</strong><small>{t(item.status)}</small></span></div>)}
         {!link.ready && !link.error && <output>{t('busy')}</output>}
         {link.ready && !link.active.length && <p>{inLanguage(language,'এই পার্টির জন্য বিদ্যমান লিঙ্ক মেলেনি।','इस पार्टी के लिए मौजूदा लिंक नहीं मिला।','No existing link matched this party.')}</p>}
-        {link.error && <p role="alert">{inLanguage(language,'বিদ্যমান টেস্ট লিঙ্ক যাচাই করা যায়নি। কোনো লিঙ্ক বদলানো হয়নি।','मौजूदा टेस्ट लिंक की पुष्टि नहीं हुई। कोई लिंक नहीं बदला गया।','Could not verify the existing test link. No link was changed.')} QA-LINK: {link.qaLookupFailure ?? 'unknown'}</p>}
+        {link.error && <p role="alert">{inLanguage(language,'বিদ্যমান টেস্ট লিঙ্ক যাচাই করা যায়নি। কোনো লিঙ্ক বদলানো হয়নি।','मौजूदा टेस्ट लिंक की पुष्टि नहीं हुई। कोई लिंक नहीं बदला गया।','Could not verify the existing test link. No link was changed.')} QA-LINK: {link.qaLookupFailure?.phase ?? 'unknown'}{link.qaLookupFailure?.http && <> · {link.qaLookupFailure.http}</>}</p>}
     </fieldset>;
     return <fieldset className="master-party-link"><legend>{t('masterLink')}</legend>
  <p>{t('masterHint')}</p>

@@ -5,7 +5,7 @@ const historyKey='orbis.khata.test-only.fixture-history.v1'
 async function qualityBridge(page: Page) {
   // Deliberate bridge boundary double only. The real React component and fixture runner execute in Chromium.
   await page.route('**/src/quality-centre/build-info.ts*', route=>route.fulfill({
-    contentType:'application/javascript',body:'export async function readQualityBuildInfo(){return {packageId:"com.orbisaideveloper.khata.tablettest",apiLevel:35}}',
+    contentType:'application/javascript',body:'export async function readQualityBuildInfo(){return {packageId:"com.orbisaideveloper.khata.tablettest",apiLevel:35}}; export async function readQualityMetrics(){return null}; export function describeQualityMetrics(){return {status:"UNAVAILABLE"}}',
   }))
   await page.goto(harness+'?mode=quality')
   await page.getByRole('button',{name:'Quality Centre'}).click()
@@ -22,7 +22,7 @@ test('QA quality panel retains real fixture history, copies report and resets on
   await context.grantPermissions(['clipboard-read','clipboard-write'])
   await qualityBridge(page)
   await page.evaluate(()=>localStorage.setItem('unrelated-account-marker','preserve'))
-  await page.getByRole('button',{name:'Run all fixture checks'}).click()
+  await page.getByRole('button',{name:'Run all tests'}).click()
   const first=await report(page)
   expect(first.result.fixtureStatus).toBe('PASS')
   expect(first.result.results).toHaveLength(10)
@@ -33,11 +33,16 @@ test('QA quality panel retains real fixture history, copies report and resets on
   await page.getByRole('button',{name:'Copy full report'}).click()
   await expect(page.getByText('Report copied.')).toBeVisible()
   expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(firstText)
+  const downloadPromise=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Export full report'}).click()
+  const download=await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/\.json$/u)
+  expect(first.qualityGates.releaseGate).toBe('FAIL')
   await page.getByRole('button',{name:'Close'}).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await page.getByRole('button',{name:'Quality Centre'}).click()
-  await page.getByRole('button',{name:'Run all fixture checks'}).click()
+  await page.getByRole('button',{name:'Run all tests'}).click()
   const second=await report(page)
   expect(second.result.seed).toBeGreaterThan(first.result.seed)
   expect(second.history.verifiedPriorRuns).toBe(1)
@@ -66,8 +71,8 @@ test('QA quality cancellation does not write a successful fixture receipt',async
       'import {runKhataFullSynthetic as actual} from '+JSON.stringify(url.pathname+url.search)+'; export async function runKhataFullSynthetic(...args){await new Promise(r=>setTimeout(r,1200));return actual(...args)}'})
   })
   await qualityBridge(page)
-  await page.getByRole('button',{name:'Run all fixture checks'}).click()
-  await expect(page.getByRole('button',{name:'Run all fixture checks'})).toBeDisabled()
+  await page.getByRole('button',{name:'Run all tests'}).click()
+  await expect(page.getByRole('button',{name:'Run all tests'})).toBeDisabled()
   await page.getByRole('button',{name:'Cancel'}).click()
   const cancelled=await report(page)
   expect(cancelled.history.currentSaved).toBe(false)

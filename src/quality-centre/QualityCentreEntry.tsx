@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Language } from '../i18n'
 import { inLanguage } from '../localize'
-import { readQualityBuildInfo } from './build-info'
+import { readQualityBuildInfo, readQualityMetrics, describeQualityMetrics } from './build-info'
+import { readExternalEvidence } from './external-evidence'
+import { acquireQualityRun, reportGates } from './report-model'
+import { runApprovedLinkReadback } from './link-readback'
+import { exportQualityReport } from './export-report'
 import { runKhataFullSynthetic } from './khata-full-synthetic'
 import { reserveFixtureSeed, readFixtureHistory, resetFixtureHistory, saveFixtureRun } from './fixture-history'
 
@@ -36,6 +40,8 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
 
   async function run() {
     if (running.current) return
+    const releaseRun=acquireQualityRun()
+    if(!releaseRun){setSummary(l('আগের পরীক্ষা নিরাপদে বন্ধ হচ্ছে।','पिछली जाँच सुरक्षित रूप से रुक रही है।','Previous test is still stopping safely.'));return}
     const controller = new AbortController()
     running.current = controller
     const startedAt = new Date()
@@ -48,9 +54,19 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     const evidence = {
       id: crypto.randomUUID(), build, release: import.meta.env.VITE_KHATA_ANDROID_RELEASE || "Unverified local build",
       source: import.meta.env.VITE_KHATA_WEB_RELEASE,
+      sourceSha:import.meta.env.VITE_KHATA_SOURCE_SHA,
       startedAtIST: startedAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }) + ' IST',
       limit: 'Khata, Lottery and Daily Ledger synthetic fixtures; separate native isolated Daily Ledger evidence when supported. Not device-wide, real account, server sync, or release acceptance.',
     }
+    const external=readExternalEvidence(import.meta.env.VITE_KHATA_QA_CI_EVIDENCE,evidence.sourceSha,build.versionCode)
+    const linkPromise=runApprovedLinkReadback(controller.signal).catch(()=>({id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'READBACK_UNAVAILABLE'}))
+    const metricsBefore=readQualityMetrics()
+    const diagnosticReport=async()=>({external,link:await linkPromise,metrics:describeQualityMetrics(await metricsBefore,await readQualityMetrics())})
+    const deadline=setTimeout(()=>{
+      controller.abort()
+      if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP'},releaseGate:'FAIL'},null,2))
+        setProgress(l('নিরাপদে পরীক্ষা বন্ধ হচ্ছে…','जाँच सुरक्षित रूप से रुक रही है…','Stopping safely; waiting for native cleanup…'))}
+    },120000)
     try {
       const archive = readFixtureHistory(localStorage)
       const last = archive.at(-1)
@@ -59,7 +75,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         controller.signal.throwIfAborted()
         if (replay.fixtureStatus !== 'PASS' || JSON.stringify(replay.results) !== prior.expected) {
           if (running.current === controller) {
-            setReport(JSON.stringify({ ...evidence, result: { status: 'FAIL', reason: 'PREVIOUS_FIXTURE_CHANGED', previousBuild: prior.build, previousSeed: prior.seed, details: replay.results } }, null, 2))
+            setReport(JSON.stringify({ ...evidence, result: { status: 'FAIL', reason: 'PREVIOUS_FIXTURE_CHANGED', previousBuild: prior.build, previousSeed: prior.seed, details: replay.results }, ...await diagnosticReport(), releaseGate:'FAIL' }, null, 2))
             setSummary(l('পুরোনো টেস্ট হিসাব মিলল না। কিছু মুছিনি।','पुराने टेस्ट का हिसाब नहीं मिला। कुछ नहीं हटाया।','Previous test records differ. Nothing was deleted.'))
           }
           return
@@ -71,7 +87,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       }, seed)
       if (running.current !== controller) return
       let nativeLedger: Record<string,unknown>={status:'NOT_RUN',reason:'NATIVE_QA_BUILD_REQUIRED'}
-      if (result.fixtureStatus==='PASS' && !controller.signal.aborted && import.meta.env.VITE_KHATA_QA_CENTRE==='true') {
+      if (!controller.signal.aborted && import.meta.env.VITE_KHATA_QA_CENTRE==='true') {
         try {
           setProgress(l('নেটিভ ডেটাবেস পরীক্ষা…','नेटिव डेटाबेस जाँच…','Native database checks…'))
           const {runQualityNativeLedger}=await import('../native-local/runtime')
@@ -82,6 +98,8 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         }
       }
       if (running.current !== controller) return
+      const diagnostics=await diagnosticReport()
+      if(running.current!==controller)return
       const nativeCase='KH-AND-OQE-NATIVE-01'
       nativeLedger={...nativeLedger,id:nativeCase}
       if(result.coverage){
@@ -89,6 +107,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         result.coverage.cases=result.coverage.cases.map(row=>row.id!==nativeCase?row:{
           ...row,verdict:verified?'PASS':nativeLedger.status==='FAIL'?'FAIL':'NOT_RUN',
           actual:verified?'Passed actual isolated SQLCipher Daily Ledger repository checks':'No accepted native proof'})
+        result.coverage.cases=result.coverage.cases.map(row=>row.id!==diagnostics.link.id?row:{...row,verdict:diagnostics.link.status,actual:'Read-only approved binding discovery; delivery separately unverified'})
       }
       const stored = result.fixtureStatus === 'PASS' && !controller.signal.aborted
       if (stored) saveFixtureRun(localStorage, archive, { seed, build: evidence.release, records, expected: JSON.stringify(result.results) })
@@ -96,7 +115,9 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         previous: last ? { status: 'PASS', build: last.build, seed: last.seed } : { status: 'NOT_RUN', reason: 'NO_PREVIOUS_TEST_RUN' },
         verifiedPriorRuns: archive.length, retainedRuns: archive.length + Number(stored), currentSaved: stored, storage: 'TEST_PACKAGE_WEBVIEW_ONLY',
       }
-      setReport(JSON.stringify({ ...evidence, durationMs: Math.round(performance.now() - start), history, result, nativeLedger }, null, 2))
+      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,...diagnostics,history,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
+      const qualityGates=reportGates(result.coverage?.mappingGate,result.results,result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
+      setReport(JSON.stringify({ ...evidence, durationMs: Math.round(performance.now() - start), history, result, nativeLedger, ...diagnostics, qualityGates }, null, 2))
       setSummary(result.fixtureStatus === 'PASS'
         ? l('নমুনা পরীক্ষা পাস। বাস্তব যাচাই বাকি।','नमूना जाँच पास। वास्तविक जाँच बाकी।','Fixture checks passed. Real acceptance is pending.')
         : l('নমুনা পরীক্ষা অসম্পূর্ণ বা ব্যর্থ। রিপোর্ট দেখুন।','नमूना जाँच अधूरी या असफल। रिपोर्ट देखें।','Fixture checks did not pass or were interrupted. See the report.'))
@@ -104,8 +125,10 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       if (running.current === controller) setReport(JSON.stringify({
         ...evidence, durationMs: Math.round(performance.now() - start),
         result: { status: 'INCOMPLETE', reason: controller.signal.aborted ? 'CANCELLED' : 'TEST_HISTORY_OR_RUNNER_UNAVAILABLE' },
+        ...await diagnosticReport(),releaseGate:'FAIL',
       }, null, 2))
     } finally {
+      clearTimeout(deadline);releaseRun()
       if (running.current === controller) {
         running.current = null
         setBusy(false)
@@ -136,14 +159,19 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     }
   }
 
+  async function exportReport(){
+    try { await exportQualityReport(report);setCopyState(l('রিপোর্ট ফাইল প্রস্তুত।','रिपोर्ट फ़ाइल तैयार।','Report file prepared.')) }
+    catch { setCopyState(l('রিপোর্ট ফাইল দেওয়া যায়নি।','रिपोर्ट फ़ाइल नहीं दी जा सकी।','Could not export report file.')) }
+  }
+
   return createPortal(<dialog ref={dialog} onCancel={event => { event.preventDefault(); onClose() }}
     aria-labelledby="quality-centre-title" className="quality-centre">
     <h2 id="quality-centre-title">{l('কোয়ালিটি সেন্টার','क्वालिटी सेंटर','Quality Centre')}</h2>
-    <p>{l('শুধু নমুনা খাতা, লটারি ও ডেইলি লেজারের পরীক্ষা। আসল অ্যাকাউন্ট বা ডেটা ব্যবহার হয় না।',
-      'सिर्फ़ नमूना खाता, लॉटरी और डेली लेजर की जाँच। असली खाते या डेटा का उपयोग नहीं होता।',
-      'Runs Khata, Lottery and Daily Ledger fixture checks. No real account or data is used. The report lists real-device checks not run.')}</p>
+    <p>{l('নমুনা খাতা, লটারি ও ডেইলি লেজারের পরীক্ষা। অনুমোদিত লিঙ্ক শুধু পড়ে যাচাই হতে পারে; হিসাব বদলাবে না।',
+      'नमूना खाता, लॉटरी और डेली लेजर की जाँच। स्वीकृत लिंक केवल पढ़कर जाँचा जा सकता है; खाते में बदलाव नहीं होगा।',
+      'Runs Khata, Lottery and Daily Ledger fixture checks. Synthetic records only; the approved existing link may be checked read-only. The report lists real-device checks not run.')}</p>
     <div className="quality-centre-actions">
-      <button type="button" disabled={busy} onClick={() => void run()}>{l('সব নমুনা টেস্ট চালান','सभी नमूना जाँच चलाएँ','Run all fixture checks')}</button>
+      <button type="button" disabled={busy} onClick={() => void run()}>{l('সব টেস্ট চালান','सभी जाँच चलाएँ','Run all tests')}</button>
       {busy && <button type="button" onClick={() => running.current?.abort()}>{l('থামান','रोकें','Cancel')}</button>}
       <button type="button" disabled={busy} onClick={resetHistory}>{l('শুধু টেস্ট ইতিহাস মুছুন','सिर्फ़ टेस्ट इतिहास मिटाएँ','Reset test history only')}</button>
       <button type="button" onClick={onClose}>{l('বন্ধ করুন','बंद करें','Close')}</button>
@@ -152,6 +180,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     {summary && <p role="status">{summary}</p>}
     {report && <>
       <button type="button" onClick={() => void copyReport()}>{l('রিপোর্ট কপি করুন','रिपोर्ट कॉपी करें','Copy full report')}</button>
+      <button type="button" onClick={() => void exportReport()}>{l('সম্পূর্ণ রিপোর্ট ফাইল','पूर्ण रिपोर्ट फ़ाइल','Export full report')}</button>
       <textarea readOnly rows={13} aria-label="Diagnostic report" value={report} />
     </>}
     {copyState && <output aria-live="polite">{copyState}</output>}

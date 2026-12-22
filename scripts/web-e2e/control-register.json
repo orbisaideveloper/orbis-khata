@@ -3625,10 +3625,6 @@
       "central-oqe-panel-01",
       "central-oqe-cancel-01"
     ],
-    "src/quality-centre/QualityCentreEntry.tsx#7693c275380f78c3": [
-      "central-oqe-panel-01",
-      "central-oqe-cancel-01"
-    ],
     "src/quality-centre/QualityCentreEntry.tsx#9ccba02b48f39d93": [
       "central-oqe-panel-01",
       "central-oqe-cancel-01"
@@ -3636,6 +3632,13 @@
     "src/quality-centre/QualityCentreEntry.tsx#c3e034677f64a1bf": [
       "central-oqe-panel-01",
       "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#97e51f269cb0c10e": [
+      "central-oqe-panel-01",
+      "central-oqe-cancel-01"
+    ],
+    "src/quality-centre/QualityCentreEntry.tsx#99a03a4006be2b2a": [
+      "central-oqe-panel-01"
     ]
   }
 }

@@ -65,7 +65,7 @@ async function readLotteryExportText(response: Response) {
 }
 
 function readDataResponseText(response: Response, operation: string) {
-    return operation === 'lottery-export' ? readLotteryExportText(response) : response.text();
+    return operation === 'lottery-export' || operation === 'customer-relay' ? readLotteryExportText(response) : response.text();
 }
 
 export function createKhataDataClient(options: {
@@ -102,11 +102,15 @@ export function createKhataDataClient(options: {
                 throw new Error('KHATA_DATA_RESPONSE_INVALID');
             }
             stage = 'json';
-            const value = JSON.parse(text) as {
-                data: T;
-                code?: string;
-                reason?: string;
-            };
+            let value: { data: T; code?: string; reason?: string };
+            try {
+                value = JSON.parse(text);
+                if(operation==='customer-relay' && (!value || typeof value!=='object' || Array.isArray(value)))
+                    throw new SyntaxError('KHATA_DATA_RESPONSE_INVALID');
+            } catch(error) {
+                if(operation==='customer-relay')throw Object.assign(new Error('KHATA_DATA_RESPONSE_INVALID'),{status:response.status});
+                throw error;
+            }
             if (!response.ok) {
                 stage = 'http';
                 const error = new Error('KHATA_DATA_REQUEST_FAILED') as Error & {

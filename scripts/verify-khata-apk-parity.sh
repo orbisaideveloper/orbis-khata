@@ -13,6 +13,7 @@ for sha in "$baseline" "$changeBase"; do
     echo 'Expected exact ancestor SHA.' >&2; exit 1;
   }
 done
+node scripts/oqe/product-parity.mjs "${KHATA_QA_MAIN_BASELINE:?Supply exact reconciled main SHA}" "$baseline"
 reportDir="${KHATA_QA_REPORT_DIR:-$(mktemp -d)}"
 mkdir -p "$reportDir"
 printf 'Play baseline: %s\nChange base: %s\nCandidate HEAD: %s\n' "$baseline" "$changeBase" "$(git rev-parse HEAD)"

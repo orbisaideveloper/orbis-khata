@@ -2,10 +2,12 @@ import { spawnSync, execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { randomInt } from 'node:crypto'
 import { vitestReceipt } from './runner-evidence.mjs'
+import { registeredTests } from './regression-registry.mjs'
+import { partitionRegressionTests,verifyRegressionShards } from './regression-shards.mjs'
 import { resolve } from 'node:path'
 
 const output = process.argv[2]
-if (!output) throw new Error('Usage: node scripts/oqe/run-local.mjs PRIVATE_REPORT BASE_SHA [--release]')
+if (!output) throw new Error('Usage: node scripts/oqe/run-local.mjs PRIVATE_REPORT BASE_SHA [--release] [--isolated-regressions]')
 const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
 const root = git('rev-parse','--show-toplevel')
 const destination = resolve(output)
@@ -20,9 +22,11 @@ if (!/^[a-f0-9]{40}$/u.test(baseline??'')) throw new Error('Supply an exact revi
 git('merge-base','--is-ancestor',baseline,sha)
 const seed = randomInt(1,1000000)
 const node = process.execPath
+const isolatedRegressions=process.argv.includes('--isolated-regressions')
 const receipt=destination+'.vitest.json'
 const changeReceipt=destination+'.change.json'
-if ([destination,receipt,changeReceipt,destination+'.oqe-durable-book.json'].some(existsSync)) throw new Error('Use a fresh report path')
+const shardManifest=destination+'.vitest-shards.json'
+if ([destination,receipt,changeReceipt,shardManifest,destination+'.oqe-durable-book.json'].some(existsSync)) throw new Error('Use a fresh report path')
 let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.test\.tsx?$/u.test(name)).sort().map(name=>'src/quality-centre/'+name),
     'src/customer-view/MasterPartyLink.test.tsx','src/customer-view/relay/LotteryRelayLedger.test.tsx',
     'src/customer-view/relay/storage.test.ts','src/customer-view/relay/sync.test.ts',
@@ -33,7 +37,7 @@ let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.
     'src/native-local/seller-posted-customer-statement.test.ts','src/lottery/SellerRecoveryActions.test.tsx',
     'tests/daily-ledger/oqe-native-fixture.test.ts','tests/android/khata-test-signing-preflight.test.ts']
 const plan = [
-  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs']],
+  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs']],
   ['feature-map',node,['scripts/web-e2e/check-register.mjs']],
   ['changed-code-mapping',node,['scripts/web-e2e/test-with-change.mjs',baseline]],
   ['control-inventory',node,['scripts/web-e2e/inventory.mjs']],
@@ -48,7 +52,7 @@ const plan = [
 // No hosted service credentials or database URLs are inherited.
 const env = Object.fromEntries(['PATH','HOME','TMPDIR','LANG','TZ'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
 const report = {schema:1,sha,tree,baseline,seed,startedAt:new Date().toISOString(),scope:'LOCAL_ONLY',
-  localGate:'INCOMPLETE',releaseGate:'FAIL',results:[],pending:[
+  runnerProfile:isolatedRegressions?'ISOLATED_SEQUENTIAL_BATCHES':'STANDARD',localGate:'INCOMPLETE',releaseGate:'FAIL',results:[],pending:[
     'full-registered-browser-and-native-PostgreSQL','signed-populated-upgrade','physical-Android-and-actual-PDF',
     'existing-approved-hosted-link-delivery-ACK','full-feature-acceptance-coverage']}
 const save=()=>writeFileSync(destination,JSON.stringify(report,null,2)+'\n',{mode:0o600})
@@ -63,6 +67,34 @@ for (const [id,command,args] of plan) {
       const mapped=JSON.parse(readFileSync(changeReceipt,'utf8'))
       if(mapped.sha!==sha||mapped.base!==baseline||mapped.errors.length)throw Error('STALE_CHANGE_RECEIPT')
       tests=[...new Set([...tests,...mapped.tests])].sort()
+    }
+    tests=registeredTests(baseline,tests)
+    if(isolatedRegressions){
+      const shards=[]
+      const manifest=[]
+      const groups=partitionRegressionTests(tests)
+      for(const [index,group] of groups.entries()){
+        const file=destination+'.vitest-shard-'+String(index+1)+'.json'
+        if(existsSync(file))throw Error('OQE_STALE_SHARD_RECEIPT')
+        const started=Date.now()
+        const budget=900000-(started-start)
+        const result=budget>0?spawnSync(command,[...args.filter(a=>!a.startsWith('--outputFile.json=')),'--outputFile.json='+file,...group],{
+          cwd:root,env,encoding:'utf8',timeout:Math.min(600000,budget),maxBuffer:8*1024*1024}):{status:null,error:{code:'TOTAL_BUDGET_EXCEEDED'}}
+        let raw=null
+        try{raw=JSON.parse(readFileSync(file,'utf8'))}catch{/* missing evidence fails closed */}
+        const shard={tests:group,exitCode:result.status,error:result.error?.code??null,report:raw}
+        shards.push(shard)
+        const valid=result.status===0&&!result.error&&vitestReceipt(raw,group,root)
+        manifest.push({ordinal:index+1,tests:group,reportFile:file,status:valid?'PASS':'FAIL',durationMs:Date.now()-started,exitCode:result.status,error:shard.error})
+        process.stdout.write('\nRegression shard '+(index+1)+'/'+groups.length+' '+manifest.at(-1).status+'\n')
+        if(result.stdout)process.stdout.write(result.stdout)
+        if(result.stderr)process.stdout.write(result.stderr)
+        writeFileSync(shardManifest,JSON.stringify({schema:1,scope:'ACTUAL_SEQUENTIAL_SHARD_RECEIPTS',sha,tree,expected:tests,manifest},null,2)+'\n',{mode:0o600})
+      }
+      const verified=verifyRegressionShards(shards,tests,root)
+      report.results.push({id,verdict:verified?'PASS':'FAIL',exitCode:verified?0:1,signal:null,error:null,durationMs:Date.now()-start,
+        evidence:{scope:'ACTUAL_SEQUENTIAL_SHARDS',count:manifest.length,files:tests.length,passedTests:shards.reduce((sum,s)=>sum+(s.report?.numPassedTests??0),0),manifest:shardManifest}})
+      process.stdout.write('Regression aggregate '+(verified?'PASS':'FAIL')+'\n');save();continue
     }
   }
   const result=spawnSync(command,id==='unit-and-security-regressions'?[...args,...tests]:args,{

@@ -323,6 +323,18 @@
       ],
       "reason": "Host SQLite repository proof is not physical native SQLCipher evidence; exact signed device execution pending.",
       "writes": true
+    },
+    {
+      "id": "KH-AND-OQE-LINK-READ-01",
+      "area": "Approved Customer Link readback",
+      "flow": "Read existing accepted binding through signed QA actor session; no write, publish, ACK or relink",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/link-readback.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Requires valid device session and real approved link. Delivery and content reconciliation are separate.",
+      "writes": false
     }
   ]
 }

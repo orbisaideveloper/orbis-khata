@@ -43,12 +43,26 @@ export function classifyQaLookupFailure(cause: unknown): QaLookupFailure {
     if (cause instanceof TypeError || cause.name==='AbortError' || cause.name==='TimeoutError') return 'transport';
     return 'unknown';
 }
+/** A bounded HTTP status and fixed phase label only; no provider payload or raw SQLSTATE. */
+export function qaLookupHttpEvidence(cause: unknown): string|null {
+    if (!(cause instanceof Error)) return null;
+    const {status,code}=cause as Error & {status?:unknown;code?:unknown};
+    if(typeof status!=='number'||!Number.isInteger(status)||status<400||status>599)return null;
+    const phase=status===401?'session-rejected':
+      status===403&&code==='SHARE_NOT_AVAILABLE'?'approved-binding-denied':
+      status===403&&code==='KHATA_ORIGIN_DENIED'?'origin-denied':
+      status===400&&code==='KHATA_INPUT_INVALID'?'request-rejected':
+      status===422&&typeof code==='string'&&/^(?:22|23|28|42|P0)[A-Z0-9]{3}$/u.test(code)?'service-operation-rejected':
+      status===429&&code==='KHATA_RATE_LIMITED'?'rate-limited':
+      status===503&&code==='KHATA_DATA_UNAVAILABLE'?'service-unavailable':'unclassified-response';
+    return 'HTTP '+status+' · '+phase;
+}
 export function useMasterPartyLink(organization: string, context?: NativeLinkContext) {
     const native = androidLocalFirst();
     const existingOnly = native && import.meta.env.VITE_KHATA_QA_CENTRE === 'true';
     const actor = native ? context?.actor : undefined;
     const [links, setLinks] = useState<MasterShare[]>([]), [party, setParty] = useState(''), [draftIntent, setDraftIntent] = useState({ recipient: '', version: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<MasterShare | null>(null);
-    const [qaLookupFailure,setQaLookupFailure]=useState<QaLookupFailure|null>(null);
+    const [qaLookupFailure,setQaLookupFailure]=useState<{phase:QaLookupFailure;http:string|null}|null>(null);
     const generation = useRef(0), operation = useRef<{
         signature: string;
         id: string;
@@ -101,7 +115,7 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
         catch(cause) {
             if (version === generation.current) {
                 setError(true);
-                if(existingOnly)setQaLookupFailure(classifyQaLookupFailure(cause));
+                if(existingOnly)setQaLookupFailure({phase:classifyQaLookupFailure(cause),http:qaLookupHttpEvidence(cause)});
             }
         }
     }, [actor, load, native, organization, setDraft, existingOnly]);

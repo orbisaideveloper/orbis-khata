@@ -1,6 +1,7 @@
 import { openDailyLedger } from '../daily-ledger/repository'
 import { summarize, type Command, type Entry } from '../daily-ledger/journal'
 import { sha256 } from '../daily-ledger/backup'
+import type { NativePhase } from './native-diagnostics'
 import { generateFinancialBackupKey } from '../sync/financial-backup'
 import type { SqlitePort } from '../local-db/sqlite-repository'
 import type { NativeRecordCodec } from '../offline-integration/native-transactional-sync-store'
@@ -25,9 +26,11 @@ async function rejects(work: () => Promise<unknown>, code: string) {
  * The injection is testable on host SQLite; only the native wrapper can attest SQLCipher.
  * No live actor, account, network, primary DB or credential provisioning is allowed.
  */
-export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec, seed: number, guard: () => void) {
+export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec, seed: number, guard: () => void, phase:(step:NativePhase)=>void=()=>{}) {
   check(Number.isInteger(seed) && seed >= 0 && seed <= 10000,'QA_SEED_INVALID')
+  phase('source-open')
   let source = await open('source')
+  phase('history')
   await source.run('CREATE TABLE IF NOT EXISTS oqe_ledger_run_v1 (owner TEXT PRIMARY KEY, seed INTEGER NOT NULL, digest TEXT)')
   const old = await source.all<Run>('SELECT owner,seed,digest FROM oqe_ledger_run_v1 ORDER BY rowid')
   check(old.length < 100,'QA_NATIVE_HISTORY_FULL')
@@ -44,6 +47,7 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
       check(await digest(await restored.list())===prior.digest,'QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
     }
   }
+  phase('reserve')
   const owner=crypto.randomUUID(), foreign=crypto.randomUUID()
   const ledger=await openDailyLedger(source,codec,owner,guard)
   check((await ledger.list()).length===0,'QA_NATIVE_OWNER_COLLISION')
@@ -53,30 +57,48 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   const income={...head,id:crypto.randomUUID(),kind:'income',wallet:'cash',amountMinor:String(10000+3*seed)} as const
   const expense={...head,id:crypto.randomUUID(),kind:'expense',wallet:'cash',amountMinor:String(2000+seed)} as const
   const reversal = (originalId:string): Command => ({...head,id:crypto.randomUUID(),kind:'reversal',originalId})
+  phase('save')
   await ledger.save(income)
   await ledger.save(expense)
   await ledger.save(income)
   await rejects(()=>ledger.save({...income,amountMinor:String(10001+3*seed)}),'DAILY_RETRY_CONFLICT')
   check((await ledger.list()).length===2,'QA_NATIVE_DUPLICATE_OR_MISSING')
+  phase('edit')
   const edited = {...expense,id:crypto.randomUUID(),correctionOf:expense.id,amountMinor:String(1500+seed)}
   await ledger.save(reversal(expense.id))
   await ledger.save(edited)
   check(summarize(await ledger.list(),date).balance.cash===BigInt(income.amountMinor)-BigInt(edited.amountMinor),'QA_NATIVE_EDIT_BALANCE')
+  phase('delete')
   await ledger.save(reversal(edited.id))
   const before = await ledger.list()
   check(before.length===5 && summarize(before,date).balance.cash===BigInt(income.amountMinor),'QA_NATIVE_DELETE_BALANCE')
+  phase('rollback')
+  const rollbackPort:SqlitePort={...source,run:async(sql,params)=>{
+    if(sql.startsWith('INSERT INTO personal_ledger_outbox_v1'))throw Error('QA_INJECTED_ROLLBACK')
+    return source.run(sql,params)
+  }}
+  const faulted=await openDailyLedger(rollbackPort,codec,owner,guard)
+  await rejects(()=>faulted.save({...income,id:crypto.randomUUID()}),'QA_INJECTED_ROLLBACK')
+  check(await digest(await ledger.list())===await digest(before),'QA_NATIVE_ROLLBACK_CHANGED')
+  // Bounded idempotency stress, no new finance rows.
+  for(let repeat=0;repeat<5;repeat++){guard();await ledger.save(income)}
+  check(await digest(await ledger.list())===await digest(before),'QA_NATIVE_STRESS_CHANGED')
+  phase('security')
   const other=await openDailyLedger(source,codec,foreign,guard)
   check((await other.list()).length===0,'QA_NATIVE_FOREIGN_READ')
   await rejects(()=>other.save(reversal(income.id)),'DAILY_REVERSAL_INVALID')
   check(await digest(await ledger.list())===await digest(before),'QA_NATIVE_FOREIGN_WRITE')
   const expected=await digest(before)
+  phase('reopen')
   source=await open('source')
   const reopened=await openDailyLedger(source,codec,owner,guard)
   check(await digest(await reopened.list())===expected,'QA_NATIVE_REOPEN_CHANGED')
+  phase('backup')
   const key=generateFinancialBackupKey()
   try {
     const archive=await reopened.exportBackup(key)
     await reopened.verifyBackup(archive,key)
+    phase('restore')
     const target=await open('restore')
     const restored=await openDailyLedger(target,codec,owner,guard)
     check((await restored.list()).length===0,'QA_NATIVE_RESTORE_COLLISION')
@@ -92,6 +114,7 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
     const destinationReopened=await openDailyLedger(await open('restore'),codec,owner,guard)
     check(await digest(await destinationReopened.list())===expected,'QA_NATIVE_RESTORED_REOPEN_CHANGED')
   } finally { key.fill(0) }
+  phase('receipt')
   guard()
   check((await source.run('UPDATE oqe_ledger_run_v1 SET digest=? WHERE owner=? AND digest IS NULL',[expected,owner])).changes===1,'QA_NATIVE_RECEIPT_NOT_SAVED')
   const receipt=await source.get<{digest:string}>('SELECT digest FROM oqe_ledger_run_v1 WHERE owner=?',[owner])
@@ -99,5 +122,5 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   return {status:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
-      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'}],verifiedPriorRuns:completed.length,quarantinedRuns,retainedRuns:old.length+1}
+      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,retainedRuns:old.length+1}
 }

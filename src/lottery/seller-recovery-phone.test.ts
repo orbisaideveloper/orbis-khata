@@ -22,8 +22,8 @@ const synthetic={
   {id:'outside',organizationId:'outside-org',partyId:request.partyId,occurredAt:request.occurredAt,status:'POSTED'},
  ],
 }
-it('reads only the selected Test phone record; never falls back to production when local read fails',async()=>{
- vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+it.each(['true','false'])('reads the same phone record with QA flag %s; never falls back to production when local read fails',async(flag)=>{
+ vi.stubEnv('VITE_KHATA_QA_CENTRE',flag)
  const result=projectPhoneSellerRecovery(synthetic,request)
  vi.mocked(readNativeSellerRecovery).mockResolvedValueOnce(result).mockRejectedValueOnce(new Error('RECOVERY_SCOPE_INVALID'))
  await expect(readSellerRecoveryWorkspace(actor,request)).resolves.toEqual(result)
@@ -36,8 +36,8 @@ it('reads only the selected Test phone record; never falls back to production wh
  expect(()=>projectPhoneSellerRecovery({...synthetic,foundationLotterySale:[...synthetic.foundationLotterySale,
   {...synthetic.foundationLotterySale[0],id:'duplicate'}]},request)).toThrow('RECOVERY_AMBIGUOUS')
 })
-it('acknowledges an identical posting or explicitly archives the old copy; never replays a legacy cloud draft', async()=>{
- vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+it.each(['true','false'])('QA flag %s: acknowledges an identical posting or archives only; never replays a legacy cloud draft', async(flag)=>{
+ vi.stubEnv('VITE_KHATA_QA_CENTRE',flag)
  const scope={ownerKind:'PUBLIC_USER' as const,ownerId:actor,organizationId:org.id}
  const record={key:'fixture',row,partyId:row.partyId,occurredAt:request.occurredAt,syncState:'PENDING'} as AccountingSellerWorkingRecord
  const resolve=vi.fn().mockResolvedValue(undefined)

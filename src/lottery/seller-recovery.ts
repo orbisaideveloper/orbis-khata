@@ -12,7 +12,7 @@ type Context = { scope: AccountingLocalScope; store: LotteryAccountingLocalStore
 
 /** Reads just this party/day and the locally referenced bill, never the full export. */
 export function usesPhoneSellerRecovery() {
-  return import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
+  return androidLocalFirst();
 }
 
 export async function readSellerRecoveryWorkspace(actor: string, request: SellerRecoveryRequest): Promise<SellerRecoverySnapshot> {
@@ -69,7 +69,7 @@ export async function recoverSellerEntry(context: Context, displayed: Accounting
   if (!active() || workspace.organization.id !== scope.organizationId || workspace.organization.userLedgerStorage !== 'CLOUD') throw new Error('RECOVERY_SCOPE_INVALID');
   const phoneOnly = usesPhoneSellerRecovery();
   const sale = serverRow(workspace, current, mode === 'retry');
-  // Khata Test only: verify an existing local posting or archive the old working
+  // Android local-first: verify an existing local posting or archive the old working
   // operation with confirmation. This lane never replays an old cloud draft.
   if (phoneOnly && mode !== 'discard' &&
       (mode !== 'retry' || !sale || sale.status !== 'POSTED' || !sameValues(sale, current.row))) {

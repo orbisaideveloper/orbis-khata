@@ -3,7 +3,7 @@ import {StrictMode,useEffect} from 'react';
 import {act,cleanup,fireEvent,render,renderHook,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MasterPartyLink} from './MasterPartyLink';
-import {useMasterPartyLink,classifyQaLookupFailure,type MasterLink} from './useMasterPartyLink';
+import {useMasterPartyLink,classifyQaLookupFailure,qaLookupHttpEvidence,type MasterLink} from './useMasterPartyLink';
 import {requestKhata,requestStatementRelay} from '../accounting/api';
 vi.mock('../accounting/api',()=>({requestKhata:vi.fn(),requestStatementRelay:vi.fn()}));
 const request=vi.mocked(requestKhata);let hook:MasterLink;
@@ -167,7 +167,12 @@ it('keeps the QA Master link read-only and distinguishes no match from lookup fa
         expect(screen.getByRole('alert')).toHaveTextContent('No link was changed.');
         expect(screen.getByRole('alert')).toHaveTextContent('QA-LINK: unknown');
         expect(screen.queryByText(/PRIVATE_SENTINEL/)).not.toBeInTheDocument();
-        expect(relay.mock.calls.map(([,command])=>command)).toEqual([{action:'list'},{action:'list'},{action:'list'}]);
+        relay.mockRejectedValueOnce(Object.assign(Error('PRIVATE_SENTINEL'),{status:503,code:'KHATA_DATA_UNAVAILABLE'}));
+        await act(async()=>{await result.current.select('party')});
+        view.rerender(<MasterPartyLink language="en" link={result.current}/>);
+        expect(screen.getByRole('alert')).toHaveTextContent('HTTP 503 · service-unavailable');
+        expect(screen.queryByText(/PRIVATE_SENTINEL/)).not.toBeInTheDocument();
+        expect(relay.mock.calls.map(([,command])=>command)).toEqual([{action:'list'},{action:'list'},{action:'list'},{action:'list'}]);
     } finally {relay.mockReset();platform.mockRestore();vi.unstubAllEnvs()}
 });
 
@@ -183,4 +188,19 @@ it.each([
  [new Error('secret private value'),'unknown'],
 ])('classifies a QA lookup failure without returning raw details', (failure,expected)=>{
   expect(classifyQaLookupFailure(failure)).toBe(expected)
+})
+
+it.each([
+ [401,'irrelevant','session-rejected'],[403,'SHARE_NOT_AVAILABLE','approved-binding-denied'],
+ [403,'KHATA_ORIGIN_DENIED','origin-denied'],[400,'KHATA_INPUT_INVALID','request-rejected'],
+ [422,'P0001','service-operation-rejected'],[429,'KHATA_RATE_LIMITED','rate-limited'],
+ [503,'KHATA_DATA_UNAVAILABLE','service-unavailable'],[503,'SHARE_NOT_AVAILABLE','unclassified-response'],
+ [500,'private sql or token','unclassified-response'],
+])('reports only allowlisted HTTP status/phase for QA (%s)',(status,code,phase)=>{
+ const error=Object.assign(new Error('secret raw response'),{status,code})
+ expect(qaLookupHttpEvidence(error)).toBe('HTTP '+status+' · '+phase)
+})
+it('rejects invalid or non-error HTTP status evidence',()=>{
+ for(const status of [NaN,399,600,401.2,'503'])expect(qaLookupHttpEvidence(Object.assign(Error('secret'),{status}))).toBeNull()
+ expect(qaLookupHttpEvidence({status:503,code:'KHATA_DATA_UNAVAILABLE'})).toBeNull()
 })

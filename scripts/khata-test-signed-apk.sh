@@ -10,8 +10,8 @@ tree="$(git rev-parse 'HEAD^{tree}')"
 [[ "${KHATA_QA_RELAY_VERIFIED_TREE:-}" == "$tree" ]] || fail 'server containment not verified for this tree'
 export VITE_KHATA_QA_CENTRE=true
 export VITE_KHATA_SELLER_AUTOPOST_TEST=false
-export KHATA_ANDROID_VERSION_CODE=8
-export KHATA_ANDROID_VERSION_NAME=1.0.7-test
+export KHATA_ANDROID_VERSION_CODE=9
+export KHATA_ANDROID_VERSION_NAME=1.0.8-test
 [[ "${VITE_KHATA_QA_STATEMENT_URL:-}" == https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay ]] || fail 'unexpected Khata endpoint'
 [[ "${VITE_ORBIS_CUSTOMER_API_URL:-}" =~ ^https://[a-zA-Z0-9.-]+/?$ ]] || fail 'verified identity endpoint not set'
 [[ -f "${ANDROID_HOME:-}/platforms/android-36/android.jar" ]] || fail 'SDK 36 missing'
@@ -22,6 +22,8 @@ trap 'rm -f -- "$KHATA_TABLET_STORE_FILE"' EXIT
 printf '%s' "$KHATA_TABLET_STORE_B64" | base64 --decode > "$KHATA_TABLET_STORE_FILE"
 test -s "$KHATA_TABLET_STORE_FILE" || fail 'empty QA signer'
 unset KHATA_TABLET_STORE_B64
+export VITE_KHATA_SOURCE_SHA="$(git rev-parse HEAD)"
+export VITE_KHATA_QA_CI_EVIDENCE="$(node scripts/oqe/embed-evidence.mjs "${RUNNER_TEMP:?}/khata-cp22-evidence" 9)"
 npm run build
 npm run android:sync
 (cd android && ./gradlew --no-daemon :app:assembleTabletTest)
@@ -30,7 +32,7 @@ test -s "$apk" || fail 'test APK not found'
 tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '36.*' | sort -V | tail -n 1)"
 test -n "$tools" || fail 'build tools 36 missing'
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -F "package: name='com.orbisaideveloper.khata.tablettest' versionCode='8' versionName='1.0.7-test'" <<< "$badging" >/dev/null || fail 'wrong APK identity or version'
+grep -F "package: name='com.orbisaideveloper.khata.tablettest' versionCode='9' versionName='1.0.8-test'" <<< "$badging" >/dev/null || fail 'wrong APK identity or version'
 grep -Fx "application-label:'Khata Test'" <<< "$badging" >/dev/null || fail 'wrong app label'
 "$tools/zipalign" -c -P 16 4 "$apk"
 signer="$("$tools/apksigner" verify --print-certs "$apk")"

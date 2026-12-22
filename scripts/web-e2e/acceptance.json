@@ -1667,7 +1667,7 @@
       "spec": "e2e-central/oqe-controls.spec.ts",
       "title": "QA quality panel retains real fixture history, copies report and resets only confirmed QA data",
       "preconditions": "Real browser component, test-only native bridge response double.",
-      "expected": "Open/close/Escape, run all ten synthetic checks, copy, fresh seed and history after reload, cancel and confirm reset only QA storage; real acceptance remains FAIL.",
+      "expected": "Open/close/Escape, run all ten synthetic checks, copy, fresh seed and history after reload, cancel and confirm reset only QA storage; real acceptance remains FAIL. JSON file export; separate consolidated execution and release verdict.",
       "profiles": [
         "central-mobile",
         "central-desktop"

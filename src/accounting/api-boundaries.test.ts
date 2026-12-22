@@ -202,3 +202,11 @@ it('limits Android QA to the exact accepted outgoing Lottery statement, never a 
     vi.doUnmock('../auth/client')
   }
 })
+
+it('retains only HTTP status for invalid relay JSON and rejects an oversized stream without accepting data',async()=>{
+ const api=await import('./api')
+ const malformed=api.createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl:vi.fn().mockResolvedValue(new Response('<html>private value</html>',{status:503}))})
+ await expect(malformed('customer-relay',{action:'list'})).rejects.toMatchObject({message:'KHATA_DATA_RESPONSE_INVALID',status:503})
+ const huge=api.createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl:vi.fn().mockResolvedValue(new Response('x'.repeat(2000001)))})
+ await expect(huge('customer-relay',{action:'list'})).rejects.toThrow('KHATA_DATA_RESPONSE_INVALID')
+})

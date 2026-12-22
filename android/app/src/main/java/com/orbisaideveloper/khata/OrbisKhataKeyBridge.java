@@ -99,6 +99,33 @@ public class OrbisKhataKeyBridge extends Plugin {
         }
     }
 
+    private String decryptExistingEnvelope(SecretKey key) throws Exception {
+                byte[] iv = Base64.decode(prefs().getString(IV, ""), Base64.NO_WRAP);
+                byte[] sealed = Base64.decode(prefs().getString(CIPHERTEXT, ""), Base64.NO_WRAP);
+                if (iv.length != 12 || sealed.length < 17) throw new SecurityException("KEY_ENVELOPE_INVALID");
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+                return new String(cipher.doFinal(sealed), StandardCharsets.US_ASCII);
+    }
+
+    /** QA may verify an existing protected passphrase but may never create or rotate one. */
+    @PluginMethod
+    public synchronized void readExistingQualityPassphrase(PluginCall call) {
+        if (!"com.orbisaideveloper.khata.tablettest".equals(getContext().getPackageName())) {
+            call.reject("KEYSTORE_QA_PACKAGE_REQUIRED");
+            return;
+        }
+        try {
+            if (!hasEnvelope()) throw new SecurityException("KEYSTORE_QA_EXISTING_ENVELOPE_REQUIRED");
+            String passphrase = decryptExistingEnvelope(requireHardwareKey(false));
+            if (passphrase.length() < 48) throw new SecurityException("PASSPHRASE_INVALID");
+            JSObject result = new JSObject();
+            result.put("passphrase", passphrase);
+            result.put("hardwareBacked", true);
+            call.resolve(result);
+        } catch (Exception e) { call.reject("KEYSTORE_QA_EXISTING_UNSEAL_FAILED"); }
+    }
+
     /**
      * Returns a transient passphrase ONLY for the trusted local Capacitor SQLCipher API.
      * Never expose this method through a remote WebView or to arbitrary JavaScript.
@@ -111,12 +138,7 @@ public class OrbisKhataKeyBridge extends Plugin {
             SecretKey key = requireHardwareKey(!exists);
             String passphrase;
             if (exists) {
-                byte[] iv = Base64.decode(prefs().getString(IV, ""), Base64.NO_WRAP);
-                byte[] sealed = Base64.decode(prefs().getString(CIPHERTEXT, ""), Base64.NO_WRAP);
-                if (iv.length != 12 || sealed.length < 17) throw new SecurityException("KEY_ENVELOPE_INVALID");
-                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
-                passphrase = new String(cipher.doFinal(sealed), StandardCharsets.US_ASCII);
+                passphrase = decryptExistingEnvelope(key);
             } else {
                 byte[] secret = new byte[48];
                 secureRandom.nextBytes(secret);
