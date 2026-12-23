@@ -1,23 +1,24 @@
 {
   "schema": 1,
-  "base": "67b13652d3fc71a862f69cdfacb595900cfb3452",
+  "base": "d94747bb408f66bf97e5c0280c4deebdd824617f",
   "reviewedObjects": {
+    ".github/workflows/quality.yml": "100644:927b2a143c446979281f638c27ac5483b9ed14f1",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:ecb17b4c4fab2ae6639f6a42e4b4e00913d2374c",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:f4c45e91d010c9f18de8955f1b5f6b254b7b1de4",
-    "src/lottery/LotterySyncDetails.test.tsx": "100644:7e5eb3d45bc7aee2df64c4d4318d0faf710bf509",
-    "src/lottery/LotterySyncDetails.tsx": "100644:4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
+    "docs/PROJECT_STATUS.md": "100644:e572b4b6f79bc661293c369d4c730dc56937bc8b"
   },
   "groups": [
     {
       "paths": [
+        ".github/workflows/quality.yml",
+        "scripts/oqe/upgrade-matrix.test.mjs",
         "docs/architecture/change-intent.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/LotterySyncDetails.tsx"
+        "docs/PROJECT_STATUS.md"
       ],
       "features": [
-        "LOT-SELLER",
-        "OFFLINE-ANDROID"
+        "CI-REQUIRED-ENFORCEMENT",
+        "OFFLINE-ANDROID",
+        "PLAT-PLAY-UPDATE"
       ],
       "controls": [],
       "views": [
@@ -25,26 +26,24 @@
         "B05"
       ],
       "tests": [
-        "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-recovery.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/seller-receipt-order.test.tsx"
+        "scripts/oqe/upgrade-matrix.test.mjs"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json"
+        ".github/workflows/quality.yml",
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Khata Quality #430 strict Sonar validation reported two S3358 findings in LotterySyncDetails.",
-      "intent": "Replace the two nested conditional expressions with explicit branches only.",
-      "behavior": "Preserve device, cloud and status fallbacks; safe negative stock, version conflict and generic reasons retain identical text.",
-      "contract": "No API, data model, accounting, UI copy, auth, or hosting changes.",
-      "persistence": "No changes to persistent storage, financial writes or retry logic.",
-      "verification": "Run mapped unit/critical regressions, verify browser register, lint, build, and exact OLAB preflight; GitHub reruns strict Sonar.",
-      "reviewNotes": "Statement parity is deliberately out of scope; no gate settings, translations, layout, or CSS changed.",
-      "scopeReason": "Owner requested fix and push for the failed quality check; existing release gates remain.",
-      "testReason": "Exercise device versus server pending labels and recognized conflict/generic reasons, including no automatic financial replay.",
+      "problem": "Quality #432 failed closed because Python PDF reader tests created an untracked __pycache__ before the populated upgrade gate; report-only OLAB declaration named a stale base and did not map the previous push.",
+      "intent": "Prevent preflight bytecode writes in the Quality job, protect the ordering and clean-tree assertion with regression, and declare only this actual corrective push range.",
+      "behavior": "No runtime behavior change; Python tests still run, the clean committed candidate requirement remains enforced, and OLAB still verifies the exact object range.",
+      "contract": "No product API, accounting, release permissions, database schema, signing or deployment changes.",
+      "persistence": "No customer or persistent bookkeeping writes; disable disposable Python cache files only in the CI job.",
+      "verification": "Run original Python PDF tests, upgrade guard and populated upgrade matrix, then exact OLAB preflight against the current Main base. Hosted Quality and OLAB will certify the new push separately.",
+      "reviewNotes": "Prior OLAB failure remains historical; this declaration does not certify or rewrite the previous 163-path range. Full Web E2E, Android candidate, Dependency Recovery, and source export passed on d94747b.",
+      "scopeReason": "Owner requested corrected Quality CI and one corrective Main push; this metadata repair addresses the observed report-only failure without changing its verification engine.",
+      "testReason": "Exercise the exact Python environment, command order and retained clean-tree gate; exact OLAB preflight verifies hashes and declared path mapping.",
       "syncV2": "NONE",
-      "syncReason": "View-only refactor; Sync v2 remains inactive."
+      "syncReason": "Test and report-only changes; Sync v2 remains inactive."
     }
   ]
 }

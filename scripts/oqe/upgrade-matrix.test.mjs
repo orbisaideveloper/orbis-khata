@@ -49,6 +49,13 @@ test('same executable is required by local, Quality and ordinary Android before 
   assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('tests/lottery/host-populated-upgrade.test.ts'))
 })
 
+test('Quality preserves a clean worktree through Python preflight before migration gate',()=>{
+  const workflow=readFileSync('.github/workflows/quality.yml','utf8')
+  assert.match(workflow,/^ {4}env:\n {6}PYTHONDONTWRITEBYTECODE: [\"']?1[\"']?$/m)
+  assert.ok(workflow.indexOf('python3 -m unittest discover')<workflow.indexOf('node scripts/oqe/upgrade-matrix.mjs'))
+  assert.match(readFileSync('scripts/oqe/upgrade-matrix.mjs','utf8'),/Clean committed candidate required/)
+})
+
 test('absent receipt and incomplete adapter execution fail even with a successful process exit',()=>{
   assert.throws(()=>verifyUpgrade('missing-host-'+process.pid+'.json',cp28,tree(cp28)),/ENOENT/)
   assert.throws(()=>checkResults([]))

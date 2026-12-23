@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Leave room for transient Ubuntu mirror delays without changing the Sonar gate timeout.
     timeout-minutes: 40
+    # Python preflight must not create untracked bytecode before the clean-tree gate.
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     services:
       postgres:
         image: postgres:17
