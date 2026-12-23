@@ -1,4 +1,4 @@
-import {requestKhata} from '../accounting/api';
+import {requestOwnerBoundLottery} from '../accounting/api';
 import {authClient} from '../auth/client';
 import {androidLocalFirst} from '../native-local/route';
 import {isLotteryRead} from './protocol';
@@ -20,7 +20,7 @@ function resolveRoute(path:string,init:RequestInit):Route{
  const verb=init.method??'GET';
  if (verb === 'GET' && suffix === '/workspace/history') return {method:'getWorkspaceHistory',payload};
  if (verb === 'GET' && suffix === '/workspace' && !androidLocalFirst()) return {method:'getWorkspace',payload:{...payload,view:compactWorkspace}};
- const fixed:Record<string,string>={'GET /organizations':'listOrganizations','GET /workspace':'getWorkspace','POST /organizations':'createOrganization','POST /parties':'createParty','PATCH /settings/tds-rate':'updateOrganizationTdsRate','PATCH /settings/payment-options':'updateOrganizationPreferences','PATCH /settings/user-ledger-storage':'updateUserLedgerStorage','POST /periods':'createPeriod','POST /periods/financial-year':'createFinancialYearPeriod','POST /stock-movements':'recordStockMovement','POST /daily-stockist-entries':'saveDailyStockistEntry','POST /daily-entry-clearances':'clearDailyEntries','POST /sales/preview':'previewSale','POST /sales':'recordSale','POST /daily-seller-drafts':'createDailySellerDraft','POST /seller-finalization':'finalizeDailySellerEntry','POST /payments':'recordPayment','POST /settlements':'recordSettlement','POST /expenses/categories':'createExpenseCategory','POST /expenses/profiles':'createExpenseProfile','POST /expenses/bills':'recordExpenseBill','POST /expenses/payments':'recordExpensePayment','POST /customer-bills':'recordCustomerBill','GET /summary':'getVerifiedSummary','GET /analyze':'analyzeVerifiedAccounting'};
+ const fixed:Record<string,string>={'GET /organizations':'listOrganizations','GET /workspace':'getWorkspace','POST /organizations':'createOrganization','POST /parties':'createParty','PATCH /settings/tds-rate':'updateOrganizationTdsRate','PATCH /settings/payment-options':'updateOrganizationPreferences','PATCH /settings/user-ledger-storage':'updateUserLedgerStorage','POST /periods':'createPeriod','POST /periods/financial-year':'createFinancialYearPeriod','POST /stock-movements':'recordStockMovement','POST /daily-stockist-entries':'saveDailyStockistEntry','POST /daily-entry-clearances':'clearDailyEntries','POST /sales/preview':'previewSale','POST /sales':'recordSale','POST /daily-seller-drafts':'createDailySellerDraft','POST /seller-finalization':'finalizeDailySellerEntry','POST /seller-bill-receipt':'saveDailySellerWithReceipt','POST /payments':'recordPayment','POST /settlements':'recordSettlement','POST /expenses/categories':'createExpenseCategory','POST /expenses/profiles':'createExpenseProfile','POST /expenses/bills':'recordExpenseBill','POST /expenses/payments':'recordExpensePayment','POST /customer-bills':'recordCustomerBill','GET /summary':'getVerifiedSummary','GET /analyze':'analyzeVerifiedAccounting'};
  const method=fixed[verb+' '+suffix];if(method)return {method,payload};
  return dynamicRoute(suffix,verb,payload);
 }
@@ -59,6 +59,7 @@ function lotteryResponse(method:string,result:unknown){
 function lotteryFailureCode(method: string, error: unknown): string {
  if (error && typeof error === 'object' && 'reason' in error) return String(error.reason);
  if (!(error instanceof Error)) return 'LOTTERY_UNAVAILABLE';
+ if (['AUTH_REQUIRED','SELLER_COMBINED_NOT_AVAILABLE'].includes(error.message)) return error.message;
  if (method === 'getWorkspace' &&
   ['KHATA_DATA_RESPONSE_INVALID', 'LOTTERY_WORKSPACE_RESPONSE_INVALID'].includes(error.message)) return error.message;
  if (androidLocalFirst() && /^[A-Z][A-Z0-9_]{2,79}$/u.test(error.message)) return error.message;
@@ -76,16 +77,44 @@ async function lotterySession(): Promise<string | Response> {
  }
 }
 
+// Ordinary older gateways cannot safely process a combined financial write.
+// Only an exact successful read from the current owner/workspace advertises it.
+// A new read invalidates the previous capability; never retry as two writes.
+let advertisedAtomic: {owner:string;organizationId:string}|undefined;
+let workspaceGeneration=0;
+let capabilityOwner:string|undefined;
+function hasAtomicCapability(result:unknown,organizationId:unknown) {
+ if(!result||typeof result!=='object'||typeof organizationId!=='string')return false;
+ const value=result as {organization?:{id?:unknown};serviceCapabilities?:{sellerAtomicSaveV1?:unknown}};
+ return value.organization?.id===organizationId&&value.serviceCapabilities?.sellerAtomicSaveV1===true;
+}
+function combinedOrganization(payload:Record<string,unknown>) {
+ const bill=payload.bill;
+ return bill&&typeof bill==='object'&&'organizationId' in bill?bill.organizationId:undefined;
+}
 export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Response>{
  const route=resolveRoute(path,init);
  const owner=await lotterySession();
- if(typeof owner!=='string')return owner;
+ if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
+ const local=androidLocalFirst();
+ if(capabilityOwner!==owner||local){advertisedAtomic=undefined;capabilityOwner=owner;workspaceGeneration++;}
+ const workspaceRead=!local&&route.method==='getWorkspace';
+ const generation=workspaceRead?++workspaceGeneration:workspaceGeneration;
+ if(workspaceRead)advertisedAtomic=undefined;
+ const combined=!local&&route.method==='saveDailySellerWithReceipt';
+ const allowed=()=>!combined||(generation===workspaceGeneration&&advertisedAtomic?.owner===owner&&advertisedAtomic.organizationId===combinedOrganization(route.payload));
+ const beforeDispatch=()=>{if(!allowed())throw new Error('SELLER_COMBINED_NOT_AVAILABLE');};
+ if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
+ if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  let operationId:string|undefined;
  if(!read){const signature=JSON.stringify(route.payload);let pending;try{pending=JSON.parse(sessionStorage.getItem(key)??'null');}catch{/* Use a fresh operation if storage is unavailable. */}operationId=pending?.signature===signature?pending.id:crypto.randomUUID();sessionStorage.setItem(key,JSON.stringify({id:operationId,signature}));}
  try{
-  const result=await requestKhata<unknown>('lottery',{...route,...(operationId?{operationId}:{})});
+  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},beforeDispatch);
   const response=lotteryResponse(route.method,result);
+  if(workspaceRead&&generation===workspaceGeneration&&response.ok&&hasAtomicCapability(result,route.payload.organizationId)){
+   advertisedAtomic={owner,organizationId:String(route.payload.organizationId)};
+  }
   if(response.ok&&!read){
    sessionStorage.removeItem(key);
    notifyLotteryStatement(owner,route.method);

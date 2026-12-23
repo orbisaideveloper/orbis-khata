@@ -79,3 +79,24 @@ it('R7 cancels keep-phone confirmation without replacing the compared server ver
  expect(recover).not.toHaveBeenCalled()
  expect(onComplete).not.toHaveBeenCalled()
 })
+
+it('in Test mode shows phone evidence and requires explicit archive; never offers cloud retry',async()=>{
+ const save=vi.fn().mockResolvedValue('discarded')
+ render(<SellerRecoveryActions record={record} localOnly recover={save} onComplete={vi.fn()}
+  inspect={async()=>({organization:{id:'org',userLedgerStorage:'CLOUD'},partyId:'synthetic',occurredAt:'2026-11-16',draftSales:[],sales:[]})}/>)
+ await screen.findByText('Older copy and phone ledger')
+ expect(screen.queryByRole('button',{name:'Retry save'})).toBeNull()
+ expect(screen.queryByRole('button',{name:'Keep phone values'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Archive older working copy'}))
+ expect(save).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Confirm discard'}))
+ await waitFor(()=>expect(save).toHaveBeenCalledWith(record,'discard'))
+})
+it('does not let Test mode archive when phone verification is unavailable',async()=>{
+ const save=vi.fn()
+ render(<SellerRecoveryActions record={record} localOnly recover={save} onComplete={vi.fn()}
+  inspect={async()=>{throw Error('RECOVERY_SCOPE_INVALID')}}/>)
+ await screen.findByText('Could not verify the phone entry. The older copy is retained.')
+ expect(screen.getByRole('button',{name:'Archive older working copy'})).toBeDisabled()
+ expect(save).not.toHaveBeenCalled()
+})

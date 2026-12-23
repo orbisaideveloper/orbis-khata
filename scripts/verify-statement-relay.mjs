@@ -20,7 +20,7 @@ try {
  const file=(await readdir('supabase/migrations')).find(name=>name.endsWith('_customer_statement_relay.sql'))
  await db.exec(await readFile('supabase/migrations/'+file,'utf8'))
  async function as(actor,display) {
-  await db.query("select set_config('orbis.khata.gateway_verified','v1',false),set_config('orbis.khata.identity',$1,false),set_config('request.jwt.claim.sub',$1,false),set_config('orbis.khata.display_id',$2,false)",[actor,display])
+  await db.query("select set_config('orbis.khata.gateway_verified','v1',false),set_config('orbis.khata.identity',$1,false),set_config('orbis.khata.qa_verified','single-link-v1',false),set_config('orbis.khata.qa_identity',$1,false),set_config('request.jwt.claim.sub',$1,false),set_config('orbis.khata.display_id',$2,false)",[actor,display])
  }
  const rpc=async command=>(await db.query('select orbis_khata.statement_relay_v1($1) as r',[command])).rows[0].r
  await db.exec(await readFile('supabase/migrations/20261206123000_customer_sharing_free_limit.sql','utf8'))
@@ -90,6 +90,61 @@ try {
  await as(owner,'ORB-U-23456789')
  await rpc({action:'invite',id:crypto.randomUUID(),scope,recipient:'ORB-U-ABCDEFGH'})
  await verifyRelayLimit(rpc,scope,'ORB-U-ABCDEFGH')
+ const selected='aa111111-1111-4111-8111-111111111111'
+ const unrelated='bb222222-2222-4222-8222-222222222222'
+ const qaScope={...scope,module:'lottery',party:'cc333333-3333-4333-8333-333333333333'}
+ const otherScope={...qaScope,party:'dd444444-4444-4444-8444-444444444444'}
+ const qaPatch={reset:true,scope:qaScope,upsert:[],remove:[]}
+ await db.query(
+  "insert into orbis_khata.statement_links(id,owner_identity,recipient_identity,recipient_display,scope,status,revision) values($1,$3,$4,$5,$6,'accepted',1),($2,$3,$4,$5,$7,'accepted',1)",
+  [selected,unrelated,owner,viewer,'ORB-U-ABCDEFGH',qaScope,otherScope])
+ await db.query(
+  "insert into orbis_khata.statement_mailbox(link_id,revision,base,patch,expires_at) values($1,1,0,$3,now()-interval '1 hour'),($2,1,0,$4,now()-interval '1 hour')",
+  [selected,unrelated,qaPatch,{...qaPatch,scope:otherScope}])
+ const snapshot=async link=>(await db.query(
+  'select to_jsonb(s) as link, to_jsonb(m) as envelope from orbis_khata.statement_links s left join orbis_khata.statement_mailbox m on s.id=m.link_id where s.id=$1',[link])).rows[0]
+ const before=await snapshot(unrelated)
+ // An upgraded client wired only to a legacy database must fail without committing its maintenance.
+ await assert.rejects(rpc({action:'list-scoped',id:selected}),/SHARE_NOT_AVAILABLE|SHARE_INPUT_INVALID/)
+ await assert.rejects(rpc({action:'publish-scoped',id:selected,base:1,patch:qaPatch}),/SHARE_NOT_AVAILABLE|SHARE_INPUT_INVALID/)
+ assert.deepEqual(await snapshot(unrelated),before,'Legacy RPC rejection rolls back opportunistic expiry')
+ const baselineDefinition=async()=>(await db.query("select pg_get_functiondef('orbis_khata.statement_relay_v1(jsonb)'::regprocedure) as source")).rows[0].source
+ const livePath=await baselineDefinition()
+ const qa=async command=>(await db.query('select orbis_khata.statement_qa_relay_v1($1) as r',[command])).rows[0].r
+ await db.exec(await readFile('docs/review/retired/khata-single-link-qa.sql','utf8'))
+ await assert.rejects(qa({action:'list-scoped',id:selected}),/SHARE_NOT_AVAILABLE/,'No QA binding by default')
+ await db.query('insert into orbis_khata.statement_qa_binding(link_id,sender_identity,recipient_identity,recipient_display,company_id,party_id) values($1,$2,$3,$4,$5,$6)',
+  [selected,owner,viewer,'ORB-U-ABCDEFGH',qaScope.company,qaScope.party])
+ await db.exec('set role authenticated')
+ await assert.rejects(db.query('select * from orbis_khata.statement_qa_binding'),/permission denied/)
+ await assert.rejects(qa({action:'list-scoped',id:selected}),/permission denied/)
+ await db.exec('reset role')
+ const list=await qa({action:'list-scoped',id:selected})
+ assert.deepEqual(list.map(x=>x.id),[selected])
+ assert.equal(list[0].resync,true)
+ await assert.rejects(qa({action:'list-scoped',id:unrelated}),/SHARE_NOT_AVAILABLE/)
+ await assert.rejects(qa({action:'publish-scoped',id:unrelated,base:1,patch:{...qaPatch,scope:otherScope}}),/SHARE_NOT_AVAILABLE/)
+ await assert.rejects(qa({action:'publish-scoped',id:selected,base:1,patch:{...qaPatch,scope:otherScope}}),/SHARE_INPUT_INVALID/)
+ await assert.rejects(qa({action:'publish-scoped',id:selected,base:1,patch:{...qaPatch,reset:false}}),/SHARE_RESYNC_REQUIRED/)
+ assert.equal((await qa({action:'publish-scoped',id:selected,base:1,patch:qaPatch})).revision,2)
+ await assert.rejects(qa({action:'publish-scoped',id:selected,base:1,patch:qaPatch}),/SHARE_VERSION_CONFLICT/)
+ await as(other,'ORB-U-BCDEFGHJ')
+ await assert.rejects(qa({action:'list-scoped',id:selected}),/SHARE_NOT_AVAILABLE/)
+ await assert.rejects(qa({action:'pull-scoped',id:selected}),/SHARE_NOT_AVAILABLE/)
+ await as(viewer,'ORB-U-ABCDEFGH')
+ assert.deepEqual((await qa({action:'list-scoped',id:selected})).map(link=>[link.id,link.outgoing]),[[selected,false]])
+ await assert.rejects(qa({action:'list-scoped',id:unrelated}),/SHARE_NOT_AVAILABLE/)
+ await assert.rejects(qa({action:'pull-scoped',id:unrelated}),/SHARE_NOT_AVAILABLE/)
+ await assert.rejects(qa({action:'publish-scoped',id:selected,base:2,patch:qaPatch}),/SHARE_NOT_AVAILABLE/)
+ assert.equal((await qa({action:'pull-scoped',id:selected})).revision,2)
+ await qa({action:'ack-scoped',id:selected,revision:2});await qa({action:'ack-scoped',id:selected,revision:2})
+ assert.equal(await qa({action:'pull-scoped',id:selected}),null)
+ assert.deepEqual(await snapshot(unrelated),before,'List, publish, pull and repeated ACK never modify the unrelated expired link')
+ await db.query('delete from orbis_khata.statement_qa_binding')
+ await as(owner,'ORB-U-23456789')
+ await assert.rejects(qa({action:'publish-scoped',id:selected,base:2,patch:qaPatch}),/SHARE_NOT_AVAILABLE/)
+ assert.equal(await baselineDefinition(),livePath,'The dedicated candidate did not replace the ordinary relay')
+ console.log('PASS reviewed QA SQL: same-link-only list/publish, recipient pull/ACK, unchanged unrelated expiry, legacy rollback and binding removal')
  if(process.env.KHATA_RELAY_EVIDENCE_FILE) {
   await writeFile(process.env.KHATA_RELAY_EVIDENCE_FILE,JSON.stringify({id:'DB-RELAY-01',passed:true})+'\n')
  }

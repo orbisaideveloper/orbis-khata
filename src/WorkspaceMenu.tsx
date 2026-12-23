@@ -1,8 +1,12 @@
-import {useEffect,useRef,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useRef,type ReactNode} from 'react';
 import {inLanguage} from './localize';
 import { booksLabels, type BooksPage } from './books-navigation';
 import type { Language } from './i18n';
 import { releaseVersion, settingsIcon, settingsLabel, settingsViews, type SettingsView } from './settings-routes';
+
+const QualityCentre = import.meta.env.VITE_KHATA_QA_CENTRE === 'true'
+    ? lazy(() => import('./quality-centre/QualityCentreEntry'))
+    : null;
 
 const copy = {
     bn: { menu: 'আরও বিকল্প', profile: 'অ্যাকাউন্ট ও প্রোফাইল', tutorial: 'টিউটোরিয়াল', logout: 'লগআউট' },
@@ -45,6 +49,7 @@ export function WorkspaceMenu({ language, tutorial = false, onTutorial, onProfil
         {settingsViews.map(page => <button type="button" key={page} onClick={() => { if (menu.current) { menu.current.open = false; } onSettings(page); }}>
           <span aria-hidden="true">{settingsIcon(page)}</span>{settingsLabel(page, language)}
         </button>)}
+        {QualityCentre && <Suspense fallback={null}><QualityCentre language={language} /></Suspense>}
         <button type="button" onClick={() => { if (menu.current) { menu.current.open = false; } onLogout(); }}><span aria-hidden="true">↪</span>{t.logout}</button>
         <small className="workspace-version">{inLanguage(language,'ভার্সন','वर्ज़न','Version')}: {releaseVersion()}</small>
       </>}

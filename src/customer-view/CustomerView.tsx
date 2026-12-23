@@ -22,6 +22,7 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
     onBooks: () => void;
     onSelect?: (module: CustomerShortcut) => void;
 }>) {
+    const qaOnly = import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
     const request = useCallback(<T,>(command: ShareCommand) => androidLocalFirst()
         ? requestOnlineCustomerView<T>(actor ?? '', command)
         : requestKhata<T>('party-sharing', command), [actor]);
@@ -74,7 +75,8 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
     useEffect(() => {
         const version = ++revision.current;
         pending.current = true;
-        void request<Share[]>({ action: 'list' }).then(rows => {
+        const incoming = qaOnly ? Promise.resolve<Share[]>([]) : request<Share[]>({ action: 'list' });
+        void incoming.then(rows => {
             if (version === revision.current) {
                 setLinks(rows.filter(row => !row.outgoing));
             }
@@ -89,7 +91,7 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
             }
         });
         return () => { revision.current++; };
-    }, [request]);
+    }, [request, qaOnly]);
     async function command(link: Share, action: 'accept' | 'decline') {
         await request({ action, id: link.id });
         setStatement(null);
@@ -177,8 +179,8 @@ export default function CustomerView({ actor, language, onBack, onBooks, onSelec
    incoming={{ ...shareProps, showEmpty: !busy && !error }}/>}
  {home && !relayId && <details className="lottery-customer-management">
  <summary>{inLanguage(language, 'লিঙ্ক ও অন্যান্য অপশন', 'लिंक और अन्य विकल्प', 'Links and other options')}</summary>
- <div className="customer-actions">{refreshAction}</div>
- <ShareList {...shareProps} links={links.filter(link => link.status !== 'pending')}/>{relay}
+ {!qaOnly && <><div className="customer-actions">{refreshAction}</div>
+ <ShareList {...shareProps} links={links.filter(link => link.status !== 'pending')}/></>}{relay}
  </details>}
  {remove && <section role="alertdialog" aria-label={t('confirm')}><p>{t('confirm')}</p><button type="button" disabled={busy} onClick={() => void perform(() => command(remove, 'decline'))}>{t('remove')}</button><button type="button" onClick={() => setRemove(null)}>{t('cancel')}</button></section>}
  {active && !compact && <form className="customer-period" onSubmit={event => { event.preventDefault(); void perform(() => open(active)); }}>

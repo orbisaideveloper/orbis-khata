@@ -1,6 +1,11 @@
 package com.orbisaideveloper.khata;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.pm.PackageInfo;
+import android.os.Debug;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -42,6 +47,56 @@ import javax.crypto.spec.GCMParameterSpec;
 public class OrbisKhataOfflineBridge extends Plugin {
     private static final String ALIAS = "orbis.khata.local.record.v1";
     private static final int MAX_BYTES = 1024 * 1024;
+
+    /** Only the existing isolated Khata Test application can open diagnostics. */
+    @PluginMethod
+    public void qualityCentreBuildInfo(PluginCall call) {
+        String packageId = getContext().getPackageName();
+        if (!"com.orbisaideveloper.khata.tablettest".equals(packageId)) {
+            call.reject("QUALITY_CENTRE_NOT_AVAILABLE");
+            return;
+        }
+        try {
+            PackageInfo pkg = getContext().getPackageManager().getPackageInfo(packageId, 0);
+            JSObject info = new JSObject();
+            info.put("packageId", packageId);
+            info.put("apiLevel", Build.VERSION.SDK_INT);
+            info.put("versionName", pkg.versionName);
+            info.put("versionCode", Build.VERSION.SDK_INT >= 28 ? pkg.getLongVersionCode() : pkg.versionCode);
+            info.put("manufacturer", Build.MANUFACTURER);
+            info.put("model", Build.MODEL);
+            call.resolve(info);
+        } catch (Exception e) { call.reject("QUALITY_CENTRE_BUILD_INFO_UNAVAILABLE"); }
+    }
+
+    /** Self-process observations only; no identifiers, permissions, GPU or other-app probes. */
+    @PluginMethod
+    public void qualityCentreMetrics(PluginCall call) {
+        if (!"com.orbisaideveloper.khata.tablettest".equals(getContext().getPackageName())) {
+            call.reject("QUALITY_CENTRE_NOT_AVAILABLE");
+            return;
+        }
+        try {
+            JSObject metrics = new JSObject();
+            Debug.MemoryInfo memory = new Debug.MemoryInfo();
+            Debug.getMemoryInfo(memory);
+            Runtime runtime = Runtime.getRuntime();
+            metrics.put("elapsedMs", SystemClock.elapsedRealtime());
+            metrics.put("processCpuMs", android.os.Process.getElapsedCpuTime());
+            metrics.put("processPssKiB", memory.getTotalPss());
+            metrics.put("javaHeapKiB", (runtime.totalMemory() - runtime.freeMemory()) / 1024);
+            ActivityManager am = (ActivityManager)getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo system = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(system);
+                metrics.put("systemAvailableKiB", system.availMem / 1024);
+                metrics.put("lowMemory", system.lowMemory);
+            }
+            PowerManager power = (PowerManager)getContext().getSystemService(Context.POWER_SERVICE);
+            if (Build.VERSION.SDK_INT >= 29 && power != null) metrics.put("thermalStatus", power.getCurrentThermalStatus());
+            call.resolve(metrics);
+        } catch (Exception e) { call.reject("QUALITY_CENTRE_METRICS_UNAVAILABLE"); }
+    }
 
     private SecretKey key(boolean mayCreate) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");

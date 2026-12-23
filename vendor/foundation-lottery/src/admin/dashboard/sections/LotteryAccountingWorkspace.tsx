@@ -1963,6 +1963,13 @@ function DailyPanel({
             await refreshWorkspace();
             return saved;
           } : undefined}
+          onSaveBillAndReceipt={finalizesSeller && workspace.serviceCapabilities?.sellerAtomicSaveV1 === true && api.saveDailySellerWithReceipt ? async payload => {
+            const save = api.saveDailySellerWithReceipt;
+            if (!save) throw new Error("SELLER_COMBINED_NOT_AVAILABLE");
+            const saved = await trackSellerPersistence(() => save(payload));
+            await refreshWorkspace();
+            return saved;
+          } : undefined}
           localScope={localScope}
           localStore={localStore}
           onLocalRowStateChange={onLocalRowStateChange}

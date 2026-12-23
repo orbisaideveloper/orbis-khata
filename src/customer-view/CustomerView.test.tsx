@@ -172,3 +172,16 @@ it('keeps pending invitations actionable and does not merge accepted same-name s
     expect(cards[1]).toHaveTextContent('Second party');
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Pending invitations' })).not.toBeInTheDocument());
 });
+it('does not touch legacy incoming or link-management APIs in the dedicated Android test build', async () => {
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','true');
+    native.mockReturnValue(true);
+    const online = vi.mocked(requestOnlineCustomerView);
+    online.mockClear();
+    try {
+        mount();
+        await screen.findByText('No statements yet.');
+        expect(management().queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument();
+        expect(online).not.toHaveBeenCalled();
+        expect(request).not.toHaveBeenCalled();
+    } finally { vi.unstubAllEnvs(); }
+});

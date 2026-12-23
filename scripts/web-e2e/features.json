@@ -271,7 +271,16 @@
       "backend": "Use Lottery contracts for tested sale/payment flows",
       "positive": [
         "central-lottery-01",
-        "central-lottery-results-01"
+        "central-lottery-transactions-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-results-01",
+        "central-oqe-receipt-01",
+        "central-oqe-phone-recovery-01"
       ],
       "negative": [
         "central-lottery-results-01"
@@ -373,6 +382,141 @@
       ],
       "status": "PARTIAL",
       "blocker": "Multi-device sync, backup restore and physical Android acceptance pending."
+    },
+    {
+      "id": "SBA-01",
+      "navigation": "Simple Business Account",
+      "source": "src/daily-ledger/BusinessEntryForm.tsx",
+      "journey": "Simple Business Account",
+      "preconditions": "Isolated or synthetic QA only",
+      "inputs": "Registered scenario values",
+      "ui": "Mapped case assertions",
+      "backend": "Evidence scope per registered case",
+      "positive": [
+        "central-daily-business-v1",
+        "central-daily-business-v1-write",
+        "DB-13"
+      ],
+      "negative": [
+        "DB-13"
+      ],
+      "boundary": [
+        "DB-13"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Actual signed Android retained book and full correction lifecycle pending."
+    },
+    {
+      "id": "CUSTOMER-01",
+      "navigation": "Customer View and scoped delivery",
+      "source": "src/customer-view/CustomerView.tsx",
+      "journey": "Customer View and scoped delivery",
+      "preconditions": "Isolated or synthetic QA only",
+      "inputs": "Registered scenario values",
+      "ui": "Mapped case assertions",
+      "backend": "Evidence scope per registered case",
+      "positive": [
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03",
+        "central-customer-lottery-01",
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "negative": [
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "boundary": [
+        "DB-RELAY-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Approved link real device delivery and ACK pending."
+    },
+    {
+      "id": "SAVE-01",
+      "navigation": "Durable accounting save / independent readback",
+      "source": "src/demo/InvoicePage.tsx",
+      "journey": "Durable accounting save / independent readback",
+      "preconditions": "Isolated or synthetic QA only",
+      "inputs": "Registered scenario values",
+      "ui": "Mapped case assertions",
+      "backend": "Evidence scope per registered case",
+      "positive": [
+        "DB-OQE-DURABLE-01",
+        "DB-KHATA-02",
+        "DB-KHATA-03"
+      ],
+      "negative": [
+        "DB-OQE-DURABLE-01"
+      ],
+      "boundary": [
+        "DB-KHATA-02"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Native SQL and actual application upgrade/reopen separately required."
+    },
+    {
+      "id": "SEC-01",
+      "navigation": "Tenant/session security and rejected actions",
+      "source": "src/auth/AccountForm.tsx",
+      "journey": "Tenant/session security and rejected actions",
+      "preconditions": "Isolated or synthetic QA only",
+      "inputs": "Registered scenario values",
+      "ui": "Mapped case assertions",
+      "backend": "Evidence scope per registered case",
+      "positive": [
+        "central-account-10",
+        "DB-02",
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "negative": [
+        "DB-02",
+        "DB-RELAY-QA-HTTP-01"
+      ],
+      "boundary": [
+        "central-account-03"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Managed auth and live isolated device boundaries pending."
+    },
+    {
+      "id": "BACKUP-01",
+      "navigation": "Backup permission, actual export and restore",
+      "source": "src/daily-ledger/AndroidLedgerLocalBackup.tsx",
+      "journey": "Backup permission, actual export and restore",
+      "preconditions": "Isolated or synthetic QA only",
+      "inputs": "Registered scenario values",
+      "ui": "Mapped case assertions",
+      "backend": "Evidence scope per registered case",
+      "positive": [
+        "central-account-09"
+      ],
+      "negative": [
+        "central-account-09"
+      ],
+      "boundary": [],
+      "status": "PARTIAL",
+      "blocker": "Browser verifies permission gating only; actual encrypted Android backup/restore and data retention pending."
+    },
+    {
+      "id": "OQE-01",
+      "navigation": "Test Quality Centre",
+      "source": "src/quality-centre/QualityCentreEntry.tsx",
+      "journey": "Run all, view evidence, retain history, cancel and reset test fixtures",
+      "preconditions": "Synthetic test bridge only",
+      "inputs": "Fresh recorded seed; prior fixture snapshot",
+      "ui": "Registered browser controls and fixture assertions",
+      "backend": "No real account, network or native DB write",
+      "positive": [
+        "central-oqe-panel-01"
+      ],
+      "negative": [
+        "central-oqe-cancel-01"
+      ],
+      "boundary": [
+        "central-oqe-panel-01"
+      ],
+      "status": "PARTIAL",
+      "blocker": "Native actual accounting database and signed upgrade acceptance remain separate."
     }
   ]
 }

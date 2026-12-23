@@ -7,7 +7,8 @@ import {identicalParty} from '../../../src/demo/party-match.ts';
 import {advertiseRecentStatement,partySharingDatabaseCommand} from '../../../src/customer-view/party-sharing-gateway.ts';
 import {readSharedStatement} from '../../../src/customer-view/read-statement.ts';
 import { runProfiles, type ProfileCommand, type ProfileState } from "../../../src/expense-profiles/model.ts";
-import {runLottery,type LotteryInput} from '../../../src/lottery/service.ts';
+import type { LotteryInput } from '../../../src/lottery/service.ts';
+import { executeLotteryCommand } from './lottery-command.ts';
 import { compactWorkspace, parseHistoryRequest } from '../../../src/lottery/workspace-history.ts';
 import { loadCompactLottery, readLotteryHistory } from './lottery-workspace-read.ts';
 import { createDailyLedgerDatabase } from './daily-ledger-db.ts';
@@ -144,23 +145,12 @@ const handler = createKhataGateway({ origins: (env('KHATA_ORIGINS') || 'https://
             return committed[0].data.state;
         }
         if(operation.operation==='lottery'){
-            const request=input as LotteryInput;
-            const load={action:'load',request,...(request.operationId?{operationId:request.operationId}:{})};
-            const saved=compactState ?? (await tx `select public.khata_lottery_store_v2(${tx.json(load as postgres.JSONValue)}::jsonb) as data`)[0].data;
-            if(saved.replay)return saved.result;
-            let calculated;
-            try{calculated=await runLottery(saved.state,request,principal.orbisIdentityId);}catch(error){
-                const code=error&&typeof error==='object'&&'code' in error?String(error.code):'LOTTERY_COMMAND_REJECTED';
-                const currentVersion=error&&typeof error==='object'&&'currentVersion' in error?error.currentVersion:undefined;
-                return {lotteryError:/^[A-Z_]{2,80}$/u.test(code)?code:'LOTTERY_COMMAND_REJECTED',...(Number.isSafeInteger(currentVersion)&&Number(currentVersion)>=0?{currentVersion}:{})};
-            }
-            if (compact && JSON.stringify(calculated.result).length > 1_900_000) {
-                return {lotteryError:'LOTTERY_OPERATIONAL_WORKSPACE_TOO_LARGE'};
-            }
-            if(!request.operationId&&calculated.changes.length===0)return calculated.result;
-            const commit={action:'commit',version:saved.version,changes:calculated.changes,result:calculated.result,request,operationId:request.operationId??crypto.randomUUID()};
-            const result=await tx `select public.khata_lottery_store_v2(${tx.json(commit as postgres.JSONValue)}::jsonb) as data`;
-            return result[0].data;
+            // Explicit text serialization prevents driver JSON type inference from
+            // double-encoding the command. The RPC receives exactly one JSON object.
+            return executeLotteryCommand(async payload => {
+                const rows = await tx`select public.khata_lottery_store_v2(${JSON.stringify(payload)}::text::jsonb) as data`;
+                return rows[0].data;
+            }, input as LotteryInput, principal.orbisIdentityId, compactState);
         }
         if((operation.operation==='expense-post'&&input.kind==='reversal')||(operation.operation==='workspace'&&input.action==='correct'&&input.type==='expense')) {
             const exists=await tx`select to_regclass('public.khata_expense_profile_state') as name`;

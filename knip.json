@@ -10,7 +10,18 @@
     "tests/daily-ledger/browser-fixture/main.tsx",
     "tests/offline-integration/pwa-atomic-browser-test.cjs",
     "supabase/functions/orbis-lottery-collector/index.ts",
-    "supabase/functions/orbis-lottery-live/index.ts"
+    "supabase/functions/orbis-lottery-live/index.ts",
+    "e2e-central/fixtures/qa-components.tsx",
+    "scripts/oqe/browser-receipt.mjs",
+    "scripts/oqe/durable-book.mjs",
+    "scripts/oqe/embed-evidence.mjs",
+    "scripts/oqe/run-local.mjs",
+    "scripts/verify-lottery-offline-online-local.mjs",
+    "scripts/verify-qa-private-http.mjs",
+    "scripts/verify-qa-private-sql.mjs",
+    "scripts/oqe/qa-fixtures/relay.ts",
+    "scripts/oqe/upgrade-matrix.mjs",
+    "scripts/oqe/host-populated-upgrade.mjs"
   ],
   "playwright": {
     "config": [

@@ -359,9 +359,121 @@
       "module": "lottery",
       "file": "lottery.spec.ts",
       "spec": "e2e-central/lottery.spec.ts",
-      "title": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload",
+      "title": "independent lottery creates masters and verifies scoped customer link lifecycle",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "No guide opens by default. Masters remain usable with the guide opened manually from Help & Tutorials; daily formulas, split payments and persistence reconcile. Owner receivable statement opens a dated row, merges receipts only in the daily summary, restores focus and uses the seller receipt layout for actual nonzero payment methods without exposing display references. Seven-day, fifteen-day and full-date totals reconcile. Today’s bill follows net commission; the detail handles one unnumbered payment or multiple numbered payments. In Masters, cancellation preserves the profile, archive hides its entry controls, the menu supports scoped search, posted statement and count, and Reactivate restores the original party and entry. Revised inactive list is a separate modal: back, reactivate and view statement fit one row at 320px; an independent read-only popup uses first/last saved dates and all saved rows. Universal Payment checks equal-height inline fields at 320/393/820/1366 px, bolder matched Total amount typography, correct wide/narrow emphasis, long balance containment, inline Date/Receive and live total without an extra posting. The dashboard Receivable exact balance agrees with the linked party statement after two payments and reload. The master Orbis ID normalizes lowercase input before inviting the exact created seller; cancel sends no revocation, confirm revokes only the selected invitation once, and reopening retains the removal while an unrelated invitation and normal seller accounting remain intact. Populated Seller Sales identifies gross, net bill and ticket count as separate fields and never labels tickets as payable balance. Typing only autosaves a draft. Explicit Save posts the bill exactly once; a failed receipt preserves all receipt values and can be retried independently.",
+      "expected": "Tutorial default off and manual open; Seller and Stockist creation, scoped customer invitation and cancellation/revocation, unrelated recipient privacy. Continue with these same masters through daily entry, receipt retry and reload reconciliation.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-transactions-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery saves daily formulas, retries split receipt and restores after reload",
+      "preconditions": "Synthetic browser protocol fixture",
+      "expected": "Seeded masters; no draft or bill before deliberate save, failed split receipt keeps entry, retry, reload gross/TDS/net bill/receipts/method balances/opening balance and no draft. Return to Dashboard for ₹200 combined and ₹130 cash. Reopened organization is proved by current-document HTTP workspace evidence, exact ID and UI readback; stale previous-document response cannot qualify.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-review-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery dashboard payment layout and exact dated receivables",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Tutorial, responsive receipt/payment/dashboard layout and owner exact dated receivable detail.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-layout-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery responsive menus language appearance and sticky header",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Responsive widths, menu order, language/theme, header and scroll containment.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-money-period-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery dashboard money detail and period labels preserve posted balances",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Money detail exact cash, split method totals, period containment with enlarged font.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-commission-ledger-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery commission periods and seller ledger reconcile the posted book",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Commission periods, missing entry, both edit links, exact ledger and focus.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-settings-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery TDS payment settings tutorial and module navigation retain the account",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "TDS and bank folder, tutorial opt-out, navigation and account identity.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted production acceptance is separate"
+    },
+    {
+      "id": "central-lottery-archive-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery inactive stockist statement and reactivation preserve the same account",
+      "preconditions": "Separate synthetic browser fixture seeded through the same accounting service with opening balances, posted bill, two split receipts, and stockist purchase.",
+      "expected": "Archive cancellation, inactive statement totals and restore same party.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1642,6 +1754,70 @@
       ],
       "evidence": "central.json",
       "dependency": "Synthetic host; installed Android/device download and production recipient behavior are separate."
+    },
+    {
+      "id": "central-oqe-panel-01",
+      "suite": "central",
+      "module": "quality",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "QA quality panel retains real fixture history, copies report and resets only confirmed QA data",
+      "preconditions": "Real browser component, test-only native bridge response double.",
+      "expected": "Open/close/Escape, run all ten synthetic checks, copy, fresh seed and history after reload, cancel and confirm reset only QA storage; real acceptance remains FAIL. JSON file export; separate consolidated execution and release verdict.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-cancel-01",
+      "suite": "central",
+      "module": "quality",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "QA quality cancellation does not write a successful fixture receipt",
+      "preconditions": "Actual browser component and actual fixture runner with controllable delay at its boundary.",
+      "expected": "Cancellation while busy cannot persist successful receipt; aborted result and preserved absence of successful history.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-receipt-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "seller receipt controls validate split values and preserve entered amounts after failure",
+      "preconditions": "Actual SellerReceipt component on synthetic money values with callback boundary double.",
+      "expected": "Exact split, decimal denial, receipt retry values retained on failure, embedded draft change no extra Save.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-oqe-phone-recovery-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "oqe-controls.spec.ts",
+      "spec": "e2e-central/oqe-controls.spec.ts",
+      "title": "seller recovery controls archive only after phone verification and explicit confirmation",
+      "preconditions": "Actual recovery component with local evidence and failed-inspection callback doubles.",
+      "expected": "Check prior save, archive explicit confirmation and cancellation, failed lookup cannot archive, cloud-only labels preserved; no real mutation.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
     }
   ]
 }

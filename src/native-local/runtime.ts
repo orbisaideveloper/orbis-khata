@@ -26,7 +26,9 @@ import { createAndroidHardwareRecordCodec } from '../offline-integration/android
 import { isLotteryRead, lotteryInput } from '../lottery/protocol'
 import { encryptFinancialBackup, inspectFinancialBackup } from '../sync/financial-backup'
 import { restoreSelectedBackupPostings, selectableBackupPostings } from '../sync/selected-backup-restore'
-import { stageLotteryPull } from '../sync/lottery-transfer'
+import { projectPhoneSellerRecovery } from '../lottery/seller-recovery-phone'
+import type { SellerRecoveryRequest } from '../lottery/seller-recovery-contract'
+import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
 import { failClosedIfMissingSnapshot } from './snapshot-policy'
 import {
@@ -114,9 +116,17 @@ async function openDatabase() {
   } else if (!(status.secretPresent && status.hardwareBacked)) {
     throw new Error('ANDROID_LOCAL_HARDWARE_KEY_MISSING')
   }
-  const opened = await openVerifiedAndroidSqlcipher(bridge,DATABASE)
-  await ensureLocalSchema(opened)
-  return opened
+  // If a previous attempt created but never initialized our primary handle,
+  // retire only that owned handle. A foreign or untracked handle is not touched.
+  if(bridge.ownsConnection?.(DATABASE)) await bridge.close(DATABASE)
+  try {
+    const opened = await openVerifiedAndroidSqlcipher(bridge,DATABASE)
+    await ensureLocalSchema(opened)
+    return opened
+  } catch(error) {
+    if(bridge.ownsConnection?.(DATABASE))try{await bridge.close(DATABASE)}catch{/* retain owned handle for bounded next attempt */}
+    throw error
+  }
 }
 async function requireDatabase() {
   db ??= await openDatabase()
@@ -665,18 +675,32 @@ export const nativeLocalBooksServices = {
 }
 
 /** Read-only sharing cache is encrypted with the actor's existing durable snapshot. */
-export function readNativeStatementRelay(actor: string): Promise<unknown> {
+function relayWorkspaceKey(qaLink?: string) {
+  if (qaLink === undefined) return 'customer-relay:v1'
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(qaLink)) {
+    throw new Error('ANDROID_LOCAL_RELAY_SCOPE_INVALID')
+  }
+  return 'customer-relay:qa-v1:' + qaLink
+}
+export function readNativeStatementRelay(actor: string, qaLink?: string): Promise<unknown> {
   return ordered(() => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    return readDeviceLocalSnapshot().workspaceEvents['customer-relay:v1']?.result ?? null
+    return readDeviceLocalSnapshot().workspaceEvents[relayWorkspaceKey(qaLink)]?.result ?? null
   })
 }
-export function saveNativeStatementRelay(actor: string, value: unknown): Promise<void> {
+export function saveNativeStatementRelay(actor: string, value: unknown, qaLink?: string): Promise<void> {
   return commit(() => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     const snapshot = readDeviceLocalSnapshot()
-    snapshot.workspaceEvents['customer-relay:v1'] = { payload: '', result: structuredClone(value) }
+    snapshot.workspaceEvents[relayWorkspaceKey(qaLink)] = { payload: '', result: structuredClone(value) }
     restoreDeviceLocalSnapshot(snapshot)
+  })
+}
+export function readNativeSellerRecovery(actor: string, request: SellerRecoveryRequest) {
+  return ordered(() => {
+    if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const saved = readDeviceLocalSnapshot().workspaceEvents[lotteryStateKey]?.result
+    return projectPhoneSellerRecovery(saved, request)
   })
 }
 export function readNativeStatementSource(actor: string, scope: import('../customer-view/relay/model').Scope, rich = false): Promise<import('../customer-view/relay/model').Dataset> {
@@ -690,5 +714,58 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
     const workspace = await runLottery(state, {method:'getWorkspace',payload:{organizationId:scope.company,view:'compact-v1'}},actor)
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     return projection.lotteryProjection(workspace.result, scope, rich)
+  })
+}
+
+/** QA-only real native SQLCipher testing through the same shared connection manager.
+ * Never uses primary DB, active identity, or a caller-provided database name.
+ */
+export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
+  return ordered(async () => {
+    signal.throwIfAborted()
+    if (import.meta.env.VITE_KHATA_QA_CENTRE !== 'true') return {status:'BLOCKED' as const,reason:'QA_BUILD_REQUIRED'}
+    const {nativeTrace,nativeFailure}=await import('../quality-centre/native-diagnostics')
+    const trace=nativeTrace()
+    const names={source:'orbis-khata-local-oqe-v1',restore:'orbis-khata-local-oqe-restore-v1'} as const
+    const openNames=new Set<string>()
+    const primaryOwnedBefore=bridge.ownsConnection?.(DATABASE)===true
+    const guard=()=>signal.throwIfAborted()
+    let outcome:Record<string,unknown>
+    try {
+      const {readQualityBuildInfo}=await import('../quality-centre/build-info')
+      if (!await readQualityBuildInfo()) return {status:'BLOCKED' as const,reason:'QA_PACKAGE_REQUIRED'}
+      guard(); trace.step('hardware')
+      const hardware=await codec.hardwareStatus()
+      trace.step('existing-secret')
+      if (!hardware.keyPresent || !hardware.hardwareBacked || !await bridge.hasKeystoreWrappedSecret()) {
+        return {status:'BLOCKED' as const,reason:'EXISTING_HARDWARE_KEYS_REQUIRED',trace:trace.snapshot()}
+      }
+      // Retire only previous known-owned QA handles in this ordered lane.
+      for(const name of Object.values(names))if(bridge.ownsConnection?.(name)){openNames.add(name);await bridge.close(name);openNames.delete(name)}
+      const {exerciseLedgerQuality}=await import('../quality-centre/native-ledger-quality')
+      const report=await exerciseLedgerQuality(async slot=>{
+        guard();trace.step(slot==='source'?'source-open':'restore-open')
+        const name=names[slot]
+        if(openNames.has(name)){await bridge.close(name);openNames.delete(name)}
+        openNames.add(name) // includes partial open; bridge.close never closes unowned handles
+        const opened=await openVerifiedAndroidSqlcipher(bridge,name)
+        trace.step('schema')
+        await ensureLocalSchema(opened)
+        return opened
+      },codec,seed,guard,trace.step)
+      outcome={...report,scope:'NATIVE_SQLCIPHER_ISOLATED_DAILY_LEDGER'}
+    } catch(error) {
+      outcome={status:signal.aborted?'INCOMPLETE':'FAIL',...nativeFailure(error,trace.phase)}
+    }
+    trace.step('cleanup')
+    let closeFailed=false
+    const cleanupFailures=[]
+    for(const name of openNames) { try { await bridge.close(name) } catch(error) { closeFailed=true;cleanupFailures.push({slot:name===names.source?'source':'restore',...nativeFailure(error,'cleanup')}) } }
+    const stillOwned=Object.values(names).filter(name=>bridge.ownsConnection?.(name)).length
+    const primaryOwnershipUnchanged=(bridge.ownsConnection?.(DATABASE)===true)===primaryOwnedBefore
+    if(closeFailed||stillOwned!==0||!primaryOwnershipUnchanged) outcome={...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
+    else outcome={...outcome,cleanup:'PASS'}
+    outcome={...outcome,cleanupFailures,ownership:{qaHandlesRemaining:stillOwned,primaryOwnershipUnchanged,scope:'BRIDGE_OWNERSHIP_NOT_GPU_OR_OS_LEAK_PROOF'}}
+    return {...outcome,trace:trace.snapshot()}
   })
 }

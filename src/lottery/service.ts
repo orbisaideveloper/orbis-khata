@@ -34,7 +34,7 @@ export async function runLottery(
   if (input.method === 'getWorkspace' && input.payload.view === compactWorkspace) {
     const workspace = await store.client.$transaction(() =>
       service.getWorkspace({ organizationId: input.payload.organizationId }, { includeHistory: false }));
-    return { result: { ...workspace, historyView: compactWorkspace }, state: encodeLottery(store.snapshot()), changes: store.changes() };
+    return { result: { ...workspace, historyView: compactWorkspace, serviceCapabilities: { sellerAtomicSaveV1: true } }, state: encodeLottery(store.snapshot()), changes: store.changes() };
   }
   // Original cloud/device preference is honored by the copied local projection.
   const result = await store.client.$transaction(async () => {
@@ -45,34 +45,24 @@ export async function runLottery(
     ) {
       return saveOrganizationRules(store.client, input, owner);
     }
-    if (input.method === "recordPayment" && input.payload.bankChannel) {
-      if (typeof input.payload.bankChannel !== "string")
-        throw new Error("INVALID_BANK_CHANNEL");
-      const org =
-        await store.client.foundationAccountingOrganization.findUnique({
-          where: { id: input.payload.organizationId },
-        });
-      if (
-        !paymentOptions(org?.paymentOptions).bankChannels.includes(
-          String(input.payload.bankChannel),
-        )
-      )
-        throw new Error("INVALID_BANK_CHANNEL");
-    }
+    if (input.method === "recordPayment") return saveLotteryPayment(store.client, service, input.payload, owner);
     if (input.method === "finalizeDailySellerEntry" && input.operationId) {
       return finalizeSellerEntry(store.client, service, input.payload, { owner, operationId: input.operationId });
+    }
+    if (input.method === "saveDailySellerWithReceipt" && input.operationId) {
+      const { bill, receipt } = readCombinedSellerInput(input.payload);
+      const posted = await finalizeSellerEntry(store.client, service, bill, { owner, operationId: input.operationId });
+      const payment = await saveLotteryPayment(store.client, service, {
+        organizationId: bill.organizationId, partyId: bill.partyId, occurredAt: bill.occurredAt,
+        direction: "RECEIPT", bankChannel: receipt.bankChannel,
+        methodSplit: receipt.methodSplit, totalAmountPaise: receipt.totalAmountPaise,
+      }, owner);
+      return { ...posted, payment: payment.payment };
     }
     if (input.method === "updateDailySellerDraft") await checkSellerDraftIdentity(store.client, input.payload);
     // lotteryInput allow-lists method names; retain the original receiver and both
     // arguments (the copied JavaScript service also accepts caller context).
     const result = await Reflect.apply(service[input.method as keyof typeof service], service, [input.payload, owner]);
-    if (input.method === "recordPayment" && input.payload.bankChannel) {
-      await store.client.foundationLotteryPayment.update({
-        where: { id: result.payment.id },
-        data: { bankChannel: input.payload.bankChannel },
-      });
-      result.payment.bankChannel = input.payload.bankChannel;
-    }
     if (
       input.method === "createParty" ||
       input.method === "updatePartyProfile"
@@ -89,7 +79,43 @@ export async function runLottery(
     }
     return result;
   });
-  return { result: serialize(result), state: encodeLottery(store.snapshot()), changes: store.changes() };
+  return { result: serialize(input.method === "getWorkspace" ? { ...result, serviceCapabilities: { sellerAtomicSaveV1: true } } : result), state: encodeLottery(store.snapshot()), changes: store.changes() };
+}
+
+function checkedObject(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("SELLER_COMBINED_INVALID");
+  return value as Record<string, unknown>;
+}
+
+function readCombinedSellerInput(payload: Record<string, unknown>) {
+  if (Object.keys(payload).some(key => key !== "bill" && key !== "receipt")) throw new Error("SELLER_COMBINED_INVALID");
+  const bill = checkedObject(payload.bill);
+  const receipt = checkedObject(payload.receipt);
+  if (Object.keys(receipt).some(key => !["bankChannel", "methodSplit", "totalAmountPaise"].includes(key)) ||
+      typeof receipt.totalAmountPaise !== "string" || !/^[1-9][0-9]*$/u.test(receipt.totalAmountPaise) ||
+      (receipt.bankChannel !== undefined && typeof receipt.bankChannel !== "string")) {
+    throw new Error("SELLER_COMBINED_INVALID");
+  }
+  return { bill, receipt };
+}
+
+async function saveLotteryPayment(
+  client: ReturnType<typeof createLotteryStore>["client"],
+  service: ReturnType<typeof createLotteryAccountingService>,
+  payload: Record<string, unknown>,
+  owner: string,
+) {
+  if (payload.bankChannel) {
+    if (typeof payload.bankChannel !== "string") throw new Error("INVALID_BANK_CHANNEL");
+    const org = await client.foundationAccountingOrganization.findUnique({ where: { id: payload.organizationId } });
+    if (!paymentOptions(org?.paymentOptions).bankChannels.includes(payload.bankChannel)) throw new Error("INVALID_BANK_CHANNEL");
+  }
+  const result = await service.recordPayment(payload, owner);
+  if (payload.bankChannel) {
+    await client.foundationLotteryPayment.update({ where: { id: result.payment.id }, data: { bankChannel: payload.bankChannel } });
+    return { ...result, payment: { ...result.payment, bankChannel: payload.bankChannel } };
+  }
+  return result;
 }
 
 async function saveOrganizationRules(

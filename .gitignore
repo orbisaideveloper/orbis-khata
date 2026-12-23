@@ -25,6 +25,7 @@ dist-ssr
 *.sw?
 
 # Generated quality reports
+/quality-reports/
 coverage/
 playwright-report/
 test-results/

@@ -1,6 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 const bridge=vi.hoisted(()=>({request:vi.fn(),session:vi.fn()}));
-vi.mock('../accounting/api',()=>({requestKhata:bridge.request}));
+vi.mock('../accounting/api',()=>({requestOwnerBoundLottery:(_actor:string,input:unknown,guard:()=>void)=>{guard();return bridge.request('lottery',input)}}));
 vi.mock('../auth/client',()=>({authClient:{auth:{getSession:bridge.session}}}));
 import {lotteryAccountingClient as api} from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingClient';
 import {lotteryFetch} from './transport';
@@ -183,3 +183,64 @@ it('reuses an uncertain final Save ID and wakes only the acknowledged actor stat
   expect(received.mock.calls[0][0].detail).toBe('owner')
  } finally { window.removeEventListener(lotteryCommitted,received) }
 })
+
+
+it('requires an exact current ordinary workspace capability before issuing any combined seller write',async()=>{
+ const payload={bill:{organizationId:'cp26-org',partyId:'p'},receipt:{totalAmountPaise:'100'}};
+ const combined=()=>api.saveDailySellerWithReceipt!(payload);
+ bridge.request.mockResolvedValueOnce({organization:{id:'cp26-org'}});await api.loadWorkspace('cp26-org');
+ await expect(combined()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+ expect(bridge.request).toHaveBeenCalledTimes(1);
+ bridge.request.mockResolvedValueOnce({organization:{id:'cp26-org'},serviceCapabilities:{sellerAtomicSaveV1:'true'}});await api.loadWorkspace('cp26-org');
+ await expect(combined()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+ expect(bridge.request).toHaveBeenCalledTimes(2);
+ bridge.request.mockResolvedValueOnce({organization:{id:'other'},serviceCapabilities:{sellerAtomicSaveV1:true}});await api.loadWorkspace('cp26-org');
+ await expect(combined()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+ expect(bridge.request).toHaveBeenCalledTimes(3);
+ bridge.request.mockResolvedValueOnce({organization:{id:'cp26-org'},serviceCapabilities:{sellerAtomicSaveV1:true}});await api.loadWorkspace('cp26-org');
+ bridge.request.mockRejectedValueOnce(Error('uncertain'));
+ await expect(combined()).rejects.toThrow();
+ const submitted=bridge.request.mock.calls.at(-1)?.[1];
+ expect(submitted).toMatchObject({method:'saveDailySellerWithReceipt',payload,operationId:expect.any(String)});
+ expect(bridge.request.mock.calls.filter(([,command])=>['recordPayment','finalizeDailySellerEntry'].includes(command.method))).toHaveLength(0);
+ bridge.request.mockResolvedValueOnce({sale:{status:'POSTED',id:'bill'},payment:{id:'receipt'}});
+ await expect(combined()).resolves.toMatchObject({id:'bill'});
+ expect(bridge.request.mock.calls.at(-1)?.[1].operationId).toBe(submitted.operationId);
+ bridge.session.mockResolvedValue({data:{session:{user:{id:'other-owner'}}}});
+ await expect(combined()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+ bridge.session.mockResolvedValue({data:{session:{user:{id:'owner'}}}});
+ await expect(combined()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+});
+
+it('revokes ordinary combined capability on a newer failed workspace read and ignores a stale positive response',async()=>{
+ const submit=()=>api.saveDailySellerWithReceipt!({bill:{organizationId:'cp26-race'},receipt:{}});
+ let release!:(value:unknown)=>void;
+ bridge.request.mockImplementationOnce(()=>new Promise(r=>{release=r}));
+ const old=api.loadWorkspace('cp26-race');
+ await vi.waitFor(()=>expect(release).toBeTypeOf('function'));
+ bridge.request.mockRejectedValueOnce(Error('unavailable'));
+ await expect(api.loadWorkspace('cp26-race')).rejects.toThrow();
+ release({organization:{id:'cp26-race'},serviceCapabilities:{sellerAtomicSaveV1:true}});
+ await old;
+ await expect(submit()).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+ expect(bridge.request).toHaveBeenCalledTimes(2);
+});
+
+
+it('does not dispatch a combined write if a newer workspace read revokes capability during hashing',async()=>{
+ const org='cp26-digest-race';
+ bridge.request.mockResolvedValueOnce({organization:{id:org},serviceCapabilities:{sellerAtomicSaveV1:true}});
+ await api.loadWorkspace(org);
+ const original=crypto.subtle.digest.bind(crypto.subtle);
+ let release!:()=>void;
+ const spy=vi.spyOn(crypto.subtle,'digest').mockImplementationOnce((...args)=>new Promise(resolve=>{release=()=>{void original(...args).then(resolve)}}));
+ try{
+  const pending=api.saveDailySellerWithReceipt!({bill:{organizationId:org},receipt:{}});
+  await vi.waitFor(()=>expect(release).toBeTypeOf('function'));
+  bridge.request.mockResolvedValueOnce({organization:{id:org}});
+  await api.loadWorkspace(org);
+  release();
+  await expect(pending).rejects.toMatchObject({code:'SELLER_COMBINED_NOT_AVAILABLE'});
+  expect(bridge.request).toHaveBeenCalledTimes(2);
+ }finally{spy.mockRestore();}
+});

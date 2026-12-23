@@ -373,3 +373,15 @@ it('hides only exact pending copies of a posted Seller sale, not unsent edits or
   expect(sellerWorkingRecordMatchesPosted(workspace,{...pending,...diff})).toBe(false)
  }
 })
+
+it('one-save recovery never creates an outbox or replaces an unresolved legacy operation', async () => {
+ const f = await fixture()
+ const legacy = await f.store.listPendingOutbox(f.scope)
+ const row = {...f.row, dispatchQuantity:'12'}
+ await expect(f.store.stageSellerRow(f.scope, f.record.occurredAt, row, 'RECOVERY_ONLY')).rejects.toThrow('SELLER_LEGACY_RECOVERY_REQUIRED')
+ expect(await f.store.loadSellerRows(f.scope, f.record.occurredAt)).toEqual([f.record])
+ expect(await f.store.listPendingOutbox(f.scope)).toEqual(legacy)
+ await f.store.stageSellerRow(f.scope, '2026-11-17', row, 'RECOVERY_ONLY')
+ expect(await f.store.loadSellerRows(f.scope, '2026-11-17')).toMatchObject([{ row, syncState:'LOCAL_SAVED' }])
+ expect(await f.store.listPendingOutbox(f.scope)).toEqual(legacy)
+})

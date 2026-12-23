@@ -91,3 +91,18 @@ it('exports the earliest applicable date when the owner has no lower bound',asyn
   from:'13/12/26',to:'16/12/26',
  }), 'pdf',undefined))
 })
+
+it('restores earlier posted rows on widening the date range without counting the previous receipt twice', () => {
+ const dataset:Dataset={...source,rows:[
+  {...base,id:'dec19-bill',date:'2026-12-19',kind:'POSTED',reference:'B19',amount:'255100'},
+  {...base,id:'dec19-payment',date:'2026-12-19',kind:'payment',reference:'P19',amount:'-50000'},
+  {...base,id:'dec21-bill',date:'2026-12-21',kind:'POSTED',reference:'B21',amount:'250200'},
+ ]}
+ const renderLedger=(from:string)=><LotteryRelayLedger dataset={dataset} through="2026-12-21" language="en" owner={{from}}/>
+ const {rerender}=render(renderLedger('2026-12-21'))
+ expect(screen.queryByRole('button',{name:'19/12/26'})).toBeNull()
+ expect(screen.getByRole('button',{name:'21/12/26'}).closest('tr')).toHaveTextContent('₹4,553.00')
+ rerender(renderLedger('2026-12-15'))
+ expect(screen.getByRole('button',{name:'19/12/26'}).closest('tr')).toHaveTextContent(/₹2,551\.00.*₹500\.00.*₹2,051\.00/u)
+ expect(screen.getByRole('button',{name:'21/12/26'}).closest('tr')).toHaveTextContent('₹4,553.00')
+})

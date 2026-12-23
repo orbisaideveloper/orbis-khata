@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { suites } from './evidence.mjs'
+import { validKhataDatabaseRegistration } from './database-register.mjs'
 import { checkAndroidRegister } from './android-register.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL('./' + name, import.meta.url), 'utf8'))
@@ -9,7 +10,7 @@ const android = read('../../tests/registry/android-acceptance.json')
 const khata = read('khata-database-cases.json')
 const database = [...read('database-cases.json'), ...khata]
 for (const item of khata) {
-  if (!item.title || !existsSync(item.spec) || !['khata-production.json','relay-policy.json','party-sharing-policy.json','lottery-row-storage.json'].includes(item.evidence)) {
+  if (!validKhataDatabaseRegistration(item, existsSync)) {
     throw new Error('Invalid Khata database registration for ' + item.id)
   }
 }

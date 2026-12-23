@@ -45,6 +45,8 @@ jobs:
       VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL || 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-data' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -63,6 +65,8 @@ jobs:
       - name: Prepare runner report directory
         run: mkdir -p "$HOME/storage/downloads"
       - run: npm ci --include=optional
+      - name: Populated host migration gate before Android build
+        run: node scripts/oqe/upgrade-matrix.mjs "$RUNNER_TEMP/upgrade.json"
       - run: python3 scripts/khata-selftest.py
       - run: python3 scripts/khata-native-symbols-test.py
       - run: npm test -- src/native src/PwaStatus.test.tsx src/auth/AccountForm.test.tsx src/billing/BillShare.test.tsx src/accounting/ledger-export.test.ts src/accounting/ledger-download.test.ts

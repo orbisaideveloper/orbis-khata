@@ -1,3 +1,5 @@
+import { isAcceptedQaLink, QA_DISCOVERY_ID } from '../customer-view/relay/qa-binding';
+import { relayCommand, sameScope, type Link, type RelayCommand } from '../customer-view/relay/model';
 import type { ShareCommand } from '../customer-view/contract';
 import { authClient } from '../auth/client';
 import { androidLocalFirst } from '../native-local/route';
@@ -21,6 +23,8 @@ function workspaceFailureStage(stage: WorkspaceDiagnostic['stage'], cause: unkno
         'name' in cause && cause.name === 'TimeoutError') return 'timeout';
     return stage;
 }
+
+export type RelayPhase = "session" | "session-ready" | "request" | "response-headers" | "response-body" | "validated";
 
 const responseCharacterLimit = 2_000_000;
 const exportDecodeBlockBytes = 64 * 1024;
@@ -63,13 +67,16 @@ async function readLotteryExportText(response: Response) {
 }
 
 function readDataResponseText(response: Response, operation: string) {
-    return operation === 'lottery-export' ? readLotteryExportText(response) : response.text();
+    return operation === 'lottery-export' || operation === 'customer-relay' ? readLotteryExportText(response) : response.text();
 }
 
 export function createKhataDataClient(options: {
     url: string;
     token: () => Promise<string | null>;
     fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
+    relayPhase?: (phase: RelayPhase) => void;
+    beforeSend?: () => void;
 }) {
     const endpoint = new URL(options.url);
     if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
@@ -86,25 +93,50 @@ export function createKhataDataClient(options: {
         let stage: WorkspaceDiagnostic['stage'] = 'fetch';
         let response: Response | undefined;
         let decodedChars: number | null = null;
+        // Keep the original transport deadline on every ordinary product request.
+        // A caller-controlled diagnostic composes its own cancellation without
+        // replacing the ordinary request's established signal contract.
+        const deadline = AbortSignal.timeout(15000);
+        const controller = options.signal ? new AbortController() : null;
+        const transportSignal = controller?.signal ?? deadline;
+        const abort = () => controller?.abort(options.signal?.reason);
+        const expire = () => controller?.abort(deadline.reason);
+        if(controller){
+            options.signal?.addEventListener('abort', abort, {once:true});
+            deadline.addEventListener('abort', expire, {once:true});
+            if(options.signal?.aborted) abort();
+            else if(deadline.aborted) expire();
+        }
         try {
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('request');
+            options.beforeSend?.();
             response = await (options.fetchImpl ?? fetch)(target.href, {
-                method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000),
+                method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store', signal: transportSignal,
                 headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
                 body: JSON.stringify({ version: 'orbis.khata.data.v1', operation, input }),
             });
             stage = 'body';
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('response-headers');
             const text = await readDataResponseText(response, operation);
+            transportSignal.throwIfAborted();
+            if(operation==='customer-relay')options.relayPhase?.('response-body');
             decodedChars = text.length;
             stage = 'size';
             if (text.length > responseCharacterLimit) {
                 throw new Error('KHATA_DATA_RESPONSE_INVALID');
             }
             stage = 'json';
-            const value = JSON.parse(text) as {
-                data: T;
-                code?: string;
-                reason?: string;
-            };
+            let value: { data: T; code?: string; reason?: string };
+            try {
+                value = JSON.parse(text);
+                if(operation==='customer-relay' && (!value || typeof value!=='object' || Array.isArray(value)))
+                    throw new SyntaxError('KHATA_DATA_RESPONSE_INVALID');
+            } catch(error) {
+                if(operation==='customer-relay')throw Object.assign(new Error('KHATA_DATA_RESPONSE_INVALID'),{status:response.status});
+                throw error;
+            }
             if (!response.ok) {
                 stage = 'http';
                 const error = new Error('KHATA_DATA_REQUEST_FAILED') as Error & {
@@ -122,12 +154,15 @@ export function createKhataDataClient(options: {
                 stage = failure.stage;
                 throw failure.error;
             }
+            if(operation==='customer-relay')options.relayPhase?.('validated');
             return value.data;
         } catch (cause) {
             if (!workspace) throw cause;
             const error = cause instanceof Error ? cause : new Error('LOTTERY_UNAVAILABLE');
             const failureStage = workspaceFailureStage(stage, cause);
             throw Object.assign(error, { workspaceDiagnostic: workspaceDiagnostic(startedAt, failureStage, response, decodedChars) });
+        } finally {
+            options.signal?.removeEventListener('abort', abort); deadline.removeEventListener('abort', expire);
         }
     }
     async function request<T>(operation:string,input:unknown):Promise<T>{
@@ -156,7 +191,9 @@ export async function requestKhata<T>(operation: string, input: unknown): Promis
     return requestRemoteKhata<T>(operation, input);
 }
 
+// This additional restriction is compiled only into the diagnostic Android bundle.
 function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
+    if (import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst()) return Promise.reject(new Error('KHATA_QA_CLOUD_BOOK_BLOCKED'));
     const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     const client = authClient;
     if (!url || !client) {
@@ -165,15 +202,54 @@ function requestRemoteKhata<T>(operation: string, input: unknown): Promise<T> {
     if(!liveClient||liveUrl!==url){liveUrl=url;liveClient=createKhataDataClient({url,token:()=>client.central.accessToken()});}
     return liveClient<T>(operation,input);
 }
-async function accountGateway(actor: string) {
+/** Bind the initiated Lottery owner to the exact verified transport token.
+ * A later account or workspace switch must not dispatch a pending financial write.
+ */
+export async function requestOwnerBoundLottery<T>(actor: string, input: unknown, beforeDispatch: () => void): Promise<T> {
+    if (androidLocalFirst()) {
+        const runtime = await import('../native-local/runtime');
+        if (runtime.nativeLocalActor() !== actor) throw new Error('AUTH_REQUIRED');
+        beforeDispatch();
+        return runtime.nativeLocalRequest<T>('lottery', input);
+    }
+    if (import.meta.env.DEV && import.meta.env.VITE_KHATA_DEMO === 'true') {
+        beforeDispatch();
+        return (await import('../demo/store')).demoRequest<T>('lottery', input);
+    }
     const url = import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
+    const client = authClient;
+    if (!url || !client) throw new Error('KHATA_DATA_NOT_CONFIGURED');
+    const session = await client.auth.getRelaySession();
+    const verified = session.data.session;
+    if (session.error || verified?.user.id !== actor || !verified.access_token) throw new Error('AUTH_REQUIRED');
+    const token = verified.access_token;
+    return createKhataDataClient({url,token:async()=>token,beforeSend:()=>{
+        const current=client.central.snapshot();
+        if(current?.customer.orbisIdentityId!==actor||current.accessToken!==token)throw new Error('AUTH_REQUIRED');
+        beforeDispatch();
+    }})<T>('lottery',input);
+}
+async function accountGateway(actor: string, usage?: 'statement-relay', control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}) {
+    const qaRelayOnly = import.meta.env.VITE_KHATA_QA_CENTRE === 'true' && androidLocalFirst();
+    if (qaRelayOnly && usage !== 'statement-relay') throw new Error('KHATA_QA_CLOUD_BOOK_BLOCKED');
+    const url = qaRelayOnly
+        ? import.meta.env.VITE_KHATA_QA_STATEMENT_URL
+        : import.meta.env.VITE_KHATA_DATA_URL as string | undefined;
     if (!url) throw new Error('KHATA_DATA_NOT_CONFIGURED');
-    const session = await authClient?.auth.getSession();
+    if (qaRelayOnly && url !== 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-test-relay') {
+        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    }
+    control?.signal?.throwIfAborted();
+    control?.phase?.('session');
+    const session = await (usage==='statement-relay' ? authClient?.auth.getRelaySession() : authClient?.auth.getSession());
+    // A timed-out discovery must never issue a late request after session restore.
+    control?.signal?.throwIfAborted();
+    control?.phase?.('session-ready');
     const verified = session?.data.session;
     if (session?.error || verified?.user.id !== actor || !verified.access_token) {
         throw new Error('AUTH_REQUIRED');
     }
-    return createKhataDataClient({ url, token: async () => verified.access_token });
+    return createKhataDataClient({ url, token: async () => verified.access_token, signal:control?.signal, relayPhase: control?.phase });
 }
 
 export async function requestOnlineDailyLedger<T>(actor: string, input: unknown): Promise<T> {
@@ -189,7 +265,7 @@ export async function requestOnlineDailyLedger<T>(actor: string, input: unknown)
 }
 
 export async function requestOnlineCustomerView<T>(actor: string, command: ShareCommand): Promise<T> {
-    if (!['list', 'statement', 'accept', 'decline'].includes(command.action)) {
+    if (!['list', 'statement', 'recent-statement', 'accept', 'decline'].includes(command.action)) {
         throw new Error('KHATA_CUSTOMER_ACTION_INVALID');
     }
     return (await accountGateway(actor))<T>('party-sharing', command);
@@ -239,6 +315,24 @@ export function rejected(error: unknown): boolean {
 export async function expenseReport(company: string, from: string, to: string, offset: number): Promise<import('./expense-model').ExpenseReport> { return requestKhata('expense-report', { company, from, to, offset }); }
 export async function postExpense(command: import('./expense-model').ExpenseCommand): Promise<void> { await requestKhata('expense-post', command); }
 
-export async function requestStatementRelay<T>(actor: string, command: import('../customer-view/relay/model').RelayCommand): Promise<T> {
-    return (await accountGateway(actor))<T>('customer-relay', command);
+export async function requestStatementRelay<T>(actor: string, command: RelayCommand, control?: {signal?:AbortSignal;phase?:(phase:RelayPhase)=>void}): Promise<T> {
+    if (import.meta.env.VITE_KHATA_QA_CENTRE !== 'true' || !androidLocalFirst()) return (await accountGateway(actor,'statement-relay',control))<T>('customer-relay', command);
+    if (!relayCommand(command) || command.action === 'invite' || command.action === 'accept' || command.action === 'revoke') {
+        throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    }
+    const request = await accountGateway(actor, 'statement-relay',control);
+    const rows = await request<unknown>('customer-relay', { action: 'list-scoped', id: QA_DISCOVERY_ID });
+    if (!Array.isArray(rows) || rows.length !== 1 || !isAcceptedQaLink(rows[0])) {
+        throw new Error('KHATA_QA_RELAY_RESPONSE_INVALID');
+    }
+    const link = rows[0];
+    if (command.action === 'list') return rows as T;
+    if (!qaCommandAllowed(command, link)) throw new Error('KHATA_QA_RELAY_SCOPE_BLOCKED');
+    return request<T>('customer-relay', { ...command, action: command.action + '-scoped' });
+}
+function qaCommandAllowed(command: RelayCommand, link: Link) {
+    if (command.action === 'list' || command.id !== link.id) return false;
+    return link.outgoing
+        ? command.action === 'publish' && sameScope(command.patch.scope, link)
+        : command.action === 'pull' || command.action === 'ack' || command.action === 'resync';
 }

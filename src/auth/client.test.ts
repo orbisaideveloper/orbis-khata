@@ -53,3 +53,23 @@ describe('central-only Khata customer account', () => {
     expect((await account.auth.resetPasswordForEmail('a@example.test', { redirectTo: 'https://khata.example.test' })).error?.code).toBe('CENTRAL_ACCOUNT_UNAVAILABLE')
   })
 })
+
+it('reuses only an already verified central relay session and does not add a cold session roundtrip',async()=>{
+ const {account,fetchImpl}=setup([response])
+ await account.auth.signInWithPassword({email:'a@example.test',password:'password'})
+ expect((await account.auth.getRelaySession()).data.session?.user.id).toBe(customer.orbisIdentityId)
+ expect((await account.auth.getRelaySession()).data.session?.access_token).toBe('central.access')
+ expect(fetchImpl).toHaveBeenCalledTimes(1)
+})
+it('joins expired credential refresh and never returns a stale relay session after logout',async()=>{
+ const expiring={...response,session:{...response.session,expiresIn:1}}
+ const {account,fetchImpl}=setup([expiring])
+ await account.auth.signInWithPassword({email:'a@example.test',password:'password'})
+ let complete!:(value:Response)=>void
+ fetchImpl.mockReturnValueOnce(new Promise(resolve=>{complete=resolve})).mockResolvedValueOnce(Response.json({}))
+ const pending=account.auth.getRelaySession()
+ await account.auth.signOut({scope:'local'})
+ complete(Response.json(response))
+ expect((await pending).data.session).toBeNull()
+ expect((await account.auth.getRelaySession()).data.session).toBeNull()
+})

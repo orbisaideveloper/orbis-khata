@@ -1,4 +1,4 @@
-import type { RecoveryMode } from './seller-recovery';
+import { usesPhoneSellerRecovery, type RecoveryMode } from './seller-recovery';
 import type { RecoverySale, SellerRecoverySnapshot } from './seller-recovery-contract';
 import { SellerRecoveryActions } from './SellerRecoveryActions';
 import { useEffect, useRef, useState } from 'react';
@@ -35,6 +35,7 @@ function describeSellerSyncFailure(reason: string, text: SyncText): string {
 
 /** Displays local recovery data; never deletes or automatically resubmits a financial write. */
 export function LotterySyncDetails({ label, records, workspace, warning, onReview, readFailure, onRecover, onInspect, deviceLocal = false }: Props) {
+  const phoneRecovery = usesPhoneSellerRecovery();
   const [result, setResult] = useState('');
   const [open, setOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -109,14 +110,20 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
         {deviceLocal && workspace?.sales?.some(sale => sale.status === 'POSTED' && sale.partyId === record.partyId &&
           accountingBusinessDate(sale.occurredAt) === accountingBusinessDate(record.occurredAt)) &&
           <p>{text('এই তারিখের পোস্ট করা বিল লেজারে আছে। অপেক্ষমাণ কপিটি নতুন বিল বা পেমেন্ট নয়।', 'इस तारीख का पोस्ट किया हुआ बिल लेजर में है। प्रतीक्षा वाली प्रति कोई नया बिल या भुगतान नहीं है।', 'A posted bill for this date is in the ledger. The pending copy is not another bill or payment.')}</p>}
-        {!deviceLocal && onRecover && <SellerRecoveryActions inspect={onInspect} record={record} recover={onRecover} onComplete={setResult}/>}
+        {!deviceLocal && onRecover && <SellerRecoveryActions inspect={onInspect} localOnly={phoneRecovery} record={record} recover={onRecover} onComplete={setResult}/>}
         {onReview && <button type="button" className="lottery-sync-review" disabled={reviewing} onClick={async () => { setReviewing(true); try { if (await onReview(record)) setOpen(false); else setReviewBlocked(true); } catch { setReviewBlocked(true); } finally { setReviewing(false); } }}>{text('এন্ট্রি খুলে যাচাই করুন', 'एंट्री खोलकर जाँचें', 'Review entry')}</button>}
       </li>)}</ul>}
       {reviewBlocked && <output>{text("বর্তমান এন্ট্রির সেভ শেষ করে আবার চেষ্টা করুন।", "मौजूदा एंट्री सेव करके फिर कोशिश करें।", "Finish saving the current entry before opening another date.")}</output>}
-      {result && <output>{result === 'confirmed'
+      {result && <output>{phoneRecovery
+        ? result === 'confirmed'
+          ? text('ফোনের লেজারে বিল আগেই সেভ ছিল। দ্বিতীয়বার সেভ হয়নি।','बिल फ़ोन लेजर में पहले से था। फिर सेव नहीं हुआ।','The phone ledger already contained this bill. It was not posted again.')
+          : text('পুরোনো কাজের কপি আর্কাইভ হয়েছে। ফোনের লেজার বা পেমেন্ট বদলায়নি।','पुरानी कार्य प्रति संग्रहित है। फ़ोन का लेजर या भुगतान नहीं बदला।','The older working copy was archived. Phone ledger and receipts are unchanged.')
+        : result === 'confirmed'
         ? text('সার্ভারে এন্ট্রি নিশ্চিত হয়েছে। পুনরায় পোস্ট হয়নি।', 'सर्वर पर एंट्री की पुष्टि हुई। दोबारा पोस्ट नहीं हुई।', 'The server entry is confirmed. No duplicate was posted.')
         : text('অপেক্ষমান কপি বাদ দেওয়া হয়েছে; recovery copy আছে। সার্ভারের হিসাব রাখা হয়েছে।', 'स्थानीय बदलाव हटे; रिकवरी कॉपी है। सर्वर का हिसाब सुरक्षित है।', 'Pending changes were discarded; a recovery copy is kept. Server accounting is unchanged.')}</output>}
-      <p className="lottery-sync-help">{text('তথ্য মুছে ফেলা হয়নি। এন্ট্রি খুললে বিলের অটোসেভ আবার চেষ্টা করতে পারে। পেমেন্ট নিজে থেকে পাঠানো হবে না।', 'डेटा नहीं मिटाया गया। एंट्री खोलने पर बिल का ऑटोसेव फिर कोशिश कर सकता है। भुगतान अपने आप नहीं भेजा जाएगा।', 'Your local entry is preserved. Opening it can retry the existing bill autosave. Payments are never submitted automatically.')}</p>
+      <p className="lottery-sync-help">{phoneRecovery
+        ? text('এটি ফোনের পুরোনো কাজের কপি, Customer View ডেলিভারি নয়। কোনো অটোসেভ হবে না।','यह फ़ोन की पुरानी कार्य प्रति है, Customer View डिलीवरी नहीं। ऑटोसेव नहीं होगा।','This is a legacy phone working copy, not Customer View delivery. Nothing posts automatically.')
+        : text('তথ্য মুছে ফেলা হয়নি। এন্ট্রি খুললে বিলের অটোসেভ আবার চেষ্টা করতে পারে। পেমেন্ট নিজে থেকে পাঠানো হবে না।', 'डेटा नहीं मिटाया गया। एंट्री खोलने पर बिल का ऑटोसेव फिर कोशिश कर सकता है। भुगतान अपने आप नहीं भेजा जाएगा।', 'Your local entry is preserved. Opening it can retry the existing bill autosave. Payments are never submitted automatically.')}</p>
     </dialog>, document.body)}
   </>;
 }

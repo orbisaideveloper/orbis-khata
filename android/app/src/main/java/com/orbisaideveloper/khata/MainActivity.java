@@ -24,12 +24,14 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbisDocumentOpen.class);
         registerPlugin(OrbisLotteryPdf.class);
         super.onCreate(savedInstanceState);
-        playUpdates = new PlayUpdates(this, registerForActivityResult(
-            new ActivityResultContracts.StartIntentSenderForResult(), result -> {
-                if (result.getResultCode() == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
-                    playUpdates.reportPlayFailure();
-                }
-            }));
+        if ("com.orbisaideveloper.khata".equals(getPackageName())) {
+            playUpdates = new PlayUpdates(this, registerForActivityResult(
+                new ActivityResultContracts.StartIntentSenderForResult(), result -> {
+                    if (result.getResultCode() == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {
+                        playUpdates.reportPlayFailure();
+                    }
+                }));
+        }
         // This listener owns system-bar and IME insets. Capacitor SystemBars inset handling is disabled.
         View content = findViewById(android.R.id.content);
         content.setBackgroundColor(Color.rgb(248, 250, 252));
@@ -66,12 +68,12 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
-        playUpdates.resume();
+        if (playUpdates != null) playUpdates.resume();
     }
 
     @Override
     public void onPause() {
-        playUpdates.pause();
+        if (playUpdates != null) playUpdates.pause();
         super.onPause();
     }
 }

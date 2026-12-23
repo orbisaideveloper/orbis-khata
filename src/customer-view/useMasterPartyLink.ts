@@ -30,10 +30,39 @@ async function sendMasterInvite({ actor, name, context, organization, party, rec
 function invalidMasterInvite(ready: boolean, draft: string, native: boolean, actor?: string, name?: string, context?: NativeLinkContext) {
     return !ready || !displayIdentity.test(draft) || (native && (!actor || !name?.trim() || !context?.companyName));
 }
+type QaLookupFailure = 'session'|'binding'|'config'|'response'|'transport'|'http'|'unknown';
+export function classifyQaLookupFailure(cause: unknown): QaLookupFailure {
+    if (!(cause instanceof Error)) return 'unknown';
+    const {code,status}=cause as Error & {code?: unknown;status?: unknown};
+    if (cause.message==='AUTH_REQUIRED' || code==='KHATA_LOGIN_REQUIRED' || status===401) return 'session';
+    if (code==='SHARE_NOT_AVAILABLE' && status===403) return 'binding';
+    if (cause.message==='KHATA_DATA_NOT_CONFIGURED' || cause.message==='KHATA_QA_RELAY_SCOPE_BLOCKED') return 'config';
+    if (cause instanceof SyntaxError || cause.message==='KHATA_DATA_RESPONSE_INVALID' ||
+        cause.message==='KHATA_QA_RELAY_RESPONSE_INVALID') return 'response';
+    if (typeof status==='number' && Number.isInteger(status) && status>=400 && status<=599) return 'http';
+    if (cause instanceof TypeError || cause.name==='AbortError' || cause.name==='TimeoutError') return 'transport';
+    return 'unknown';
+}
+/** A bounded HTTP status and fixed phase label only; no provider payload or raw SQLSTATE. */
+export function qaLookupHttpEvidence(cause: unknown): string|null {
+    if (!(cause instanceof Error)) return null;
+    const {status,code}=cause as Error & {status?:unknown;code?:unknown};
+    if(typeof status!=='number'||!Number.isInteger(status)||status<400||status>599)return null;
+    const phase=status===401?'session-rejected':
+      status===403&&code==='SHARE_NOT_AVAILABLE'?'approved-binding-denied':
+      status===403&&code==='KHATA_ORIGIN_DENIED'?'origin-denied':
+      status===400&&code==='KHATA_INPUT_INVALID'?'request-rejected':
+      status===422&&typeof code==='string'&&/^(?:22|23|28|42|P0)[A-Z0-9]{3}$/u.test(code)?'service-operation-rejected':
+      status===429&&code==='KHATA_RATE_LIMITED'?'rate-limited':
+      status===503&&code==='KHATA_DATA_UNAVAILABLE'?'service-unavailable':'unclassified-response';
+    return 'HTTP '+status+' · '+phase;
+}
 export function useMasterPartyLink(organization: string, context?: NativeLinkContext) {
     const native = androidLocalFirst();
+    const existingOnly = native && import.meta.env.VITE_KHATA_QA_CENTRE === 'true';
     const actor = native ? context?.actor : undefined;
     const [links, setLinks] = useState<MasterShare[]>([]), [party, setParty] = useState(''), [draftIntent, setDraftIntent] = useState({ recipient: '', version: 0 }), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(false), [confirm, setConfirm] = useState<MasterShare | null>(null);
+    const [qaLookupFailure,setQaLookupFailure]=useState<{phase:QaLookupFailure;http:string|null}|null>(null);
     const generation = useRef(0), operation = useRef<{
         signature: string;
         id: string;
@@ -77,21 +106,24 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
         setLinks([]);
         setReady(false);
         setError(false);
+        setQaLookupFailure(null);
         setConfirm(null);
         operation.current = null;
         try {
             await load(version);
         }
-        catch {
+        catch(cause) {
             if (version === generation.current) {
                 setError(true);
+                if(existingOnly)setQaLookupFailure({phase:classifyQaLookupFailure(cause),http:qaLookupHttpEvidence(cause)});
             }
         }
-    }, [actor, load, native, organization, setDraft]);
+    }, [actor, load, native, organization, setDraft, existingOnly]);
     async function save(id: string, name?: string) {
         if (activeOrganization.current !== organization || (draft && draftIntent.version !== generation.current)) {
             return false;
         }
+        if (existingOnly) return true;
         // A previously submitted profile handler may resume after its render is stale.
         // Consume the exact draft before releasing the pending gate, not on React commit.
         if (currentDraft.current !== draftIntent) {
@@ -139,7 +171,7 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
         }
     }
     async function revoke() {
-        if (!confirm || pending.current || activeOrganization.current !== organization) {
+        if (existingOnly || !confirm || pending.current || activeOrganization.current !== organization) {
             return;
         }
         const version = generation.current;
@@ -164,6 +196,6 @@ export function useMasterPartyLink(organization: string, context?: NativeLinkCon
             setBusy(false);
         }
     }
-    return { available: !native || Boolean(actor), active, draft, setDraft, ready, busy, error, confirm, setConfirm, select, save, revoke, valid: !draft.trim() || (ready && displayIdentity.test(draft)) };
+    return { available: !native || Boolean(actor), existingOnly, qaLookupFailure, active, draft, setDraft, ready, busy, error, confirm, setConfirm, select, save, revoke, valid: !draft.trim() || (ready && displayIdentity.test(draft)) };
 }
 export type MasterLink = ReturnType<typeof useMasterPartyLink>;

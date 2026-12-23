@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
+import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,review,groupHistory} from './upgrade-matrix.mjs'
+const tree=sha=>execFileSync('git',['rev-parse',sha+'^{tree}'],{encoding:'utf8'}).trim()
+test('schema, codec, journal, identity and new storage paths demand evidence',()=>{
+  for(const path of ['src/local-db/sqlite-schema.ts','src/native-local/runtime.ts','src/sync/financial-backup.ts',
+    'src/demo/store.ts','src/daily-ledger/repository.ts','src/lottery/new-storage.ts',
+    'android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataKeyBridge.java']){
+    assert.throws(()=>review([path]),/Persistence change/)
+  }
+  review(['docs/PROJECT_STATUS.md','tests/lottery/host-populated-upgrade.test.ts'])
+})
+test('missing history cannot count as a tested legacy format',()=>{
+  assert.throws(()=>groupHistory({}),/Incomplete/)
+  const missing=Object.fromEntries(Array.from({length:505},(_,i)=>[String(i),Array(11).fill(null)]))
+  assert.throws(()=>groupHistory(missing),/Missing epoch/)
+})
+test('missing rollback, duplicate baseline, stale tree and inflated hardware claims fail closed',()=>{
+  const rows=[play32,cp28].map(baseline=>({baseline,baselineTree:tree(baseline),candidate:cp28,tree:tree(cp28),
+    scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',status:'PASS',phases:['seed','verify','rollback'],
+    rollbackSourceReadback:true,signedAndroid:'NOT_VERIFIED',isolatedSynthetic:true}))
+  const check=data=>checkJourneys(data,cp28,rows[0].tree)
+  check(rows)
+  for(const delta of [{phases:['seed','verify']},{tree:'stale'},{status:'SKIP'},{signedAndroid:'PASS'},
+    {rollbackSourceReadback:false},{baselineTree:''},{candidate:'wrong'},{isolatedSynthetic:false}]){
+    assert.throws(()=>check([{...rows[0],...delta},rows[1]]))
+  }
+  assert.throws(()=>check([]))
+  assert.throws(()=>check([rows[0],rows[0]]))
+})
+test('same executable is required by local, Quality and ordinary Android before build',()=>{
+  const command='scripts/oqe/upgrade-matrix.mjs'
+  for(const [path,before] of [['scripts/oqe/run-local.mjs',"'feature-map'"],
+    ['.github/workflows/quality.yml','npm run lint'],['.github/workflows/android.yml','python3 scripts/khata.py test android']]){
+    const text=readFileSync(path,'utf8')
+    assert.ok(text.includes(command)&&text.indexOf(command)<text.indexOf(before))
+    if(path.endsWith('.yml'))assert.match(text,/fetch-depth: 0/)
+  }
+  assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('tests/lottery/host-populated-upgrade.test.ts'))
+})
+
+test('absent receipt and incomplete adapter execution fail even with a successful process exit',()=>{
+  assert.throws(()=>verifyUpgrade('missing-host-'+process.pid+'.json',cp28,tree(cp28)),/ENOENT/)
+  assert.throws(()=>checkResults([]))
+  assert.throws(()=>checkResults(Array(5).fill({source:cp28,sqlite:'PASS',archiveCodec:'PASS'})))
+})
+
+test('Main accepts only pinned histories and rejects missing, substituted and unrelated sources',async()=>{
+  const {requireHistory}=await import('./upgrade-matrix.mjs')
+  for(const base of [play32,cp28]){
+    requireHistory(base,'HEAD')
+    assert.throws(()=>requireHistory(base,cp28))
+    assert.throws(()=>requireHistory(base,'HEAD',()=>{throw Error('missing history')}),/missing history/)
+    assert.throws(()=>requireHistory(base,'HEAD',()=> '0'.repeat(40)),/strictly equal/)
+  }
+  assert.throws(()=>requireHistory('0'.repeat(40),'HEAD'),/Unreviewed/)
+})

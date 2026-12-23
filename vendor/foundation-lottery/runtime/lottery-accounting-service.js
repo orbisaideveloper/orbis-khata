@@ -193,6 +193,26 @@ function optionalSyncVersion(value, field = "expectedVersion") {
   return Number(parsed);
 }
 
+function stockistRevisionExpectation(value) {
+  if (value === undefined) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).length !== 2 || !Object.hasOwn(value, "id") ||
+      !Object.hasOwn(value, "version") ||
+      (value.id !== null && (typeof value.id !== "string" || !value.id.trim() || value.id.length > 256)) ||
+      !Number.isSafeInteger(value.version) || value.version < 0 ||
+      (value.id === null && value.version !== 0)) {
+    throw accountingError("INVALID_STOCKIST_REVISION", "expectedStockistRevision");
+  }
+  return value;
+}
+
+function assertStockistRevision(expected, entry) {
+  if (expected && (expected.id !== (entry?.id ?? null) ||
+      expected.version !== (entry?.correctionVersion ?? 0))) {
+    throw accountingError("STOCKIST_CORRECTION_CONFLICT", "expectedStockistRevision");
+  }
+}
+
 function sellerSyncMetadata(input) {
   const operationId =
     input?.operationId === undefined ||
@@ -1586,6 +1606,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
   }
 
   async function saveDailyStockistEntry(input, actorAdminId) {
+    const expected = stockistRevisionExpectation(input?.expectedStockistRevision);
     const organizationId = requiredText(input?.organizationId, "organizationId");
     const partyId = requiredText(input?.partyId, "partyId");
     const occurredAt = optionalDate(input?.occurredAt, "occurredAt", now());
@@ -1661,6 +1682,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
           businessDateKey(entry.occurredAt) === entryDate &&
           !wasVoided(corrections, "STOCKIST_ENTRY", entry.id),
       );
+      assertStockistRevision(expected, existing);
       const existingDaily = dailyEntries.find(
         (entry) =>
           entry.partyId === partyId &&

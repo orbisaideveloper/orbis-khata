@@ -1,0 +1,141 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+const androidAcceptance=JSON.parse(readFileSync(new URL('../tests/registry/android-acceptance.json',import.meta.url),'utf8')) as {cases:{id:string}[]}
+// Registry is the independent expected contract; the real runner must execute every mapped oracle.
+const expectedOracleIds=androidAcceptance.cases.filter(row=>row.id.startsWith('KH-AND-OQE-ORACLE-')).map(row=>row.id)
+const harness='/e2e-central/fixtures/qa-components.html'
+const historyKey='orbis.khata.test-only.fixture-history.v1'
+
+async function qualityBridge(page: Page) {
+  // Deliberate bridge boundary double only. The real React component and fixture runner execute in Chromium.
+  await page.route('**/src/quality-centre/build-info.ts*', route=>route.fulfill({
+    contentType:'application/javascript',body:'export async function readQualityBuildInfo(){return {packageId:"com.orbisaideveloper.khata.tablettest",apiLevel:35}}; export async function readQualityMetrics(){return null}; export function describeQualityMetrics(){return {status:"UNAVAILABLE"}}',
+  }))
+  await page.goto(harness+'?mode=quality')
+  await page.getByRole('button',{name:'Quality Centre'}).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.locator('details')).not.toHaveAttribute('open','')
+}
+async function report(page:Page) {
+  const field=page.getByLabel('Diagnostic report')
+  await expect(field).toBeVisible()
+  return JSON.parse(await field.inputValue())
+}
+
+test('QA quality panel retains real fixture history, copies report and resets only confirmed QA data',async({page,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write'])
+  await qualityBridge(page)
+  await page.evaluate(()=>localStorage.setItem('unrelated-account-marker','preserve'))
+  await page.getByRole('button',{name:'Run all tests'}).click()
+  const first=await report(page)
+  expect(first.result.fixtureStatus).toBe('PASS')
+  expect(first.result.results).toHaveLength(10)
+  expect(new Set(expectedOracleIds).size).toBe(expectedOracleIds.length)
+  expect(expectedOracleIds.length).toBeGreaterThanOrEqual(13)
+  expect(first.advancedOracle.map((row:{id:string})=>row.id)).toEqual(expectedOracleIds)
+  expect(first.advancedOracle.every((row:{verdict:string;checks:{field:string;expected:string;actual:string}[];scope:string})=>row.verdict==='PASS'&&row.checks.length>0&&row.checks.every(check=>check.field&&check.actual===check.expected)&&row.scope==='SYNTHETIC_PRODUCT_ORACLE')).toBe(true)
+  expect(first.result.coverage.cases.filter((row:{id:string;verdict:string})=>row.id.startsWith('KH-AND-OQE-ORACLE-')&&row.verdict==='PASS').map((row:{id:string})=>row.id).sort()).toEqual([...expectedOracleIds].sort())
+  expect(first.qualityGates.catalogue.implementedInApp).toBe(expectedOracleIds.length+2)
+  expect(first.qualityGates.mappingGate).toBe('PASS')
+  expect(first.result.coverage.releaseGate).toBe('FAIL')
+  expect(first.history.currentSaved).toBe(true)
+  await expect(page.getByLabel('Diagnostic report')).toHaveAttribute('readonly','')
+  const firstText=await page.getByLabel('Diagnostic report').inputValue()
+  await page.getByRole('button',{name:'Copy full report'}).click()
+  await expect(page.getByText('Report copied.')).toBeVisible()
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(firstText)
+  const downloadPromise=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Export full report'}).click()
+  const download=await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/\.json$/u)
+  expect(first.qualityGates.releaseGate).toBe('FAIL')
+  await page.getByRole('button',{name:'Close'}).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('button',{name:'Quality Centre'}).click()
+  await page.getByRole('button',{name:'Run all tests'}).click()
+  const second=await report(page)
+  expect(second.result.seed).toBeGreaterThan(first.result.seed)
+  expect(second.history.verifiedPriorRuns).toBe(1)
+  expect(second.history.advancedVerifiedPriorRuns).toBe(1)
+  expect(second.advancedOracle.map((row:{id:string})=>row.id)).toEqual(expectedOracleIds)
+  expect(second.advancedOracle.every((row:{verdict:string})=>row.verdict==='PASS')).toBe(true)
+  expect(second.history.retainedRuns).toBe(2)
+  const prior=await page.evaluate(key=>localStorage.getItem(key),historyKey)
+  page.once('dialog',dialog=>dialog.dismiss())
+  await page.getByRole('button',{name:'Reset test history only'}).click()
+  expect(await page.evaluate(key=>localStorage.getItem(key),historyKey)).toBe(prior)
+  page.once('dialog',dialog=>dialog.accept())
+  await page.getByRole('button',{name:'Reset test history only'}).click()
+  await expect(page.getByLabel('Diagnostic report')).toHaveCount(0)
+  expect(await page.evaluate(key=>localStorage.getItem(key),historyKey)).toBeNull()
+  expect(await page.evaluate(()=>localStorage.getItem('unrelated-account-marker'))).toBe('preserve')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('QA quality cancellation does not write a successful fixture receipt',async({page})=>{
+  // Hold only the runner boundary until the actual controller aborts. This avoids
+  // racing a fixed delay on slower hosts; the real runner still observes cancellation.
+  await page.route('**/src/quality-centre/khata-full-synthetic.ts*',async route=>{
+    const url=new URL(route.request().url())
+    if(url.searchParams.has('qa-real')) return route.continue()
+    url.searchParams.set('qa-real','1')
+    await route.fulfill({contentType:'application/javascript',body:
+      'import {runKhataFullSynthetic as actual} from '+JSON.stringify(url.pathname+url.search)+'; export async function runKhataFullSynthetic(...args){const signal=args[0];if(!signal)throw Error("CANCELLATION_SIGNAL_REQUIRED");if(!signal.aborted)await new Promise(resolve=>signal.addEventListener("abort",resolve,{once:true}));return actual(...args)}'})
+  })
+  await qualityBridge(page)
+  await page.getByRole('button',{name:'Run all tests'}).click()
+  await expect(page.getByRole('button',{name:'Run all tests'})).toBeDisabled()
+  await page.getByRole('button',{name:'Cancel'}).click()
+  const cancelled=await report(page)
+  expect(cancelled.history.currentSaved).toBe(false)
+  expect(cancelled.result.fixtureStatus).toBe('CANCELLED')
+  expect(await page.evaluate(key=>localStorage.getItem(key),historyKey)).toBeNull()
+})
+
+test('seller receipt controls validate split values and preserve entered amounts after failure',async({page})=>{
+  await page.goto(harness+'?mode=receipt')
+  const save=page.getByRole('button',{name:'Save receipt'})
+  await expect(save).toBeDisabled()
+  await page.getByLabel('Receipt Cash').fill('700')
+  await page.getByLabel('Receipt PWD').fill('200')
+  await save.click()
+  await expect.poll(async()=>JSON.parse(await page.getByTestId('receipt-calls').innerText())).toMatchObject([{partyId:'seller',totalAmountPaise:'90000',methodSplit:{cashPaise:'70000',pwtPaise:'20000',bankPaise:'0'}}])
+  await expect(page.getByLabel('Receipt Cash')).toHaveValue('')
+  await page.goto(harness+'?mode=receipt&fail=true')
+  await page.getByLabel('Receipt Bank').fill('1.234')
+  await expect(page.getByRole('button',{name:'Save receipt'})).toBeDisabled()
+  await page.getByLabel('Receipt Bank').fill('500')
+  await page.getByRole('button',{name:'Save receipt'}).click()
+  await expect(page.getByRole('alert')).toContainText('seller row could not be saved')
+  await expect(page.getByLabel('Receipt Bank')).toHaveValue('500')
+  await page.goto(harness+'?mode=embedded')
+  await page.getByLabel('Receipt Cash').fill('25')
+  await expect(page.getByRole('button',{name:'Save receipt'})).toHaveCount(0)
+  await expect.poll(async()=>JSON.parse(await page.getByTestId('embedded-draft').innerText()).amounts.cashPaise).toBe('25')
+  await expect(page.getByTestId('receipt-calls')).toHaveText('[]')
+})
+
+test('seller recovery controls archive only after phone verification and explicit confirmation',async({page})=>{
+  await page.goto(harness+'?mode=recovery&local=true')
+  await expect(page.getByText('Older copy and phone ledger')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Retry save'})).toHaveCount(0)
+  await page.getByRole('button',{name:'Check if already saved'}).click()
+  await expect(page.getByTestId('recovery-calls')).toHaveText('["retry"]')
+  await page.getByRole('button',{name:'Archive older working copy'}).click()
+  await expect(page.getByTestId('recovery-calls')).toHaveText('["retry"]')
+  await page.getByRole('button',{name:'Cancel'}).click()
+  await page.getByRole('button',{name:'Archive older working copy'}).click()
+  await page.getByRole('button',{name:'Confirm discard'}).click()
+  await expect(page.getByTestId('recovery-calls')).toHaveText('["retry","discard"]')
+  await expect(page.getByTestId('recovery-result')).toHaveText('discarded')
+  await page.goto(harness+'?mode=recovery&local=true&fail=true')
+  await expect(page.getByText('Could not verify the phone entry. The older copy is retained.')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Archive older working copy'})).toBeDisabled()
+  await expect(page.getByTestId('recovery-calls')).toHaveText('[]')
+  await page.goto(harness+'?mode=recovery')
+  await page.getByRole('button',{name:'Retry save'}).click()
+  await expect(page.getByTestId('recovery-calls')).toHaveText('["retry"]')
+  await expect(page.getByRole('button',{name:'Discard pending changes'})).toBeEnabled()
+})

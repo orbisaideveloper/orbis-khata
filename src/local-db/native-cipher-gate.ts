@@ -12,6 +12,7 @@ export type NativeCipherBridge = {
   openEncrypted: (name: string) => Promise<SqlitePort>
   isDatabaseEncrypted: (name: string) => Promise<boolean>
   close: (name: string) => Promise<void>
+  ownsConnection?: (name: string) => boolean
 }
 const databaseName = /^orbis-khata-local-[a-z0-9_-]{1,48}$/u
 export async function openVerifiedAndroidSqlcipher(bridge: NativeCipherBridge, name: string): Promise<SqlitePort> {

@@ -10,9 +10,20 @@ try {
  await db.query("insert into lottery_private.live_draw_cache(draw_date,slot,payload) values($1,'1pm',$2)",[date,JSON.stringify({date,slot:'1pm',videoId:'abcdefghijk',channelId:'UCX7bj5Fv2uBpAy1dRC1IhTw',status:'live'})])
  await db.exec('set role service_role')
  const claim = () => db.query("select public.lottery_live_draw_claim($1,'1pm') as value",[date]).then(r=>r.rows[0].value)
- // Actual SQL locking path with 10,000 mocked viewers; no external API traffic.
- const claims = await Promise.all(Array.from({length:10000},claim))
+ // PGlite serializes separate client calls; slow hosts can legally cross the
+ // real 45-second lease while dispatching 10,000 requests. Invoke the unchanged
+ // volatile RPC 10,000 times inside one SQL batch, with no external API traffic.
+ // Still fail if this host cannot complete within the lease; expiry and
+ // reacquisition are tested separately below, and real multi-client locking
+ // belongs to the disposable PostgreSQL concurrency test.
+ const started = performance.now()
+ const claims = (await db.query("select public.lottery_live_draw_claim($1,'1pm') as value from generate_series(1,10000)",[date])).rows.map(r=>r.value)
+ const elapsed = performance.now()-started
+ assert.equal(claims.length,10000)
+ assert.ok(elapsed<45000,'10000 claims exceeded the production lease; same-window evidence is inconclusive: '+Math.round(elapsed)+'ms')
  assert.equal(claims.filter(r=>r.state==='claim').length,1)
+ assert.equal(claims.filter(r=>r.state==='wait').length,9999)
+ console.log('10000 same-window SQL claims: '+Math.round(elapsed)+'ms (not multi-client contention)')
  const first=claims.find(r=>r.state==='claim')
  const finish=(lease,payload,failed=false)=>db.query("select public.lottery_live_draw_finish($1,'1pm',$2,$3,$4,0,1,1) as value",[date,lease,payload?JSON.stringify(payload):null,failed]).then(r=>r.rows[0].value)
  assert.equal((await finish('00000000-0000-0000-0000-000000000000',null)).videoId,'abcdefghijk')

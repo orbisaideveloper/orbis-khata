@@ -179,6 +179,7 @@ export interface LotteryAccountingClient {
     payload: Record<string, unknown>,
   ) => Promise<void>;
   finalizeDailySellerEntry?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
+  saveDailySellerWithReceipt?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
   correctPostedSale: (
     saleId: string,
     payload: Record<string, unknown>,
@@ -300,6 +301,11 @@ export const lotteryAccountingClient: LotteryAccountingClient = {
   },
   async finalizeDailySellerEntry(payload) {
     const body = await postLottery<{ sale: Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"} }>("/seller-finalization", payload);
+    return body.sale;
+  },
+  async saveDailySellerWithReceipt(payload) {
+    const body = await postLottery<{ sale: Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}; payment: {id:string} }>("/seller-bill-receipt", payload);
+    if (body.sale?.status !== "POSTED" || !body.payment?.id) throw new Error("SELLER_COMBINED_NOT_CONFIRMED");
     return body.sale;
   },
   async correctPostedSale(saleId, payload) {

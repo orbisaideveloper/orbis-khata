@@ -3,7 +3,11 @@ import type { RelayPorts } from '../customer-view/relay/sync'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
+  ensureSchema:vi.fn(),ownsConnection:vi.fn(),closeConnection:vi.fn(),
   rows: new Map<string, Uint8Array>(),
+  qualityBuildInfo: vi.fn(),
+  hardwareStatus: vi.fn(),
+  hasWrappedSecret: vi.fn(),
   credential: vi.fn(),
   deviceLockStatus: vi.fn(),
   encryptionConfigured: vi.fn(),
@@ -38,7 +42,8 @@ vi.mock('@capacitor/core', () => ({
     getOrCreatePassphrase: fixture.createPassphrase,
   }),
 }))
-vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({}) }))
+vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipherRuntime: () => ({ hasKeystoreWrappedSecret: fixture.hasWrappedSecret,ownsConnection:fixture.ownsConnection,close:fixture.closeConnection }) }))
+vi.mock('../quality-centre/build-info',()=>({readQualityBuildInfo:fixture.qualityBuildInfo}))
 vi.mock('../local-db/native-cipher-gate', () => ({
   openVerifiedAndroidSqlcipher: async () => ({
     all: async () => [],
@@ -71,12 +76,13 @@ vi.mock('../local-db/native-cipher-gate', () => ({
   }),
 }))
 vi.mock('../local-db/sqlite-repository', () => ({
-  ensureLocalSchema: async () => {},
+  ensureLocalSchema: fixture.ensureSchema,
   createLocalSqliteRepository: () => ({ registerScope: fixture.registerScope }),
 }))
 vi.mock('../offline-integration/android-hardware-codec', () => ({
   createAndroidHardwareRecordCodec: () => ({
     verifyDeviceCredential: fixture.credential,
+    hardwareStatus: fixture.hardwareStatus,
     seal: async (text: string) => new TextEncoder().encode(text.padEnd(29)),
     unseal: async (bytes: Uint8Array) => new TextDecoder().decode(bytes).trimEnd(),
   }),
@@ -102,6 +108,9 @@ const hint = 'orbis.khata.android.local.actor.v1'
 beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
+  fixture.ensureSchema.mockResolvedValue(undefined)
+  fixture.ownsConnection.mockReturnValue(false)
+  fixture.closeConnection.mockResolvedValue(undefined)
   localStorage.clear()
   fixture.rows.clear()
   fixture.outbox.clear()
@@ -710,4 +719,34 @@ it('publishes the first accepted Android seller statement from local records wit
   expect(request.mock.calls.map(([command]) => (command as { action: string }).action)).toEqual(['list', 'publish'])
   expect((await read()).links[link.id].publishedRevision).toBe(1)
   expect(fixture.state.workspaceEvents['android-lottery:state']).toEqual(snapshot)
+})
+
+it('native OQE gate refuses ordinary builds, missing QA package, missing existing keys and cancellation',async()=>{
+  const runtime=await import('./runtime')
+  const signal=new AbortController()
+  try {
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','false')
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_BUILD_REQUIRED'})
+    expect(fixture.qualityBuildInfo).not.toHaveBeenCalled()
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+    fixture.qualityBuildInfo.mockResolvedValue(null)
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'})
+    fixture.qualityBuildInfo.mockResolvedValue({packageId:'com.orbisaideveloper.khata.tablettest',apiLevel:35})
+    fixture.hardwareStatus.mockResolvedValue({keyPresent:false,hardwareBacked:false})
+    expect(await runtime.runQualityNativeLedger(1,signal.signal)).toMatchObject({status:'BLOCKED',reason:'EXISTING_HARDWARE_KEYS_REQUIRED'})
+    expect(fixture.createPassphrase).not.toHaveBeenCalled()
+    expect(fixture.setEncryptionSecret).not.toHaveBeenCalled()
+    signal.abort()
+    await expect(runtime.runQualityNativeLedger(1,signal.signal)).rejects.toThrow()
+  } finally {vi.unstubAllEnvs()}
+})
+
+it('releases only its own primary handle on schema failure; next enrollment can reopen safely',async()=>{
+  const runtime=await import('./runtime')
+  fixture.ownsConnection.mockReturnValueOnce(false).mockReturnValueOnce(true).mockReturnValue(false)
+  fixture.ensureSchema.mockRejectedValueOnce(Error('test schema failure'))
+  await expect(runtime.enrollVerifiedCentralIdentity(actor,displayId)).rejects.toThrow()
+  expect(fixture.closeConnection).toHaveBeenCalledExactlyOnceWith('orbis-khata-local-primary')
+  await expect(runtime.enrollVerifiedCentralIdentity(actor,displayId)).resolves.toBeUndefined()
+  expect(fixture.ensureSchema).toHaveBeenCalledTimes(2)
 })

@@ -1,5 +1,6 @@
 import { isAccountRecovery } from '../sync/account-recovery.ts';
 import {boundedGatewayBody,createIngressGuard,GatewayRejection,type AdmissionDecision} from './gateway-admission.ts';
+import {isScopedRelayAction, relayEndpointCommand} from '../customer-view/relay/gateway-wire.ts';
 import {relayCommand} from '../customer-view/relay/model.ts';
 import {shareCommand} from '../customer-view/contract.ts';
 import { profileCommand } from "../expense-profiles/model.ts";
@@ -65,7 +66,9 @@ function pagedReportInput(input: Record<string, unknown>) {
         date(input.from) && date(input.to) && String(input.from) <= String(input.to) &&
         Number.isSafeInteger(input.offset) && Number(input.offset) >= 0;
 }
-function validOperation(operation: unknown, input: Record<string, unknown>): operation is Operation {
+type GatewayScope = 'ordinary' | 'qa-statement-only';
+function validOperation(operation: unknown, input: Record<string, unknown>, scope: GatewayScope): operation is Operation {
+    if (scope === 'qa-statement-only') return operation === 'customer-relay' && isScopedRelayAction(input.action) && relayEndpointCommand(input);
     switch (operation) {
         case 'daily-ledger': return dailyWebInput(input);
         case 'customer-relay': return relayCommand(input);
@@ -110,12 +113,12 @@ function validOperation(operation: unknown, input: Record<string, unknown>): ope
         default: return false;
     }
 }
-export function khataOperation(value: unknown): KhataOperation | null {
+export function khataOperation(value: unknown, scope: GatewayScope = 'ordinary'): KhataOperation | null {
     if (!object(value) || !keys(value, ['version', 'operation', 'input']) || value.version !== 'orbis.khata.data.v1' || !object(value.input)) {
         return null;
     }
     const input = value.input;
-    if (!validOperation(value.operation, input)) {
+    if (!validOperation(value.operation, input, scope)) {
         return null;
     }
     return { operation: value.operation, input };
@@ -209,14 +212,14 @@ function gatewayFailure(error: unknown, headers: Headers, stage: string) {
     }
     return gatewayJsonReply(headers, 503, { code: 'KHATA_DATA_UNAVAILABLE' });
 }
-function parseGatewayOperation(text: string) {
+function parseGatewayOperation(text: string, scope: GatewayScope) {
     let value: unknown;
     try {
         value = JSON.parse(text);
     } catch {
         throw new GatewayRejection(400, 'KHATA_INPUT_INVALID');
     }
-    const operation = khataOperation(value);
+    const operation = khataOperation(value, scope);
     if (!operation) {
         throw new GatewayRejection(400, 'KHATA_INPUT_INVALID');
     }
@@ -228,6 +231,7 @@ export function createKhataGateway(options: {
     execute: (principal: KhataPrincipal, operation: KhataOperation) => Promise<unknown>;
     admit: (principal: KhataPrincipal) => Promise<AdmissionDecision>;
     maximumConcurrent?: number;
+    scope?: GatewayScope;
 }) {
     const acquire=createIngressGuard(options.maximumConcurrent);
     return async (request: Request): Promise<Response> => {
@@ -257,7 +261,7 @@ export function createKhataGateway(options: {
         try {
             release=acquire();
             const relayPath=new URL(request.url).pathname.endsWith('/customer-relay');
-            const operation = parseGatewayOperation(await boundedGatewayBody(request,5000,relayPath));
+            const operation = parseGatewayOperation(await boundedGatewayBody(request,5000,relayPath), options.scope ?? 'ordinary');
             if(relayPath && operation.operation!=='customer-relay') throw new GatewayRejection(400,'KHATA_INPUT_INVALID');
             stage = 'central-session';
             const principal = await options.verify(token, operation.operation);

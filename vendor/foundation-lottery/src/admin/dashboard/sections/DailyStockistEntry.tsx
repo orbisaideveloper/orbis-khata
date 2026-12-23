@@ -301,7 +301,9 @@ export function DailyStockistEntry({
   const [rows, setRows] = useState<Record<string, StockistRow>>({});
   const [saving, setSaving] = useState<Set<string>>(() => new Set());
   const [localError, setLocalError] = useState<string | null>(null);
-  const [autosaveVersion, setAutosaveVersion] = useState(0);
+  const [batchSaving, setBatchSaving] = useState(false);
+  const batchRef = useRef(false);
+  const viewRef = useRef(0);
   const rowsRef = useRef(rows);
   const stockistsRef = useRef(stockists);
   const workspaceRef = useRef(workspace);
@@ -334,14 +336,15 @@ export function DailyStockistEntry({
     setRows(next);
     dirtyRef.current = new Set(recovered);
     versionsRef.current = new Map(recovered.map((partyId) => [partyId, 1]));
-    if (recovered.length) setAutosaveVersion((version) => version + 1);
+    viewRef.current += 1;
+    return () => { viewRef.current += 1; };
   }, [organizationId, selectedDate, stockistKey]);
 
   useEffect(() => {
     const canonical = buildRows(workspaceRef.current, stockistsRef.current, dateRef.current);
     setRows((current) => {
       // A refreshed Ledger correction is authoritative for clean rows only.
-      // Leave edits (including an in-flight autosave) available for retry.
+      // Leave edits (including an in-flight save) available for retry.
       const next = { ...canonical };
       for (const partyId of dirtyRef.current) {
         if (next[partyId] && current[partyId]) next[partyId] = current[partyId];
@@ -366,7 +369,6 @@ export function DailyStockistEntry({
     setRows((current) => ({ ...current, [partyId]: next }));
     dirtyRef.current.add(partyId);
     versionsRef.current.set(partyId, (versionsRef.current.get(partyId) || 0) + 1);
-    setAutosaveVersion((version) => version + 1);
   };
 
   const setPartySaving = (partyId: string, active: boolean) => {
@@ -377,6 +379,15 @@ export function DailyStockistEntry({
 
   const showPersistError = (show: boolean, error: unknown) => {
     if (!show) return;
+    if (error instanceof Error && "code" in error && error.code === "STOCKIST_CORRECTION_CONFLICT") {
+      setLocalError(inLanguage(
+        language,
+        "স্টকিস্টের হিসাব বদলেছে। এই এন্ট্রি সেভ হয়নি। রিফ্রেশ করে মিলিয়ে নিন।",
+        "स्टॉकिस्ट की प्रविष्टि बदल गई है। यह प्रविष्टि सहेजी नहीं गई। रीफ़्रेश करके जाँचें।",
+        "The stockist entry changed. Your edit was not saved. Refresh and review before trying again.",
+      ));
+      return;
+    }
     setLocalError(error instanceof Error ? error.message : "Entry could not be saved.");
   };
 
@@ -387,10 +398,7 @@ export function DailyStockistEntry({
     version: number,
   ) => {
     if (organizationRef.current !== organizationId) return;
-    if (dateRef.current !== day || versionsRef.current.get(partyId) !== version) {
-      setAutosaveVersion((current) => current + 1);
-      return;
-    }
+    if (dateRef.current !== day || versionsRef.current.get(partyId) !== version) return;
     const party = stockistsRef.current.find((item) => item.id === partyId);
     const currentEntry = stockistEntryForDay(workspaceRef.current, partyId, day);
     const latest = party && stockistCorrectionVersion(currentEntry) > (row.correctionVersion ?? 0)
@@ -412,7 +420,9 @@ export function DailyStockistEntry({
     const { party, row } = candidate;
     const day = dateRef.current;
     const version = versionsRef.current.get(partyId) || 0;
-    const ledgerVersion = stockistCorrectionVersion(stockistEntryForDay(workspaceRef.current, partyId, day));
+    const view = viewRef.current;
+    const reviewedEntry = stockistEntryForDay(workspaceRef.current, partyId, day);
+    const ledgerVersion = stockistCorrectionVersion(reviewedEntry);
     if (ledgerVersion > (row.correctionVersion ?? 0)) {
       const confirmed = showValidation && window.confirm(inLanguage(
         language,
@@ -445,48 +455,23 @@ export function DailyStockistEntry({
     }
     setPartySaving(partyId, true);
     try {
-      const saved = await onSaveRef.current(payload);
+      const saved = await onSaveRef.current({
+        ...payload,
+        expectedStockistRevision: { id: reviewedEntry?.id ?? null, version: ledgerVersion },
+      });
       if (!saved) {
         showPersistError(showValidation, new Error("The stockist row could not be saved."));
         return;
       }
-      finishSavedRow(partyId, { ...row, correctionVersion: ledgerVersion }, day, version);
+      if (viewRef.current === view) finishSavedRow(partyId, { ...row, correctionVersion: ledgerVersion }, day, version);
     } catch (error) {
-      showPersistError(true, error);
+      if (viewRef.current === view) showPersistError(true, error);
     } finally {
       setPartySaving(partyId, false);
-      // Retry automatically only for an edit made while this request was in flight.
-      // A failed unchanged entry stays pending for an explicit retry instead of looping.
-      if (dirtyRef.current.has(partyId) && dateRef.current === day && versionsRef.current.get(partyId) !== version) {
-        setAutosaveVersion((current) => current + 1);
-      }
     }
   };
   const persistRef = useRef(persistRow);
   persistRef.current = persistRow;
-
-  useEffect(() => {
-    if (!autosaveVersion) return undefined;
-    const timer = window.setTimeout(() => {
-      for (const partyId of dirtyRef.current) void persistRef.current(partyId, false);
-    }, 800);
-    return () => window.clearTimeout(timer);
-  }, [autosaveVersion, selectedDate, stockistKey]);
-
-  useEffect(() => {
-    const flush = () => {
-      for (const partyId of dirtyRef.current) void persistRef.current(partyId, false);
-    };
-    const flushHidden = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", flushHidden);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", flushHidden);
-    };
-  }, [selectedDate, stockistKey]);
 
   if (!stockists.length) {
     return (
@@ -524,10 +509,22 @@ export function DailyStockistEntry({
 
   const returnMismatch=sessions.some(session=>session.waiting!==0n);
   const saveTable = async () => {
+    if (batchRef.current || savingRef.current.size) return;
+    const generation = viewRef.current;
     setLocalError(null);
     const visiblePartyIds = view === "table" ? stockists.map(({ id }) => id) : [selectedPartyId];
     const selected = visiblePartyIds.filter((id) => dirtyRef.current.has(id));
-    for (const id of selected) await persistRef.current(id, true);
+    batchRef.current = true;
+    setBatchSaving(true);
+    try {
+      for (const id of selected) {
+        if (generation !== viewRef.current) break;
+        await persistRef.current(id, true);
+      }
+    } finally {
+      batchRef.current = false;
+      setBatchSaving(false);
+    }
   };
 
   return (
@@ -582,14 +579,7 @@ export function DailyStockistEntry({
           <h5 className="text-xs font-black text-slate-900">Stockist entry</h5>
           <div className="flex items-center gap-2">
             {view === "table" && <span className="inline-flex items-center gap-1 text-[9px] text-slate-500">Scroll sideways <ChevronDown className="h-3 w-3 -rotate-90" /></span>}
-            <button
-              type="button"
-              disabled={saving.size > 0}
-              onClick={() => void saveTable()}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[9px] font-bold text-white disabled:opacity-50"
-            >
-              <FilePenLine className="h-3 w-3" /> Save table
-            </button>
+
           </div>
         </div>
         {view === "grid" ? calculations.map(({ party, row, calculation }) => (
@@ -673,6 +663,16 @@ export function DailyStockistEntry({
           </table>
         </div>}
       </section>
+      <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={batchSaving || saving.size > 0}
+              onClick={() => void saveTable()}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[9px] font-bold text-white disabled:opacity-50"
+            >
+              <FilePenLine className="h-3 w-3" /> Save table
+            </button>
+      </div>
     </section>
   );
 }

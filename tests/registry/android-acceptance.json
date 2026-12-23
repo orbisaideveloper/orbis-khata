@@ -18,7 +18,7 @@
     {
       "id": "KH-AND-001",
       "area": "Android Shell",
-      "flow": "Welcome or signed-out entry → Login → password show/hide",
+      "flow": "Welcome or signed-out entry \u2192 Login \u2192 password show/hide",
       "status": "verified_android_ci",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidUserJourneyTest.java",
       "writes": false,
@@ -27,7 +27,7 @@
     {
       "id": "KH-AND-002",
       "area": "Android Public Authentication UI",
-      "flow": "Sign-up form → Sign-in → Forgot password → Sign-in, without submitting",
+      "flow": "Sign-up form \u2192 Sign-in \u2192 Forgot password \u2192 Sign-in, without submitting",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -35,7 +35,7 @@
     {
       "id": "KH-AND-003",
       "area": "Android Language Navigation",
-      "flow": "Welcome English language switch → Login → back → restore Bengali",
+      "flow": "Welcome English language switch \u2192 Login \u2192 back \u2192 restore Bengali",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -54,7 +54,10 @@
       "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read.",
       "status": "planned",
       "source": "src/lottery/service.test.ts",
-      "browserEvidence": ["central-lottery-01", "central-seller-statement-parity-01"],
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01"
+      ],
       "writes": true
     },
     {
@@ -192,7 +195,7 @@
     {
       "id": "KH-AND-LIVE-001",
       "area": "Android Live Reviewer Account",
-      "flow": "Real reviewer login → verified identity → ORBIS Automation Test company → synthetic Party/Item → INR 200 sale → INR 80 receipt → INR 120 receivable",
+      "flow": "Real reviewer login \u2192 verified identity \u2192 ORBIS Automation Test company \u2192 synthetic Party/Item \u2192 INR 200 sale \u2192 INR 80 receipt \u2192 INR 120 receivable",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidAuthenticatedAcceptanceTest.java",
       "workflow": ".github/workflows/android-real-user.yml",
@@ -202,7 +205,7 @@
     {
       "id": "KH-AND-DAILY-001",
       "area": "Daily Ledger",
-      "flow": "Installed Android: approved white shell in Bengali, Hindi and English; hardware Back menu → page trail; signed-in Home; navigation in gesture/three-button modes, no Farming in the shared module menu, Business footer opens business without a Modules toolbar, combined Reports, compact and large fonts, TalkBack and keyboard; authorized fixture-only receipt/payment and unchanged old category links",
+      "flow": "Installed Android: approved white shell in Bengali, Hindi and English; hardware Back menu \u2192 page trail; signed-in Home; navigation in gesture/three-button modes, no Farming in the shared module menu, Business footer opens business without a Modules toolbar, combined Reports, compact and large fonts, TalkBack and keyboard; authorized fixture-only receipt/payment and unchanged old category links",
       "status": "planned",
       "browserEvidence": [
         "central-daily-shell-01",
@@ -257,6 +260,237 @@
         "central-lottery-01"
       ],
       "blocker": "Physical Android acceptance is pending; Chromium responsive geometry does not verify the native date picker or keyboard."
+    },
+    {
+      "id": "KH-AND-DUAL-QA-001",
+      "area": "Khata Test, offline reopen plus isolated online statement delivery",
+      "flow": "Update the existing test APK; enter a sample bill and receipt offline, reopen and match the balance, then reconnect only to the approved same Customer View link. Verify one delivery and ACK; confirm no unrelated link, production account or cloud book writes. Compare the Test Ledger and exported PDF; hosted Web accounting is separate.",
+      "status": "blocked",
+      "source": "src/quality-centre/relay-synthetic.ts",
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "reason": "The separate QA HTTP/SQL path needs environment/phone acceptance; existing accounting and Customer View stay unchanged. A signed APK must only use this private route, and SQL must not be packaged.",
+      "writes": true
+    },
+    {
+      "id": "KH-AND-FULL-QA-001",
+      "area": "Khata Test one-button Quality Centre and full post-build regression",
+      "flow": "Run both fixture modules with one button on only the signed test package; copy one per-case report. Separately prove persisted record IDs/balances before and after signed in-place upgrade, offline save/reopen and PDF exports, and test only the preapproved test Customer View link. Never substitute the fixture report for the device or hosted evidence.",
+      "status": "planned",
+      "source": "src/quality-centre/khata-full-synthetic.ts",
+      "browserEvidence": [
+        "central-account-08",
+        "central-seller-statement-parity-01",
+        "central-statement-relay-save-receive-01"
+      ],
+      "blocker": "Only the first in-app synthetic tranche is implemented. Android storage and full feature inventory are not yet verified."
+    },
+    {
+      "id": "KH-AND-FIXTURE-HISTORY-01",
+      "area": "Quality Centre test history retention through real package upgrade",
+      "flow": "Run fixtures in signed test APK and record seed and checksum of evidence. Close; install next approved compatible APK without uninstall. Reopen and run once: prior fixture records and historical result must revalidate, seeds must differ, previous report must remain. Test cancellation and explicit confirmation before removing only the named Quality Centre fixture history, checking the seeded accounting book is untouched.",
+      "status": "planned",
+      "source": "src/quality-centre/fixture-history.ts",
+      "browserEvidence": [
+        "central-account-08"
+      ],
+      "blocker": "Local Web Storage evidence is not physical signed upgrade acceptance. Controlled test APK re-install/update required; never run destructive claims in a live profile."
+    },
+    {
+      "id": "KH-AND-LEGACY-SELLER-RECOVERY-01",
+      "area": "Khata Test upgrade: legacy Seller working copy",
+      "flow": "Upgrade without uninstall. Offline compare the existing 19 December Seller bill against the phone ledger. Confirm only if identical, or explicitly archive the older working copy; the existing \u20b9500 receipt and recorded bill must remain. Review the 21 December failed working copy separately; do not auto-post it. Save a deliberate sample one time and reopen the app; connect only for the approved Test Seller statement delivery.",
+      "status": "blocked",
+      "source": "src/lottery/seller-recovery-phone.test.ts",
+      "browserEvidence": [
+        "central-lottery-01"
+      ],
+      "reason": "Requires a new signed upgrade and owner device verification. The local fixture proves route isolation and selected archive behavior only.",
+      "writes": true
+    },
+    {
+      "id": "KH-AND-OQE-NATIVE-01",
+      "area": "Isolated native SQLCipher Daily Ledger",
+      "flow": "On signed QA package with preexisting hardware keys, run native repository save, duplicate/conflict denial, edit/reversal, cross-actor denial, close/reopen, authenticated backup restore to separate QA DB, prior retained digest validation. No primary book, real account, or migration touched.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/native-ledger-quality.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "reason": "Host SQLite repository proof is not physical native SQLCipher evidence; exact signed device execution pending.",
+      "writes": true
+    },
+    {
+      "id": "KH-AND-OQE-LINK-READ-01",
+      "area": "Approved Customer Link readback",
+      "flow": "Read existing accepted binding through signed QA actor session; no write, publish, ACK or relink",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/link-readback.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Requires valid device session and real approved link. Delivery and content reconciliation are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-KHATA-01",
+      "area": "Khata journal and customer projection",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-PRICE-01",
+      "area": "Independent decimal pricing",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-STOCK-01",
+      "area": "Inventory amount and transfer validation",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-DAILY-01",
+      "area": "Daily Ledger independent wallet and double entry",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-SBA-01",
+      "area": "SBA reference and balance oracle",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-MASTERS-01",
+      "area": "Masters input boundaries",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-DOC-01",
+      "area": "Actual workbook bytes and expected totals",
+      "flow": "Run registered seeded synthetic product oracle; validate actual shared calculation or validation against independent expected values. No live account, database persistence or native-PDF acceptance.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic coverage; physical signed run pending; real persistence and full feature are separate.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-LOTTERY-01",
+      "area": "Lottery independent financial and reconnect oracle",
+      "flow": "Execute shared Lottery service with synthetic ticket quantities, commission and TDS, cash/PWD/bank receipt, idempotency and simulated reconnect/ACK. No live hosted data or actual SQLCipher.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/advanced-oracle.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app synthetic oracle; physical signed execution and live delivery pending.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-BUDGET-01",
+      "area": "Budget and calendar",
+      "flow": "Run seeded shared product oracle with independent expected values only on synthetic inputs; no live data or native acceptance claim.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/extended-oracles.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app; physical signed execution pending.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-DEBT-01",
+      "area": "Debts and dues",
+      "flow": "Run seeded shared product oracle with independent expected values only on synthetic inputs; no live data or native acceptance claim.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/extended-oracles.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app; physical signed execution pending.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-EXPENSE-01",
+      "area": "Expense accounting",
+      "flow": "Run seeded shared product oracle with independent expected values only on synthetic inputs; no live data or native acceptance claim.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/extended-oracles.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app; physical signed execution pending.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-AUTH-01",
+      "area": "Recovery link security",
+      "flow": "Run seeded shared product oracle with independent expected values only on synthetic inputs; no live data or native acceptance claim.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/extended-oracles.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app; physical signed execution pending.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-OQE-ORACLE-BACKUP-01",
+      "area": "Encrypted backup",
+      "flow": "Run seeded shared product oracle with independent expected values only on synthetic inputs; no live data or native acceptance claim.",
+      "status": "implemented_unverified",
+      "source": "src/quality-centre/extended-oracles.ts",
+      "browserEvidence": [
+        "central-oqe-panel-01"
+      ],
+      "reason": "Executable in-app; physical signed execution pending.",
+      "writes": false
     }
   ]
 }

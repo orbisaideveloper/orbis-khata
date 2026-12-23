@@ -55,6 +55,9 @@ jobs:
           set -euo pipefail
           mkdir -p quality-reports
           npm ci --no-fund 2>&1 | tee quality-reports/install.txt
+          node --test scripts/oqe/upgrade-matrix.test.mjs 2>&1 | tee quality-reports/upgrade-tests.txt
+          node scripts/oqe/upgrade-matrix.mjs "$RUNNER_TEMP/upgrade.json" 2>&1 | tee quality-reports/upgrade.txt
+          cp "$RUNNER_TEMP/upgrade.json" quality-reports/
           node --test scripts/audit-advisory-gate.test.mjs 2>&1 | tee quality-reports/audit-policy-tests.txt
           node scripts/audit-advisory-gate.mjs 2>&1 | tee quality-reports/audit.txt
           node --test scripts/omair/*.test.mjs 2>&1 | tee quality-reports/omair-tool-tests.txt
