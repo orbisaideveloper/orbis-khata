@@ -26,7 +26,7 @@ try {
   for(const [phase,cwd] of [['seed',old],['verify',root],['rollback',old]]){
     const report=join(dir,phase+'.json')
     const result=spawnSync(process.execPath,[join(root,'node_modules/vitest/vitest.mjs'),'run','--maxWorkers=1','--testTimeout=30000','--reporter=default','--reporter=json','--outputFile.json='+report,test],{
-      cwd,env:{...env,KHATA_HOST_UPGRADE_PHASE:phase,KHATA_HOST_UPGRADE_DIR:fixtureDir},stdio:'inherit',timeout:180000
+      cwd,env:{...env,KHATA_HOST_UPGRADE_BASELINE:baseline,KHATA_HOST_UPGRADE_PHASE:phase,KHATA_HOST_UPGRADE_DIR:fixtureDir},stdio:'inherit',timeout:180000
     })
     if(result.status!==0||result.error)throw Error('HOST_UPGRADE_'+phase.toUpperCase()+'_FAILED')
     const receipt=JSON.parse(readFileSync(report,'utf8'))

@@ -19,8 +19,8 @@ claim financial snapshot support. 125 commits lack those paths. Other path maps
 are inventory only. Blob equality alone never establishes APK provenance.
 
 The existing critical regression tests/lottery/host-populated-upgrade.test.ts
-runs seed, candidate verify and old rollback on Play code 32 source 3706ce8 and
-CP28 source 2a8da3d. It checks synthetic owner and party IDs, two equal receipts,
+runs seed, candidate verify and old rollback on Play code 32 source 3706ce8,
+CP28 source 2a8da3d and Play code 28 source 2fdb662. It checks synthetic owner and party IDs, two equal receipts,
 stockist and seller balances, combined posting replay, Daily Ledger income and
 transfer, journal counts, nonzero balances, fresh restore twice, authenticated
 reopen, actor isolation, corrupt archives and corrupt or missing state. The host
@@ -39,9 +39,19 @@ The Test-with-Change product mapping remains unchanged because these are test an
 workflow files. The existing regression registry and registry-self-test own the
 fixture and gate negatives. Sync v2 remains paused.
 
+## Play 28 mapping
+
+Run 49956008266 artifact 17071572603 maps code 28 to
+2fdb662f26a8b35d4929df63e5ac52ffb2015473, tree 53ecaea7476ab92a042ca0febe5d2cd447282c14.
+The signed AAB SHA256 is 863981435463e5066743922a9f323a983938ced16aed073a7324bb629d6bdf2a.
+The private comparison with Play APK 08be075cd59ce3227e92622466196e7e9a12e75c0b2916fa4107207a81993cd2
+matched 168 assets and four native libraries. DEX differs. OQE checks the pinned
+source and its b1f37cd adapter group, then exercises the exact source separately.
+The gate uses no private binaries and cannot verify physical installation.
+
 ## Device evidence still required
 
-Keep Play 15 and 28 unresolved until exact source or trusted artifacts are linked.
+Keep Play 15 unresolved until exact source or trusted artifacts are linked.
 Signer agreement between Play 28 and 33 is identity evidence only. Earlier Daily
 Ledger formats are inventoried but lack populated cross-version execution.
 Keep the existing release blocks. No hosted or physical result follows from this gate.

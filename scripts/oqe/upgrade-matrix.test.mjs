@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,review,groupHistory} from './upgrade-matrix.mjs'
+import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory} from './upgrade-matrix.mjs'
 const tree=sha=>execFileSync('git',['rev-parse',sha+'^{tree}'],{encoding:'utf8'}).trim()
 test('schema, codec, journal, identity and new storage paths demand evidence',()=>{
   for(const path of ['src/local-db/sqlite-schema.ts','src/native-local/runtime.ts','src/sync/financial-backup.ts',
@@ -18,17 +18,25 @@ test('missing history cannot count as a tested legacy format',()=>{
   assert.throws(()=>groupHistory(missing),/Missing epoch/)
 })
 test('missing rollback, duplicate baseline, stale tree and inflated hardware claims fail closed',()=>{
-  const rows=[play32,cp28].map(baseline=>({baseline,baselineTree:tree(baseline),candidate:cp28,tree:tree(cp28),
+  const rows=[play32,cp28,play28].map(baseline=>({baseline,baselineTree:tree(baseline),candidate:cp28,tree:tree(cp28),
     scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',status:'PASS',phases:['seed','verify','rollback'],
     rollbackSourceReadback:true,signedAndroid:'NOT_VERIFIED',isolatedSynthetic:true}))
   const check=data=>checkJourneys(data,cp28,rows[0].tree)
   check(rows)
   for(const delta of [{phases:['seed','verify']},{tree:'stale'},{status:'SKIP'},{signedAndroid:'PASS'},
     {rollbackSourceReadback:false},{baselineTree:''},{candidate:'wrong'},{isolatedSynthetic:false}]){
-    assert.throws(()=>check([{...rows[0],...delta},rows[1]]))
+    for(const target of rows)assert.throws(()=>check(rows.map(row=>row===target?{...row,...delta}:row)))
   }
   assert.throws(()=>check([]))
-  assert.throws(()=>check([rows[0],rows[0]]))
+  assert.throws(()=>check(rows.slice(0,2)))
+  assert.throws(()=>check([rows[0],rows[1],rows[0]]))
+})
+test('Play 28 needs one exact adapter and the published source tree',()=>{
+  const epoch={source:'b1f37cd0697b77ae595033a76b0922b7cccc289e',commits:[play28]}
+  assert.equal(mapPlay28([epoch]).tree,tree(play28))
+  for(const epochs of [[],[epoch,epoch],[{...epoch,source:play32}],[{...epoch,commits:[cp28]}]]){
+    assert.throws(()=>mapPlay28(epochs),/adapter mismatch/)
+  }
 })
 test('same executable is required by local, Quality and ordinary Android before build',()=>{
   const command='scripts/oqe/upgrade-matrix.mjs'
@@ -49,7 +57,7 @@ test('absent receipt and incomplete adapter execution fail even with a successfu
 
 test('Main accepts only pinned histories and rejects missing, substituted and unrelated sources',async()=>{
   const {requireHistory}=await import('./upgrade-matrix.mjs')
-  for(const base of [play32,cp28]){
+  for(const base of [play32,cp28,play28]){
     requireHistory(base,'HEAD')
     assert.throws(()=>requireHistory(base,cp28))
     assert.throws(()=>requireHistory(base,'HEAD',()=>{throw Error('missing history')}),/missing history/)

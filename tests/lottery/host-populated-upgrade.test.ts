@@ -100,7 +100,18 @@ it('preserves populated accounting, identity, exact receipt replay, isolation an
       const {id:sellerId}=await call<{id:string}>('createParty',{organizationId,name:'Synthetic seller',partyType:'SELLER',ticketRatePaise:'650',openingBalancePaise:'50000',openingBalanceDate:'2026-12-01'})
       const {id:stockistId}=await call<{id:string}>('createParty',{organizationId,name:'Synthetic stockist',partyType:'STOCKIST',ticketRatePaise:'650',openingBalancePaise:'25000',openingBalanceDate:'2026-12-01'})
       await call('saveDailyStockistEntry',{organizationId,partyId:stockistId,occurredAt:date,purchaseQuantity:'600',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
-      await expect(call('finalizeDailySellerEntry',{organizationId,partyId:sellerId,occurredAt:date,expectedStatus:'NEW',expectedVersion:0,dispatchQuantity:'500',morningReturnQuantity:'30',dayReturnQuantity:'20',eveningReturnQuantity:'50',commissionPaise:'5000'})).resolves.toMatchObject({sale:{status:'POSTED',netPayablePaise:'255100'}})
+      const seller={organizationId,partyId:sellerId,occurredAt:date,expectedVersion:0,dispatchQuantity:'500',morningReturnQuantity:'30',dayReturnQuantity:'20',eveningReturnQuantity:'50',commissionPaise:'5000'}
+      const posted={status:'POSTED',netPayablePaise:'255100'}
+      if(phase==='seed'&&process.env.KHATA_HOST_UPGRADE_BASELINE==='2fdb662f26a8b35d4929df63e5ac52ffb2015473'){
+        // Play 28 predates atomic seller finalization. Use its own draft and post commands.
+        const draft=await call<{sale:{id:string;status:string}}>('createDailySellerDraft',{...seller,operationId:crypto.randomUUID()})
+        expect(draft.sale.status).toBe('DRAFT')
+        await call('postDailySellerDraft',{organizationId,saleId:draft.sale.id})
+        const saved=await call<LotteryWorkspace>('getWorkspace',{organizationId})
+        expect(saved.sales.find(row=>row.id===draft.sale.id)).toMatchObject(posted)
+      }else{
+        await expect(call('finalizeDailySellerEntry',{...seller,expectedStatus:'NEW'})).resolves.toMatchObject({sale:posted})
+      }
       const payment=writeCommand('recordPayment',{organizationId,partyId:sellerId,occurredAt:date+'T05:00:00Z',direction:'RECEIPT',totalAmountPaise:'20000',methodSplit:{cashPaise:'20000'}})
       await runtime.nativeLocalRequest('lottery',payment)
       await call('recordPayment',{...payment.payload,occurredAt:date+'T05:01:00Z'})

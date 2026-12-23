@@ -9,6 +9,8 @@ import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
 
 export const cp28='2a8da3d42221c56477e64fc6d10ece79b28ca11c'
+export const play28='2fdb662f26a8b35d4929df63e5ac52ffb2015473'
+const play28Tree='53ecaea7476ab92a042ca0febe5d2cd447282c14'
 export const play32='3706ce849d6266d9ea8fd40ebe7b703cc5d710bb'
 const representatives=[
   'f779254de4cdc022171bf51257a59048aab39fb5',
@@ -50,7 +52,14 @@ export function groupHistory(rows) {
   assert.equal(groups.get('::').length,125)
   return {epochs,unmapped:groups.get('::')}
 }
+export function mapPlay28(epochs){
+  const adapter='b1f37cd0697b77ae595033a76b0922b7cccc289e'
+  assert.deepEqual(epochs.filter(e=>e.commits.includes(play28)).map(e=>e.source),[adapter],
+    'Play 28 adapter mismatch')
+  return {versionCode:28,source:play28,tree:play28Tree,adapter}
+}
 export function history(){
+  requireHistory(play28,'HEAD')
   assert.equal(git('rev-parse',cp28+'^{tree}'),'4106a97e1afdd3d28c1a93e7a83336b9236888a9')
   requireHistory(cp28,'HEAD')
   const tree=git('write-tree')
@@ -72,7 +81,8 @@ export function history(){
     ;(rows[c]??=[]).push(blob)
     ;(byPath[p][blob??'absent']??=[]).push(c)
   }
-  return {...groupHistory(rows),byPath}
+  const groups=groupHistory(rows)
+  return {...groups,byPath,play28:mapPlay28(groups.epochs)}
 }
 
 async function load(source,dir,hasBackup){
@@ -152,7 +162,7 @@ export async function adapters({epochs}){
 }
 
 export function checkJourneys(journeys,candidate,tree){
-  assert.deepEqual(journeys.map(row=>row.baseline),[play32,cp28])
+  assert.deepEqual(journeys.map(row=>row.baseline),[play32,cp28,play28])
   for(const row of journeys){
     assert.equal(row.status,'PASS')
     assert.equal(row.candidate,candidate)
@@ -166,7 +176,7 @@ export function checkJourneys(journeys,candidate,tree){
   }
 }
 
-const pending=['Play 15 and 28 source mapping','historical Daily Ledger journeys','Android SQLCipher and Keystore','installed Play upgrade']
+const pending=['Play 15 source mapping','Daily Ledger journeys before Play 28','Android SQLCipher and Keystore','installed Play upgrade']
 export function checkResults(results){
   assert.deepEqual(results,representatives.map((source,i)=>({source,sqlite:'PASS',archiveCodec:i<3?'ABSENT':'PASS'})))
 }
@@ -191,7 +201,7 @@ async function run(report){
   const mapping=history()
   const results=await adapters(mapping)
   const journeys=[]
-  for(const baseline of [play32,cp28]){
+  for(const baseline of [play32,cp28,play28]){
     const output=execFileSync(process.execPath,['scripts/oqe/host-populated-upgrade.mjs',baseline],
       {encoding:'utf8',stdio:['ignore','pipe','inherit']})
     process.stdout.write(output)
@@ -210,9 +220,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await 
 
 // CP28 is a historical fixture, never a second parent of ordinary Main.
 export function requireHistory(base,candidate,runGit=git){
-  assert.ok([play32,cp28].includes(base),'Unreviewed historical source')
-  assert.equal(runGit('rev-parse',base+'^{tree}'),base===cp28
+  assert.ok([play32,cp28,play28].includes(base),'Unreviewed historical source')
+  assert.equal(runGit('rev-parse',base+'^{tree}'),base===play28?play28Tree:base===cp28
     ?'4106a97e1afdd3d28c1a93e7a83336b9236888a9':'f458855afdc3b1dd8d0239cab1c8a3810790d0e7')
+  runGit('merge-base','--is-ancestor',play28,play32)
   runGit('merge-base','--is-ancestor',play32,candidate)
   runGit('merge-base','--is-ancestor','c47229e2e455bb1fa8c4df25e2ae139848e4885e',candidate)
 }
