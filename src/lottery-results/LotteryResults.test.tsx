@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LotteryResults } from './LotteryResults'
 import { currentDraw, indiaDate } from './result-data'
 import { resolveKhataView } from '../navigation-policy'
@@ -7,7 +7,9 @@ import { readLocation, saveLocation } from '../workspace-location'
 
 vi.mock('./useResultFeed', () => import('./result-feed.fixture'))
 
-afterEach(cleanup)
+// The verified feed is dated 20 November; test time must not drift beyond its 30-day validity.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-21T07:48:00Z')) })
+afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('independent lottery result view', () => {
   it.each(['bn', 'hi', 'en'] as const)('shows an honest unavailable state in %s without financial writes', language => {
@@ -55,14 +57,25 @@ it.each([
   expect(currentDraw(new Date(time))).toEqual({ date, slot })
 })
 it('opens the latest validated draw despite the clock and preserves manual selection', () => {
-  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-21T07:48:00Z'))
+  vi.setSystemTime(new Date('2026-11-21T07:48:00Z'))
   const view = render(<LotteryResults language="en" onBack={vi.fn()}/>)
   expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-20')
   expect(screen.getByRole('combobox')).toHaveValue('1pm')
   fireEvent.change(screen.getByLabelText('Draw date'), { target: { value: '2026-11-19' } })
   view.rerender(<LotteryResults language="en" onBack={vi.fn()}/>)
   expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-19')
-  vi.useRealTimers()
+})
+
+it('does not treat an expired fixture as a current verified draw', () => {
+  vi.setSystemTime(new Date('2026-12-20T07:48:00Z'))
+  const { container } = render(<LotteryResults language="en" onBack={vi.fn()}/>)
+  expect(screen.getByLabelText('Draw date')).toHaveValue('')
+  expect(screen.getByText(/No verified draw is available yet/)).toBeVisible()
+  expect(container.querySelector('.result-sheet')).toBeNull()
+  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Draw date'), { target: { value: '2026-12-20' } })
+  expect(screen.getByText('Awaiting publication')).toBeVisible()
+  expect(screen.queryByRole('link')).not.toBeInTheDocument()
 })
 
 it.each(['bn', 'hi', 'en'] as const)('keeps ticket entry above documents and a highlighted warning before future ads in %s', language => {

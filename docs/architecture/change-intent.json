@@ -1,24 +1,27 @@
 {
   "schema": 1,
-  "base": "d94747bb408f66bf97e5c0280c4deebdd824617f",
+  "base": "7caa1bb6a6711e413896325fccfb6b30a805d664",
   "reviewedObjects": {
-    ".github/workflows/quality.yml": "100644:927b2a143c446979281f638c27ac5483b9ed14f1",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:ecb17b4c4fab2ae6639f6a42e4b4e00913d2374c",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "docs/PROJECT_STATUS.md": "100644:e572b4b6f79bc661293c369d4c730dc56937bc8b"
+    "scripts/oqe/critical-regression.json": "100644:8b3beba1149ee30d8548341616f206339f3207e9",
+    "src/lottery-results/LotteryResults.test.tsx": "100644:31c443f013c294066e33c7807c6b83eaa5709ec0",
+    "tests/database-transport.test.ts": "100644:601f7b32e05346a4fb95a82f81e8fbd8ebbf6e37",
+    "docs/PROJECT_STATUS.md": "100644:c18d7916156fe847f5c3ef936731e6ddc231186f",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "paths": [
-        ".github/workflows/quality.yml",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "docs/architecture/change-intent.json",
-        "docs/PROJECT_STATUS.md"
+        "scripts/oqe/critical-regression.json",
+        "src/lottery-results/LotteryResults.test.tsx",
+        "tests/database-transport.test.ts",
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json"
       ],
       "features": [
-        "CI-REQUIRED-ENFORCEMENT",
-        "OFFLINE-ANDROID",
-        "PLAT-PLAY-UPDATE"
+        "LOT-RESULTS",
+        "LOT-SELLER",
+        "LOT-ORG",
+        "CI-REQUIRED-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
@@ -26,24 +29,25 @@
         "B05"
       ],
       "tests": [
-        "scripts/oqe/upgrade-matrix.test.mjs"
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery-results/published-draw.test.ts",
+        "tests/database-transport.test.ts"
       ],
       "evidence": [
-        ".github/workflows/quality.yml",
-        "scripts/oqe/upgrade-matrix.test.mjs",
+        "scripts/oqe/critical-regression.json",
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Quality #432 failed closed because Python PDF reader tests created an untracked __pycache__ before the populated upgrade gate; report-only OLAB declaration named a stale base and did not map the previous push.",
-      "intent": "Prevent preflight bytecode writes in the Quality job, protect the ordering and clean-tree assertion with regression, and declare only this actual corrective push range.",
-      "behavior": "No runtime behavior change; Python tests still run, the clean committed candidate requirement remains enforced, and OLAB still verifies the exact object range.",
-      "contract": "No product API, accounting, release permissions, database schema, signing or deployment changes.",
-      "persistence": "No customer or persistent bookkeeping writes; disable disposable Python cache files only in the CI job.",
-      "verification": "Run original Python PDF tests, upgrade guard and populated upgrade matrix, then exact OLAB preflight against the current Main base. Hosted Quality and OLAB will certify the new push separately.",
-      "reviewNotes": "Prior OLAB failure remains historical; this declaration does not certify or rewrite the previous 163-path range. Full Web E2E, Android candidate, Dependency Recovery, and source export passed on d94747b.",
-      "scopeReason": "Owner requested corrected Quality CI and one corrective Main push; this metadata repair addresses the observed report-only failure without changing its verification engine.",
-      "testReason": "Exercise the exact Python environment, command order and retained clean-tree gate; exact OLAB preflight verifies hashes and declared path mapping.",
+      "problem": "Quality #433 full suite failed five tests because old sample was beyond 30-day validity, and the VM harness did not load the extracted Lottery command helper or model the explicit JSON-text SQL cast.",
+      "intent": "Correct the deterministic test clock and retained negative expiry case, use real command helper with single JSON text parse and transaction/replay assertions, permanently register both test files.",
+      "behavior": "Product code identical; valid and expired feed states remain asserted, duplicate operation replay results remain identical and ordinary tables stay untouched.",
+      "contract": "No product API, accounting, schema, SQL runtime, customer changes, signing or deployment.",
+      "persistence": "No live writes; all Edge SQL in the corrected unit harness is mocked in process.",
+      "verification": "Reproduce original five failures, run changed tests and affected/critical runner, typecheck and lint; exact OLAB mapping and hosted CI verify the final correction.",
+      "reviewNotes": "Do not weaken the historical 30-day policy, the auth or duplicate/ordinary-table assertions or any quality/coverage gate. Preserve previous failure evidence.",
+      "scopeReason": "Owner authorized fixing Quality #433 and one corrective Main push only.",
+      "testReason": "Freeze only Date for independent fixture; test exact expiration day, manual date, no links. Load the actual extracted helper and assert one commit across replay, explicit text cast and transaction.",
       "syncV2": "NONE",
-      "syncReason": "Test and report-only changes; Sync v2 remains inactive."
+      "syncReason": "Test harness and docs only; Sync v2 inactive."
     }
   ]
 }
