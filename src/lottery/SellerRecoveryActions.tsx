@@ -7,6 +7,24 @@ import { useLotteryLanguage } from './language';
 import { inLanguage } from '../localize';
 
 type Recovery = (record: AccountingSellerWorkingRecord, mode: RecoveryMode, reviewed?: RecoverySale | null) => Promise<'confirmed' | 'discarded'>;
+type Translate = (bn: string, hi: string, en: string) => string;
+function recoveryFailure(code: string, localOnly: boolean, text: Translate) {
+  if (code !== 'RECOVERY_SERVER_DIFFERS') return text('সেভ নিশ্চিত হয়নি বা এন্ট্রি বদলেছে। তথ্য রাখা আছে; আবার পরীক্ষা করুন।', 'सेव की पुष्टि नहीं हुई या एंट्री बदली है। डेटा सुरक्षित है; फिर जाँचें।', 'Save was not confirmed or the entry changed. Data is preserved; check again.');
+  return localOnly
+    ? text('ফোনের লেজারের বিল ও পুরোনো কপি আলাদা। কোনো বিল বদলায়নি।','फ़ोन का बिल और पुरानी प्रति अलग हैं। कोई बिल नहीं बदला।','The phone bill and older copy differ. No bill was changed.')
+    : text('সার্ভারের তথ্য আলাদা। জোর করে সেভ হয়নি। অপেক্ষমান কপি বাদ দিলে সার্ভারের হিসাব থাকবে।', 'सर्वर की एंट्री अलग है। जबरन सेव नहीं हुआ। स्थानीय बदलाव हटाने पर सर्वर का हिसाब रहेगा।', 'Server data differs. Nothing was overwritten. Discarding pending changes keeps the server entry.');
+}
+
+function discardLabel(localOnly: boolean, hasTarget: boolean, text: Translate) {
+  if (localOnly) return text('পুরোনো কাজের কপি আর্কাইভ করুন','पुरानी कार्य प्रति संग्रहित करें','Archive older working copy');
+  return hasTarget ? text('সার্ভারের তথ্য রাখুন','सर्वर की एंट्री रखें','Keep server values') : text('অপেক্ষমান পরিবর্তন বাদ দিন', 'स्थानीय बदलाव हटाएँ', 'Discard pending changes');
+}
+
+function recoveryTarget(snapshot: SellerRecoverySnapshot | null) {
+  if (!snapshot) return null;
+  return [...snapshot.draftSales, ...snapshot.sales][0] ?? null;
+}
+
 export function SellerRecoveryActions({ record, recover, onComplete, inspect, localOnly = false }: Readonly<{
   localOnly?: boolean;
   inspect?: (record: AccountingSellerWorkingRecord) => Promise<SellerRecoverySnapshot>;
@@ -35,7 +53,7 @@ export function SellerRecoveryActions({ record, recover, onComplete, inspect, lo
     }).finally(()=>{if(!cancelled)setReading(false);});
     return ()=>{cancelled=true;};
   }, [inspect, record, text, localOnly]);
-  const target = snapshot ? [...snapshot.draftSales, ...snapshot.sales][0] ?? null : null;
+  const target = recoveryTarget(snapshot);
   const run = async (mode: RecoveryMode) => {
     if (busy || reading) return;
     setBusy(true); setError(''); setServer(null);
@@ -52,11 +70,7 @@ export function SellerRecoveryActions({ record, recover, onComplete, inspect, lo
         RECOVERY_POSTED_ENTRY: text('এই বিল পোস্ট করা আছে। এখানে বদলানো যাবে না; মূল এন্ট্রির সংশোধন ব্যবহার করুন।','यह बिल पोस्ट हो चुका है। मूल एंट्री का सुधार उपयोग करें।','This bill is posted. Use the original entry correction instead.'),
         RECOVERY_OPERATION_MISSING: text('মূল অপেক্ষমান অপারেশন নেই। কপি বাদ দিয়ে সার্ভারের সঠিক এন্ট্রি খুলুন।','मूल स्थानीय ऑपरेशन नहीं है। स्थानीय कॉपी हटाकर सही सर्वर एंट्री खोलें।','The original pending operation is unavailable. Keep the server entry and reopen it.'),
       };
-      setError(known[code] ?? (code === 'RECOVERY_SERVER_DIFFERS'
-        ? localOnly
-          ? text('ফোনের লেজারের বিল ও পুরোনো কপি আলাদা। কোনো বিল বদলায়নি।','फ़ोन का बिल और पुरानी प्रति अलग हैं। कोई बिल नहीं बदला।','The phone bill and older copy differ. No bill was changed.')
-          : text('সার্ভারের তথ্য আলাদা। জোর করে সেভ হয়নি। অপেক্ষমান কপি বাদ দিলে সার্ভারের হিসাব থাকবে।', 'सर्वर की एंट्री अलग है। जबरन सेव नहीं हुआ। स्थानीय बदलाव हटाने पर सर्वर का हिसाब रहेगा।', 'Server data differs. Nothing was overwritten. Discarding pending changes keeps the server entry.')
-        : text('সেভ নিশ্চিত হয়নি বা এন্ট্রি বদলেছে। তথ্য রাখা আছে; আবার পরীক্ষা করুন।', 'सेव की पुष्टि नहीं हुई या एंट्री बदली है। डेटा सुरक्षित है; फिर जाँचें।', 'Save was not confirmed or the entry changed. Data is preserved; check again.')));
+      setError(known[code] ?? recoveryFailure(code, localOnly, text));
     } finally { setBusy(false); }
   };
   return <div className="lottery-recovery-actions">
@@ -87,7 +101,7 @@ export function SellerRecoveryActions({ record, recover, onComplete, inspect, lo
     </div>}
     <div className="lottery-recovery-buttons">
       <button type="button" disabled={busy || reading} onClick={() => void run('retry')}>{localOnly ? text('আগে সেভ হয়েছে কি না মিলিয়ে নিন','जाँचें कि पहले सेव हुआ है या नहीं','Check if already saved') : text('আবার সেভ করুন', 'फिर सेव करें', 'Retry save')}</button>
-      <button type="button" disabled={busy || reading || (localOnly && !snapshot)} onClick={() => setConfirm(true)}>{localOnly ? text('পুরোনো কাজের কপি আর্কাইভ করুন','पुरानी कार्य प्रति संग्रहित करें','Archive older working copy') : snapshot && target ? text('সার্ভারের তথ্য রাখুন','सर्वर की एंट्री रखें','Keep server values') : text('অপেক্ষমান পরিবর্তন বাদ দিন', 'स्थानीय बदलाव हटाएँ', 'Discard pending changes')}</button>
+      <button type="button" disabled={busy || reading || (localOnly && !snapshot)} onClick={() => setConfirm(true)}>{discardLabel(localOnly, Boolean(snapshot && target), text)}</button>
     </div>
     {confirm && <div className="lottery-recovery-confirm">
       <p>{localOnly ? text('শুধু পুরোনো কাজের কপি আর্কাইভ হবে। ফোনের লেজার বা পেমেন্ট বদলাবে না।','केवल पुरानी कार्य प्रति संग्रहित होगी। फ़ोन का लेजर या भुगतान नहीं बदलेगा।','Only the older working copy is archived. The phone ledger and receipts remain unchanged.') : text('শুধু এই অপেক্ষমান পরিবর্তন বাদ যাবে। recovery copy থাকবে। সার্ভারের বিল বা পেমেন্ট মুছবে না।', 'केवल यह स्थानीय बदलाव हटेगा। रिकवरी कॉपी रहेगी। सर्वर का बिल या भुगतान नहीं मिटेगा।', 'Only these pending changes will be discarded. A recovery copy is kept. Server bills and payments will remain.')}</p>

@@ -136,9 +136,12 @@ async function lottery(seed:number,signal?:AbortSignal){
  await apply('saveDailySellerWithReceipt',payload,operation)
  const postedState=JSON.stringify(state)
  let duplicate='ACCEPTED'
- try{await apply('saveDailySellerWithReceipt',payload,operation)}catch(error){if(signal?.aborted)signal.throwIfAborted();duplicate=error instanceof Error&&error.message==='SELLER_FINAL_CONFLICT'?'SELLER_FINAL_CONFLICT':'UNEXPECTED_ERROR'}
+ try{await apply('saveDailySellerWithReceipt',payload,operation)}catch(error){if(signal?.aborted){signal.throwIfAborted()}
+ duplicate=error instanceof Error&&error.message==='SELLER_FINAL_CONFLICT'?'SELLER_FINAL_CONFLICT':'UNEXPECTED_ERROR'}
  const duplicateUnchanged=postedState===JSON.stringify(state)
- state=JSON.parse(JSON.stringify(state))
+ // Exercise the actual JSON serialization boundary, not an in-memory clone.
+ const serializedState=JSON.stringify(state)
+ state=JSON.parse(serializedState)
  const book=await apply('getWorkspace',{organizationId})
  const gross=19*rate,tds=10,net=gross-500+tds
  const projection=lotteryProjection(book,{module:'lottery',company:organizationId,party:seller.id,companyName:'Oracle test',partyName:'Fixture seller'},true)
@@ -168,7 +171,10 @@ export async function runAdvancedOracle(seed:number,signal?:AbortSignal,version:
   const start=performance.now()
   let checks: SyntheticCheck[]=[]
   try{checks=await row.execute(seed,signal)}catch{checks=[eq('fixture execution','completed','unexpected error')]}
-  results.push({id:row.id,verdict:signal?.aborted?'NOT_RUN' as const:checks.length>0&&checks.every(c=>c.actual===c.expected)?'PASS' as const:'FAIL' as const,
+  let verdict: 'NOT_RUN'|'PASS'|'FAIL'='FAIL'
+  if(signal?.aborted)verdict='NOT_RUN'
+  else if(checks.length>0&&checks.every(c=>c.actual===c.expected))verdict='PASS'
+  results.push({id:row.id,verdict,
     checks,scope:'SYNTHETIC_PRODUCT_ORACLE',durationMs:Math.round(performance.now()-start)})
  }
  return results

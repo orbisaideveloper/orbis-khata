@@ -14,3 +14,11 @@ it('records ordered bounded phase timings',()=>{
  now=12;trace.step('source-open')
  expect(trace.snapshot()).toEqual([{phase:'package',durationMs:9},{phase:'hardware',durationMs:3},{phase:'source-open',durationMs:0}])
 })
+
+it('classifies cancellation separately without exposing abort text',()=>{
+ const error=new Error('private abort detail',{cause:'private cause'})
+ error.name='AbortError'
+ const result=nativeFailure(error,'source-open')
+ expect(result.reason).toBe('QA_CANCELLED')
+ expect(JSON.stringify(result)).not.toContain('private abort detail')
+})

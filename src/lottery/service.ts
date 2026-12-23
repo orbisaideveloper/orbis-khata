@@ -92,7 +92,7 @@ function readCombinedSellerInput(payload: Record<string, unknown>) {
   const bill = checkedObject(payload.bill);
   const receipt = checkedObject(payload.receipt);
   if (Object.keys(receipt).some(key => !["bankChannel", "methodSplit", "totalAmountPaise"].includes(key)) ||
-      typeof receipt.totalAmountPaise !== "string" || !/^[1-9][0-9]*$/u.test(receipt.totalAmountPaise) ||
+      typeof receipt.totalAmountPaise !== "string" || !/^[1-9]\d*$/u.test(receipt.totalAmountPaise) ||
       (receipt.bankChannel !== undefined && typeof receipt.bankChannel !== "string")) {
     throw new Error("SELLER_COMBINED_INVALID");
   }

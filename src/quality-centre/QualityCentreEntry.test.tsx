@@ -111,3 +111,16 @@ it('revalidates every retained run and refuses to overwrite an older damaged rec
   expect(report.result).toMatchObject({status:'FAIL',reason:'PREVIOUS_FIXTURE_CHANGED',previousSeed:1})
   expect(localStorage.getItem(historyKey)).toBe(original)
 })
+
+it('does not reserve a seed or begin fresh fixtures when cancelled at the empty-history handoff',async()=>{
+ const seedKey='orbis.khata.test-only.fixture-history.v1.last-attempt-seed'
+ render(<QualityCentreEntry language="en"/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Quality Centre'}))
+ fireEvent.click(screen.getByRole('button',{name:'Run all tests'}))
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ await screen.findByRole('button',{name:'Copy full report'})
+ expect(mock.run).not.toHaveBeenCalled()
+ expect(localStorage.getItem(seedKey)).toBeNull()
+ const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
+ expect(report.result).toMatchObject({status:'INCOMPLETE',reason:'CANCELLED'})
+})

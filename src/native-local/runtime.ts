@@ -100,6 +100,10 @@ async function atNativeStage<T>(stage:string,work:()=>Promise<T>):Promise<T> {
     throw new Error(stage)
   }
 }
+function requireHardwareKey(key: {hardwareBacked: boolean; passphrase: string}) {
+  if (!key.hardwareBacked || key.passphrase.length < 48) throw new Error('ANDROID_KEYSTORE_NOT_HARDWARE_BACKED')
+}
+
 async function openDatabase() {
   const sql = new SQLiteConnection(CapacitorSQLite)
   if (!(await sql.isInConfigEncryption()).result) throw new Error('ANDROID_SQLCIPHER_NOT_CONFIGURED')
@@ -110,7 +114,7 @@ async function openDatabase() {
     if (status.secretPresent || (await sql.isDatabase(DATABASE)).result) throw new Error('ANDROID_LOCAL_CIPHER_KEY_MISSING')
     const key = await keyBridge.getOrCreatePassphrase()
     try {
-      if (!key.hardwareBacked || key.passphrase.length < 48) throw new Error('ANDROID_KEYSTORE_NOT_HARDWARE_BACKED')
+      requireHardwareKey(key)
       await sql.setEncryptionSecret(key.passphrase)
     } finally { key.passphrase='' }
   } else if (!(status.secretPresent && status.hardwareBacked)) {
@@ -717,6 +721,17 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
   })
 }
 
+function hasHardwareKey(hardware: {keyPresent: boolean; hardwareBacked: boolean}) {
+  return hardware.keyPresent && hardware.hardwareBacked
+}
+
+function withCleanupStatus(outcome: Record<string,unknown>, closeFailed: boolean, stillOwned: number, primaryOwnershipUnchanged: boolean) {
+  if (closeFailed || stillOwned !== 0 || !primaryOwnershipUnchanged) {
+    return {...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
+  }
+  return {...outcome,cleanup:'PASS'}
+}
+
 /** QA-only real native SQLCipher testing through the same shared connection manager.
  * Never uses primary DB, active identity, or a caller-provided database name.
  */
@@ -737,7 +752,7 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
       guard(); trace.step('hardware')
       const hardware=await codec.hardwareStatus()
       trace.step('existing-secret')
-      if (!hardware.keyPresent || !hardware.hardwareBacked || !await bridge.hasKeystoreWrappedSecret()) {
+      if (!hasHardwareKey(hardware) || !await bridge.hasKeystoreWrappedSecret()) {
         return {status:'BLOCKED' as const,reason:'EXISTING_HARDWARE_KEYS_REQUIRED',trace:trace.snapshot()}
       }
       // Retire only previous known-owned QA handles in this ordered lane.
@@ -763,8 +778,7 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
     for(const name of openNames) { try { await bridge.close(name) } catch(error) { closeFailed=true;cleanupFailures.push({slot:name===names.source?'source':'restore',...nativeFailure(error,'cleanup')}) } }
     const stillOwned=Object.values(names).filter(name=>bridge.ownsConnection?.(name)).length
     const primaryOwnershipUnchanged=(bridge.ownsConnection?.(DATABASE)===true)===primaryOwnedBefore
-    if(closeFailed||stillOwned!==0||!primaryOwnershipUnchanged) outcome={...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
-    else outcome={...outcome,cleanup:'PASS'}
+    outcome=withCleanupStatus(outcome,closeFailed,stillOwned,primaryOwnershipUnchanged)
     outcome={...outcome,cleanupFailures,ownership:{qaHandlesRemaining:stillOwned,primaryOwnershipUnchanged,scope:'BRIDGE_OWNERSHIP_NOT_GPU_OR_OS_LEAK_PROOF'}}
     return {...outcome,trace:trace.snapshot()}
   })

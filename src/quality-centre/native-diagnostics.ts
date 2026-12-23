@@ -23,7 +23,9 @@ const codes=new Set([
 ])
 export function nativeFailure(error:unknown,phase:NativePhase) {
   const value=error instanceof Error?error.message:''
-  const reason=codes.has(value)?value:error instanceof Error && error.name==='AbortError'?'QA_CANCELLED':'NATIVE_PROVIDER_FAILURE'
+  let reason='NATIVE_PROVIDER_FAILURE'
+  if(codes.has(value))reason=value
+  else if(error instanceof Error && error.name==='AbortError')reason='QA_CANCELLED'
   return {reason,phase,component:'isolated-native-ledger',rootCauseEvidence:codes.has(value)?'ALLOWLISTED_ERROR':'PHASE_ONLY',
     // No arbitrary stack, URL, SQL text, native filename or exception text is transmitted.
     sanitizedFrames:[{component:'isolated-native-ledger',phase,code:reason}]}

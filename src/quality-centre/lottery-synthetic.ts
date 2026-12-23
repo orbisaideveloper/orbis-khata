@@ -140,7 +140,8 @@ export async function runLotterySyntheticQuality(
     results.push(await runCase(id, signal, seed));
     progress?.(results.length, caseIds.length);
   }
-  const status = results.some(result => result.verdict === 'FAIL') ? 'FAIL'
-    : results.some(result => result.verdict === 'CANCELLED') ? 'CANCELLED' : 'PASS';
+  let status: 'FAIL' | 'CANCELLED' | 'PASS' = 'PASS';
+  if (results.some(result => result.verdict === 'FAIL')) status = 'FAIL';
+  else if (results.some(result => result.verdict === 'CANCELLED')) status = 'CANCELLED';
   return { schema: 1, scope: 'lottery-domain-memory-fixture', fixtureDay, status, provenance, results };
 }

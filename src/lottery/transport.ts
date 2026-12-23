@@ -92,23 +92,42 @@ function combinedOrganization(payload:Record<string,unknown>) {
  const bill=payload.bill;
  return bill&&typeof bill==='object'&&'organizationId' in bill?bill.organizationId:undefined;
 }
+function pendingOperation(key:string,payload:unknown):string {
+ const signature=JSON.stringify(payload);
+ let pending;
+ try { pending=JSON.parse(sessionStorage.getItem(key)??'null'); }
+ catch { /* Use a fresh operation if storage is unavailable. */ }
+ const operationId=pending?.signature===signature?pending.id:crypto.randomUUID();
+ sessionStorage.setItem(key,JSON.stringify({id:operationId,signature}));
+ return operationId;
+}
+
+function combinedGuard(combined:boolean,generation:number,owner:string,payload:Parameters<typeof combinedOrganization>[0]){
+ const allowed=()=>!combined||(generation===workspaceGeneration&&advertisedAtomic?.owner===owner&&advertisedAtomic.organizationId===combinedOrganization(payload));
+ const beforeDispatch=()=>{if(!allowed())throw new Error('SELLER_COMBINED_NOT_AVAILABLE');};
+ return {allowed,beforeDispatch};
+}
+
+function beginWorkspaceRequest(owner:string,local:boolean,method:string){
+ if(capabilityOwner!==owner||local){advertisedAtomic=undefined;capabilityOwner=owner;workspaceGeneration++;}
+ const workspaceRead=!local&&method==='getWorkspace';
+ const generation=workspaceRead?++workspaceGeneration:workspaceGeneration;
+ if(workspaceRead)advertisedAtomic=undefined;
+ return {generation,workspaceRead};
+}
+
 export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Response>{
  const route=resolveRoute(path,init);
  const owner=await lotterySession();
  if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
  const local=androidLocalFirst();
- if(capabilityOwner!==owner||local){advertisedAtomic=undefined;capabilityOwner=owner;workspaceGeneration++;}
- const workspaceRead=!local&&route.method==='getWorkspace';
- const generation=workspaceRead?++workspaceGeneration:workspaceGeneration;
- if(workspaceRead)advertisedAtomic=undefined;
+ const {generation,workspaceRead}=beginWorkspaceRequest(owner,local,route.method);
  const combined=!local&&route.method==='saveDailySellerWithReceipt';
- const allowed=()=>!combined||(generation===workspaceGeneration&&advertisedAtomic?.owner===owner&&advertisedAtomic.organizationId===combinedOrganization(route.payload));
- const beforeDispatch=()=>{if(!allowed())throw new Error('SELLER_COMBINED_NOT_AVAILABLE');};
+ const {allowed,beforeDispatch}=combinedGuard(combined,generation,owner,route.payload);
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
- let operationId:string|undefined;
- if(!read){const signature=JSON.stringify(route.payload);let pending;try{pending=JSON.parse(sessionStorage.getItem(key)??'null');}catch{/* Use a fresh operation if storage is unavailable. */}operationId=pending?.signature===signature?pending.id:crypto.randomUUID();sessionStorage.setItem(key,JSON.stringify({id:operationId,signature}));}
+ const operationId=read?undefined:pendingOperation(key,route.payload);
  try{
   const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},beforeDispatch);
   const response=lotteryResponse(route.method,result);

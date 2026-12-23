@@ -38,3 +38,8 @@ it('does not permit stale positive catalogue evidence for a failed oracle',()=>{
  const catalogue=[{id:'KH-AND-OQE-ORACLE-X',verdict:'PASS'}]
  expect(reportGates('PASS',[{id:catalogue[0].id,verdict:'FAIL'}],[],catalogue,{id:'n',status:'PASS'},{id:'l',status:'PASS'}).executionProblems).toContain('ORACLE_CATALOGUE_RECEIPT_MISMATCH')
 })
+
+it.each(['BLOCKED','NOT_RUN','INCOMPLETE'])('preserves incomplete execution when a receipt is %s',status=>{
+ const result=reportGates('PASS',[{id:'fixture',verdict:'PASS'}],[],[],{id:'native',status},{id:'link',status:'PASS'})
+ expect(result).toMatchObject({mappingGate:'PASS',executionGate:'INCOMPLETE',releaseGate:'FAIL'})
+})

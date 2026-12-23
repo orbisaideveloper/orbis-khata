@@ -25,8 +25,11 @@ export function reportGates(mappingGate:unknown,fixtures:readonly Case[],groups:
  const coverage=groups.map(group=>({id:group.id,...countCases(group.required.map(id=>lookup.get(id)??{id,verdict:'NOT_RUN'}))}))
  const totals=countCases(observed)
  const catalogueTotals=countCases(catalogue)
+ let executionGate:'FAIL'|'INCOMPLETE'|'PASS_SCOPED'='PASS_SCOPED'
+ if(executionProblems.length||totals.FAIL)executionGate='FAIL'
+ else if(totals.BLOCKED||totals.NOT_RUN||totals.INCOMPLETE)executionGate='INCOMPLETE'
  return {mappingGate:mappingGate==='PASS'&&!executionProblems.length?'PASS':'FAIL',
-   executionGate:executionProblems.length||totals.FAIL?'FAIL':totals.BLOCKED||totals.NOT_RUN||totals.INCOMPLETE?'INCOMPLETE':'PASS_SCOPED',
+   executionGate,
    safetyGate:'INCOMPLETE_NOT_FULLY_CERTIFIED',releaseGate:'FAIL',onDevice:totals,featureCoverage:coverage,
    executionProblems, catalogue:{...catalogueTotals,remaining:catalogueTotals.total-catalogueTotals.executed,implementedInApp:catalogue.filter(row=>row.id.startsWith('KH-AND-OQE-ORACLE-')||['KH-AND-OQE-NATIVE-01','KH-AND-OQE-LINK-READ-01'].includes(row.id)).length},limitations:['Catalogue is not execution evidence','Post-sign upgrade, display/PDF, actual hosted delivery and full security remain separate where not tested.']}
 }

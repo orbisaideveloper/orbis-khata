@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve,sep} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
+import {vitestReceipt} from './runner-evidence.mjs'
 
 export const cp28='2a8da3d42221c56477e64fc6d10ece79b28ca11c'
 export const play28='2fdb662f26a8b35d4929df63e5ac52ffb2015473'
@@ -25,11 +26,53 @@ const inventory=[...core,'src/daily-ledger/repository.ts','src/daily-ledger/nati
   'src/demo/store.ts','src/offline-integration/native-transactional-sync-store.ts',
   'android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataKeyBridge.java']
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
-export function review(changed) {
+// CP30 Sonar refactors were independently reviewed against the exact CP28
+// blobs. Never authorize another version by path. Both transitions require
+// native provider/ownership/rollback tests AND all existing populated journeys.
+const reviewedNativeBlobs=Object.freeze({
+  'src/local-db/android-sqlcipher-runtime.ts':Object.freeze(['9fcd1d9b5f9582d01c661225e727eeefd6e429b5','4780adfcb4babd6f6f7e5e60a41c94cf594306a6']),
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','7b32c4a455f03431750e17a4ffdf31bf526b4eb6']),
+})
+const nativeReviewTests=Object.freeze(['src/local-db/android-sqlcipher-connection.test.ts','src/local-db/android-sqlcipher-runtime.test.ts','src/local-db/native-cipher-gate.test.ts','src/native-local/runtime.test.ts','src/native-local/seller-posted-customer-statement.test.ts','tests/daily-ledger/oqe-native-fixture.test.ts'])
+export function reviewedPersistenceBlob(path, before, after) {
+  const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
+  return Boolean(pair&&pair[0]===before&&pair[1]===after)
+}
+export function review(changed, blobs=()=>[]) {
   const risk=changed.filter(p=>!p.endsWith('.test.ts') && (
     inventory.includes(p)||/^src\/(local-db|offline-integration|native-local|sync|daily-ledger|demo)\//u.test(p)||
     /^(src|vendor|android\/app\/src\/main)\/.*(schema|persist|migrat|backup|sqlite|keystore|snapshot|storage|repository|keybridge|codec)/iu.test(p)))
-  assert.deepEqual(risk,[],'Persistence change requires reviewed fixture or evidence: '+risk.join(', '))
+  const reviewed=[],unreviewed=[]
+  for(const path of risk){
+    const [before,after]=blobs(path)
+    if(reviewedPersistenceBlob(path,before,after)) reviewed.push({path,before,after})
+    else unreviewed.push(path)
+  }
+  assert.deepEqual(unreviewed,[],'Persistence change requires reviewed fixture or evidence: '+unreviewed.join(', '))
+  return reviewed.sort((a,b)=>a.path.localeCompare(b.path,'en'))
+}
+export function checkPersistenceDeclarations(declarations, reviewed, source) {
+  const changed=declarations.filter(p=>p&&!/\.test\.[jt]sx?$/u.test(p))
+  const bootstrap='src/local-db/android-sqlcipher-runtime.ts'
+  const literal="db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false)"
+  const patterns=/CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]/u
+  const unreviewed=changed.filter(path=>{
+    if(path!==bootstrap||!reviewed.some(row=>row.path===path&&reviewedPersistenceBlob(path,row.before,row.after))) return true
+    const declarationsOf=text=>text.split('\n').filter(line=>patterns.test(line))
+    const before=declarationsOf(source(cp28,path)),after=declarationsOf(source('HEAD',path))
+    // Only the catch on the unchanged exact bootstrap statement moved. No
+    // new/missing declaration or modified SQL/call arguments may pass.
+    return before.length!==1||after.length!==1||!before[0].includes(literal)||!after[0].includes(literal)
+  })
+  assert.deepEqual(unreviewed,[],'New or changed persistence declaration needs evidence')
+}
+export function checkNativeReview(receipt, reviewed, root) {
+  if(!reviewed.length){assert.equal(receipt,null);return}
+  assert.deepEqual(receipt?.transitions,reviewed)
+  assert.equal(receipt?.scope,'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP')
+  assert.equal(receipt?.physicalAndroid,'NOT_VERIFIED')
+  assert.equal(receipt?.providerContract,'PASS')
+  assert.ok(vitestReceipt(receipt?.vitest,nativeReviewTests,root),'Missing/failed native ownership evidence')
 }
 export function groupHistory(rows) {
   assert.equal(Object.keys(rows).length,505,'Incomplete CP28 ancestry')
@@ -63,11 +106,12 @@ export function history(){
   assert.equal(git('rev-parse',cp28+'^{tree}'),'4106a97e1afdd3d28c1a93e7a83336b9236888a9')
   requireHistory(cp28,'HEAD')
   const tree=git('write-tree')
-  review(git('diff','--no-renames','--name-only',cp28,tree).split('\n'))
+  const blobs=path=>{try{return [git('rev-parse',cp28+':'+path),git('rev-parse',tree+':'+path)]}catch{return []}}
+  const reviewed=review(git('diff','--no-renames','--name-only',cp28,tree).split('\n'),blobs)
   const declarations=git('diff','--no-renames','--name-only','-G',
     'CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]',
     cp28,tree,'--','src','vendor','android/app/src/main').split('\n')
-  assert.deepEqual(declarations.filter(p=>p&&!/\.test\.[jt]sx?$/u.test(p)),[],'New or changed persistence declaration needs evidence')
+  checkPersistenceDeclarations(declarations,reviewed,(ref,path)=>git('show',(ref==='HEAD'?tree:ref)+':'+path))
   const commits=git('rev-list','--topo-order','--reverse',cp28).split('\n')
   const paths=commits.flatMap(c=>inventory.map(p=>c+':'+p))
   const output=execFileSync('git',['cat-file','--batch-check=%(objectname) %(objecttype)'],{
@@ -82,7 +126,7 @@ export function history(){
     ;(byPath[p][blob??'absent']??=[]).push(c)
   }
   const groups=groupHistory(rows)
-  return {...groups,byPath,play28:mapPlay28(groups.epochs)}
+  return {...groups,byPath,play28:mapPlay28(groups.epochs),reviewedNativeTransitions:reviewed}
 }
 
 async function load(source,dir,hasBackup){
@@ -190,7 +234,9 @@ export function verifyUpgrade(report,candidate,tree){
   assert.deepEqual(receipt.pending,pending)
   checkResults(receipt.results)
   checkJourneys(receipt.journeys,candidate,tree)
-  assert.deepEqual(receipt.mapping,history(),'Incorrect history or missing coverage')
+  const current=history()
+  assert.deepEqual(receipt.mapping,current,'Incorrect history or missing coverage')
+  checkNativeReview(receipt.nativeReview,current.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
 }
 async function run(report){
   assert.ok(report,'Supply a fresh external receipt path')
@@ -199,6 +245,17 @@ async function run(report){
   assert.equal(git('status','--porcelain'),'','Clean committed candidate required')
   const candidate=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}')
   const mapping=history()
+  let nativeReview=null
+  if(mapping.reviewedNativeTransitions.length){
+    const dir=mkdtempSync(join(tmpdir(),'oqe-native-review-'))
+    try {
+      const receipt=join(dir,'vitest.json')
+      execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
+      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...nativeReviewTests],{stdio:'inherit'})
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
+    }finally{rmSync(dir,{recursive:true,force:true})}
+  }
   const results=await adapters(mapping)
   const journeys=[]
   for(const baseline of [play32,cp28,play28]){
@@ -212,7 +269,7 @@ async function run(report){
   assert.equal(git('rev-parse','HEAD'),candidate)
   const summary={candidate,tree,anchor:cp28,status:'PASS',scope:'HOST_ONLY',results,journeys,
     pending}
-  writeFileSync(report,JSON.stringify({...summary,mapping},null,2)+'\n',{mode:0o600,flag:'wx'})
+  writeFileSync(report,JSON.stringify({...summary,mapping,nativeReview},null,2)+'\n',{mode:0o600,flag:'wx'})
   verifyUpgrade(report,candidate,tree)
   console.log(JSON.stringify(summary))
 }

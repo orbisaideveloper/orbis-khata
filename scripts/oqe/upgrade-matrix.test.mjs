@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory} from './upgrade-matrix.mjs'
+import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory,reviewedPersistenceBlob,checkPersistenceDeclarations,checkNativeReview} from './upgrade-matrix.mjs'
 const tree=sha=>execFileSync('git',['rev-parse',sha+'^{tree}'],{encoding:'utf8'}).trim()
 test('schema, codec, journal, identity and new storage paths demand evidence',()=>{
   for(const path of ['src/local-db/sqlite-schema.ts','src/native-local/runtime.ts','src/sync/financial-backup.ts',
@@ -71,4 +71,25 @@ test('Main accepts only pinned histories and rejects missing, substituted and un
     assert.throws(()=>requireHistory(base,'HEAD',()=> '0'.repeat(40)),/strictly equal/)
   }
   assert.throws(()=>requireHistory('0'.repeat(40),'HEAD'),/Unreviewed/)
+})
+
+test('reviewed native refactor is bound to exact before and after blobs, not a path exception',()=>{
+  const path='src/local-db/android-sqlcipher-runtime.ts'
+  const before='9fcd1d9b5f9582d01c661225e727eeefd6e429b5',after='4780adfcb4babd6f6f7e5e60a41c94cf594306a6'
+  assert.ok(reviewedPersistenceBlob(path,before,after))
+  assert.deepEqual(review([path],()=>[before,after]),[{path,before,after}])
+  for(const value of [[before,'0'.repeat(40)],['0'.repeat(40),after],[after,before],[]]){
+    assert.throws(()=>review([path],()=>value),/Persistence change/)
+  }
+  assert.throws(()=>review(['src/local-db/sqlite-schema.ts'],()=>[before,after]),/Persistence change/)
+  const rows=[{path,before,after}]
+  const statement="db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false)"
+  checkPersistenceDeclarations([path],rows,()=>statement)
+  for(const changed of ['CREATE TABLE wrong(k INT)',statement+'\nALTER TABLE wrong ADD bad INT',statement.replace('false','true')]){
+    assert.throws(()=>checkPersistenceDeclarations([path],rows,ref=>ref===cp28?statement:changed),/Persistence declaration|persistence declaration/)
+  }
+  assert.throws(()=>checkPersistenceDeclarations([path],[],()=>statement),/persistence declaration/)
+  assert.throws(()=>checkNativeReview(null,rows,process.cwd()),/transitions|deep|undefined/)
+  assert.throws(()=>checkNativeReview({transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+  assert.throws(()=>checkNativeReview({transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'PASS'},rows,process.cwd()),/strictly equal/)
 })

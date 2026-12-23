@@ -25,7 +25,10 @@ export function startQualitySampling(read:()=>Promise<ProcessMetrics|null>=readQ
   timer=setTimeout(()=>{
    if(!active)return
    attempts++
-   pending=safeRead().then(row=>{if(active&&row)samples.push(row);schedule()})
+   pending=safeRead().then(row=>{
+    if(active&&row){samples.push(row)}
+    schedule()
+   })
   },interval)
  }
  void baseline.then(schedule)

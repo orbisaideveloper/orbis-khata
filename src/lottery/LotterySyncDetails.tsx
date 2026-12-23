@@ -33,6 +33,13 @@ function describeSellerSyncFailure(reason: string, text: SyncText): string {
   return text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.');
 }
 
+function describeRecoveryResult(phoneRecovery: boolean, result: string, text: SyncText): string {
+  if (phoneRecovery && result === 'confirmed') return text('ফোনের লেজারে বিল আগেই সেভ ছিল। দ্বিতীয়বার সেভ হয়নি।','बिल फ़ोन लेजर में पहले से था। फिर सेव नहीं हुआ।','The phone ledger already contained this bill. It was not posted again.');
+  if (phoneRecovery) return text('পুরোনো কাজের কপি আর্কাইভ হয়েছে। ফোনের লেজার বা পেমেন্ট বদলায়নি।','पुरानी कार्य प्रति संग्रहित है। फ़ोन का लेजर या भुगतान नहीं बदला।','The older working copy was archived. Phone ledger and receipts are unchanged.');
+  if (result === 'confirmed') return text('সার্ভারে এন্ট্রি নিশ্চিত হয়েছে। পুনরায় পোস্ট হয়নি।', 'सर्वर पर एंट्री की पुष्टि हुई। दोबारा पोस्ट नहीं हुई।', 'The server entry is confirmed. No duplicate was posted.');
+  return text('অপেক্ষমান কপি বাদ দেওয়া হয়েছে; recovery copy আছে। সার্ভারের হিসাব রাখা হয়েছে।', 'स्थानीय बदलाव हटे; रिकवरी कॉपी है। सर्वर का हिसाब सुरक्षित है।', 'Pending changes were discarded; a recovery copy is kept. Server accounting is unchanged.');
+}
+
 /** Displays local recovery data; never deletes or automatically resubmits a financial write. */
 export function LotterySyncDetails({ label, records, workspace, warning, onReview, readFailure, onRecover, onInspect, deviceLocal = false }: Props) {
   const phoneRecovery = usesPhoneSellerRecovery();
@@ -114,13 +121,7 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
         {onReview && <button type="button" className="lottery-sync-review" disabled={reviewing} onClick={async () => { setReviewing(true); try { if (await onReview(record)) setOpen(false); else setReviewBlocked(true); } catch { setReviewBlocked(true); } finally { setReviewing(false); } }}>{text('এন্ট্রি খুলে যাচাই করুন', 'एंट्री खोलकर जाँचें', 'Review entry')}</button>}
       </li>)}</ul>}
       {reviewBlocked && <output>{text("বর্তমান এন্ট্রির সেভ শেষ করে আবার চেষ্টা করুন।", "मौजूदा एंट्री सेव करके फिर कोशिश करें।", "Finish saving the current entry before opening another date.")}</output>}
-      {result && <output>{phoneRecovery
-        ? result === 'confirmed'
-          ? text('ফোনের লেজারে বিল আগেই সেভ ছিল। দ্বিতীয়বার সেভ হয়নি।','बिल फ़ोन लेजर में पहले से था। फिर सेव नहीं हुआ।','The phone ledger already contained this bill. It was not posted again.')
-          : text('পুরোনো কাজের কপি আর্কাইভ হয়েছে। ফোনের লেজার বা পেমেন্ট বদলায়নি।','पुरानी कार्य प्रति संग्रहित है। फ़ोन का लेजर या भुगतान नहीं बदला।','The older working copy was archived. Phone ledger and receipts are unchanged.')
-        : result === 'confirmed'
-        ? text('সার্ভারে এন্ট্রি নিশ্চিত হয়েছে। পুনরায় পোস্ট হয়নি।', 'सर्वर पर एंट्री की पुष्टि हुई। दोबारा पोस्ट नहीं हुई।', 'The server entry is confirmed. No duplicate was posted.')
-        : text('অপেক্ষমান কপি বাদ দেওয়া হয়েছে; recovery copy আছে। সার্ভারের হিসাব রাখা হয়েছে।', 'स्थानीय बदलाव हटे; रिकवरी कॉपी है। सर्वर का हिसाब सुरक्षित है।', 'Pending changes were discarded; a recovery copy is kept. Server accounting is unchanged.')}</output>}
+      {result && <output>{describeRecoveryResult(phoneRecovery, result, text)}</output>}
       <p className="lottery-sync-help">{phoneRecovery
         ? text('এটি ফোনের পুরোনো কাজের কপি, Customer View ডেলিভারি নয়। কোনো অটোসেভ হবে না।','यह फ़ोन की पुरानी कार्य प्रति है, Customer View डिलीवरी नहीं। ऑटोसेव नहीं होगा।','This is a legacy phone working copy, not Customer View delivery. Nothing posts automatically.')
         : text('তথ্য মুছে ফেলা হয়নি। এন্ট্রি খুললে বিলের অটোসেভ আবার চেষ্টা করতে পারে। পেমেন্ট নিজে থেকে পাঠানো হবে না।', 'डेटा नहीं मिटाया गया। एंट्री खोलने पर बिल का ऑटोसेव फिर कोशिश कर सकता है। भुगतान अपने आप नहीं भेजा जाएगा।', 'Your local entry is preserved. Opening it can retry the existing bill autosave. Payments are never submitted automatically.')}</p>

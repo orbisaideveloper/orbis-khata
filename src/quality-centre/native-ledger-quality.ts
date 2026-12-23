@@ -97,7 +97,7 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(before.length===5 && summarize(before,date).balance.cash===BigInt(income.amountMinor),'QA_NATIVE_DELETE_BALANCE')
   phase('rollback')
   const rollbackPort:SqlitePort={...source,run:async(sql,params)=>{
-    if(sql.startsWith('INSERT INTO personal_ledger_outbox_v1'))throw Error('QA_INJECTED_ROLLBACK')
+    if(sql.startsWith('INSERT INTO personal_ledger_outbox_v1'))throw new Error('QA_INJECTED_ROLLBACK')
     return source.run(sql,params)
   }}
   const faulted=await openDailyLedger(rollbackPort,codec,owner,guard)
@@ -148,7 +148,10 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(receipt?.digest===expected,'QA_NATIVE_RECEIPT_READBACK')
   const persisted=await openDailyLedger(source,codec,owner,guard)
   check(await digest(await persisted.list())===expected,'QA_NATIVE_RECEIPT_READBACK')
-  return {status:quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID')?'FAIL' as const:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
+  let status: 'FAIL'|'INCOMPLETE'|'PASS'='PASS'
+  if(quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID'))status='FAIL'
+  else if(quarantinedRuns)status='INCOMPLETE'
+  return {status,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
       {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}

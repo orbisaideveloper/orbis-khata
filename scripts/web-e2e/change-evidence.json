@@ -1,7 +1,7 @@
 {
   "files": {
     "src/quality-centre/fixture-history.ts": {
-      "blob": "6fd9c200de39460f72d2d3408dc900d9980315da",
+      "blob": "b758fc9d1c9f24fb9179abd201fca51ec94938f9",
       "behavior": "Preserve legacy oracle receipts as version one; new runs attach version two and larger bounded evidence.",
       "scenarios": [
         "central-oqe-panel-01"
@@ -11,7 +11,8 @@
         "src/quality-centre/advanced-oracle.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Fixture history tests verify bounds, invalid seed refusal and retained evidence; digit shorthand preserves the bounded decimal grammar."
     },
     "src/quality-centre/daily-synthetic.ts": {
       "blob": "21776eb52e36d949c2996f361ac0e77187b378f4",
@@ -31,7 +32,7 @@
       "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
     },
     "src/quality-centre/khata-full-synthetic.ts": {
-      "blob": "487bb16327eda78b6dc96a40791d666afc2db7a0",
+      "blob": "985640244667ca0d353e9943623f41dfd0162597",
       "behavior": "Build-scoped diagnostic fixture runner and automatically discovered feature/browser/database/Android catalog; distinguishes mapping from execution and blocks full release claim on unmet evidence.",
       "scenarios": [
         "central-account-08",
@@ -43,10 +44,11 @@
         "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "QA-only catalog and synthetic report; no networking, real accounting storage or Sync v2 activation."
+      "syncReason": "QA-only catalog and synthetic report; no networking, real accounting storage or Sync v2 activation.",
+      "reuse": "Synthetic fixture checks assert exact reopened book, voucher origins, paise sums, cancellation and pass precedence; sorting is limited to known ASCII fixture IDs."
     },
     "src/quality-centre/lottery-synthetic.ts": {
-      "blob": "b2011e0b94807bfd3c5ab943f195ce46d6b1f1be",
+      "blob": "ab10ead78e9492c50d405145d53432fc83eabd52",
       "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
       "scenarios": [
         "central-account-08",
@@ -60,7 +62,8 @@
         "src/quality-centre/lottery-synthetic.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2.",
+      "reuse": "Lottery fixture tests verify successful results, cancellation, and failure taking precedence; explicit status branches preserve verdicts."
     },
     "vendor/foundation-lottery/runtime/accounting-transaction-voids.d.ts": {
       "blob": "e52a29f0da169b07eded2f16e09113f45ec176ef",
@@ -111,7 +114,7 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "76e6920221f966f0d5d3fcfc2a49bc1fe75582d8",
+      "blob": "80cb02688076c0742439fa4309f03ac3da48210a",
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
       "scenarios": [
         "central-lottery-01",
@@ -125,7 +128,8 @@
         "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation.",
+      "reuse": "Combined receipt domain tests cover invalid amount rejection, bill/payment atomicity and duplicate prevention; decimal shorthand preserves accepted ASCII amount grammar."
     },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
@@ -1897,21 +1901,23 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "c15f0725f88f0e5785a93d17416ad412a5de947f",
+      "blob": "7b32c4a455f03431750e17a4ffdf31bf526b4eb6",
       "behavior": "Owned cleanup for primary schema failure and two fixed isolated QA handles; separate cleanup diagnostics",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
-        "tests/daily-ledger/oqe-native-fixture.test.ts"
+        "tests/daily-ledger/oqe-native-fixture.test.ts",
+        "tests/lottery/host-populated-upgrade.test.ts"
       ],
       "scenarios": [
         "central-oqe-panel-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
+      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only.",
+      "reuse": "Native runtime and fixture tests check key provisioning, identity boundaries and isolated QA cleanup."
     },
     "src/accounting/api.ts": {
-      "blob": "8dcc811135f0f67d529f7c0f8be6febd306e77b4",
+      "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",
       "behavior": "Shared statement transport cancels before late dispatch and records bounded request phases, with same server authorization and QA scope. CP25 uses direct build-time branch expressions so ordinary configured asset output cannot contain the private QA endpoint; ordinary Android ignores a configured QA URL. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
       "scenarios": [
         "DB-RELAY-QA-HTTP-01",
@@ -1922,10 +1928,12 @@
         "src/auth/client.test.ts",
         "src/quality-centre/link-readback.test.ts",
         "src/sync/lottery-transfer.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/accounting/api.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Gateway boundary tests exercise malformed responses, cancellation, session generation and relay phase reporting."
     },
     "src/demo/store.ts": {
       "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
@@ -2006,7 +2014,7 @@
       "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
     },
     "src/customer-view/useMasterPartyLink.ts": {
-      "blob": "6af20e275012aa668d452dc9a5ef0eb0c715c3de",
+      "blob": "09d0dc72f36992058e37396c9f5c0e4610ad6728",
       "behavior": "Safe independent HTTP classification without changing approved link",
       "scenarios": [
         "central-oqe-panel-01"
@@ -2015,7 +2023,8 @@
         "src/customer-view/MasterPartyLink.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained."
+      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained.",
+      "reuse": "MasterPartyLink tests check draft ownership, stale handler and retry behavior, plus bounded HTTP evidence."
     },
     "src/demo/design.css": {
       "behavior": "Opaque unblurred Books dock; colored bold selection with no filled box or icon shadow.",
@@ -2743,7 +2752,7 @@
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery/transport.ts": {
-      "blob": "2c8dfc3d4e89bbd2c9104277971ff69cb5b2fed8",
+      "blob": "b15abef9c78475448bc651037ecbd23fe43ccbfe",
       "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
       "scenarios": [
         "central-lottery-01",
@@ -2761,7 +2770,8 @@
         "src/accounting/api-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
+      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation.",
+      "reuse": "Transport tests check owner and organization capability changes, pending operation replay and rejected stale dispatch."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
       "blob": "ba8410e96a91d4b92bf2322655fa72021bec51f1",
@@ -3033,7 +3043,8 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
-      "blob": "934232920cbc165aa7b12e48afd066cb16dcb8c2"
+      "blob": "26688766abac68e9b0a5190a6486936696955c96",
+      "reuse": "Existing reviewed recovery outcome, exact row, no automatic retry and localized UI assertions verify message-only branching; no ledger or payment writer touched."
     },
     "src/lottery/SellerReceipt.tsx": {
       "blob": "f8141da2383af86716d055225af2acad054329be",
@@ -3109,7 +3120,7 @@
       "blob": "18c16dac226ee38f9007b536343588c4600bf282"
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "5b60ba471095ab76026e9d97e66920839d67c87c",
+      "blob": "28697daaa67abba383df682c8ceef8f0a54bef51",
       "behavior": "Run all executable oracles; retain historical receipts; cancellation must abort the real fixture runner without recording a successful fixture receipt. Both browser scenarios cover the panel controls on promotion from Main.",
       "scenarios": [
         "central-oqe-panel-01",
@@ -3121,7 +3132,8 @@
         "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Panel tests exercise package gating, synthetic history replay, cancellation, read-only reporting and reset confirmation. Added immediate-cancellation test ensures an empty-history async handoff cannot reserve seed or start fixtures after cancellation."
     },
     "src/quality-centre/build-info.ts": {
       "blob": "659e2049ab89833cc36ee6aa4ee2676b55beccf5",
@@ -3164,7 +3176,7 @@
       "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained."
     },
     "src/quality-centre/relay-synthetic.ts": {
-      "blob": "0117d882855a8d7a5d09805a9c163b3cdef23b7d",
+      "blob": "e853c5b5127b64f1eccd41b521ca44f2972722a7",
       "behavior": "Combined seeded Khata, Lottery and Daily Ledger test-only diagnostic. Rechecks previous fixture records before appending a new report, preserves failures, explicit test-only reset, and states unverified Android/live checks.",
       "scenarios": [
         "central-account-08",
@@ -3178,7 +3190,8 @@
         "src/quality-centre/lottery-synthetic.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2."
+      "syncReason": "Only a package-gated fixture-history namespace or in-memory fixtures, without live accounts, accounting database writes, network, migrations or Sync v2.",
+      "reuse": "Combined and relay fixtures exercise publish/pull/ACK, durable retry, memory-cache identity and failure; promise-based fixture port retains synchronous cloning and rejected exceptions."
     },
     "android/app/build.gradle": {
       "blob": "94f789d6de11afbd6008cf92e45e65da484d8157",
@@ -3301,10 +3314,11 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
-      "blob": "5cc6baaabe00a2dc24ee32c7af1af88183e8267b"
+      "blob": "a5e60ff530ce0f9b4b19b5f1d7cc839835a0d92f",
+      "reuse": "Seller recovery tests drive inspection, retry, retention, discard confirmation and phone-only conflict handling."
     },
     "src/lottery/seller-recovery.ts": {
-      "blob": "b26a3a50cecd2dbeb8d6c8678ce6ed90e5285979",
+      "blob": "a3d974f4cb99cc9cbe560938996351cd19e78a15",
       "behavior": "Android recovery is capability based instead of QA-feature-flag; no cloud replay",
       "scenarios": [
         "central-lottery-01",
@@ -3315,7 +3329,8 @@
         "src/lottery/seller-recovery-phone.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained."
+      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained.",
+      "reuse": "Phone seller recovery tests assert posted-only matching data, rejection and no cloud replay; optional chaining retains missing-sale denial."
     },
     "src/lottery/seller-recovery-phone.ts": {
       "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
@@ -3346,7 +3361,7 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/quality-centre/native-ledger-quality.ts": {
-      "blob": "3617955d49098482daacf27577ec32804206b806",
+      "blob": "2698520ed1ecd1b763bfc5808839de7db1d9c531",
       "behavior": "Read-only forensic checks of quarantined data in both QA files and authenticated backup proof, no historic digest changes.",
       "scenarios": [
         "DB-OQE-DURABLE-01"
@@ -3356,7 +3371,8 @@
         "src/quality-centre/native-history-forensics.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Native fixture tests assert rollback, divergent quarantine failure and incomplete historical evidence; verdict priority and Error message are unchanged."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataKeyBridge.java": {
       "blob": "a6fb464961f0cfce39c037674f2e63c6460b436e",
@@ -3372,34 +3388,37 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/local-db/android-sqlcipher-runtime.ts": {
-      "blob": "9fcd1d9b5f9582d01c661225e727eeefd6e429b5",
+      "blob": "4780adfcb4babd6f6f7e5e60a41c94cf594306a6",
       "behavior": "Remove destructive key/connection reconciliation, explicit known ownership, partial-open close recovery and provider quarantine",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
-        "src/native-local/runtime.test.ts"
+        "src/native-local/runtime.test.ts",
+        "src/local-db/android-sqlcipher-runtime.test.ts"
       ],
       "scenarios": [
         "central-oqe-panel-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
+      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only.",
+      "reuse": "Provider connection tests cover independent handles, secret mismatch, open and bootstrap failures and close ownership."
     },
     "src/quality-centre/native-diagnostics.ts": {
-      "blob": "dd5375179a0759571b88eed97b276922a16b5553",
+      "blob": "ad3d285cbf3e109b7e130622f4a8ffd0cd757fb5",
       "behavior": "Allowlisted forensic preservation failure. CP25 keeps internal helpers private; existing diagnostics and report assertions remain unchanged.",
       "scenarios": [
         "DB-OQE-DURABLE-01"
       ],
       "tests": [
         "tests/daily-ledger/oqe-native-fixture.test.ts",
-        "src/quality-centre/native-history-forensics.test.ts"
+        "src/quality-centre/native-history-forensics.test.ts",
+        "src/quality-centre/native-diagnostics.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
-      "reuse": "Existing native diagnostics and report-model assertions verify the unchanged public behavior; only unused exports are removed."
+      "reuse": "Native diagnostics tests assert allowlisted codes, sanitization and explicit AbortError cancellation."
     },
     "src/quality-centre/report-model.ts": {
-      "blob": "1cd4258fa29819e32e4049f09acf160a3201da94",
+      "blob": "25fd29c2fffcb1964090e0beea94c2dab4b0ec96",
       "behavior": "Reject false PASS oracle receipts with missing or contradictory expected/actual checks or divergent catalogue verdict. CP25 keeps internal helpers private; existing diagnostics and report assertions remain unchanged.",
       "scenarios": [
         "central-oqe-panel-01"
@@ -3409,7 +3428,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
-      "reuse": "Existing native diagnostics and report-model assertions verify the unchanged public behavior; only unused exports are removed."
+      "reuse": "Report model tests assert FAIL precedence, INCOMPLETE for blocked/not-run/incomplete, scoped pass and release denial."
     },
     "src/quality-centre/external-evidence.ts": {
       "blob": "de84da0d1abaf4cd7e68150d05d182e89c558f2e",
@@ -3424,7 +3443,7 @@
       "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained."
     },
     "src/quality-centre/link-readback.ts": {
-      "blob": "627636c6fef4fa5ad3acaa8fb680c7ae40e2d4bd",
+      "blob": "e8b0768ef748a16777b073ade37e9c79d7a5fe27",
       "behavior": "Twenty-second deadline unchanged; owned read is cancelled and fixed stages are recorded, no late dispatch.",
       "scenarios": [
         "central-oqe-panel-01"
@@ -3434,10 +3453,11 @@
         "src/accounting/api-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Readback tests check abort, timeout, actor change, revision and ACK evidence without delivery certification."
     },
     "src/quality-centre/export-report.ts": {
-      "blob": "610c6d5b71cb05a9e0d8625933f4fda0a8052dc6",
+      "blob": "96521f429aa1ff9b0bd783fe3d3400df53578751",
       "behavior": "Explicit JSON export using native share or browser file download",
       "scenarios": [
         "central-oqe-panel-01"
@@ -3446,7 +3466,8 @@
         "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained."
+      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained.",
+      "reuse": "Quality Centre tests verify report export behavior and native capability; Error constructor spelling does not change code or messages."
     },
     "src/local-db/native-cipher-gate.ts": {
       "blob": "119b6e6a99a648c579e1735fc43e9c511ca0b5ba",
@@ -3462,7 +3483,7 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/quality-centre/advanced-oracle.ts": {
-      "blob": "9f1542d1b4c51cc081e9be57fe404468485aa479",
+      "blob": "46fe2d7f67b3540ea8b6ec1c8742feef6b521aec",
       "behavior": "Versioned exact CP23 replay and automatically registered new independent checks.",
       "scenarios": [
         "central-oqe-panel-01"
@@ -3471,10 +3492,11 @@
         "src/quality-centre/advanced-oracle.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Oracle tests assert independent calculations, cancellation, replay, and fixture result verdicts; retain actual JSON serialization boundary and duplicate-state compare."
     },
     "src/quality-centre/metrics-sampler.ts": {
-      "blob": "d4db7cb810ddf2cf298d59771163d3c20c409d6d",
+      "blob": "d5212a4095c3919fd09f6255d0604433e0a42246",
       "behavior": "Bounded process RAM/CPU/thermal snapshots with sampled peak, no leak or GPU claims",
       "tests": [
         "src/quality-centre/metrics-sampler.test.ts",
@@ -3485,10 +3507,11 @@
         "central-oqe-cancel-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
+      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only.",
+      "reuse": "Sampler tests bound reads, retain final receipt and clear timers; braces make unconditional scheduling explicit."
     },
     "src/auth/client.ts": {
-      "blob": "9148fcfefac518ebb6c4bb648eeb28d0eead9407",
+      "blob": "206cc3fefb57d7773d4b810d3fb829f15c8506d5",
       "behavior": "Reuse only centrally verified runtime relay session; cold/expired or recovery state stays verified, switch/logout rejected.",
       "scenarios": [
         "central-account-08"
@@ -3498,10 +3521,11 @@
         "src/accounting/api-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Existing auth client and API boundary tests assert missing/expired snapshot, matching token and switched-session rejection; the optional chain retains all guards."
     },
     "src/quality-centre/native-history-forensics.ts": {
-      "blob": "45fe7f4a21d84889377436a847e8416410bf7fb5",
+      "blob": "087c38cbd72a3b61b3520e9c47ef90e5a4da295c",
       "behavior": "Independent synthetic history shape and posting oracle; identifies empty, partial, complete matched or divergent history without promoting old receipt.",
       "scenarios": [
         "DB-OQE-DURABLE-01"
@@ -3511,7 +3535,8 @@
         "tests/daily-ledger/oqe-native-fixture.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved."
+      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
+      "reuse": "Forensics tests exercise valid prefixes, wrong entries, reversal identity and double-entry divergence."
     },
     "src/quality-centre/extended-oracles.ts": {
       "blob": "1b08017c1552c63798a47023465c6e9f02628f46",

@@ -72,7 +72,7 @@ export async function recoverSellerEntry(context: Context, displayed: Accounting
   // Android local-first: verify an existing local posting or archive the old working
   // operation with confirmation. This lane never replays an old cloud draft.
   if (phoneOnly && mode !== 'discard' &&
-      (mode !== 'retry' || !sale || sale.status !== 'POSTED' || !sameValues(sale, current.row))) {
+      (mode !== 'retry' || sale?.status !== 'POSTED' || !sameValues(sale, current.row))) {
     throw new Error('RECOVERY_PHONE_NOT_CONFIRMED');
   }
   if (mode === 'keep-local') await keepPhoneValues(context, current, operation, sale, reviewed);

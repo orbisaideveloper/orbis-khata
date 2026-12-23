@@ -1,26 +1,55 @@
 {
   "schema": 1,
-  "base": "7caa1bb6a6711e413896325fccfb6b30a805d664",
+  "base": "ea4d130d320bb4e697e8cf019ca527089e3ed6dc",
   "reviewedObjects": {
-    "scripts/oqe/critical-regression.json": "100644:8b3beba1149ee30d8548341616f206339f3207e9",
-    "src/lottery-results/LotteryResults.test.tsx": "100644:31c443f013c294066e33c7807c6b83eaa5709ec0",
-    "tests/database-transport.test.ts": "100644:601f7b32e05346a4fb95a82f81e8fbd8ebbf6e37",
-    "docs/PROJECT_STATUS.md": "100644:c18d7916156fe847f5c3ef936731e6ddc231186f",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION"
+    "docs/PROJECT_STATUS.md": "100644:be32b580c261cd6aa08f356e32064af9c2f0807e",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION",
+    "scripts/oqe/critical-regression.json": "100644:97bc59f575b82cf95e259e819f748795fda42dea",
+    "scripts/oqe/upgrade-matrix.mjs": "100644:c359edf78e9f87a3896c80e4e139302c4e42fdde",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:20b901f05b0d92c66728fa673a292704b28c5d84",
+    "scripts/web-e2e/change-evidence.json": "100644:9f9ca57709cea9117b200f0fd79d84c912dcb7cd",
+    "src/accounting/api.ts": "100644:49ca9fa00cc9be0bee59b3633c5e412a197998f2",
+    "src/auth/client.ts": "100644:206cc3fefb57d7773d4b810d3fb829f15c8506d5",
+    "src/customer-view/useMasterPartyLink.ts": "100644:09d0dc72f36992058e37396c9f5c0e4610ad6728",
+    "src/local-db/android-sqlcipher-runtime.ts": "100644:4780adfcb4babd6f6f7e5e60a41c94cf594306a6",
+    "src/lottery/LotterySyncDetails.tsx": "100644:26688766abac68e9b0a5190a6486936696955c96",
+    "src/lottery/SellerRecoveryActions.tsx": "100644:a5e60ff530ce0f9b4b19b5f1d7cc839835a0d92f",
+    "src/lottery/seller-recovery.ts": "100644:a3d974f4cb99cc9cbe560938996351cd19e78a15",
+    "src/lottery/service.ts": "100644:80cb02688076c0742439fa4309f03ac3da48210a",
+    "src/lottery/transport.ts": "100644:b15abef9c78475448bc651037ecbd23fe43ccbfe",
+    "src/native-local/runtime.ts": "100644:7b32c4a455f03431750e17a4ffdf31bf526b4eb6",
+    "src/quality-centre/QualityCentreEntry.test.tsx": "100644:e7c82042bee0948d85f80bcae6dea13fb1a1ea80",
+    "src/quality-centre/QualityCentreEntry.tsx": "100644:28697daaa67abba383df682c8ceef8f0a54bef51",
+    "src/quality-centre/advanced-oracle.ts": "100644:46fe2d7f67b3540ea8b6ec1c8742feef6b521aec",
+    "src/quality-centre/export-report.ts": "100644:96521f429aa1ff9b0bd783fe3d3400df53578751",
+    "src/quality-centre/fixture-history.ts": "100644:b758fc9d1c9f24fb9179abd201fca51ec94938f9",
+    "src/quality-centre/khata-full-synthetic.ts": "100644:985640244667ca0d353e9943623f41dfd0162597",
+    "src/quality-centre/link-readback.ts": "100644:e8b0768ef748a16777b073ade37e9c79d7a5fe27",
+    "src/quality-centre/lottery-synthetic.ts": "100644:ab10ead78e9492c50d405145d53432fc83eabd52",
+    "src/quality-centre/metrics-sampler.ts": "100644:d5212a4095c3919fd09f6255d0604433e0a42246",
+    "src/quality-centre/native-diagnostics.test.ts": "100644:5b13e4ad1b39f9d76b2b99f58ff24c96b66a3f39",
+    "src/quality-centre/native-diagnostics.ts": "100644:ad3d285cbf3e109b7e130622f4a8ffd0cd757fb5",
+    "src/quality-centre/native-history-forensics.ts": "100644:087c38cbd72a3b61b3520e9c47ef90e5a4da295c",
+    "src/quality-centre/native-ledger-quality.ts": "100644:2698520ed1ecd1b763bfc5808839de7db1d9c531",
+    "src/quality-centre/relay-synthetic.ts": "100644:e853c5b5127b64f1eccd41b521ca44f2972722a7",
+    "src/quality-centre/report-model.test.ts": "100644:6dc713ea6a0e2014d439579c26d8d680277374a5",
+    "src/quality-centre/report-model.ts": "100644:25fd29c2fffcb1964090e0beea94c2dab4b0ec96",
+    "scripts/web-e2e/control-register.json": "100644:f3160d63b956def71b6b83ac48740ae689f66bd3",
+    "scripts/web-e2e/controls.json": "100644:c4ac4e46bcb65242178bd68a751ae01d3bbec837"
   },
   "groups": [
     {
       "paths": [
-        "scripts/oqe/critical-regression.json",
-        "src/lottery-results/LotteryResults.test.tsx",
-        "tests/database-transport.test.ts",
-        "docs/PROJECT_STATUS.md",
-        "docs/architecture/change-intent.json"
+        "scripts/oqe/upgrade-matrix.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "src/local-db/android-sqlcipher-runtime.ts",
+        "src/native-local/runtime.ts"
       ],
       "features": [
-        "LOT-RESULTS",
-        "LOT-SELLER",
-        "LOT-ORG",
+        "OFFLINE-ANDROID",
+        "BK-KHATA-LOT",
+        "BK-DAILY",
+        "PLAT-PLAY-UPDATE",
         "CI-REQUIRED-ENFORCEMENT"
       ],
       "controls": [],
@@ -29,25 +58,180 @@
         "B05"
       ],
       "tests": [
-        "src/lottery-results/LotteryResults.test.tsx",
-        "src/lottery-results/published-draw.test.ts",
-        "tests/database-transport.test.ts"
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "scripts/oqe/native-provider-contract.test.mjs",
+        "src/local-db/android-sqlcipher-runtime.test.ts",
+        "src/local-db/android-sqlcipher-connection.test.ts",
+        "src/native-local/runtime.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts",
+        "tests/lottery/host-populated-upgrade.test.ts"
       ],
       "evidence": [
-        "scripts/oqe/critical-regression.json",
-        "docs/PROJECT_STATUS.md"
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/oqe/critical-regression.json"
       ],
-      "problem": "Quality #433 full suite failed five tests because old sample was beyond 30-day validity, and the VM harness did not load the extracted Lottery command helper or model the explicit JSON-text SQL cast.",
-      "intent": "Correct the deterministic test clock and retained negative expiry case, use real command helper with single JSON text parse and transaction/replay assertions, permanently register both test files.",
-      "behavior": "Product code identical; valid and expired feed states remain asserted, duplicate operation replay results remain identical and ordinary tables stay untouched.",
-      "contract": "No product API, accounting, schema, SQL runtime, customer changes, signing or deployment.",
-      "persistence": "No live writes; all Edge SQL in the corrected unit harness is mocked in process.",
-      "verification": "Reproduce original five failures, run changed tests and affected/critical runner, typecheck and lint; exact OLAB mapping and hosted CI verify the final correction.",
-      "reviewNotes": "Do not weaken the historical 30-day policy, the auth or duplicate/ordinary-table assertions or any quality/coverage gate. Preserve previous failure evidence.",
-      "scopeReason": "Owner authorized fixing Quality #433 and one corrective Main push only.",
-      "testReason": "Freeze only Date for independent fixture; test exact expiration day, manual date, no links. Load the actual extracted helper and assert one commit across replay, explicit text cast and transaction.",
+      "problem": "Native ownership functions and ambiguous error branches reported by Sonar; exact persistence guard needs reviewed evidence.",
+      "intent": "Owner-authorized behavior-preserving Sonar corrective integration; no bypass.",
+      "behavior": "Same hardware secret and cipher bootstrap, ownership and cleanup checks; immutable exact reviewed pairs require additional native provider and mocked ownership tests before original populated journeys, reject every unknown transition.",
+      "contract": "Existing accounting, auth, persistence, relay and release contracts retained; no production mutation.",
+      "persistence": "Only reviewed exact native module transitions; no schema/data change or live write.",
+      "verification": "Run negative pin mismatch, declaration and missing evidence tests; provider contract, exact six native/fixture files and all populated host source upgrades.",
+      "reviewNotes": "Prior successful real-device and ordinary ACK evidence remains scoped to its tested source. Hosted Sonar still required.",
+      "scopeReason": "Quality #434 reported 58 open findings; owner explicitly authorized corrective integration and one conditional Main push.",
+      "testReason": "Mapped existing exact assertions and added cancellation, incomplete verdict and native evidence negative regression; do not weaken assertions.",
       "syncV2": "NONE",
-      "syncReason": "Test harness and docs only; Sync v2 inactive."
+      "syncReason": "Sync v2 remains inactive; no schema, production or data change."
+    },
+    {
+      "paths": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/QualityCentreEntry.tsx",
+        "src/quality-centre/advanced-oracle.ts",
+        "src/quality-centre/export-report.ts",
+        "src/quality-centre/fixture-history.ts",
+        "src/quality-centre/khata-full-synthetic.ts",
+        "src/quality-centre/link-readback.ts",
+        "src/quality-centre/lottery-synthetic.ts",
+        "src/quality-centre/metrics-sampler.ts",
+        "src/quality-centre/native-diagnostics.test.ts",
+        "src/quality-centre/native-diagnostics.ts",
+        "src/quality-centre/native-history-forensics.ts",
+        "src/quality-centre/native-ledger-quality.ts",
+        "src/quality-centre/relay-synthetic.ts",
+        "src/quality-centre/report-model.test.ts",
+        "src/quality-centre/report-model.ts"
+      ],
+      "features": [
+        "CI-REQUIRED-ENFORCEMENT",
+        "OFFLINE-ANDROID",
+        "CUST-RELAY",
+        "LOT-SELLER"
+      ],
+      "controls": [],
+      "views": [
+        "B03",
+        "B05"
+      ],
+      "tests": [
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/advanced-oracle.test.ts",
+        "src/quality-centre/fixture-history.test.ts",
+        "src/quality-centre/khata-full-synthetic.test.ts",
+        "src/quality-centre/link-readback.test.ts",
+        "src/quality-centre/native-diagnostics.test.ts",
+        "src/quality-centre/native-history-forensics.test.ts",
+        "src/quality-centre/report-model.test.ts"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/oqe/critical-regression.json"
+      ],
+      "problem": "QA reporting complexity, conditional verdicts, lexical sort and fixture promise/clone findings.",
+      "intent": "Owner-authorized behavior-preserving Sonar corrective integration; no bypass.",
+      "behavior": "Preserve actual serialization round trips, cancellation and FAIL/INCOMPLETE priority, sanitized diagnostics, non-financial test history and release denial.",
+      "contract": "Existing accounting, auth, persistence, relay and release contracts retained; no production mutation.",
+      "persistence": "Only reviewed exact native module transitions; no schema/data change or live write.",
+      "verification": "Run synthetic/oracle/history/relay/native diagnostic regressions including cancelled empty-history handoff and fail-closed evidence.",
+      "reviewNotes": "Prior successful real-device and ordinary ACK evidence remains scoped to its tested source. Hosted Sonar still required.",
+      "scopeReason": "Quality #434 reported 58 open findings; owner explicitly authorized corrective integration and one conditional Main push.",
+      "testReason": "Mapped existing exact assertions and added cancellation, incomplete verdict and native evidence negative regression; do not weaken assertions.",
+      "syncV2": "NONE",
+      "syncReason": "Sync v2 remains inactive; no schema, production or data change."
+    },
+    {
+      "paths": [
+        "src/accounting/api.ts",
+        "src/auth/client.ts",
+        "src/customer-view/useMasterPartyLink.ts",
+        "src/lottery/LotterySyncDetails.tsx",
+        "src/lottery/SellerRecoveryActions.tsx",
+        "src/lottery/seller-recovery.ts",
+        "src/lottery/service.ts",
+        "src/lottery/transport.ts"
+      ],
+      "features": [
+        "AUTH-SESSION",
+        "CUST-RELAY",
+        "LOT-SELLER",
+        "LOT-ORG"
+      ],
+      "controls": [],
+      "views": [
+        "B03",
+        "B05"
+      ],
+      "tests": [
+        "src/accounting/api-boundaries.test.ts",
+        "src/accounting/api.test.ts",
+        "src/auth/client.test.ts",
+        "src/customer-view/MasterPartyLink.test.tsx",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/SellerRecoveryActions.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/service.test.ts",
+        "src/lottery/transport.test.ts"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/oqe/critical-regression.json"
+      ],
+      "problem": "Transport, auth, link and recovery complexity/ternaries and regex shorthand findings.",
+      "intent": "Owner-authorized behavior-preserving Sonar corrective integration; no bypass.",
+      "behavior": "Keep exact 15s timeout, actor generation checks, capability and operation idempotency, localized copy, atomic receipt and seller recovery semantics.",
+      "contract": "Existing accounting, auth, persistence, relay and release contracts retained; no production mutation.",
+      "persistence": "Only reviewed exact native module transitions; no schema/data change or live write.",
+      "verification": "Run affected transport, session, master linking, seller and replay regressions, preserving actual assertions.",
+      "reviewNotes": "Prior successful real-device and ordinary ACK evidence remains scoped to its tested source. Hosted Sonar still required.",
+      "scopeReason": "Quality #434 reported 58 open findings; owner explicitly authorized corrective integration and one conditional Main push.",
+      "testReason": "Mapped existing exact assertions and added cancellation, incomplete verdict and native evidence negative regression; do not weaken assertions.",
+      "syncV2": "NONE",
+      "syncReason": "Sync v2 remains inactive; no schema, production or data change."
+    },
+    {
+      "paths": [
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json",
+        "scripts/oqe/critical-regression.json",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json"
+      ],
+      "features": [
+        "CI-REQUIRED-ENFORCEMENT"
+      ],
+      "controls": [
+        "src/lottery/SellerRecoveryActions.tsx#a959868b93d610a1",
+        "src/quality-centre/QualityCentreEntry.tsx#4457f3f9b8b5c862"
+      ],
+      "views": [
+        "B03",
+        "B05"
+      ],
+      "tests": [
+        "scripts/oqe/regression-registry.test.mjs",
+        "scripts/web-e2e/test-with-change.test.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/oqe/critical-regression.json"
+      ],
+      "problem": "Combined code correction requires exact reviewed change mapping and permanent regression registration.",
+      "intent": "Owner-authorized behavior-preserving Sonar corrective integration; no bypass.",
+      "behavior": "Record source hashes, scope and explicit evidence. Preserve prior historical reports.",
+      "contract": "Existing accounting, auth, persistence, relay and release contracts retained; no production mutation.",
+      "persistence": "Only reviewed exact native module transitions; no schema/data change or live write.",
+      "verification": "Run actual exact OLAB preflight, mapping and integrated OQE before any approved push. Verify regenerated inventory and existing scenario dispositions.",
+      "reviewNotes": "Prior successful real-device and ordinary ACK evidence remains scoped to its tested source. Hosted Sonar still required. Remapped the two equivalent static control identity changes to their existing central-oqe-phone-recovery-01, central-oqe-panel-01 and central-oqe-cancel-01 scenarios; no controls or coverage removed.",
+      "scopeReason": "Quality #434 reported 58 open findings; owner explicitly authorized corrective integration and one conditional Main push.",
+      "testReason": "Mapped existing exact assertions and added cancellation, incomplete verdict and native evidence negative regression; do not weaken assertions.",
+      "syncV2": "NONE",
+      "syncReason": "Sync v2 remains inactive; no schema, production or data change."
     }
   ]
 }

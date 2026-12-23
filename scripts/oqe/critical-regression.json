@@ -23,6 +23,7 @@
     "src/daily-ledger/budget.test.ts",
     "src/daily-ledger/journal.test.ts",
     "src/local-db/android-sqlcipher-connection.test.ts",
+    "src/local-db/android-sqlcipher-runtime.test.ts",
     "src/lottery-results/LotteryResults.test.tsx",
     "src/lottery/LotterySyncDetails.test.tsx",
     "src/lottery/SellerReceipt.test.tsx",

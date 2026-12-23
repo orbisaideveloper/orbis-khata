@@ -90,7 +90,7 @@ export function createCentralAccount(options: Parameters<typeof createCustomerSe
         try {
           const token = await central.accessToken()
           const snapshot = central.snapshot()
-          if (expected !== revision || !token || !snapshot || snapshot.accessToken !== token) return failure()
+          if (expected !== revision || !token || snapshot?.accessToken !== token) return failure()
           return { data: { session: wrap(snapshot) }, error: null }
         } catch (error) {
           return { data: { session: null }, error: error instanceof CustomerSessionError && error.code === 'CUSTOMER_LOGIN_REQUIRED' ? error : new CentralAccountError('CENTRAL_ACCOUNT_UNAVAILABLE') }
