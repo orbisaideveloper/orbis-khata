@@ -1400,10 +1400,6 @@
     "src/customer-view/relay/LotteryRelayLedger.tsx#804dac7ab752c5b5": [
       "central-seller-statement-parity-01"
     ],
-    "src/customer-view/relay/LotteryRelayLedger.tsx#25e351496588c0c2": [
-      "central-statement-relay-save-receive-01",
-      "central-statement-relay-publish-01"
-    ],
     "src/customer-view/relay/LotteryRelayLedger.tsx#baf56809bead6a1e": [
       "central-seller-statement-parity-01",
       "central-statement-relay-save-receive-01"
@@ -3692,6 +3688,36 @@
     ],
     "src/quality-centre/QualityCentreEntry.tsx#99a03a4006be2b2a": [
       "central-oqe-panel-01"
+    ],
+    "src/customer-view/relay/LotteryRelayLedger.tsx#81c7a9b7f3ee0b1c": [
+      "central-owner-day-correction-01",
+      "central-statement-relay-save-receive-01",
+      "central-statement-relay-publish-01",
+      "central-seller-statement-parity-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#05bf96c30a0d7277": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#0ae7af877e121000": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#226a139fbd07c37f": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#49c686bb82a41c5a": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#725afb59f176c388": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#cd5929041ac9642b": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerLotteryStatement.tsx#9e013475b0c788ac": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#cc754cceae13a6e2": [
+      "central-owner-day-correction-01"
     ]
   }
 }

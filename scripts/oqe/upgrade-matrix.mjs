@@ -40,8 +40,15 @@ const nativeReviewTests=Object.freeze(['src/local-db/android-sqlcipher-connectio
 const receiptWorkingTransition=Object.freeze({path:'src/native-local/runtime.ts',before:'c15f0725f88f0e5785a93d17416ad412a5de947f',after:'ba39b71c43d4b64efd6dd82c1c9440c40be07247'})
 const receiptWorkingTests=Object.freeze(['tests/lottery/host-native-receipt-working.test.ts','src/lottery/receipt-working.test.ts','src/lottery/native-receipt-ui.test.tsx','src/lottery/native-receipt-hook.test.tsx','src/lottery/native-receipt-transport.test.ts','src/lottery/legacy-phone-save.test.tsx'])
 const receiptWorkingScope='HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'
-const requiresReceiptWorking=reviewed=>reviewed.some(row=>row.path===receiptWorkingTransition.path&&row.before===receiptWorkingTransition.before&&row.after===receiptWorkingTransition.after)
-const reviewTestsFor=reviewed=>requiresReceiptWorking(reviewed)?[...nativeReviewTests,...receiptWorkingTests]:nativeReviewTests
+// CP35 combines reviewed encrypted chunk reuse and the native-only atomic day
+// command. Preserve all previous gates; this exact transition adds day replay,
+// rollback, host AES receipt and unchanged-chunk tests, never a path exemption.
+const dayCorrectionTransition=Object.freeze({path:'src/native-local/runtime.ts',before:'c15f0725f88f0e5785a93d17416ad412a5de947f',after:'04a7dc0cc904f55e18bfa31238f969fe57761dde'})
+const dayCorrectionTests=Object.freeze(['tests/lottery/day-native.test.ts','src/lottery/day-correction.test.ts'])
+const dayCorrectionScope='HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'
+const requiresDayCorrection=reviewed=>reviewed.some(row=>row.path===dayCorrectionTransition.path&&row.before===dayCorrectionTransition.before&&row.after===dayCorrectionTransition.after)
+const requiresReceiptWorking=reviewed=>requiresDayCorrection(reviewed)||reviewed.some(row=>row.path===receiptWorkingTransition.path&&row.before===receiptWorkingTransition.before&&row.after===receiptWorkingTransition.after)
+const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[])]
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
   return Boolean(pair&&pair[0]===before&&pair[1]===after)||
@@ -82,6 +89,7 @@ export function checkNativeReview(receipt, reviewed, root) {
   assert.equal(receipt?.physicalAndroid,'NOT_VERIFIED')
   assert.equal(receipt?.providerContract,'PASS')
   if(requiresReceiptWorking(reviewed))assert.equal(receipt?.receiptWorkingScope,receiptWorkingScope,'Missing real file-backed receipt working scope')
+  if(requiresDayCorrection(reviewed))assert.equal(receipt?.dayCorrectionScope,dayCorrectionScope,'Missing atomic day correction scope')
   assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
 export function groupHistory(rows) {
@@ -262,7 +270,7 @@ async function run(report){
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
       execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }

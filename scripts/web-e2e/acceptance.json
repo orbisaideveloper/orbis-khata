@@ -1834,6 +1834,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Physical installed Android and hosted production scoped acceptance remain separate."
+    },
+    {
+      "id": "central-owner-day-correction-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "owner-day-correction.spec.ts",
+      "spec": "e2e-central/owner-day-correction.spec.ts",
+      "title": "owner historical Grid saves one scoped correction and preserves subsequent statement amounts",
+      "preconditions": "Isolated browser workspace fixture, actual Lottery domain service with authenticated native capability double; no product route or production write",
+      "expected": "Selected old Seller/Stockist date opens original Grid, read-only Edit/Back, no write until Save, warning cancel, exact ₹500→₹0 and returns, current balance and stock carry forward, no duplicate; responsive viewport",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual Chromium + synthetic owner service; real native dispatch covered separately by host AES and native tests; physical Android not verified."
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { DayCorrectionInput } from "../../../../../src/lottery/day-correction";
 import { authenticatedAdminFetch } from "../auth/adminFetch";
 import { readWorkspaceDiagnostic, type WorkspaceDiagnostic } from "../../../../../src/lottery/workspace-diagnostic";
 import type {
@@ -179,6 +180,7 @@ export interface LotteryAccountingClient {
     payload: Record<string, unknown>,
   ) => Promise<void>;
   finalizeDailySellerEntry?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
+  correctPartyDay?: (payload: DayCorrectionInput) => Promise<{committed:true;operationId:string}>;
   saveDailySellerWithReceipt?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
   correctPostedSale: (
     saleId: string,
@@ -302,6 +304,9 @@ export const lotteryAccountingClient: LotteryAccountingClient = {
   async finalizeDailySellerEntry(payload) {
     const body = await postLottery<{ sale: Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"} }>("/seller-finalization", payload);
     return body.sale;
+  },
+  async correctPartyDay(payload) {
+    return postLottery<{committed:true;operationId:string}>("/day-correction", payload);
   },
   async saveDailySellerWithReceipt(payload) {
     const body = await postLottery<{ sale: Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}; payment: {id:string} }>("/seller-bill-receipt", payload);

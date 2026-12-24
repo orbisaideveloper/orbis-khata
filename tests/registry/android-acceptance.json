@@ -518,6 +518,24 @@
       "status": "implemented_unverified",
       "source": "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
       "writes": false
+    },
+    {
+      "id": "KH-AND-LOTTERY-OWNER-DAY-CP35",
+      "area": "Owner historical Seller and Stockist correction",
+      "flow": "Select historical date, full Grid read-only; edit and save exact existing bill/payment, zero payment audited cancellation, Back warning, checked later balances and stock, Customer View remains read-only and period unchanged; verify restart and SQLCipher, Bengali/Hindi/English fonts, portrait and landscape.",
+      "status": "implemented_unverified",
+      "source": "src/lottery/owner-day-correction.test.tsx",
+      "browserEvidence": [
+        "central-owner-day-correction-01",
+        "central-seller-statement-parity-01"
+      ],
+      "hostEvidence": [
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/day-correction.test.ts"
+      ],
+      "reason": "Synthetic browser and file-backed SQLite software AES; native hardware/installed Play and settlement-linked/legacy correction remain separate.",
+      "writes": true
     }
   ]
 }

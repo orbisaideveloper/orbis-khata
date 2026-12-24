@@ -21,6 +21,7 @@ function resolveRoute(path:string,init:RequestInit):Route{
  const verb=init.method??'GET';
  if (verb === 'GET' && suffix === '/workspace/history') return {method:'getWorkspaceHistory',payload};
  if (verb === 'GET' && suffix === '/workspace' && !androidLocalFirst()) return {method:'getWorkspace',payload:{...payload,view:compactWorkspace}};
+ if (verb==='POST' && suffix==='/day-correction') return {method:'correctPartyDay',payload};
  const fixed:Record<string,string>={'GET /organizations':'listOrganizations','GET /workspace':'getWorkspace','POST /organizations':'createOrganization','POST /parties':'createParty','PATCH /settings/tds-rate':'updateOrganizationTdsRate','PATCH /settings/payment-options':'updateOrganizationPreferences','PATCH /settings/user-ledger-storage':'updateUserLedgerStorage','POST /periods':'createPeriod','POST /periods/financial-year':'createFinancialYearPeriod','POST /stock-movements':'recordStockMovement','POST /daily-stockist-entries':'saveDailyStockistEntry','POST /daily-entry-clearances':'clearDailyEntries','POST /sales/preview':'previewSale','POST /sales':'recordSale','POST /daily-seller-drafts':'createDailySellerDraft','POST /seller-finalization':'finalizeDailySellerEntry','POST /seller-bill-receipt':'saveDailySellerWithReceipt','POST /payments':'recordPayment','POST /settlements':'recordSettlement','POST /expenses/categories':'createExpenseCategory','POST /expenses/profiles':'createExpenseProfile','POST /expenses/bills':'recordExpenseBill','POST /expenses/payments':'recordExpensePayment','POST /customer-bills':'recordCustomerBill','GET /summary':'getVerifiedSummary','GET /analyze':'analyzeVerifiedAccounting'};
  const method=fixed[verb+' '+suffix];if(method)return {method,payload};
  return dynamicRoute(suffix,verb,payload);
@@ -136,7 +137,10 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
  const owner=await lotterySession();
  if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
  const local=androidLocalFirst();
- const nativeReceiptId=extractNativeReceiptId(route,local);
+ const day=route.method==='correctPartyDay';
+ const nativeReceiptId=day?route.payload?.nativeDayOperationId:extractNativeReceiptId(route,local);
+ if(day&&(!local||!validReceiptOperationId(nativeReceiptId)))
+  return Response.json({error:{code:'DAY_CORRECTION_NOT_AVAILABLE'}},{status:409});
  if(nativeReceiptId instanceof Response)return nativeReceiptId;
  const {generation,workspaceRead}=beginWorkspaceRequest(owner,local,route.method);
  const combined=!local&&route.method==='saveDailySellerWithReceipt';
@@ -144,10 +148,16 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
- const operationId=requestOperationId(read,nativeReceiptId,key,route.payload);
+ const operationId=requestOperationId(read,nativeReceiptId as string|undefined,key,route.payload);
  try{
-  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},beforeDispatch);
-  const response=lotteryResponse(route.method,result);
+  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},()=>{
+   if(day&&!androidLocalFirst())throw new Error('DAY_CORRECTION_NOT_AVAILABLE');
+   beforeDispatch();
+  });
+  if(day&&!(result&&typeof result==='object'&&'lotteryError' in result)&&
+     !(result&&typeof result==='object'&&'committed' in result&&result.committed===true&&'operationId' in result&&result.operationId===operationId))
+   return Response.json({error:{code:'DAY_COMMIT_UNCONFIRMED'}},{status:409});
+  const response=lotteryResponse(route.method,route.method==='getWorkspace'?workspaceCapability(result,local):result);
   if(workspaceRead&&generation===workspaceGeneration&&response.ok&&hasAtomicCapability(result,route.payload.organizationId)){
    advertisedAtomic={owner,organizationId:String(route.payload.organizationId)};
   }
@@ -160,4 +170,14 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
   const diagnostic=route.method==='getWorkspace'?workspaceDiagnosticFrom(error):undefined;
   return Response.json({error:{code:lotteryFailureCode(route.method,error),diagnostic}},{status:422});
  }
+}
+
+function workspaceCapability(result:unknown,local:boolean){
+ if(!result||typeof result!=='object'||!('organization' in result))return result;
+ const capabilities='serviceCapabilities' in result&&result.serviceCapabilities&&typeof result.serviceCapabilities==='object'
+  ? {...result.serviceCapabilities} as Record<string,unknown>:{};
+ if(local)capabilities.partyDayCorrectionV1=true;
+ else if('partyDayCorrectionV1' in capabilities)delete capabilities.partyDayCorrectionV1;
+ else return result;
+ return {...result,serviceCapabilities:capabilities};
 }

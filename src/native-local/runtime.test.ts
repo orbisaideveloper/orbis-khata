@@ -23,6 +23,7 @@ const fixture = vi.hoisted(() => ({
   registerScope: vi.fn(),
   outbox: new Map<string, string>(),
   failManifest: vi.fn(),
+  chunkWrites:vi.fn(),
   state: undefined as unknown as DeviceLocalSnapshot,
 }))
 
@@ -46,7 +47,9 @@ vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipher
 vi.mock('../quality-centre/build-info',()=>({readQualityBuildInfo:fixture.qualityBuildInfo}))
 vi.mock('../local-db/native-cipher-gate', () => ({
   openVerifiedAndroidSqlcipher: async () => ({
-    all: async () => [],
+    all: async (sql:string,params:string[]) => sql.includes('FROM local_snapshots') && sql.includes('state-part-%')
+      ? [...fixture.rows.keys()].filter(key=>key.startsWith(params[0]+':state-part-')).map(key=>({object_id:key.split(':')[1]}))
+      : [],
     get: async (sql: string, params: string[]) => {
       if (sql.includes('count(*) AS total FROM personal_ledger_outbox_v1')) return { total: 0 }
       if (sql.includes('FROM local_outbox')) {
@@ -58,8 +61,14 @@ vi.mock('../local-db/native-cipher-gate', () => ({
     },
     run: async (sql: string, params: [string, string, string, string, string, Uint8Array]) => {
       if (sql.includes('INSERT INTO local_outbox')) return fixture.journal()
+      if(sql.includes('DELETE FROM local_snapshots')){
+        const prefix=params[0]+':state-part-'
+        if(sql.includes("LIKE 'state-part-%'")) for(const key of fixture.rows.keys()){if(key.startsWith(prefix))fixture.rows.delete(key)}
+        else fixture.rows.delete(params[0]+':'+params[3])
+      }
       if (sql.includes('INSERT INTO local_snapshots')) {
-        if (sql.includes('ON CONFLICT')) fixture.failManifest()
+        if(params[3].startsWith('state-part-'))fixture.chunkWrites(params[3])
+        if (sql.includes('ON CONFLICT') && !params[3].startsWith('state-part-')) fixture.failManifest()
         fixture.rows.set(`${params[0]}:${params[3]}`, params[5])
       }
       return { changes: 1 }
@@ -791,4 +800,35 @@ it('retains the preceding receipt input if a changed working draft cannot be dur
  await runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,entry.operationId)
  expect(await runtime.readNativeSellerReceiptWorking(actor,org,day)).toEqual([changed])
  expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('preserves unchanged encrypted chunks while writing only changed tail and restarts on the existing manifest',async()=>{
+  const runtime=await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  fixture.request.mockImplementationOnce(async()=>{
+    fixture.state.workspaceEvents['synthetic-history']={payload:'',result:{history:'x'.repeat(240_000)}}
+    return {ok:true}
+  })
+  await runtime.nativeLocalRequest('create',{company:'demo-company'})
+  const old=new Map(fixture.rows)
+  fixture.chunkWrites.mockClear()
+  fixture.request.mockImplementationOnce(async()=>{
+    fixture.state.workspaceEvents['synthetic-history']={payload:'',result:{history:'x'.repeat(240_000)+'y'}}
+    return {ok:true}
+  })
+  await runtime.nativeLocalRequest('create',{company:'demo-company'})
+  expect(fixture.chunkWrites.mock.calls.length).toBeLessThan([...old.keys()].filter(k=>k.includes(':state-part-')).length)
+  expect(fixture.rows.get(actor+':state-part-0')).toBe(old.get(actor+':state-part-0'))
+  vi.resetModules()
+  const restarted=await import('./runtime')
+  await restarted.restoreNativeOfflineIdentity()
+  expect(fixture.state.workspaceEvents['synthetic-history'].result).toEqual({history:'x'.repeat(240_000)+'y'})
+})
+it('rejects a missing previously committed chunk before acknowledging another save',async()=>{
+  const runtime=await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  fixture.rows.delete(actor+':state-part-0')
+  fixture.request.mockImplementationOnce(async()=>{fixture.state.companies.push(demoCompany);return {ok:true}})
+  await expect(runtime.nativeLocalRequest('create',{company:'demo-company'})).rejects.toThrow('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+  expect(runtime.nativeLocalActor()).toBeNull()
 })

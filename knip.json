@@ -21,7 +21,8 @@
     "scripts/verify-qa-private-sql.mjs",
     "scripts/oqe/qa-fixtures/relay.ts",
     "scripts/oqe/upgrade-matrix.mjs",
-    "scripts/oqe/host-populated-upgrade.mjs"
+    "scripts/oqe/host-populated-upgrade.mjs",
+    "e2e-central/fixtures/owner-day-correction.tsx"
   ],
   "playwright": {
     "config": [

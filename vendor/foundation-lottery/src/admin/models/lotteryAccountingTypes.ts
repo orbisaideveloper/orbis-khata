@@ -61,6 +61,8 @@ interface LotteryStockMovement {
 }
 
 interface LotterySaleFields {
+  updatedAt?: string;
+  createdAt?: string;
   id: string;
   partyId: string;
   partyName: string;
@@ -114,6 +116,9 @@ export interface LotteryDailyStockistEntryIdentity {
 }
 
 interface LotteryStockistEntry extends LotteryDailyStockistEntryIdentity {
+  updatedAt?: string;
+  createdAt?: string;
+  correctionVersion?: number;
   id: string;
   partyName: string;
   reference: string;
@@ -133,6 +138,9 @@ interface LotteryStockistEntry extends LotteryDailyStockistEntryIdentity {
 }
 
 export interface LotteryPayment {
+  updatedAt?: string;
+  createdAt?: string;
+  correctionVersion?: number;
   bankChannel?:string;
   id: string;
   partyId: string;
@@ -301,7 +309,7 @@ interface LotteryCustomerBill {
 
 export interface LotteryWorkspace {
   historyView?: 'compact-v1';
-  serviceCapabilities?: { sellerAtomicSaveV1?: true };
+  serviceCapabilities?: { sellerAtomicSaveV1?: true; partyDayCorrectionV1?: true };
   organization: LotteryOrganization;
   parties: LotteryParty[];
   archivedParties?: LotteryParty[];

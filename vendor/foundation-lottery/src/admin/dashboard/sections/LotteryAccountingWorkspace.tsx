@@ -1,3 +1,4 @@
+import { OwnerDayCorrection } from '../../../../../../src/lottery/OwnerDayCorrection';
 import { OwnerLotteryStatement } from '../../../../../../src/lottery/OwnerLotteryStatement';
 import { expenseProfileLabel, lotteryPriorityBalances, type PriorityRow } from "../../../../../../src/lottery/priority-balances";
 import {recoverSellerEntry, readSellerRecoveryWorkspace, acknowledgeExactNativeLegacySeller, usesPhoneSellerRecovery} from '../../../../../../src/lottery/seller-recovery';
@@ -2049,11 +2050,12 @@ function DailyPanel({
           organizationId={organizationId}
           workspace={workspace}
           editRequest={stockistEditRequest}
-          onSave={async (payload) => {
+          onSave={async (payload, deferWorkspaceRefresh) => {
             const result = await api.saveDailyStockistEntry(payload);
-            await refreshWorkspace();
+            if (!deferWorkspaceRefresh) await refreshWorkspace();
             return result;
           }}
+          onRefreshAfterTable={refreshWorkspace}
         />
       )}
       {mode === "CASH_CUSTOMER" && (
@@ -2790,20 +2792,22 @@ function LedgerClickableTransactionRow({
   transaction,
   includeAccount = false,
   onOpen,
+  onOpenDate,
 }: Readonly<{
   book: LedgerBook;
   transaction: LedgerTxn;
   includeAccount?: boolean;
   onOpen: (context: LedgerTransactionContext) => void;
+  onOpenDate?: (date:string)=>void;
 }>) {
-  const open = () => onOpen(ledgerTransactionContext(book, transaction));
+  const open = () => onOpenDate?onOpenDate(dateKey(transaction.occurredAt)):onOpen(ledgerTransactionContext(book, transaction));
   return (
     <tr
       tabIndex={0}
       aria-label={`Open transaction ${transaction.id}`}
       onClick={open}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault();
           open();
         }
@@ -2811,7 +2815,9 @@ function LedgerClickableTransactionRow({
       className="cursor-pointer border-t border-slate-100 outline-hidden hover:bg-emerald-50/40 focus:bg-emerald-50/60"
     >
       {includeAccount && <td className="px-2 py-2 font-black">{book.name}</td>}
-      <td className="px-2 py-2">{displayDate(transaction.occurredAt)}</td>
+      <td className="px-2 py-2">{onOpenDate?
+        <button type="button" className="font-bold underline" onClick={event=>{event.stopPropagation();onOpenDate(dateKey(transaction.occurredAt));}}>{displayDate(transaction.occurredAt)}</button>
+        :displayDate(transaction.occurredAt)}</td>
       <td className="px-2 py-2">{transaction.business}</td>
       <td className="px-2 py-2">{transaction.money}</td>
       <td className="px-2 py-2 font-black">{transaction.balance}</td>
@@ -3197,6 +3203,29 @@ function LedgerBookPreview({
   );
 }
 
+function SellerStatementSelection({workspace,selected,bounds,ownerDayEnabled,onOpenDate,onOpenWorkingDate,onOpenTransaction,onEdit}:Readonly<{
+  workspace:LotteryWorkspace;selected:LedgerBook;bounds:{from:string;to:string};ownerDayEnabled:boolean;
+  onOpenDate:(date:string)=>void;onOpenWorkingDate:(date:string)=>void;onOpenTransaction:(context:LedgerTransactionContext)=>void;onEdit:()=>void;
+}>) {
+  const language=useLotteryLanguage();
+  const [workingOpen,setWorkingOpen]=useState(false);
+  const party=workspace.parties.find(item=>item.id===selected.accountId);
+  if(!party)return null;
+  const drafts=workspace.draftSales.some(row=>row.partyId===party.id);
+  const workingBook=workingOpen?{...selected,...makePartyLedgerTransactions(workspace,party,bounds.from,bounds.to,true),
+    typeLabel:"Seller working ledger (includes drafts)"}:null;
+  return <div className="space-y-3">
+    <OwnerLotteryStatement workspace={workspace} partyId={party.id} from={bounds.from} to={bounds.to}
+      onOpenDate={ownerDayEnabled?onOpenDate:undefined} onRecovery={()=>setWorkingOpen(true)}/>
+    {!workingOpen&&<Button onClick={onEdit}>{inLanguage(language,"প্রোফাইল এডিট","प्रोफ़ाइल संपादित करें","Edit Profile")}</Button>}
+    {(!ownerDayEnabled||drafts||workingOpen)&&<details className="rounded-xl border border-slate-200 px-3 py-2"
+      open={workingOpen} onToggle={event=>setWorkingOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer py-2 font-semibold">{inLanguage(language,"সংশোধন / অসম্পূর্ণ এন্ট্রি","सुधार / अधूरी प्रविष्टियाँ","Corrections / Drafts")}</summary>
+      {workingBook&&<LedgerStatement book={workingBook} bounds={bounds} onOpenDate={onOpenWorkingDate} onOpenTransaction={onOpenTransaction} onEdit={onEdit}/>}
+    </details>}
+  </div>;
+}
+
 function LedgerSelectionContent({
   workspace,
   visibleBooks,
@@ -3210,7 +3239,9 @@ function LedgerSelectionContent({
   editParty,
   editExpense,
   onOpenDate,
+  onOpenWorkingDate,
   onOpenTransaction,
+  ownerDayEnabled,
 }: Readonly<{
   workspace: LotteryWorkspace;
   visibleBooks: LedgerBook[];
@@ -3223,7 +3254,9 @@ function LedgerSelectionContent({
   setStatementOpen: (value: boolean) => void;
   editParty: (party: LotteryParty) => void;
   editExpense: (profile: LotteryExpenseProfile) => void;
+  ownerDayEnabled: boolean;
   onOpenDate: (date: string) => void;
+  onOpenWorkingDate:(date:string)=>void;
   onOpenTransaction: (context: LedgerTransactionContext) => void;
 }>) {
   if (!visibleBooks.length) {
@@ -3236,24 +3269,15 @@ function LedgerSelectionContent({
 
   if (!allSelected && selected) {
     if(selected.category==="seller"&&selected.accountId) {
-      const partyId=selected.accountId;
-      const party=workspace.parties.find(item=>item.id===partyId);
-      const workingBook=party?{
-        ...selected,...makePartyLedgerTransactions(workspace,party,bounds.from,bounds.to,true),
-        typeLabel:"Seller working ledger (includes drafts)",
-      }:null;
-      return <div className="space-y-3">
-        <OwnerLotteryStatement workspace={workspace} partyId={partyId} from={bounds.from} to={bounds.to}/>
-        {workingBook&&<details className="rounded-xl border border-slate-200 px-3 py-2">
-          <summary className="cursor-pointer py-2 font-semibold">Working entries &amp; corrections (includes drafts)</summary>
-          <LedgerStatement book={workingBook} bounds={bounds} onOpenDate={onOpenDate} onOpenTransaction={onOpenTransaction}
-            onEdit={()=>editLedgerSelection({workspace,selected,editParty,editExpense})}/>
-        </details>}
-      </div>;
+      return <SellerStatementSelection key={workspace.organization.id+":"+selected.accountId+":"+bounds.from+":"+bounds.to}
+        workspace={workspace} selected={selected} bounds={bounds} ownerDayEnabled={ownerDayEnabled}
+        onOpenDate={onOpenDate} onOpenWorkingDate={onOpenWorkingDate} onOpenTransaction={onOpenTransaction}
+        onEdit={()=>editLedgerSelection({workspace,selected,editParty,editExpense})}/>;
     }
     return (
       <LedgerStatement
         book={selected}
+        ownerDateEdit={ownerDayEnabled}
         bounds={bounds}
         onOpenDate={onOpenDate}
         onOpenTransaction={onOpenTransaction}
@@ -3332,6 +3356,7 @@ function LedgerPanel({
   const [statementOpen, setStatementOpen] = useNavigationState(navigationScope + ":statement", false, navigationBoolean);
   const [selectedDate, setSelectedDate] = useNavigationState<string | null>(navigationScope + ":day", null, navigationDate);
   const [selectedTransaction, setSelectedTransaction] = useState<LedgerTransactionContext | null>(null);
+  const [ownerDay,setOwnerDay]=useState<{scope:string;partyId:string;date:string}|null>(null);
 
   useEffect(() => {
     if (navigationRequest?.ledgerView !== "party") return;
@@ -3398,6 +3423,17 @@ function LedgerPanel({
     ? undefined
     : books.find((book) => book.id === accountId) || books[0];
   const visibleBooks = allSelected ? books : selected ? [selected] : [];
+  const correctionParty=selected?.accountKind==="party"?workspace.parties.find(party=>party.id===selected.accountId):undefined;
+  const correctPartyDay=api.correctPartyDay;
+  const ownerDayEnabled=finalizesSeller&&workspace.serviceCapabilities?.partyDayCorrectionV1===true&&Boolean(correctPartyDay)
+    &&(correctionParty?.partyType==="SELLER"&&bookType==="seller"||(correctionParty?.partyType==="STOCKIST"||correctionParty?.partyType==="SERVICE_STOCKIST")&&bookType==="stockist");
+  const openStatementDate=(date:string)=>{
+    if(ownerDayEnabled&&correctionParty)setOwnerDay({scope:navigationScope,partyId:correctionParty.id,date});
+    else setSelectedDate(date);
+  };
+  const dayParty=ownerDay?.scope===navigationScope&&ownerDay.partyId===correctionParty?.id?correctionParty:undefined;
+  const ownerDayBack=useCallback(()=>setOwnerDay(null),[]);
+
   const dayBooks = useMemo(() => {
     if (!selectedDate) return [];
     const dailyBooks = buildLedgerBooks(
@@ -3538,6 +3574,10 @@ function LedgerPanel({
         </div>
       </SectionCard>
 
+      {ownerDay&&dayParty&&correctPartyDay&&ownerDayEnabled&&<OwnerDayCorrection
+        key={ownerDay.scope+":"+ownerDay.partyId+":"+ownerDay.date} workspace={workspace} party={dayParty} date={ownerDay.date}
+        dayBalancePaise={partyLedgerTimeline(workspace,dayParty,ownerDay.date,false).reduce((sum,event)=>sum+event.business-event.money,0n)}
+        save={correctPartyDay} refresh={refreshWorkspace} onBack={ownerDayBack}/>}
       {selectedTransaction ? (
         <LedgerTransactionDetail
           workspace={workspace}
@@ -3570,7 +3610,9 @@ function LedgerPanel({
           setStatementOpen={setStatementOpen}
           editParty={editParty}
           editExpense={editExpense}
-          onOpenDate={setSelectedDate}
+          onOpenDate={openStatementDate}
+          onOpenWorkingDate={setSelectedDate}
+          ownerDayEnabled={Boolean(ownerDayEnabled)}
           onOpenTransaction={setSelectedTransaction}
         />
       )}
@@ -4635,6 +4677,7 @@ function LedgerStatement({
   book,
   bounds,
   onBack,
+  ownerDateEdit=false,
   onEdit,
   onOpenDate,
   onOpenTransaction,
@@ -4642,6 +4685,7 @@ function LedgerStatement({
   book: LedgerBook;
   bounds: { from: string; to: string };
   onBack?: () => void;
+  ownerDateEdit?:boolean;
   onEdit: () => void;
   onOpenDate: (date: string) => void;
   onOpenTransaction: (context: LedgerTransactionContext) => void;
@@ -4697,6 +4741,7 @@ function LedgerStatement({
                   book={book}
                   transaction={row}
                   onOpen={onOpenTransaction}
+                  onOpenDate={ownerDateEdit?onOpenDate:undefined}
                 />
               ))
             }

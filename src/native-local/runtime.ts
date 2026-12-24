@@ -23,7 +23,7 @@ import { createAndroidSqlcipherRuntime } from '../local-db/android-sqlcipher-run
 import { openVerifiedAndroidSqlcipher } from '../local-db/native-cipher-gate'
 import { createLocalSqliteRepository, ensureLocalSchema, type SqlitePort } from '../local-db/sqlite-repository'
 import { createAndroidHardwareRecordCodec } from '../offline-integration/android-hardware-codec'
-import { isLotteryRead, lotteryInput } from '../lottery/protocol'
+import { isLotteryRead, nativeLotteryInput as lotteryInput } from '../lottery/protocol'
 import { encryptFinancialBackup, inspectFinancialBackup } from '../sync/financial-backup'
 import { restoreSelectedBackupPostings, selectableBackupPostings } from '../sync/selected-backup-restore'
 import { projectPhoneSellerRecovery } from '../lottery/seller-recovery-phone'
@@ -77,6 +77,11 @@ function hexToBytes(value: string) {
 }
 type StoredIdentity = {version:1;actorId:string;displayId:string;enrolledAtMs:number;expiresAtMs:number}
 type SnapshotRow = { sealed_hex:string }
+// Hashes only, never a second plaintext history. Populated exclusively after a
+// verified read or a successful atomic write of this exact actor/connection.
+type CommittedChunkIndex = { conn:SqlitePort; actor:string; header:string; hashes:string[] }
+let committedChunkIndex:CommittedChunkIndex|undefined
+async function chunkHashes(parts:string[]) { return Promise.all(parts.map(part=>sha256(part))) }
 let active: string | null = null
 let db: SqlitePort | null = null
 let storeGeneration = 0
@@ -168,6 +173,8 @@ function parseIdentity(raw:string,actor:string):StoredIdentity {
   return p as StoredIdentity
 }
 async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):Promise<DeviceLocalSnapshot> {
+  committedChunkIndex=undefined
+  const generation=storeGeneration
   const raw=await encryptedRead(conn,actor,STATE)
   if (raw===null) {
     // An enrolled actor losing their finance snapshot must NEVER see an empty ledger.
@@ -197,7 +204,10 @@ async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):P
   if(encoder.encode(text).byteLength!==manifest.bytes || await sha256(text)!==manifest.digest) {
     throw new Error('ANDROID_LOCAL_STATE_DIGEST_MISMATCH')
   }
-  return JSON.parse(text) as DeviceLocalSnapshot
+  const state=JSON.parse(text) as DeviceLocalSnapshot
+  const hashes=await chunkHashes(chunks)
+  if(generation===storeGeneration)committedChunkIndex={conn,actor,header:raw,hashes}
+  return state
 }
 type JournalInput = { operation:string; input:unknown; companyId:string }
 async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapshot,journal?:JournalInput):Promise<void> {
@@ -211,7 +221,15 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
     parts.push(text.slice(i,end));i=end
   }
   if(parts.length<1 || parts.length>1024) throw new Error('ANDROID_LOCAL_STATE_TOO_MANY_CHUNKS')
-  const sealedParts=await Promise.all(parts.map((part,i)=>codec.seal(part,actorScope(actor,`state-part-${i}`))))
+  const generation=storeGeneration
+  const prior=committedChunkIndex?.actor===actor && committedChunkIndex.conn===conn ? committedChunkIndex : undefined
+  // A failed or uncertain transaction must not leave a trusted proposed index.
+  committedChunkIndex=undefined
+  const hashes=await chunkHashes(parts)
+  const changed=parts.flatMap((part,index)=>hashes[index]===prior?.hashes[index] ? [] : [{part,index}])
+  const sealedParts=await Promise.all(changed.map(async ({part,index})=>({
+    index, sealed:await codec.seal(part,actorScope(actor,`state-part-${index}`))
+  })))
   const header=JSON.stringify({kind:'orbis.local.state.v2',count:parts.length,bytes,digest:await sha256(text)})
   const sealedHeader=await codec.seal(header,actorScope(actor,STATE))
   let sealedOperation:Uint8Array|undefined
@@ -231,13 +249,33 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
     sealedOperation=await codec.seal(eventJson,`orbis:outbox:${actor}:${operationCompany}:${operationId}`)
   }
   await conn.transaction(async()=>{
-    // Atomic replacement: old encrypted parts and manifest either ALL survive or ALL change.
-    await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%'`,
-      [actor,actor,LOCAL_SCOPE])
-    await sealedParts.reduce(async (previous, part, index) => {
+    // Keep the existing v2 manifest and chunk IDs. A verified, single-writer
+    // baseline permits unchanged authenticated parts to stay byte-for-byte intact.
+    if(prior) {
+      if(await encryptedRead(conn,actor,STATE)!==prior.header) throw new Error('ANDROID_LOCAL_STATE_BASE_CHANGED')
+      const rows=await conn.all<{object_id:string}>(`SELECT object_id FROM local_snapshots
+        WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%' AND is_deleted=0`,
+        [actor,actor,LOCAL_SCOPE])
+      const ids=new Set(rows.map(row=>row.object_id))
+      if(ids.size!==prior.hashes.length || prior.hashes.some((_,i)=>!ids.has(`state-part-${i}`))) {
+        throw new Error('ANDROID_LOCAL_STATE_CHUNK_MISSING')
+      }
+      for(let i=parts.length;i<prior.hashes.length;i++){
+        await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id=?`,
+          [actor,actor,LOCAL_SCOPE,`state-part-${i}`])
+      }
+    } else {
+      // No trusted cache (e.g. first enrollment): preserve the original path.
+      await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%'`,
+        [actor,actor,LOCAL_SCOPE])
+    }
+    await sealedParts.reduce(async (previous, part) => {
       await previous
-      await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
-        VALUES(?,?,?,?,?,?,0)`, [actor, actor, LOCAL_SCOPE, `state-part-${index}`, '2', part])
+      const written=await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
+        VALUES(?,?,?,?,?,?,0) ON CONFLICT(actor_id,company_id,object_type,object_id)
+        DO UPDATE SET sealed_record=excluded.sealed_record,server_version=excluded.server_version,is_deleted=0`,
+        [actor,actor,LOCAL_SCOPE,`state-part-${part.index}`,'2',part.sealed])
+      if(written.changes!==1)throw new Error('ANDROID_LOCAL_STATE_CHUNK_NOT_DURABLE')
     }, Promise.resolve())
     await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
       VALUES(?,?,?,?,?,?,0) ON CONFLICT(actor_id,company_id,object_type,object_id)
@@ -251,6 +289,7 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
       if(written.changes!==1)throw new Error('ANDROID_LOCAL_JOURNAL_NOT_DURABLE')
     }
   })
+  if(generation===storeGeneration)committedChunkIndex={conn,actor,header,hashes}
 }
 async function hydrateForActor(actor:string,conn:SqlitePort,firstEnrollment=false):Promise<void> {
   restoreDeviceLocalSnapshot(await readState(conn,actor,firstEnrollment))
@@ -566,6 +605,7 @@ export async function restoreNativeOfflineIdentity():Promise<{actorId:string;dis
 }
 /** Explicit signout disables silent offline login but never deletes financial records. */
 export function lockNativeOfflineIdentity():void {
+  committedChunkIndex=undefined
   localStorage.removeItem(HINT)
   active=null;identity=null;storeGeneration++
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())

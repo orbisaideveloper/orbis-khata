@@ -106,3 +106,17 @@ it('restores earlier posted rows on widening the date range without counting the
  expect(screen.getByRole('button',{name:'19/12/26'}).closest('tr')).toHaveTextContent(/₹2,551\.00.*₹500\.00.*₹2,051\.00/u)
  expect(screen.getByRole('button',{name:'21/12/26'}).closest('tr')).toHaveTextContent('₹4,553.00')
 })
+
+it('routes only the owner date to the correction screen; recipient dialog remains read-only',()=>{
+ const openDate=vi.fn()
+ view(source,{onOpenDate:openDate,from:'2026-12-15'})
+ fireEvent.click(screen.getByRole('button',{name:'15/12/26'}))
+ expect(openDate).toHaveBeenCalledWith('2026-12-15')
+ expect(screen.queryByRole('dialog',{name:'Day details'})).toBeNull()
+ cleanup()
+ view(source)
+ fireEvent.click(screen.getByRole('button',{name:'15/12/26'}))
+ expect(screen.getByRole('dialog',{name:'Day details'})).toBeVisible()
+ expect(screen.queryByRole('button',{name:/^(Edit|Save)$/})).toBeNull()
+ expect(openDate).toHaveBeenCalledTimes(1)
+})

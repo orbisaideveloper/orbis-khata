@@ -114,22 +114,27 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "80cb02688076c0742439fa4309f03ac3da48210a",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
+      "blob": "1d24ebcfaefb199f77a950464ef3d8f2a27beedb",
+      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
         "src/lottery/transport.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation.",
-      "reuse": "Combined receipt domain tests cover invalid amount rejection, bill/payment atomicity and duplicate prevention; decimal shorthand preserves accepted ASCII amount grammar."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
@@ -186,23 +191,29 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/customer-view/relay/wake.ts": {
-      "blob": "ddf1e80a704ae4f884b6467714a061478c8a4255",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
+      "blob": "63b86060124d9f14e19fdce22c6a7d6038962987",
+      "behavior": "Wake existing posted-statement derivation on confirmed party day acknowledgement only.",
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-lottery-01",
         "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/transport.test.ts",
         "src/customer-view/relay/foreground.test.tsx",
         "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/customer-view/relay/RelaySender.tsx": {
       "blob": "c6c749ee59041c0463389e4a4cb97402941abeae",
@@ -436,8 +447,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "d5b12e206ee8055d6409f332f8bc0de869de3519",
-      "behavior": "Automatically archive only uniquely matched and freshly verified phone-ledger POSTED old bill; retain nonmatching copies, no new financial operation or receipt inference.",
+      "blob": "dad070c7b778476288678240602a928b01ea8254",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -450,7 +461,10 @@
         "src/lottery/seller-single-save.test.tsx",
         "src/lottery/negative-stock-ui.test.tsx",
         "src/lottery/stockist-return-ui.test.tsx",
-        "src/lottery/legacy-phone-save.test.tsx"
+        "src/lottery/legacy-phone-save.test.tsx",
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/ledger-layout.test.tsx"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -464,11 +478,12 @@
         "central-lottery-commission-ledger-01",
         "central-lottery-settings-01",
         "central-lottery-archive-01",
-        "central-lottery-negative-stock-01"
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
-      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1907,8 +1922,8 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "ba39b71c43d4b64efd6dd82c1c9440c40be07247",
-      "behavior": "Small hardware-coded SQLCipher actor/organization/day receipt input record; exact operation acknowledgement filters and clears only confirmed receipt; no native journal or canonical ledger change.",
+      "blob": "04a7dc0cc904f55e18bfa31238f969fe57761dde",
+      "behavior": "Use the extended local-only lottery validator before existing serialized device commit. Retain authenticated chunk reuse, existing manifest, atomic SQLCipher and legacy receipt recovery. Only local validator import changed for CP35.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
@@ -1916,14 +1931,24 @@
         "tests/lottery/host-populated-upgrade.test.ts",
         "src/lottery/receipt-working.test.ts",
         "src/lottery/native-receipt-ui.test.tsx",
-        "src/lottery/native-receipt-transport.test.ts"
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/sync/lottery-transfer.test.ts",
+        "tests/lottery/host-native-receipt-working.test.ts"
       ],
       "scenarios": [
-        "central-oqe-panel-01"
+        "central-oqe-panel-01",
+        "central-lottery-transactions-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
-      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/accounting/api.ts": {
       "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",
@@ -2001,15 +2026,8 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "afb1e8327b70b773fac801db486ccbbc7e5b5e30",
-      "behavior": "Durable native receipt input; one deliberate Save including recovered bill/payment; retain unsaved inputs, lock on persistence, exact stable retry, no auto posting.",
-      "scenarios": [
-        "central-lottery-01",
-        "central-lottery-transactions-01",
-        "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01",
-        "central-lottery-negative-stock-01"
-      ],
+      "blob": "2e5bd685742159130ef1908053c2e34d5244e24d",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
       "tests": [
         "src/lottery/seller-receipt-order.test.tsx",
         "src/lottery/seller-recovery.test.ts",
@@ -2025,11 +2043,24 @@
         "src/lottery/native-receipt-ui.test.tsx",
         "src/lottery/native-receipt-transport.test.ts",
         "src/native-local/runtime.test.ts",
-        "src/lottery/native-receipt-hook.test.tsx"
+        "src/lottery/native-receipt-hook.test.tsx",
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/seller-ledger.test.ts",
+        "src/lottery/stockist-return-ui.test.tsx"
+      ],
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
-      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "09d0dc72f36992058e37396c9f5c0e4610ad6728",
@@ -2562,18 +2593,26 @@
       "reuse": "Existing SQLite and PostgreSQL tests assert protocol-sorted operation IDs, stale confirmation, linked postings and atomic rollback."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailyStockistEntry.tsx": {
-      "blob": "4ecb52a458febec1cc1c3766d68d20f213ba91b8",
-      "behavior": "Show one editable stockist in Grid and all in Table; each dirty row retains its existing save and validation boundary. Clean rows refresh from canonical Ledger revisions without an extra write; unsaved edits survive refresh and stale recovered drafts cannot overwrite a known newer Ledger revision automatically. Existing correction and row identity are sent with the save; a server conflict preserves the working row and prompts review. Typing, recovery and visibility changes no longer post stockist entries. One explicit bottom Save submits only selected changed parties with original revision guards.",
-      "scenarios": [
-        "central-lottery-01",
-        "central-lottery-transactions-01"
-      ],
+      "blob": "9ba30b66e91c8dce510a4ffcff8c9acb8e0cf7ea",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
       "tests": [
         "src/lottery/stockist-return-ui.test.tsx",
-        "src/lottery/service.test.ts"
+        "src/lottery/service.test.ts",
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/seller-ledger.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Daily-row display and existing local draft recovery only. Optional same-row revision expectation in the existing save request; no posting formula, storage schema or Sync v2 activation change."
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "central-owner-day-correction-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryEntryToolbar.tsx": {
       "blob": "56f61c4a5dd5f56d2f4f26e6403a722d86fd122f",
@@ -2752,26 +2791,32 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/protocol.ts": {
-      "blob": "7fe6a427cfc21e859d97c6e551821c5384c64ce3",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
+      "blob": "a774cd0af1b646e662a7c9032b9793664d5c96d6",
+      "behavior": "Expose correctPartyDay with exact UUID, source identity, version and timestamp on Android local workspace only. Cloud stays closed.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
         "src/lottery/transport.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/lottery/transport.ts": {
-      "blob": "15ca18245bcdf37febd0d392698586fab1ced7c0",
-      "behavior": "Native-only durable receipt operation identity carried through existing idempotent local financial operation; strip metadata, reject web or invalid input.",
+      "blob": "a47acdad71a2d8c871af9079ca6e65df12efa5c4",
+      "behavior": "Expose correctPartyDay with exact UUID, source identity, version and timestamp on Android local workspace only. Cloud stays closed.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -2779,7 +2824,8 @@
         "central-statement-relay-save-receive-01",
         "DB-RELAY-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/transport.test.ts",
@@ -2789,21 +2835,26 @@
         "src/lottery/receipt-working.test.ts",
         "src/lottery/native-receipt-ui.test.tsx",
         "src/lottery/native-receipt-transport.test.ts",
-        "src/native-local/runtime.test.ts"
+        "src/native-local/runtime.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
-      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
-      "blob": "5c5c2b5383bb5fa9b1f95eeae38a76ca4c2223ec",
-      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties. In the same stockist save transaction, compare the optional reviewed row identity and correction revision before any write; maintain compatibility with older callers. Allow explicit Lottery seller posting even when stock closing is negative; keep input validation and show signed stock anomaly until a later receipt reconciles it.",
+      "blob": "ca418da820dc6afd570cfe7c66d64ebecb0a9072",
+      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "DB-PARTY-SHARING-01",
         "central-lottery-negative-stock-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-seller-statement-parity-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
@@ -2811,41 +2862,61 @@
         "tests/lottery/lottery-accounting-service.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
         "tests/lottery/lottery-accounting-core.test.ts",
-        "tests/lottery/lottery-accounting-business-invariants.test.ts"
+        "tests/lottery/lottery-accounting-business-invariants.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change. Same existing ledger/stock IDs, command idempotency, storage and relay routes; no Sync v2 activation."
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
-      "blob": "80150ace33ba499408e3b8d7df61fe9310b9f357",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged.",
+      "blob": "71782e0c6daf89f77ef051f3625fd1c6a9bfe672",
+      "behavior": "Expose correctPartyDay with exact UUID, source identity, version and timestamp on Android local workspace only. Cloud stays closed.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/transport.test.ts",
         "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes.ts": {
-      "blob": "309d228e835586014c6b595c4e3e5acd30c9a111",
-      "behavior": "Recognize additive archived history separate from the active party list. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
+      "blob": "f0b3693ed5c0563a038fe307948748784963c944",
+      "behavior": "Expose correctPartyDay with exact UUID, source identity, version and timestamp on Android local workspace only. Cloud stays closed.",
       "scenarios": [
         "central-lottery-01",
-        "central-lottery-transactions-01"
+        "central-lottery-transactions-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
-        "src/lottery/transport.test.ts"
+        "src/lottery/transport.test.ts",
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/sync/lottery-transfer.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/customer-view/MasterPartyLink.tsx": {
       "blob": "253fa4b115aed60fe15f893dfca0e445da273216",
@@ -2999,18 +3070,26 @@
       "reuse": "Existing DB-KHATA-01 checks exact linked reversal and stable retry on the persisted boundary. The new hook test plus both existing detail suites assert dismissal and duplicate-submit behavior without rewriting the correction command."
     },
     "src/customer-view/relay/LotteryRelayLedger.tsx": {
-      "blob": "83383cd98c0194717bd2b3797e16a6f2df90d088",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
+      "blob": "22d3cc07b35bdf571be8b9b35952f7468c62b111",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
       "tests": [
-        "src/customer-view/relay/LotteryRelayLedger.test.tsx"
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/seller-ledger.test.ts",
+        "src/lottery/stockist-return-ui.test.tsx"
       ],
       "scenarios": [
         "central-statement-relay-save-receive-01",
         "central-statement-relay-publish-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "central-owner-day-correction-01",
+        "central-lottery-transactions-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     },
     "src/customer-view/relay/model.ts": {
       "blob": "736aefe3ec2e1e1f8ef0715887bb32e93cc0828c",
@@ -3041,16 +3120,24 @@
       "syncReason": "Customer statement relay only. No full-book Sync v2 activation, ledger writes, or migration."
     },
     "src/lottery/OwnerLotteryStatement.tsx": {
-      "blob": "979d1b0125134cf9c2afc11a0bd857d0a733f5e8",
-      "behavior": "Read-only posted Seller statement parity with exact money, role-local time and bounded recipient date window; Drafts are not posted or sent. No Sync v2, wire, Edge or persistence change. Quality #423 removes duplicate selectors, equivalent nested branches and unnecessary default sorting without changing the presentation or amounts.",
+      "blob": "f003af0af774e05aa937ee213f5c8badbf393272",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
       "tests": [
-        "src/lottery/seller-ledger.test.ts"
+        "src/lottery/seller-ledger.test.ts",
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/stockist-return-ui.test.tsx"
       ],
       "scenarios": [
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "central-owner-day-correction-01",
+        "central-lottery-transactions-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     },
     "src/lottery/LotterySyncDetails.tsx": {
       "behavior": "Native failed or unconfirmed local ledger posting is labeled Save not confirmed, with review of same entry instead of a misleading sync error; no automatic posting. Web recovery unchanged.",
@@ -3650,6 +3737,68 @@
       "syncReason": "Debug-only presentation isolation; no ledger or transport, database, auth, backup or Sync V2 change.",
       "reuse": "Existing tests exercise real Back event contract and native document path; new Java policy 5 cases and instrumentation initialization assertion are separately registered. No physical Android success inferred.",
       "blob": "5eb699c7ae212eb567d2f939744ad1e50bc32343"
+    },
+    "src/lottery/day-correction.ts": {
+      "blob": "f8b00f1c2247760dcd71228b2e10a94fa375b6d9",
+      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links. Independently extend the same existing daily writer to SERVICE_STOCKIST with exact type, tested positive and mismatched rejection.",
+      "tests": [
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/sync/lottery-transfer.test.ts"
+      ],
+      "scenarios": [
+        "central-lottery-transactions-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+    },
+    "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts": {
+      "blob": "eff6b0f189d6d94e8a4f838fe8c03f0012972077",
+      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links.",
+      "tests": [
+        "src/lottery/day-correction.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/sync/lottery-transfer.test.ts"
+      ],
+      "scenarios": [
+        "central-lottery-transactions-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-owner-day-correction-01"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+    },
+    "src/lottery/OwnerDayCorrection.tsx": {
+      "blob": "74854bd8dae64b17aac4cbbd2eaaeaf08fe2a88c",
+      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
+      "tests": [
+        "src/lottery/owner-day-correction.test.tsx",
+        "src/customer-view/relay/LotteryRelayLedger.test.tsx",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/seller-ledger.test.ts",
+        "src/lottery/stockist-return-ui.test.tsx"
+      ],
+      "scenarios": [
+        "central-owner-day-correction-01",
+        "central-seller-statement-parity-01",
+        "central-lottery-transactions-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
     }
   }
 }

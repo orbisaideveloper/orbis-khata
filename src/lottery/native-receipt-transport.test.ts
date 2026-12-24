@@ -26,3 +26,14 @@ it('fails closed before mutation if a native receipt identity is invalid or used
  }
  expect(mock.request).not.toHaveBeenCalled()
 })
+it('never confirms or wakes on mismatched party day acknowledgements',async()=>{
+ const {notifyLotteryStatement}=await import('../customer-view/relay/wake')
+ vi.mocked(notifyLotteryStatement).mockClear()
+ const nativeDayOperationId=crypto.randomUUID()
+ const request=()=>lotteryFetch('/lottery/day-correction',{method:'POST',body:JSON.stringify({nativeDayOperationId})})
+ for(const ack of [{},{committed:false,operationId:nativeDayOperationId},{committed:true,operationId:crypto.randomUUID()}]){
+  mock.request.mockResolvedValueOnce(ack)
+  expect((await request()).status).toBe(409)
+ }
+ expect(notifyLotteryStatement).not.toHaveBeenCalled()
+})

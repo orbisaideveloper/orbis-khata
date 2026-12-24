@@ -6,7 +6,7 @@ import {expect,it,vi} from 'vitest'
 import type {SqlParams,SqlitePort} from '../../src/local-db/sqlite-repository'
 import type {LotteryWorkspace} from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes'
 
-const host=vi.hoisted(()=>({port:null as SqlitePort|null,failWrite:false}))
+const host=vi.hoisted(()=>({port:null as SqlitePort|null,failWrite:false,failManifest:false}))
 vi.mock('@capacitor-community/sqlite',()=>({
  CapacitorSQLite:{},SQLiteConnection:class {
   isInConfigEncryption(){return {result:true}}
@@ -39,6 +39,7 @@ function openHost(file:string){
  const db=new DatabaseSync(file,{enableForeignKeyConstraints:true})
  const port:SqlitePort={
   async run(sql,params=[]){
+   if(host.failManifest&&sql.includes('INSERT INTO local_snapshots')&&params[3]==='account-state')throw Error('HOST_INJECTED_MANIFEST_FAILURE')
    if(host.failWrite&&sql.includes('INSERT INTO local_snapshots')&&String(params[3]).startsWith('lottery-receipt-working-v1:'))throw Error('HOST_INJECTED_WRITE_FAILURE')
    return {changes:Number(db.prepare(sql).run(...params).changes)}
   },
@@ -100,3 +101,57 @@ it('real file-backed native receipt input survives reopen, preserves prior ledge
   expect(db.prepare('PRAGMA integrity_check').get()).toMatchObject({integrity_check:'ok'})
  }finally{host.failWrite=false;host.port=null;db.close();localStorage.clear();rmSync(dir,{recursive:true,force:true})}
 })
+
+it('historical one-Save correction commits encrypted SQLite or rolls back every changed bill and receipt, and reopens safely',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'khata-day-host-')),file=join(dir,'book.sqlite')
+ const actor='01234567-89ab-7def-8123-456789abcdef',displayId='ORB-U-ABCDEFGH',day='2026-12-15'
+ let db=openHost(file)
+ localStorage.clear();vi.resetModules()
+ try{
+  let runtime=await import('../../src/native-local/runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  const request=<T=Record<string,unknown>>(method:string,payload:Record<string,unknown>,operationId=crypto.randomUUID())=>
+    runtime.nativeLocalRequest<T>('lottery',{method,payload,operationId})
+  const {id:organizationId}=await request<{id:string}>('createOrganization',{name:'Synthetic history'})
+  const {id:partyId}=await request<{id:string}>('createParty',{organizationId,name:'Seller',partyType:'SELLER',ticketRatePaise:'1000'})
+  const bill={organizationId,partyId,occurredAt:day,dispatchQuantity:'100',morningReturnQuantity:'10',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}
+  await request('recordSale',bill)
+  await request('recordSale',{...bill,occurredAt:'2026-12-24',dispatchQuantity:'20',morningReturnQuantity:'0'})
+  await request('recordPayment',{organizationId,partyId,occurredAt:day,direction:'RECEIPT',totalAmountPaise:'50000',methodSplit:{cashPaise:'50000'}})
+  const read=()=>request<LotteryWorkspace>('getWorkspace',{organizationId})
+  const before=await read(),source=before.sales.find(row=>row.id&&row.dispatchQuantity===100)!,payment=before.payments[0]
+  const nativeDayOperationId=crypto.randomUUID()
+  const payload={organizationId,partyId,partyType:'SELLER',occurredAt:day,nativeDayOperationId,changes:[
+   {entityType:'SELLER_SALE',entityId:source.id,expectedVersion:source.syncVersion??1,expectedUpdatedAt:source.updatedAt??source.createdAt,
+    replacement:{dispatchQuantity:'100',morningReturnQuantity:'9',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}},
+   {entityType:'PAYMENT',entityId:payment.id,expectedVersion:0,expectedUpdatedAt:payment.updatedAt??payment.createdAt,
+    replacement:{totalAmountPaise:'0',methodSplit:{cashPaise:'0'}}},
+  ]}
+  const snapshot=()=>db.prepare("SELECT object_id,hex(sealed_record) AS ciphertext FROM local_snapshots WHERE object_id='account-state' OR object_id LIKE 'state-part-%' ORDER BY object_id").all()
+  const encryptedBefore=snapshot()
+  host.failManifest=true
+  await expect(request('correctPartyDay',payload,nativeDayOperationId)).rejects.toThrow()
+  host.failManifest=false
+  expect(snapshot()).toEqual(encryptedBefore)
+  // Fresh process restores committed baseline after a simulated disk failure.
+  db.close();db=openHost(file);vi.resetModules();runtime=await import('../../src/native-local/runtime')
+  await runtime.restoreNativeOfflineIdentity()
+  expect(await read()).toEqual(before)
+  const ack=await request('correctPartyDay',payload,nativeDayOperationId)
+  expect(ack).toEqual({committed:true,operationId:nativeDayOperationId})
+  const encryptedAfter=snapshot()
+  expect(encryptedAfter).not.toEqual(encryptedBefore)
+  db.close();db=openHost(file);vi.resetModules();runtime=await import('../../src/native-local/runtime')
+  await runtime.restoreNativeOfflineIdentity()
+  expect(await request('correctPartyDay',payload,nativeDayOperationId)).toEqual(ack)
+  expect(snapshot()).toEqual(encryptedAfter)
+  const after=await read()
+  expect(after.draftSales).toEqual([])
+  expect(after.sales).toHaveLength(2)
+  expect(after.payments).toHaveLength(0)
+  expect(after.sales.reduce((sum,row)=>sum+BigInt(row.netPayablePaise),0n)).toBe(111000n)
+  expect(after.summary.methodBalances?.cashPaise).toBe('0')
+  expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+  expect(db.prepare('PRAGMA integrity_check').get()).toMatchObject({integrity_check:'ok'})
+ } finally {host.failManifest=false;host.port=null;db.close();localStorage.clear();rmSync(dir,{recursive:true,force:true})}
+},30000)

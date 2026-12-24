@@ -106,3 +106,16 @@ test('CP32 receipt persistence requires the exact new reviewed runtime blob and 
  assert.throws(()=>checkNativeReview({...receipt,receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
  assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('tests/lottery/host-native-receipt-working.test.ts'))
 })
+
+test('CP35 exact native transition requires receipt AND day-correction evidence, rejects an arbitrary blob',()=>{
+ const path='src/native-local/runtime.ts',before='c15f0725f88f0e5785a93d17416ad412a5de947f',after='04a7dc0cc904f55e18bfa31238f969fe57761dde'
+ const rows=[{path,before,after}]
+ assert.deepEqual(review([path],()=>[before,after]),rows)
+ assert.ok(reviewedPersistenceBlob(path,before,'ba39b71c43d4b64efd6dd82c1c9440c40be07247'))
+ assert.throws(()=>review([path],()=>[before,'0'.repeat(40)]),/Persistence change/)
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/receipt working scope/)
+ const working={...receipt,receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'}
+ assert.throws(()=>checkNativeReview(working,rows,process.cwd()),/atomic day correction scope/)
+ assert.throws(()=>checkNativeReview({...working,dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+})

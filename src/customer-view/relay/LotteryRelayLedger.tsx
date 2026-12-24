@@ -8,7 +8,7 @@ import '../recent-lottery-statement.css'
 
 type T = (bn:string, hi:string, en:string)=>string
 type Day = { date:string; bills:Row[]; payments:Row[]; billed:bigint; paid:bigint; balance:bigint; commission?:bigint }
-type OwnerView = Readonly<{from?:string; times?:Readonly<Record<string,string>>}>
+type OwnerView = Readonly<{from?:string; times?:Readonly<Record<string,string>>; onOpenDate?:(date:string)=>void}>
 const customerWindow = 20
 function lotteryStatementFrom(through:string,days:number) {
   const date=new Date(through+'T00:00:00Z')
@@ -169,7 +169,7 @@ export function LotteryRelayLedger({dataset,through,language,owner}: Readonly<{d
         {index===2&&language==='en'?<abbr title={label}>Net comm.</abbr>:label}
       </th>)}</tr></thead>
       <tbody>{(owner?days.slice(0,limit):days).map(item=><tr key={item.date}>
-        <th scope="row"><button type="button" onClick={()=>{setSelected({account,date:item.date});dialog.current?.showModal()}}>{localized(compact(item.date),language)}</button></th>
+        <th scope="row"><button type="button" onClick={()=>{if(owner?.onOpenDate){owner.onOpenDate(item.date);return}setSelected({account,date:item.date});dialog.current?.showModal()}}>{localized(compact(item.date),language)}</button></th>
         {dayAmounts(item).map((value,index)=><td key={headings[index]}>{value}</td>)}
       </tr>)}</tbody>
     </table></div>)}

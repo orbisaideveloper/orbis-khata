@@ -1771,6 +1771,7 @@ function CommissionCell({
 }
 
 function DailySellerGrid({
+  historical = false,
   sellers,
   rows,
   savingPartyIds,
@@ -1779,18 +1780,18 @@ function DailySellerGrid({
   onSave,
   batchSaving,
   changedPartyIds,
-}: Readonly<SellerRowsProps>) {
+}: Readonly<SellerRowsProps & { historical?: boolean }>) {
   return (
     <section className="space-y-3" aria-label="Seller grid">
-      <div className="flex items-center justify-between gap-2 px-1">
+      {!historical && <div className="flex items-center justify-between gap-2 px-1">
         <h5 className="text-xs font-black text-slate-900">Seller grid</h5>
         <div className="flex items-center gap-2">
           <span className="text-[9px] text-slate-500">
             {sellers.length} seller{sellers.length === 1 ? "" : "s"}
           </span>
         </div>
-      </div>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      </div>}
+      <div className={historical ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 lg:grid-cols-2"}>
         {sellers.map((party) => {
           const row = rows[party.id] || blankRow(party.id);
           const calculation = calculateRow(row, party, tdsRateBps);
@@ -1879,7 +1880,7 @@ function DailySellerGrid({
                 />
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2">
+              {!historical && <div className="mt-3 flex items-center justify-between gap-2">
                 <span className="text-[8px] font-bold text-emerald-800">
                   {savingPartyIds.has(party.id)
                     ? "Saving"
@@ -1892,7 +1893,7 @@ function DailySellerGrid({
                 >
                   <FilePenLine className="h-3 w-3" /> Save row
                 </ActionButton>
-              </div>
+              </div>}
             </article>
           );
         })}
@@ -1900,6 +1901,23 @@ function DailySellerGrid({
     </section>
   );
 }
+
+/** Owner historical detail uses the same Grid and exact recorded rates, without any independent Save. */
+export function HistoricalSellerGrid({sale,party,row,onChange,readOnly}: Readonly<{
+  sale:SaleLike;party:LotteryParty;row:DailySellerRow;onChange:(field:keyof DailySellerRow,value:string)=>void;readOnly:boolean;
+}>) {
+  const historicalParty = {...party,ticketRatePaise:sale.ticketRatePaise};
+  return <fieldset disabled={readOnly} className="min-w-0 border-0 p-0">
+    <DailySellerGrid historical sellers={[historicalParty]} rows={{[party.id]:row}}
+      savingPartyIds={new Set()} changedPartyIds={new Set()} batchSaving={false} tdsRateBps={sale.tdsRateBps}
+      onChange={(_,field,value)=>onChange(field,value)} onSave={async()=>{}} onSaveTable={async()=>{}}/>
+  </fieldset>;
+}
+export const sellerHistoricalRow = rowFromSale;
+export function sellerHistoricalCalculation(sale:SaleLike,party:LotteryParty,row:DailySellerRow) {
+  return calculateRow(row,{...party,ticketRatePaise:sale.ticketRatePaise},sale.tdsRateBps);
+}
+export type { DailySellerRow };
 
 function GridQuantity({
   party,
