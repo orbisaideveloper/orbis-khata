@@ -12,6 +12,8 @@ on:
       - 'package*.json'
       - 'scripts/khata*.py'
       - 'scripts/test_khata_android_sdk.py'
+      - 'scripts/test_khata_android_foreground.py'
+      - 'scripts/android-emulator-candidate.sh'
       - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
@@ -89,28 +91,7 @@ jobs:
           target: ${{ env.KHATA_EMULATOR_TARGET }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            if KHATA_ANDROID_CI_DIAGNOSTICS=1 python3 scripts/khata.py test android-device; then
-              :
-            else
-              result=$?
-              out=android/app/build/reports/foreground-diagnostics
-              mkdir -p "$out"
-              for label in back pdf; do
-                for suffix in .png -window.txt -activity.txt -crash.txt; do
-                  adb pull "/data/local/tmp/orbis-foreground-${label}${suffix}" "$out/" || true
-                done
-              done
-              adb shell dumpsys -t 5 window windows > "$out/after-window.txt" || true
-              adb logcat -d -b crash -t 200 > "$out/after-crash.txt" || true
-              exit "$result"
-            fi
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n com.orbisaideveloper.khata/.MainActivity
-            adb shell pidof com.orbisaideveloper.khata
-            mkdir -p android/app/build/reports/native-preview
-            adb exec-out screencap -p > android/app/build/reports/native-preview/welcome.png
-            bash scripts/android-keystore-probe-ci.sh
+          script: sh scripts/android-emulator-candidate.sh
       - name: Preserve Android diagnostics
         if: always()
         uses: actions/upload-artifact@v5

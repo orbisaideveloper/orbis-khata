@@ -1,66 +1,16 @@
 {
   "schema": 1,
-  "base": "d4e7c02ea543c40d490ecf7987fe2e0e3e76b48d",
+  "base": "6ee7065dcd0a16164e7dd3e31cf7a547ee2fc06f",
   "reviewedObjects": {
-    ".github/workflows/android.yml": "100644:576200867103aaf77f14a561ad4ca0b79f6f048c",
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java": "100644:949d5f7e2d6619536a85f9e2888164b720097935",
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/ForegroundFailureDiagnostics.java": "100644:c3043cadb59febba900686da454bc711e582c2b9",
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java": "100644:be78787adabf8cbb000a927ff0e586c7080175dc",
-    "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": "100644:54155b54e1385b90545403a20408455178fb70f9",
-    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java": "100644:5eb699c7ae212eb567d2f939744ad1e50bc32343",
-    "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java": "100644:9334ebabf790f7a34f485ba066cf0799b92f40be",
-    "docs/PROJECT_STATUS.md": "100644:9b51f9e30d92e6945f96599a4362ae4034842c86",
+    ".github/workflows/android.yml": "100644:ef9dcbf944e78562421ef7f9c02c493c1a79b58b",
+    "docs/PROJECT_STATUS.md": "100644:88a9c19c225335f82edd358c255f26edd2dfedb5",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/khata-selftest.py": "100755:a3e6222bee77451d6c5db3310c4e03ea13f735a3",
-    "scripts/khata.py": "100755:1cc47512bee9870fc25d5a04121bab8719e59606",
-    "scripts/test_khata_android_foreground.py": "100644:ee43799fda75dacf26c9374f25cdc37d9716faac",
-    "scripts/web-e2e/change-evidence.json": "100644:283934af794d039acf6b95cbaba29bb254b9509e",
-    "src/lottery/native-receipt-transport.test.ts": "100644:2e1076bb41a998d8b4487bbce74007258cf4ac8a",
-    "src/lottery/receipt-working.test.ts": "100644:ebd136e0672f0cb080189b9cc655123498222d59",
-    "src/lottery/receipt-working.ts": "100644:da7eee3edcb137cf6015e495c1fcfe23ad0606ce",
-    "tests/registry/android-acceptance.json": "100644:ada768af9bba1546155f2b0e8bc0db1e4a3bc9ad"
+    "scripts/android-emulator-candidate.sh": "100644:6a0f8e61b190a3591f04c512ae297523f6616d90",
+    "scripts/test_khata_android_foreground.py": "100644:80cdbfa3c569378a5c602626c204848824366813"
   },
   "groups": [
     {
       "features": [
-        "BK-KHATA-LOT",
-        "OFFLINE-ANDROID"
-      ],
-      "controls": [],
-      "views": [
-        "B03",
-        "B05"
-      ],
-      "tests": [
-        "src/lottery/receipt-working.test.ts",
-        "src/lottery/native-receipt-transport.test.ts",
-        "src/lottery/native-receipt-ui.test.tsx",
-        "src/native-local/runtime.test.ts"
-      ],
-      "evidence": [
-        "docs/PROJECT_STATUS.md"
-      ],
-      "problem": "Strict Sonar overall four issues on receipt working exact source.",
-      "intent": "Equivalent four changes and absent combined bill rejection.",
-      "behavior": "Preserve exact actor/seller/day/id/split validation, no financial mutation on recovery.",
-      "contract": "No change to existing receipt logic or error handling.",
-      "persistence": "No schema, migration or ledger changes.",
-      "verification": "Four rule equivalents 4 -> 0; all prior 2674 unique tests, exact historic populated adapter check and new mapped rerun.",
-      "reviewNotes": "Actual Android acceptance separate.",
-      "scopeReason": "Owner authorized coherent correction batch.",
-      "testReason": "Exact prior scope/invalid amount and stable identity; new null or missing combined bill rejection.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "No activation, no server changes, no ledger data modification.",
-      "paths": [
-        "src/lottery/native-receipt-transport.test.ts",
-        "src/lottery/receipt-working.test.ts",
-        "src/lottery/receipt-working.ts"
-      ]
-    },
-    {
-      "features": [
-        "PLAT-PLAY-UPDATE",
-        "AUTH-SESSION",
         "CI-REQUIRED-ENFORCEMENT",
         "OFFLINE-ANDROID"
       ],
@@ -70,40 +20,28 @@
         "B05"
       ],
       "tests": [
-        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
         "scripts/test_khata_android_foreground.py"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Repeated emulator window focus and PDF active-window failures. Existing package-only Play update predicate initializes updater in adb debug candidate; test fixtures returned before resumed/destroyed lifecycle, no failure-time system identity captured.",
-      "intent": "Keep release behavior, exclude debug updater, close public fixture via ActivityScenario, preserve exact assertions, record actual failing system window in CI.",
-      "behavior": "No timing relaxation or app result change; production updater unchanged, only debug eligibility fixed. CI captures failure diagnostics and exits with original code.",
-      "contract": "Actual native Back, active toolbar Share/no Download and no external fallback unchanged.",
-      "persistence": "None; diagnostic only synthetic disposable CI.",
-      "verification": "Pure Java policy 5/5, Java syntax parse, scoped mapping/host tests, runner guard and shell exit/capture contract PASS. Actual API35 emulator and system window root still hosted pending. Runner selftest executed separately; OLAB test-path matcher does not classify the legacy khata-selftest filename.",
-      "reviewNotes": "No claim that root was proved or physical test passed; capture only opted-in disposable CI.",
-      "scopeReason": "Owner explicitly requested one corrected Main push with automatic certification.",
-      "testReason": "Debug application cannot initialize Play update UI; tests require actual foreground and preserve original failure/success branches.",
+      "problem": "Pinned action executes each script input line independently, so multiline if caused exit 2 before instrumentation.",
+      "intent": "Invoke a tracked POSIX shell script as exactly one action input line. Register helper and regression path triggers.",
+      "behavior": "Preserve actual native instrumentation, failure receipts, startup, screenshot and Keystore checks; fail fast on startup errors.",
+      "contract": "No changes to thresholds, native assertions, signing or deploy conditions.",
+      "persistence": "None.",
+      "verification": "Old exact first line reproduces exit 2. New shell syntax, actual action per-line success/failure and exact failure propagation, SDK, native symbol and runner selftests pass. Actual Android emulator hosted only. Previous exact product source hosted Quality/Web/Recovery passed.",
+      "reviewNotes": "Workflow/helper/test and handover only; no app runtime change.",
+      "scopeReason": "Owner authorized one corrected Main push after targeted local verification.",
+      "testReason": "Simulates actual pinned per-line execution and confirms exact action command ordering, both result paths, diagnostic failure and five startup or Keystore failures.",
       "syncV2": "NONE",
-      "syncReason": "No activation, deployment, data, schema, customer statement, or server change.",
+      "syncReason": "No schema, server, financial data or activation change.",
       "paths": [
         ".github/workflows/android.yml",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/ForegroundFailureDiagnostics.java",
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
-        "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
-        "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
-        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/khata-selftest.py",
-        "scripts/khata.py",
-        "scripts/test_khata_android_foreground.py",
-        "scripts/web-e2e/change-evidence.json",
-        "tests/registry/android-acceptance.json"
+        "scripts/android-emulator-candidate.sh",
+        "scripts/test_khata_android_foreground.py"
       ]
     }
   ]
