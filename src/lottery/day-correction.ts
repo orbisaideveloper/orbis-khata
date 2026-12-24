@@ -40,7 +40,7 @@ function keys(value:unknown, allowed:string[]){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!allowed.includes(key)))fail()
 }
 function amount(value:unknown){
- if(typeof value!=='string'||!/^(0|[1-9][0-9]{0,17})$/u.test(value))fail()
+ if(typeof value!=='string'||!/^(0|[1-9]\d{0,17})$/u.test(value))fail()
  return BigInt(value)
 }
 function validatePayment(payment:DayPayment){
@@ -86,9 +86,10 @@ type Books={sales:Row[];stockistEntries:Row[];payments:Row[];draftSales:Row[];pa
 function target(books:Books,input:DayCorrectionInput,change:DayChange){
  const {entityType,entityId,expectedOriginal,expectedVersion,expectedUpdatedAt}=change
  const seller=entityType==='SELLER_SALE'
- const rows=seller?books.sales:entityType==='PAYMENT'?books.payments:books.stockistEntries
+ const nonSellerRows=entityType==='PAYMENT'?books.payments:books.stockistEntries
+ const rows=seller?books.sales:nonSellerRows
  const row=rows.find(r=>r.id===entityId)
- if(!row||row.organizationId!==input.organizationId||row.partyId!==input.partyId||date(row.occurredAt)!==input.occurredAt)fail('DAY_SOURCE_MISMATCH')
+ if(row?.organizationId!==input.organizationId||row.partyId!==input.partyId||date(row.occurredAt)!==input.occurredAt)fail('DAY_SOURCE_MISMATCH')
  if(entityType==='STOCKIST_ENTRY'&&row.source!=='DAILY')fail('DAY_LEGACY_UNSUPPORTED')
  if(entityType!=='STOCKIST_ENTRY'&&row.status!=='POSTED')fail('DAY_SOURCE_MISMATCH')
  if(entityType==='PAYMENT'&&row.direction!==(input.partyType==='SELLER'?'RECEIPT':'PAYMENT'))fail('DAY_SOURCE_MISMATCH')
@@ -135,7 +136,7 @@ function checkBalances(books:Books){
  for(const row of books.payments)add(row,row.methodSplit??{},row.direction==='RECEIPT'?1n:-1n)
  for(const row of books.expensePayments)add(row,row,-1n)
  const balance=[0n,0n,0n]
- for(const day of [...days.keys()].sort()){
+ for(const day of [...days.keys()].sort((left,right)=>left.localeCompare(right))){
   days.get(day)?.forEach((delta,i)=>{balance[i]+=delta;if(balance[i]<0n)fail('INVALID_PAYMENT')})
  }
 }

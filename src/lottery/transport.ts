@@ -132,15 +132,33 @@ function extractNativeReceiptId(route:Route,local:boolean):string|Response|undef
  return id;
 }
 
+function nativeOperationId(route:Route,local:boolean):string|Response|undefined {
+ if(route.method!=='correctPartyDay')return extractNativeReceiptId(route,local);
+ const id=route.payload?.nativeDayOperationId;
+ if(!local||!validReceiptOperationId(id))
+  return Response.json({error:{code:'DAY_CORRECTION_NOT_AVAILABLE'}},{status:409});
+ return id;
+}
+
+function guardDayDispatch(day:boolean,beforeDispatch:()=>void){
+ if(day&&!androidLocalFirst())throw new Error('DAY_CORRECTION_NOT_AVAILABLE');
+ beforeDispatch();
+}
+
+function validDayAcknowledgement(day:boolean,result:unknown,operationId:string|undefined){
+ if(!day)return true;
+ if(!result||typeof result!=='object')return false;
+ if('lotteryError' in result)return true;
+ return 'committed' in result&&result.committed===true&&'operationId' in result&&result.operationId===operationId;
+}
+
 export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Response>{
  const route=resolveRoute(path,init);
  const owner=await lotterySession();
  if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
  const local=androidLocalFirst();
  const day=route.method==='correctPartyDay';
- const nativeReceiptId=day?route.payload?.nativeDayOperationId:extractNativeReceiptId(route,local);
- if(day&&(!local||!validReceiptOperationId(nativeReceiptId)))
-  return Response.json({error:{code:'DAY_CORRECTION_NOT_AVAILABLE'}},{status:409});
+ const nativeReceiptId=nativeOperationId(route,local);
  if(nativeReceiptId instanceof Response)return nativeReceiptId;
  const {generation,workspaceRead}=beginWorkspaceRequest(owner,local,route.method);
  const combined=!local&&route.method==='saveDailySellerWithReceipt';
@@ -148,14 +166,10 @@ export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Resp
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
- const operationId=requestOperationId(read,nativeReceiptId as string|undefined,key,route.payload);
+ const operationId=requestOperationId(read,nativeReceiptId,key,route.payload);
  try{
-  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},()=>{
-   if(day&&!androidLocalFirst())throw new Error('DAY_CORRECTION_NOT_AVAILABLE');
-   beforeDispatch();
-  });
-  if(day&&!(result&&typeof result==='object'&&'lotteryError' in result)&&
-     !(result&&typeof result==='object'&&'committed' in result&&result.committed===true&&'operationId' in result&&result.operationId===operationId))
+  const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},()=>guardDayDispatch(day,beforeDispatch));
+  if(!validDayAcknowledgement(day,result,operationId))
    return Response.json({error:{code:'DAY_COMMIT_UNCONFIRMED'}},{status:409});
   const response=lotteryResponse(route.method,route.method==='getWorkspace'?workspaceCapability(result,local):result);
   if(workspaceRead&&generation===workspaceGeneration&&response.ok&&hasAtomicCapability(result,route.payload.organizationId)){

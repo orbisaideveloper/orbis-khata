@@ -2815,8 +2815,8 @@
       "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/lottery/transport.ts": {
-      "blob": "a47acdad71a2d8c871af9079ca6e65df12efa5c4",
-      "behavior": "Expose correctPartyDay with exact UUID, source identity, version and timestamp on Android local workspace only. Cloud stays closed.",
+      "blob": "03c45b72e391086dd553810f45374c59c12d844e",
+      "behavior": "Extract exact native-only UUID validation, pre-dispatch native mode guard and committed acknowledgment predicate; retain existing owner/current workspace capability checks and only wake after confirmed save.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -2842,7 +2842,7 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
-      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only. CP36 tests additionally verify unsaved browser unload, invalid payment, native accessible status, exact day acknowledgment and deterministic failure/invalid UUID; existing cross-owner, rollback, settlement, chronological later-spend and native persistence tests retained."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
       "blob": "ca418da820dc6afd570cfe7c66d64ebecb0a9072",
@@ -3739,8 +3739,8 @@
       "blob": "5eb699c7ae212eb567d2f939744ad1e50bc32343"
     },
     "src/lottery/day-correction.ts": {
-      "blob": "f8b00f1c2247760dcd71228b2e10a94fa375b6d9",
-      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links. Independently extend the same existing daily writer to SERVICE_STOCKIST with exact type, tested positive and mismatched rejection.",
+      "blob": "9db96adcfe17f697b7e9cdaf7dcb7f19c480ff50",
+      "behavior": "Equivalent digit grammar, explicit entity selection and optional source check, chronological ISO date sort via localeCompare. Existing exact authorization, settlement and forward restricted-method balance unchanged.",
       "tests": [
         "src/lottery/day-correction.test.ts",
         "tests/lottery/day-native.test.ts",
@@ -3757,7 +3757,7 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
-      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only. CP36 tests additionally verify unsaved browser unload, invalid payment, native accessible status, exact day acknowledgment and deterministic failure/invalid UUID; existing cross-owner, rollback, settlement, chronological later-spend and native persistence tests retained."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.d.ts": {
       "blob": "eff6b0f189d6d94e8a4f838fe8c03f0012972077",
@@ -3781,8 +3781,8 @@
       "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
     },
     "src/lottery/OwnerDayCorrection.tsx": {
-      "blob": "74854bd8dae64b17aac4cbbd2eaaeaf08fe2a88c",
-      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
+      "blob": "006c128ca796961fb380a00c4b530ebfe0c65b56",
+      "behavior": "Sonar readability and accessibility correction; native output status, browser preventDefault on unsaved changes, explicit payment validation and preview branching. Existing owner edit/save/readback and recipient UI unaffected.",
       "tests": [
         "src/lottery/owner-day-correction.test.tsx",
         "src/customer-view/relay/LotteryRelayLedger.test.tsx",
@@ -3798,7 +3798,7 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
-      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
+      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained. CP36 tests additionally verify unsaved browser unload, invalid payment, native accessible status, exact day acknowledgment and deterministic failure/invalid UUID; existing cross-owner, rollback, settlement, chronological later-spend and native persistence tests retained."
     }
   }
 }

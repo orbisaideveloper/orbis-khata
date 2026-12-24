@@ -52,7 +52,13 @@ function correctionVersion(source:Stockist|Payment) {
 }
 function itemReplacement(item:Item):DayBill|DayPayment {
   if(item.kind==='PAYMENT'){
-    const methodSplit=Object.fromEntries(methods.map(([key])=>{const amount=rupeesToPaise(item.row[key]);if(amount===null)throw new Error('INVALID_PAYMENT');return [key,amount]}))
+    const methodSplit=Object.fromEntries(methods.map(([key])=>{
+      const amount=rupeesToPaise(item.row[key])
+      if(amount===null){
+        throw new Error('INVALID_PAYMENT')
+      }
+      return [key,amount]
+    }))
     const totalAmountPaise=Object.values(methodSplit).reduce((sum,value)=>sum+BigInt(value??'0'),0n).toString()
     return {methodSplit,totalAmountPaise}
   }
@@ -155,7 +161,7 @@ export function OwnerDayCorrection({workspace,party,date,save,refresh,onBack,day
   const dialog=useRecordDialog(back)
   useEffect(()=>{
     if(!dirty&&!uncertain)return
-    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
+    const warn=(event:BeforeUnloadEvent)=>event.preventDefault()
     window.addEventListener('beforeunload',warn)
     return()=>window.removeEventListener('beforeunload',warn)
   },[dirty,uncertain])
@@ -203,7 +209,10 @@ export function OwnerDayCorrection({workspace,party,date,save,refresh,onBack,day
   const canEdit=(item:Item)=>!scopeBlocked&&Boolean(sourceUpdatedAt(item.source))&&!linked(item)
   const editable=displayedItems.some(canEdit)
   const readOnly=!editing||busy||uncertain
-  const preview=readbackPending?undefined:editing?balancePreview(items,party,dayBalancePaise):dayBalancePaise
+  let preview:bigint|undefined
+  if(!readbackPending){
+    preview=editing?balancePreview(items,party,dayBalancePaise):dayBalancePaise
+  }
   return <dialog ref={dialog} onCancel={event=>{event.preventDefault();back()}}
     className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto bg-white p-3 text-slate-900"
     aria-label={t('দিনের হিসাব','दिन का हिसाब','Owner day entry')}>
@@ -215,8 +224,8 @@ export function OwnerDayCorrection({workspace,party,date,save,refresh,onBack,day
         if(item.kind==='STOCKIST_ENTRY')return <HistoricalStockistGrid key={item.source.id} entry={item.source} party={party} row={item.row} onChange={update} readOnly={readOnly||!canEdit(item)}/>
         return <PaymentGrid key={item.source.id} item={item} organization={workspace.organization} readOnly={readOnly||!canEdit(item)} change={update}/>
       })}
-      {scopeBlocked&&<p role="status" className="text-xs text-amber-800">{t('পুরোনো অসম্পূর্ণ বা Legacy এন্ট্রি আছে। আগে নিরাপদ Recovery করুন।','पुरानी अधूरी या Legacy प्रविष्टि है। पहले सुरक्षित Recovery करें।','This date has an old draft or legacy entry. Review recovery before correction.')}</p>}
-      {displayedItems.some(linked)&&<p role="status" className="text-xs text-amber-800">{t('আগে সমন্বয় করা বিল বা পেমেন্ট এখানে শুধুমাত্র দেখা যাবে।','पहले से समायोजित बिल या भुगतान यहाँ केवल दिखेंगे।','Settlement-linked bills and payments are read-only here.')}</p>}
+      {scopeBlocked&&<output className="block text-xs text-amber-800">{t('পুরোনো অসম্পূর্ণ বা Legacy এন্ট্রি আছে। আগে নিরাপদ Recovery করুন।','पुरानी अधूरी या Legacy प्रविष्टि है। पहले सुरक्षित Recovery करें।','This date has an old draft or legacy entry. Review recovery before correction.')}</output>}
+      {displayedItems.some(linked)&&<output className="block text-xs text-amber-800">{t('আগে সমন্বয় করা বিল বা পেমেন্ট এখানে শুধুমাত্র দেখা যাবে।','पहले से समायोजित बिल या भुगतान यहाँ केवल दिखेंगे।','Settlement-linked bills and payments are read-only here.')}</output>}
       {!displayedItems.length&&<p>{t('এই দিনে কোনো সেভ করা এন্ট্রি নেই','इस दिन कोई सहेजी गई प्रविष्टि नहीं','No saved entries on this date')}</p>}
       {preview!==undefined&&<p className="font-bold text-sm">{editing?t('প্রস্তাবিত ব্যালেন্স (সেভ হয়নি)','प्रस्तावित शेष (सहेजा नहीं)','Preview balance (not saved)'):t('দিনের শেষ ব্যালেন্স','दिन का अंतिम शेष','Closing balance')}: {formatPaise(preview)}</p>}
       {message&&<p role={editing?'alert':'status'} className="text-sm">{message}</p>}
