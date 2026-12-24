@@ -65,3 +65,11 @@ it('ignores invalid legacy signatures and never reconstructs a negative, mismatc
  sessionStorage.setItem('orbis.lottery.pending.v1:'+actor+':recordPayment:'+'b'.repeat(64),'bad-json')
  expect(await readLegacyReceiptCandidates(sessionStorage,actor,organizationId,day,[partyId])).toEqual([])
 })
+
+it('does not recover a combined command missing its authoritative bill scope',async()=>{
+ const receipt={totalAmountPaise:'100',methodSplit:{cashPaise:'100'}}
+ await legacy('saveDailySellerWithReceipt',{receipt})
+ await legacy('saveDailySellerWithReceipt',{bill:null,receipt},crypto.randomUUID())
+ expect(await readLegacyReceiptCandidates(sessionStorage,actor,organizationId,day,[partyId])).toEqual([])
+ expect(sessionStorage).toHaveLength(2)
+})

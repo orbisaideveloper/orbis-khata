@@ -16,7 +16,7 @@ it('uses the durable native receipt identity across a process storage reset and 
  sessionStorage.clear()
  expect((await lotteryFetch('/lottery/payments',{method:'POST',body})).ok).toBe(true)
  expect(mock.request.mock.calls.map(call=>call[0])).toEqual(Array(2).fill({method:'recordPayment',payload:payment,operationId}))
- expect(sessionStorage.length).toBe(0)
+ expect(sessionStorage).toHaveLength(0)
 })
 it('fails closed before mutation if a native receipt identity is invalid or used on an unrelated operation',async()=>{
  const operationId='11e11111-1111-4111-8111-111111111111'

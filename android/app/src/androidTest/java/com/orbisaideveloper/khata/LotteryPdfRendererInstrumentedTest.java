@@ -137,6 +137,7 @@ public final class LotteryPdfRendererInstrumentedTest {
             }
             Thread.sleep(100);
         } while (SystemClock.elapsedRealtime() < deadline);
+        ForegroundFailureDiagnostics.capture("pdf");
         throw new AssertionError("Native PDF toolbar never became active; last window package: " + owner);
     }
 

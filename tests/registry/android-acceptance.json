@@ -43,7 +43,7 @@
     {
       "id": "KH-AND-004",
       "area": "Android First-run Onboarding",
-      "flow": "Legacy automatic tour stays hidden at Hindi Sign-in; with app window focused and IME hidden, one actual Android Back reaches Hindi Welcome without showing the tour",
+      "flow": "Legacy automatic tour stays hidden at Hindi Sign-in; with app window focused and IME hidden, one actual Android Back reaches Hindi Welcome without showing the tour; ActivityScenario enforces resumed lifecycle and closes each fixture; ordinary debug package must not initialize Play updates; failure-time window/crash/screenshot evidence captured on CI only.",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -64,7 +64,7 @@
     {
       "id": "KH-AND-PDF-001",
       "area": "Android Native Lottery PDF Viewer",
-      "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front",
+      "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front; capture exact foreground failure diagnostics on disposable CI without relaxing title, Back, Share or Download assertions.",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
       "writes": false
@@ -510,6 +510,14 @@
         "src/lottery/native-receipt-ui.test.tsx",
         "src/native-local/runtime.test.ts"
       ]
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-001",
+      "area": "Play update distribution boundary",
+      "flow": "Ordinary non-debuggable package eligible; debug ordinary and separate QA package excluded; actual debug launch does not initialize Play update manager.",
+      "status": "implemented_unverified",
+      "source": "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+      "writes": false
     }
   ]
 }

@@ -1319,19 +1319,20 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": {
-      "behavior": "Play update bridge stays unchanged in the public package and is not called from the isolated QA package.",
+      "behavior": "Ordinary non-debuggable distribution retains Play update UI; adb debug candidate and separate QA package never initialize the Play update manager. Native Back dispatch is unchanged.",
       "scenarios": [
-        "central-bill-share-01",
-        "central-account-08"
+        "central-account-08",
+        "central-bill-share-01"
       ],
       "tests": [
-        "src/native/open-document.test.ts",
-        "src/quality-centre/QualityCentreEntry.test.tsx"
+        "src/auth/AccountForm.test.tsx",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/native/open-document.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No new network or persistent record operation; QA preserves the no-real-data and no-Sync-v2 boundary.",
-      "blob": "429cee89f2a8cd407110cadb559c4446d98f855c",
-      "reuse": "Named tests exercise intent separation, data preservation, or bounded public result behavior; existing hosted case retains its current scope. No native device PASS is inferred."
+      "syncReason": "Debug-only presentation isolation; no ledger or transport, database, auth, backup or Sync V2 change.",
+      "reuse": "Existing tests exercise real Back event contract and native document path; new Java policy 5 cases and instrumentation initialization assertion are separately registered. No physical Android success inferred.",
+      "blob": "54155b54e1385b90545403a20408455178fb70f9"
     },
     "src/lottery-results/LotteryResults.tsx": {
       "blob": "0b561de9a662ceadff2c48207d3ff2fd2ede25f6",
@@ -3609,11 +3610,11 @@
         "src/lottery/native-receipt-transport.test.ts",
         "src/native-local/runtime.test.ts"
       ],
-      "blob": "370a65db6a7edfd3b014f54a8345fe78752c26e7",
+      "blob": "da7eee3edcb137cf6015e495c1fcfe23ad0606ce",
       "behavior": "Exact, scoped old session receipt recovery with digest, party/day, total and uniqueness checks; no inferred values or accounting writes.",
       "syncImpact": "COMPATIBLE",
       "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
-      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending. Strict Sonar equivalence: includes(null), explicit Error constructor, optional bill scope; new missing/null-bill test rejects without altering legacy storage."
     },
     "src/lottery/use-native-receipt-working.ts": {
       "scenarios": [
@@ -3633,6 +3634,22 @@
       "syncImpact": "COMPATIBLE",
       "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
       "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java": {
+      "behavior": "Ordinary non-debuggable distribution retains Play update UI; adb debug candidate and separate QA package never initialize the Play update manager. Native Back dispatch is unchanged.",
+      "scenarios": [
+        "central-account-08",
+        "central-bill-share-01"
+      ],
+      "tests": [
+        "src/auth/AccountForm.test.tsx",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/native/open-document.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Debug-only presentation isolation; no ledger or transport, database, auth, backup or Sync V2 change.",
+      "reuse": "Existing tests exercise real Back event contract and native document path; new Java policy 5 cases and instrumentation initialization assertion are separately registered. No physical Android success inferred.",
+      "blob": "5eb699c7ae212eb567d2f939744ad1e50bc32343"
     }
   }
 }

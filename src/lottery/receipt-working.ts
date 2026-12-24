@@ -46,14 +46,14 @@ export function receiptWorkingConfirmed(events:Record<string,{payload:string;res
 function receiptMatchesDraft(receipt:{methodSplit?:Record<string,string>;totalAmountPaise?:string;bankChannel?:string}|null,draft:SellerReceiptDraft) {
  if(!receipt?.methodSplit||(receipt.bankChannel??'')!==draft.bankChannel)return false
  const amounts=amountKeys.map(key=>rupeesToPaise(draft.amounts[key]||'0'))
- if(amounts.some(value=>value===null))return false
+ if(amounts.includes(null))return false
  const same=amountKeys.every((key,index)=>amounts[index]===(receipt.methodSplit?.[key]??'0'))
  return same&&amounts.reduce((sum,value)=>sum+BigInt(value??'0'),0n).toString()===receipt.totalAmountPaise
 }
 
 function paiseDraft(value:unknown):string {
  if(value===undefined)return ''
- if(typeof value!=='string'||!/^\d{1,18}$/u.test(value))throw Error('SELLER_RECEIPT_WORKING_INVALID')
+ if(typeof value!=='string'||!/^\d{1,18}$/u.test(value))throw new Error('SELLER_RECEIPT_WORKING_INVALID')
  const paise=BigInt(value)
  return paise===0n?'':String(paise/100n)+'.'+String(paise%100n).padStart(2,'0')
 }
@@ -61,7 +61,7 @@ type LegacyReceiptScope={actor:string;organization:string;day:string;parties:Set
 function candidateReceipt(payload:Record<string,any>,method:string,scope:LegacyReceiptScope,id:string) {
  const bill=method==='recordPayment'?payload:payload?.bill
  const receipt=method==='recordPayment'?payload:payload?.receipt
- if(!bill||bill.organizationId!==scope.organization||bill.occurredAt!==scope.day||!scope.parties.has(bill.partyId)||
+ if(bill?.organizationId!==scope.organization||bill.occurredAt!==scope.day||!scope.parties.has(bill.partyId)||
     (method==='recordPayment'&&payload.direction!=='RECEIPT'))return
  if(!receipt?.methodSplit||typeof receipt.totalAmountPaise!=='string'||!/^\d{1,18}$/u.test(receipt.totalAmountPaise)||
     BigInt(receipt.totalAmountPaise)<=0n)return

@@ -1,19 +1,66 @@
 {
   "schema": 1,
-  "base": "945c1f081925b0e8433dbbc825f6db5a0d8d219d",
+  "base": "d4e7c02ea543c40d490ecf7987fe2e0e3e76b48d",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:dd5f5c0dc3f98261712317108f1a057d8ad45a8c",
-    "scripts/oqe/critical-regression.json": "100644:788c1dba70821ac9fd4756fd4cfa5fe045fd97ea",
-    "scripts/oqe/upgrade-matrix.mjs": "100644:463e1dd9ff8458e098209104f6939edd48ac03ae",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:958a4fff93dc1c34dac51627c4d9890ab727fe54",
-    "tests/lottery/host-native-receipt-working.test.ts": "100644:aff0f9f52745b11232fa8f748985d15cc21b95f1",
-    "tests/registry/android-acceptance.json": "100644:8b99d419b45937d7346af3b1af555ea7cb0c4dc4",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION"
+    ".github/workflows/android.yml": "100644:576200867103aaf77f14a561ad4ca0b79f6f048c",
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java": "100644:949d5f7e2d6619536a85f9e2888164b720097935",
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/ForegroundFailureDiagnostics.java": "100644:c3043cadb59febba900686da454bc711e582c2b9",
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java": "100644:be78787adabf8cbb000a927ff0e586c7080175dc",
+    "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java": "100644:54155b54e1385b90545403a20408455178fb70f9",
+    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java": "100644:5eb699c7ae212eb567d2f939744ad1e50bc32343",
+    "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java": "100644:9334ebabf790f7a34f485ba066cf0799b92f40be",
+    "docs/PROJECT_STATUS.md": "100644:9b51f9e30d92e6945f96599a4362ae4034842c86",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION",
+    "scripts/khata-selftest.py": "100755:a3e6222bee77451d6c5db3310c4e03ea13f735a3",
+    "scripts/khata.py": "100755:1cc47512bee9870fc25d5a04121bab8719e59606",
+    "scripts/test_khata_android_foreground.py": "100644:ee43799fda75dacf26c9374f25cdc37d9716faac",
+    "scripts/web-e2e/change-evidence.json": "100644:283934af794d039acf6b95cbaba29bb254b9509e",
+    "src/lottery/native-receipt-transport.test.ts": "100644:2e1076bb41a998d8b4487bbce74007258cf4ac8a",
+    "src/lottery/receipt-working.test.ts": "100644:ebd136e0672f0cb080189b9cc655123498222d59",
+    "src/lottery/receipt-working.ts": "100644:da7eee3edcb137cf6015e495c1fcfe23ad0606ce",
+    "tests/registry/android-acceptance.json": "100644:ada768af9bba1546155f2b0e8bc0db1e4a3bc9ad"
   },
   "groups": [
     {
       "features": [
         "BK-KHATA-LOT",
+        "OFFLINE-ANDROID"
+      ],
+      "controls": [],
+      "views": [
+        "B03",
+        "B05"
+      ],
+      "tests": [
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/native-local/runtime.test.ts"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md"
+      ],
+      "problem": "Strict Sonar overall four issues on receipt working exact source.",
+      "intent": "Equivalent four changes and absent combined bill rejection.",
+      "behavior": "Preserve exact actor/seller/day/id/split validation, no financial mutation on recovery.",
+      "contract": "No change to existing receipt logic or error handling.",
+      "persistence": "No schema, migration or ledger changes.",
+      "verification": "Four rule equivalents 4 -> 0; all prior 2674 unique tests, exact historic populated adapter check and new mapped rerun.",
+      "reviewNotes": "Actual Android acceptance separate.",
+      "scopeReason": "Owner authorized coherent correction batch.",
+      "testReason": "Exact prior scope/invalid amount and stable identity; new null or missing combined bill rejection.",
+      "syncV2": "COMPATIBLE",
+      "syncReason": "No activation, no server changes, no ledger data modification.",
+      "paths": [
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/receipt-working.ts"
+      ]
+    },
+    {
+      "features": [
+        "PLAT-PLAY-UPDATE",
+        "AUTH-SESSION",
         "CI-REQUIRED-ENFORCEMENT",
         "OFFLINE-ANDROID"
       ],
@@ -23,32 +70,39 @@
         "B05"
       ],
       "tests": [
-        "tests/lottery/host-native-receipt-working.test.ts",
-        "src/native-local/runtime.test.ts",
-        "src/lottery/native-receipt-ui.test.tsx",
-        "src/lottery/receipt-working.test.ts"
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
+        "scripts/test_khata_android_foreground.py"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Quality and Android both correctly refused an unregistered native receipt working persistence transition in CP32.",
-      "intent": "Bind exact reviewed runtime blob to mandatory real file-backed SQLite + software AES native runtime proof with unchanged existing historical/ownership gates.",
-      "behavior": "No runtime product changes; exact new transition is allowed only with expanded executed native review and legacy upgrade receipts.",
-      "contract": "Preserve historical CP30 pair; reject all arbitrary blob substitutions, missing/failed evidence and unsupported hardware claims.",
-      "persistence": "No production persistence code or schema change in corrective patch; fixture exercises the already-pushed exact CP32 runtime with real local SQLite and software AES.",
-      "verification": "Exact source diff and authenticated history; fixture restart, prior ledger, rollback on injected write failure, scope, duplicate acknowledgement, integrity and FK; old source upgrade matrix unchanged.",
-      "reviewNotes": "Physical Android SQLCipher/Keystore and Play update remain NOT VERIFIED.",
-      "scopeReason": "Owner explicitly authorized one coherent corrective push after all automatic CI results.",
-      "testReason": "Mandatory exact native transition and independent real-host runtime fixture address both CI failures; unchanged gates retained.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "No Sync V2 activation; only test/quality evidence, no server, Play, financial data or runtime change.",
+      "problem": "Repeated emulator window focus and PDF active-window failures. Existing package-only Play update predicate initializes updater in adb debug candidate; test fixtures returned before resumed/destroyed lifecycle, no failure-time system identity captured.",
+      "intent": "Keep release behavior, exclude debug updater, close public fixture via ActivityScenario, preserve exact assertions, record actual failing system window in CI.",
+      "behavior": "No timing relaxation or app result change; production updater unchanged, only debug eligibility fixed. CI captures failure diagnostics and exits with original code.",
+      "contract": "Actual native Back, active toolbar Share/no Download and no external fallback unchanged.",
+      "persistence": "None; diagnostic only synthetic disposable CI.",
+      "verification": "Pure Java policy 5/5, Java syntax parse, scoped mapping/host tests, runner guard and shell exit/capture contract PASS. Actual API35 emulator and system window root still hosted pending. Runner selftest executed separately; OLAB test-path matcher does not classify the legacy khata-selftest filename.",
+      "reviewNotes": "No claim that root was proved or physical test passed; capture only opted-in disposable CI.",
+      "scopeReason": "Owner explicitly requested one corrected Main push with automatic certification.",
+      "testReason": "Debug application cannot initialize Play update UI; tests require actual foreground and preserve original failure/success branches.",
+      "syncV2": "NONE",
+      "syncReason": "No activation, deployment, data, schema, customer statement, or server change.",
       "paths": [
+        ".github/workflows/android.yml",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/ForegroundFailureDiagnostics.java",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
+        "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
+        "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/oqe/critical-regression.json",
-        "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "tests/lottery/host-native-receipt-working.test.ts",
+        "scripts/khata-selftest.py",
+        "scripts/khata.py",
+        "scripts/test_khata_android_foreground.py",
+        "scripts/web-e2e/change-evidence.json",
         "tests/registry/android-acceptance.json"
       ]
     }

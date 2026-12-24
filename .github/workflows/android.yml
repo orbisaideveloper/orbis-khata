@@ -68,6 +68,7 @@ jobs:
       - name: Populated host migration gate before Android build
         run: node scripts/oqe/upgrade-matrix.mjs "$RUNNER_TEMP/upgrade.json"
       - run: python3 scripts/khata-selftest.py
+      - run: python3 scripts/test_khata_android_foreground.py
       - run: python3 scripts/khata-native-symbols-test.py
       - run: npm test -- src/native src/PwaStatus.test.tsx src/auth/AccountForm.test.tsx src/billing/BillShare.test.tsx src/accounting/ledger-export.test.ts src/accounting/ledger-download.test.ts
       - run: python3 scripts/khata.py test android
@@ -89,7 +90,21 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            python3 scripts/khata.py test android-device
+            if KHATA_ANDROID_CI_DIAGNOSTICS=1 python3 scripts/khata.py test android-device; then
+              :
+            else
+              result=$?
+              out=android/app/build/reports/foreground-diagnostics
+              mkdir -p "$out"
+              for label in back pdf; do
+                for suffix in .png -window.txt -activity.txt -crash.txt; do
+                  adb pull "/data/local/tmp/orbis-foreground-${label}${suffix}" "$out/" || true
+                done
+              done
+              adb shell dumpsys -t 5 window windows > "$out/after-window.txt" || true
+              adb logcat -d -b crash -t 200 > "$out/after-crash.txt" || true
+              exit "$result"
+            fi
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n com.orbisaideveloper.khata/.MainActivity
             adb shell pidof com.orbisaideveloper.khata
