@@ -34,9 +34,18 @@ const reviewedNativeBlobs=Object.freeze({
   'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','7b32c4a455f03431750e17a4ffdf31bf526b4eb6']),
 })
 const nativeReviewTests=Object.freeze(['src/local-db/android-sqlcipher-connection.test.ts','src/local-db/android-sqlcipher-runtime.test.ts','src/local-db/native-cipher-gate.test.ts','src/native-local/runtime.test.ts','src/native-local/seller-posted-customer-statement.test.ts','tests/daily-ledger/oqe-native-fixture.test.ts'])
+// CP32 is a new encrypted working-copy record, not a path-wide refactor exemption.
+// Preserve the historical CP30 pair; the new exact CP28-to-CP32 transition must
+// also execute real file-backed SQLite + software AES receipt lifecycle evidence.
+const receiptWorkingTransition=Object.freeze({path:'src/native-local/runtime.ts',before:'c15f0725f88f0e5785a93d17416ad412a5de947f',after:'ba39b71c43d4b64efd6dd82c1c9440c40be07247'})
+const receiptWorkingTests=Object.freeze(['tests/lottery/host-native-receipt-working.test.ts','src/lottery/receipt-working.test.ts','src/lottery/native-receipt-ui.test.tsx','src/lottery/native-receipt-hook.test.tsx','src/lottery/native-receipt-transport.test.ts','src/lottery/legacy-phone-save.test.tsx'])
+const receiptWorkingScope='HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'
+const requiresReceiptWorking=reviewed=>reviewed.some(row=>row.path===receiptWorkingTransition.path&&row.before===receiptWorkingTransition.before&&row.after===receiptWorkingTransition.after)
+const reviewTestsFor=reviewed=>requiresReceiptWorking(reviewed)?[...nativeReviewTests,...receiptWorkingTests]:nativeReviewTests
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
-  return Boolean(pair&&pair[0]===before&&pair[1]===after)
+  return Boolean(pair&&pair[0]===before&&pair[1]===after)||
+    requiresReceiptWorking([{path,before,after}])
 }
 export function review(changed, blobs=()=>[]) {
   const risk=changed.filter(p=>!p.endsWith('.test.ts') && (
@@ -72,7 +81,8 @@ export function checkNativeReview(receipt, reviewed, root) {
   assert.equal(receipt?.scope,'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP')
   assert.equal(receipt?.physicalAndroid,'NOT_VERIFIED')
   assert.equal(receipt?.providerContract,'PASS')
-  assert.ok(vitestReceipt(receipt?.vitest,nativeReviewTests,root),'Missing/failed native ownership evidence')
+  if(requiresReceiptWorking(reviewed))assert.equal(receipt?.receiptWorkingScope,receiptWorkingScope,'Missing real file-backed receipt working scope')
+  assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
 export function groupHistory(rows) {
   assert.equal(Object.keys(rows).length,505,'Incomplete CP28 ancestry')
@@ -251,8 +261,8 @@ async function run(report){
     try {
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
-      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...nativeReviewTests],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }

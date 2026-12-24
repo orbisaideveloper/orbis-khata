@@ -1,36 +1,21 @@
 {
   "schema": 1,
-  "base": "df5230b9fe900ac55d2dd640f9e3fa55fde64cc3",
+  "base": "945c1f081925b0e8433dbbc825f6db5a0d8d219d",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:04ade18f90db688acb99e5c4d5c35da36c9a7814",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:c5fd1a4f3dc0c87e1916b7f9b62582127c166fed",
-    "src/lottery/LotterySyncDetails.tsx": "100644:af0d6a2bf2aeaa9750ee45ac0a2488949b1ec22f",
-    "src/lottery/SellerReceipt.test.tsx": "100644:3dd93ed320fa646d9131ed5a34798bef63ececea",
-    "src/lottery/SellerReceipt.tsx": "100644:58211b922badb6c776a047fd50764f412f69c10e",
-    "src/lottery/legacy-phone-save.test.tsx": "100644:84923d1de8cfd3880ddb09de54507a6a4527ddac",
-    "src/lottery/native-receipt-hook.test.tsx": "100644:b1bc814dbea18d92d7c673a5bdc9ffa85fcf34e4",
-    "src/lottery/native-receipt-transport.test.ts": "100644:9e9d0094a9dbf1db8105ffa0753c68666ff08336",
-    "src/lottery/native-receipt-ui.test.tsx": "100644:85cac02859a3edac4a772ae69fbb182a806ce27c",
-    "src/lottery/receipt-working.test.ts": "100644:c5c17ced528241cc2bcf1cd5a6055ec3701f43de",
-    "src/lottery/receipt-working.ts": "100644:370a65db6a7edfd3b014f54a8345fe78752c26e7",
-    "src/lottery/seller-recovery.test.ts": "100644:d7e6dcd895ea042f4c3f6814524ddba3cd6ea564",
-    "src/lottery/seller-recovery.ts": "100644:6ffd5bab86aa53b080b43add9e840d54158e2676",
-    "src/lottery/transport.test.ts": "100644:017e319afc8aaa178cfab3fc6f9998c44b16ae61",
-    "src/lottery/transport.ts": "100644:15ca18245bcdf37febd0d392698586fab1ced7c0",
-    "src/lottery/use-native-receipt-working.ts": "100644:a0b4a027cf8d008fbc04c3c7f634516a5a3bb09c",
-    "src/native-local/runtime.test.ts": "100644:dafdd8a62770f9467974294d6935ddce80461850",
-    "src/native-local/runtime.ts": "100644:ba39b71c43d4b64efd6dd82c1c9440c40be07247",
-    "tests/registry/android-acceptance.json": "100644:03ae0a7f5fca2f21975791d9c8eab2b4d9b72c52",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:afb1e8327b70b773fac801db486ccbbc7e5b5e30",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:d5b12e206ee8055d6409f332f8bc0de869de3519",
-    "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": "100644:417c53896d47951235f2f032b52ffab6035ec715"
+    "docs/PROJECT_STATUS.md": "100644:dd5f5c0dc3f98261712317108f1a057d8ad45a8c",
+    "scripts/oqe/critical-regression.json": "100644:788c1dba70821ac9fd4756fd4cfa5fe045fd97ea",
+    "scripts/oqe/upgrade-matrix.mjs": "100644:463e1dd9ff8458e098209104f6939edd48ac03ae",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:958a4fff93dc1c34dac51627c4d9890ab727fe54",
+    "tests/lottery/host-native-receipt-working.test.ts": "100644:aff0f9f52745b11232fa8f748985d15cc21b95f1",
+    "tests/registry/android-acceptance.json": "100644:8b99d419b45937d7346af3b1af555ea7cb0c4dc4",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "features": [
         "BK-KHATA-LOT",
-        "CI-REQUIRED-ENFORCEMENT"
+        "CI-REQUIRED-ENFORCEMENT",
+        "OFFLINE-ANDROID"
       ],
       "controls": [],
       "views": [
@@ -38,56 +23,33 @@
         "B05"
       ],
       "tests": [
-        "src/lottery/legacy-phone-save.test.tsx",
-        "src/lottery/seller-recovery.test.ts",
-        "src/lottery/negative-stock-ui.test.tsx",
-        "src/lottery/seller-single-save.test.tsx",
-        "src/lottery/receipt-working.test.ts",
-        "src/lottery/native-receipt-ui.test.tsx",
-        "src/lottery/native-receipt-transport.test.ts",
+        "tests/lottery/host-native-receipt-working.test.ts",
         "src/native-local/runtime.test.ts",
-        "src/lottery/SellerReceipt.test.tsx",
-        "src/lottery/native-receipt-hook.test.tsx",
-        "src/lottery/transport.test.ts"
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/receipt-working.test.ts"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "V35 old seller working/outbox prevents Save, recovered receipts can be lost, and uncertain retry after restart must not duplicate money.",
-      "intent": "One explicit ledger Save, automatically acknowledge exact preexisting posted bill/receipt, restore only exact recoverable inputs after update/restart.",
-      "behavior": "Native encrypted receipt draft with stable operation ID and strict source scope; exact v35 session receipt recovery only if valid; Grid/Table exact working row adoption; atomic bill and receipt, failed save leaves input; no auto financial posting or hidden payment.",
-      "contract": "Unconfirmed old values remain available and cannot post automatically; duplicate/foreign/ambiguous operations refused and existing posted bill/payment unchanged; ordinary web does not accept native-only metadata.",
-      "persistence": "Small separate existing encrypted SQLCipher record for receipt working input, local working/outbox atomic recovery; no ledger schema, server, cloud replay or financial backup contents changes.",
-      "verification": "Old V35 red regressions and candidate host synthetic tests across recovery, restart, failed and uncertain confirmation, transport, exact split, selected seller, mismatch and duplicate. Physical device acceptance remains unverified.",
-      "reviewNotes": "No deploy, Main push, build or real financial writes; owner requested one coherent verified batch, prior approval not extended.",
-      "scopeReason": "Owner 09:22–09:32 IST Save/statement and historical payment recovery clarification.",
-      "testReason": "New executable failure reproduction with old working outbox, existing critical related tests retained.",
+      "problem": "Quality and Android both correctly refused an unregistered native receipt working persistence transition in CP32.",
+      "intent": "Bind exact reviewed runtime blob to mandatory real file-backed SQLite + software AES native runtime proof with unchanged existing historical/ownership gates.",
+      "behavior": "No runtime product changes; exact new transition is allowed only with expanded executed native review and legacy upgrade receipts.",
+      "contract": "Preserve historical CP30 pair; reject all arbitrary blob substitutions, missing/failed evidence and unsupported hardware claims.",
+      "persistence": "No production persistence code or schema change in corrective patch; fixture exercises the already-pushed exact CP32 runtime with real local SQLite and software AES.",
+      "verification": "Exact source diff and authenticated history; fixture restart, prior ledger, rollback on injected write failure, scope, duplicate acknowledgement, integrity and FK; old source upgrade matrix unchanged.",
+      "reviewNotes": "Physical Android SQLCipher/Keystore and Play update remain NOT VERIFIED.",
+      "scopeReason": "Owner explicitly authorized one coherent corrective push after all automatic CI results.",
+      "testReason": "Mandatory exact native transition and independent real-host runtime fixture address both CI failures; unchanged gates retained.",
       "syncV2": "COMPATIBLE",
-      "syncReason": "No activation or remote sync; input working copy local and encrypted; existing posted ledger statements unchanged.",
+      "syncReason": "No Sync V2 activation; only test/quality evidence, no server, Play, financial data or runtime change.",
       "paths": [
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/lottery/LotterySyncDetails.tsx",
-        "src/lottery/SellerReceipt.test.tsx",
-        "src/lottery/SellerReceipt.tsx",
-        "src/lottery/legacy-phone-save.test.tsx",
-        "src/lottery/native-receipt-hook.test.tsx",
-        "src/lottery/native-receipt-transport.test.ts",
-        "src/lottery/native-receipt-ui.test.tsx",
-        "src/lottery/receipt-working.test.ts",
-        "src/lottery/receipt-working.ts",
-        "src/lottery/seller-recovery.test.ts",
-        "src/lottery/seller-recovery.ts",
-        "src/lottery/transport.test.ts",
-        "src/lottery/transport.ts",
-        "src/lottery/use-native-receipt-working.ts",
-        "src/native-local/runtime.test.ts",
-        "src/native-local/runtime.ts",
-        "tests/registry/android-acceptance.json",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
-        "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts"
+        "scripts/oqe/critical-regression.json",
+        "scripts/oqe/upgrade-matrix.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "tests/registry/android-acceptance.json"
       ]
     }
   ]

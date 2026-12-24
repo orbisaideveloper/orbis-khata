@@ -93,3 +93,16 @@ test('reviewed native refactor is bound to exact before and after blobs, not a p
   assert.throws(()=>checkNativeReview({transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}},rows,process.cwd()),/Missing\/failed native ownership evidence/)
   assert.throws(()=>checkNativeReview({transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'PASS'},rows,process.cwd()),/strictly equal/)
 })
+
+test('CP32 receipt persistence requires the exact new reviewed runtime blob and real host receipt evidence',()=>{
+ const path='src/native-local/runtime.ts',before='c15f0725f88f0e5785a93d17416ad412a5de947f',after='ba39b71c43d4b64efd6dd82c1c9440c40be07247'
+ const rows=[{path,before,after}]
+ assert.deepEqual(review([path],()=>[before,after]),rows)
+ assert.ok(reviewedPersistenceBlob(path,before,'7b32c4a455f03431750e17a4ffdf31bf526b4eb6'))
+ assert.throws(()=>review([path],()=>[before,'0'.repeat(40)]),/Persistence change/)
+ assert.throws(()=>review([path],()=>['7b32c4a455f03431750e17a4ffdf31bf526b4eb6',after]),/Persistence change/)
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/receipt working scope/)
+ assert.throws(()=>checkNativeReview({...receipt,receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+ assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('tests/lottery/host-native-receipt-working.test.ts'))
+})

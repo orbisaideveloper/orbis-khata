@@ -503,8 +503,13 @@
         "central-lottery-01",
         "central-lottery-transactions-01"
       ],
-      "reason": "Host UI and mocked encrypted/native runtime regression available; real Play-signed Android acceptance still pending. Only isolated synthetic writes.",
-      "writes": true
+      "reason": "Actual real runtime file-backed SQLite and software AES host proof plus mock native/UI tests; not SQLCipher/Keystore hardware or installed Play acceptance.",
+      "writes": true,
+      "hostEvidence": [
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/native-local/runtime.test.ts"
+      ]
     }
   ]
 }
