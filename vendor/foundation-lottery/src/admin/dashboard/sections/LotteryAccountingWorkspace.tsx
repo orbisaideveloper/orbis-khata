@@ -1,6 +1,6 @@
 import { OwnerLotteryStatement } from '../../../../../../src/lottery/OwnerLotteryStatement';
 import { expenseProfileLabel, lotteryPriorityBalances, type PriorityRow } from "../../../../../../src/lottery/priority-balances";
-import {recoverSellerEntry, readSellerRecoveryWorkspace} from '../../../../../../src/lottery/seller-recovery';
+import {recoverSellerEntry, readSellerRecoveryWorkspace, acknowledgeExactNativeLegacySeller, usesPhoneSellerRecovery} from '../../../../../../src/lottery/seller-recovery';
 import {LotterySyncDetails} from "../../../../../../src/lottery/LotterySyncDetails";
 import {useMasterPartyLink} from '../../../../../../src/customer-view/useMasterPartyLink';
 import {MasterPartyLink} from '../../../../../../src/customer-view/MasterPartyLink';
@@ -662,9 +662,26 @@ export function LotteryAccountingWorkspace({
           const devicePrimary =
             nextWorkspace.organization.userLedgerStorage === "DEVICE";
           const activeLocalRows = localRows.records.filter((record) => !sellerWorkingRecordVoided(nextWorkspace, record));
+          const acknowledged = new Set<string>();
+          if (allowDeviceFinalize && usesPhoneSellerRecovery() && localStore) {
+            for (const record of activeLocalRows) {
+              try {
+                if (await acknowledgeExactNativeLegacySeller({scope, store:localStore, active:currentRequest,
+                  read:()=>readSellerRecoveryWorkspace(scope.ownerId,{organizationId:nextId,partyId:record.partyId,
+                    occurredAt:record.occurredAt,...(record.row.saleId?{saleId:record.row.saleId}:{})})},
+                  record,nextWorkspace)) {
+                  acknowledged.add(record.key);
+                  const fallback=sellerRecoveryFallbackToken(nextId,record.partyId,record.occurredAt);
+                  if(fallback===JSON.stringify(record.row))resolveSellerRecoveryFallback(nextId,record.partyId,record.occurredAt,fallback);
+                }
+              } catch { /* Unconfirmed or changed copies remain available for review. */ }
+            }
+          }
+          if (!currentRequest()) return false;
+          const remainingLocalRows=activeLocalRows.filter(record=>!acknowledged.has(record.key));
           const retainedRecords = devicePrimary
-            ? activeLocalRows.filter(record => !sellerWorkingRecordMatchesPosted(nextWorkspace, record))
-            : activeLocalRows.filter(
+            ? remainingLocalRows.filter(record => !sellerWorkingRecordMatchesPosted(nextWorkspace, record))
+            : remainingLocalRows.filter(
                 (record) =>
                   !sellerWorkingRecordConfirmed(nextWorkspace, record),
               );
@@ -703,6 +720,7 @@ export function LotteryAccountingWorkspace({
     },
     [
       api,
+      allowDeviceFinalize,
       localScope.ownerId,
       localScope.ownerKind,
       localStore,

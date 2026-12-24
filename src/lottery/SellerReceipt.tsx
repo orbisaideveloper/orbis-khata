@@ -32,8 +32,10 @@ const receiptMethods = (organization: LotteryWorkspace["organization"]) => [
 export function sellerReceiptInput(organization: LotteryWorkspace["organization"], draft: SellerReceiptDraft) {
   const methods = receiptMethods(organization);
   const parsed = methods.map(([key]) => rupeesToPaise(draft.amounts[key] || "0"));
+  const active = new Set<string>(methods.map(([key])=>key));
+  const unavailable = Object.entries(draft.amounts).some(([key,value])=>!active.has(key)&&rupeesToPaise(value||"0")!=="0");
   return {
-    valid: parsed.every(value => value !== null),
+    valid: !unavailable && parsed.every(value => value !== null),
     entered: parsed.reduce<bigint>((sum, value) => sum + BigInt(value ?? 0), 0n),
     methodSplit: Object.fromEntries(methods.map(([key], index) => [key, parsed[index]])),
     bankChannel: draft.bankChannel,
@@ -66,6 +68,10 @@ export function SellerReceipt({
   const draft = embedded?.draft ?? localDraft;
   const setDraft = embedded?.onChange ?? setLocalDraft;
   const { amounts, bankChannel } = draft;
+  // Never hide recovered values for a payment method disabled since they were entered.
+  const inactive = ([["upiPaise","UPI"],["chequePaise","Cheque"]] as const).filter(([key])=>
+    !methods.some(([active])=>active===key) && rupeesToPaise(amounts[key]||"0")!=="0");
+  const displayedMethods=[...methods,...inactive];
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [error, setError] = useState("");
@@ -142,7 +148,7 @@ export function SellerReceipt({
       <fieldset disabled={disabled || busy}>
         <legend>{l("এখন আদায়", "Receive now", "अभी प्राप्त करें")}</legend>
         <div className="receipt-methods">
-          {methods.map(([key, label]) => (
+          {displayedMethods.map(([key, label]) => (
             <label key={key}>
               {label}
               <input
@@ -157,6 +163,7 @@ export function SellerReceipt({
             </label>
           ))}
         </div>
+        {inactive.length>0 && <p role="alert">{l("আগের আদায়ে বন্ধ পেমেন্ট পদ্ধতির অঙ্ক আছে। সেভের আগে যাচাই করুন।","A recovered amount uses a disabled payment method. Review it before Save.","पुरानी प्राप्ति में बंद भुगतान विधि है। सेव से पहले जाँचें।")}</p>}
         <BankFolder organization={workspace.organization} value={bankChannel} onChange={value => setDraft({ ...draft, bankChannel: value })}/>
         {!embedded && <button
           type="button"

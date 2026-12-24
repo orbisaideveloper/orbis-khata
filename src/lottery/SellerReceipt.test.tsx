@@ -10,7 +10,7 @@ import type {
   LotteryParty,
   LotteryWorkspace,
 } from "../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes";
-import { SellerReceipt } from "./SellerReceipt";
+import { SellerReceipt, blankReceiptDraft, sellerReceiptInput } from "./SellerReceipt";
 const party = {
   id: "seller",
   name: "Seller",
@@ -130,4 +130,15 @@ it("R7 includes the selected bank folder on exactly one receipt with no cash eff
  expect(onSave).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'Save receipt'}))
  expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({partyId:'seller',direction:'RECEIPT',totalAmountPaise:'5025',bankChannel:'Branch B'}))
+})
+
+it('keeps an old amount visible and blocks partial payment when its method is no longer enabled',()=>{
+ const draft={...blankReceiptDraft,amounts:{...blankReceiptDraft.amounts,upiPaise:'25',cashPaise:'5'}}
+ expect(sellerReceiptInput(workspace.organization,draft).valid).toBe(false)
+ const onSave=vi.fn()
+ render(<SellerReceipt workspace={workspace} party={party} day="2026-10-30" bill={10000n}
+  disabled={false} onSave={onSave} embedded={{draft,onChange:vi.fn()}}/>)
+ expect(screen.getByLabelText("Receipt UPI")).toHaveValue('25')
+ expect(screen.getByRole('alert')).toHaveTextContent('disabled payment method')
+ expect(onSave).not.toHaveBeenCalled()
 })

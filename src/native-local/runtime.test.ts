@@ -750,3 +750,45 @@ it('releases only its own primary handle on schema failure; next enrollment can 
   await expect(runtime.enrollVerifiedCentralIdentity(actor,displayId)).resolves.toBeUndefined()
   expect(fixture.ensureSchema).toHaveBeenCalledTimes(2)
 })
+
+it('retains encrypted seller receipt input after restart and automatically hides an acknowledged operation',async()=>{
+ const organization='seller-org',partyId='seller-party',day='2026-12-24'
+ const operationId='11e11111-1111-4111-8111-111111111111'
+ const entry={partyId,operationId,draft:{amounts:{cashPaise:'12.34',bankPaise:'',pwtPaise:'',upiPaise:'',chequePaise:''},bankChannel:''}}
+ const runtime=await import('./runtime')
+ await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+ await runtime.writeNativeSellerReceiptWorking(actor,organization,day,entry)
+ expect(await runtime.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([entry])
+ expect(await runtime.readNativeSellerReceiptWorking(actor,'other-org',day)).toEqual([])
+ await expect(runtime.readNativeSellerReceiptWorking('other',organization,day)).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+ expect(fixture.journal).not.toHaveBeenCalled()
+ vi.resetModules();fixture.state=emptyDeviceLocalSnapshot()
+ const restarted=await import('./runtime')
+ await restarted.restoreNativeOfflineIdentity()
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([entry])
+ // A matching authoritative operation receipt represents an already confirmed local ledger write.
+ fixture.state.workspaceEvents['android-lottery:receipt:'+operationId]={payload:JSON.stringify({method:'recordPayment',payload:{organizationId:organization,partyId,occurredAt:day,totalAmountPaise:'1234',methodSplit:{cashPaise:'1234'}}}),result:{payment:{id:'confirmed-payment'}}}
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([])
+ await expect(restarted.writeNativeSellerReceiptWorking(actor,organization,day,entry)).rejects.toThrow('SELLER_RECEIPT_ALREADY_SAVED_REVIEW')
+ const next={...entry,operationId:'22e22222-2222-4222-8222-222222222222'}
+ await expect(restarted.writeNativeSellerReceiptWorking(actor,organization,day,next,operationId)).rejects.toThrow('SELLER_RECEIPT_WORKING_CHANGED')
+ await restarted.writeNativeSellerReceiptWorking(actor,organization,day,next)
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([next])
+ expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('retains the preceding receipt input if a changed working draft cannot be durably written',async()=>{
+ const runtime=await import('./runtime')
+ await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+ const org='test-org',day='2026-12-24'
+ const entry={partyId:'seller',operationId:'11e11111-1111-4111-8111-111111111111',draft:{amounts:{cashPaise:'2',pwtPaise:'',bankPaise:'',upiPaise:'',chequePaise:''},bankChannel:''}}
+ await runtime.writeNativeSellerReceiptWorking(actor,org,day,entry)
+ const changed={...entry,operationId:'22e22222-2222-4222-8222-222222222222',draft:{...entry.draft,amounts:{...entry.draft.amounts,cashPaise:'5'}}}
+ fixture.failManifest.mockImplementationOnce(()=>{throw Error('synthetic write failure')})
+ await expect(runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,entry.operationId)).rejects.toThrow('synthetic write failure')
+ expect(await runtime.readNativeSellerReceiptWorking(actor,org,day)).toEqual([entry])
+ await expect(runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,'33e33333-3333-4333-8333-333333333333')).rejects.toThrow('SELLER_RECEIPT_WORKING_CHANGED')
+ await runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,entry.operationId)
+ expect(await runtime.readNativeSellerReceiptWorking(actor,org,day)).toEqual([changed])
+ expect(fixture.journal).not.toHaveBeenCalled()
+})

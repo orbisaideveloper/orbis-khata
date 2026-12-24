@@ -1,7 +1,7 @@
 import { readOnlineSellerRecovery } from '../accounting/api';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { recoverSellerEntry, readSellerRecoveryWorkspace } from './seller-recovery';
+import { recoverSellerEntry, readSellerRecoveryWorkspace, prepareLegacyPhoneSellerForSave, acknowledgeExactNativeLegacySeller } from './seller-recovery';
 import { emptyDeviceLocalSnapshot, validateDeviceLocalSnapshot } from '../demo/store'
 import { encryptFinancialBackup, generateFinancialBackupKey, inspectFinancialBackup } from '../sync/financial-backup'
 import { lotteryStateKey } from '../sync/lottery-transfer'
@@ -384,4 +384,74 @@ it('one-save recovery never creates an outbox or replaces an unresolved legacy o
  await f.store.stageSellerRow(f.scope, '2026-11-17', row, 'RECOVERY_ONLY')
  expect(await f.store.loadSellerRows(f.scope, '2026-11-17')).toMatchObject([{ row, syncState:'LOCAL_SAVED' }])
  expect(await f.store.listPendingOutbox(f.scope)).toEqual(legacy)
+})
+
+it('adopts an exact unsent older seller without posting, retains recovery and posts once through deliberate Save', async()=>{
+ const f=await fixture(); const date=f.record.occurredAt;
+ await f.run('recordPayment',{organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:date,
+  direction:'RECEIPT',totalAmountPaise:'300',methodSplit:{cashPaise:'300'}})
+ const before=await f.read()
+ await prepareLegacyPhoneSellerForSave(f.context,f.row,date)
+ expect(await f.read()).toEqual(before)
+ expect(await f.store.listSellerRecoveryCopies!(f.scope)).toHaveLength(1)
+ expect(await f.store.listPendingOutbox(f.scope)).toEqual([])
+ expect(await f.store.listSellerRows(f.scope)).toMatchObject([{syncState:'LOCAL_SAVED',row:f.row}])
+ await prepareLegacyPhoneSellerForSave(f.context,f.row,date)
+ expect(await f.store.listSellerRecoveryCopies!(f.scope)).toHaveLength(1)
+ const payload={organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:date,dispatchQuantity:'10',
+  morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'200',expectedStatus:'NEW',expectedVersion:0}
+ await f.run('finalizeDailySellerEntry',payload)
+ await expect(f.run('finalizeDailySellerEntry',payload)).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ const after=await f.read(); expect(after.sales).toHaveLength(1); expect(after.payments).toEqual(before.payments)
+ expect(after.summary.stock.closing).toBe('-9')
+})
+it('retains old pending accounting if the row changed, already exists, scope changed or archive failed',async()=>{
+ const f=await fixture(); const date=f.record.occurredAt
+ const adopt=(context=f.context,row=f.row)=>prepareLegacyPhoneSellerForSave(context,row,date)
+ await expect(adopt(f.context,{...f.row,dispatchQuantity:'12'})).rejects.toThrow('SELLER_LEGACY_RECOVERY_REQUIRED')
+ await expect(adopt({...f.context,active:()=>false})).rejects.toThrow('SELLER_LEGACY_RECOVERY_REQUIRED')
+ const original=IDBObjectStore.prototype.put
+ const spy=vi.spyOn(IDBObjectStore.prototype,'put').mockImplementation(function(this:IDBObjectStore,value,...args){
+   if(value?.entityType==='SELLER_RECOVERY') throw Error('copy failed')
+   return original.call(this,value,...args)
+ })
+ await expect(adopt()).rejects.toThrow('copy failed');spy.mockRestore()
+ await f.run('createDailySellerDraft',{organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:date,
+  dispatchQuantity:'11',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
+ await expect(adopt()).rejects.toThrow('SELLER_LEGACY_RECOVERY_REQUIRED')
+ await expectRetainedSeller(f)
+})
+
+it('automatically acknowledges only an exactly matching posted legacy bill without replaying money',async()=>{
+ const f=await fixture()
+ const empty=await f.read()
+ expect(await acknowledgeExactNativeLegacySeller(f.context,f.record,empty)).toBe(false)
+ await f.run('finalizeDailySellerEntry',{organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:f.record.occurredAt,
+  dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'200',expectedStatus:'NEW',expectedVersion:0})
+ const posted=await f.read()
+ expect(await acknowledgeExactNativeLegacySeller(f.context,f.record,posted)).toBe(true)
+ expect(await f.read()).toEqual(posted)
+ expect(await f.store.listSellerRows(f.scope)).toEqual([])
+ expect(await f.store.listSellerRecoveryCopies!(f.scope)).toHaveLength(1)
+ expect(f.api.saveDailySellerDraft).not.toHaveBeenCalled()
+ expect((await f.read()).payments).toEqual([])
+})
+
+it('restores an exact versioned legacy draft for one explicit final Save, but refuses a changed version',async()=>{
+ const f=await fixture()
+ const previous=await f.run('createDailySellerDraft',{organizationId:f.scope.organizationId,partyId:f.row.partyId,occurredAt:f.record.occurredAt,
+  dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'200'})
+ const row={...f.row,saleId:previous.sale.id,status:'DRAFT' as const,syncVersion:previous.sale.syncVersion}
+ await f.store.stageSellerRow(f.scope,f.record.occurredAt,row)
+ const workspace=await f.read()
+ const staleRead=async()=>({...workspace,draftSales:workspace.draftSales.map(sale=>({...sale,syncVersion:(sale.syncVersion??0)+1}))})
+ await expect(prepareLegacyPhoneSellerForSave({...f.context,read:staleRead},row,f.record.occurredAt)).rejects.toThrow('SELLER_LEGACY_RECOVERY_REQUIRED')
+ await prepareLegacyPhoneSellerForSave(f.context,row,f.record.occurredAt)
+ expect(await f.read()).toEqual(workspace)
+ await f.run('finalizeDailySellerEntry',{organizationId:f.scope.organizationId,partyId:row.partyId,occurredAt:f.record.occurredAt,saleId:row.saleId,
+   dispatchQuantity:row.dispatchQuantity,morningReturnQuantity:row.morningReturnQuantity,dayReturnQuantity:row.dayReturnQuantity,
+   eveningReturnQuantity:row.eveningReturnQuantity,commissionPaise:'200',expectedVersion:row.syncVersion,expectedStatus:'DRAFT'})
+ expect((await f.read()).sales).toHaveLength(1)
+ expect((await f.read()).draftSales).toEqual([])
+ expect((await f.read()).payments).toEqual([])
 })

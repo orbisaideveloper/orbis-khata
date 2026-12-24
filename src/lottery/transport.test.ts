@@ -244,3 +244,9 @@ it('does not dispatch a combined write if a newer workspace read revokes capabil
   expect(bridge.request).toHaveBeenCalledTimes(2);
  }finally{spy.mockRestore();}
 });
+
+it('never forwards Android receipt operation metadata to the ordinary server',async()=>{
+ const result=await lotteryFetch('/lottery/payments',{method:'POST',body:JSON.stringify({nativeReceiptOperationId:'11e11111-1111-4111-8111-111111111111'})})
+ expect(result.status).toBe(422)
+ expect(bridge.request).not.toHaveBeenCalled()
+})

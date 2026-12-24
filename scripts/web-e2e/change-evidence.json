@@ -436,8 +436,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "831b3f552ed4cd111db7059acc70f9c03764549c",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. Show actual organization-wide negative closing stock as a nonblocking localized warning in Daily Entry; Save remains the deliberate entry action. Table Save preserves serial per-party acknowledgement, one final workspace refresh rather than one per row, including mixed and partial success; Grid keeps immediate refresh.",
+      "blob": "d5b12e206ee8055d6409f332f8bc0de869de3519",
+      "behavior": "Automatically archive only uniquely matched and freshly verified phone-ledger POSTED old bill; retain nonmatching copies, no new financial operation or receipt inference.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -449,7 +449,8 @@
         "src/lottery/seller-recovery.test.ts",
         "src/lottery/seller-single-save.test.tsx",
         "src/lottery/negative-stock-ui.test.tsx",
-        "src/lottery/stockist-return-ui.test.tsx"
+        "src/lottery/stockist-return-ui.test.tsx",
+        "src/lottery/legacy-phone-save.test.tsx"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -465,9 +466,9 @@
         "central-lottery-archive-01",
         "central-lottery-negative-stock-01"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout. Same existing ledger/stock IDs, command idempotency, storage and relay routes; no Sync v2 activation.",
-      "reuse": "Eleven changed sellers trigger exactly one workspace read, exact bills, stock and totals, no untouched/replayed sale; mixed bill+receipt, receipt-only and failed-row retry retain exact separate payment records. Browser verifies two changed table rows, one read, layout, negative stock reconciliation and reload."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1905,20 +1906,23 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "7b32c4a455f03431750e17a4ffdf31bf526b4eb6",
-      "behavior": "Owned cleanup for primary schema failure and two fixed isolated QA handles; separate cleanup diagnostics",
+      "blob": "ba39b71c43d4b64efd6dd82c1c9440c40be07247",
+      "behavior": "Small hardware-coded SQLCipher actor/organization/day receipt input record; exact operation acknowledgement filters and clears only confirmed receipt; no native journal or canonical ledger change.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
         "tests/daily-ledger/oqe-native-fixture.test.ts",
-        "tests/lottery/host-populated-upgrade.test.ts"
+        "tests/lottery/host-populated-upgrade.test.ts",
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/native-receipt-transport.test.ts"
       ],
       "scenarios": [
         "central-oqe-panel-01"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only.",
-      "reuse": "Native runtime and fixture tests check key provisioning, identity boundaries and isolated QA cleanup."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "src/accounting/api.ts": {
       "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",
@@ -1996,8 +2000,8 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "3bb3f54a638dce4ec850a7442de6f14ede0703c1",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. Owner clarified Grid Save row immediately below the entry card, Table Save table immediately below the table, before the separate Party receipt panel. Exactly one combined Save in unified ordinary mode; older unsupported-capability standalone receipt stays safe. No write logic change. Table Save preserves serial per-party acknowledgement, one final workspace refresh rather than one per row, including mixed and partial success; Grid keeps immediate refresh.",
+      "blob": "afb1e8327b70b773fac801db486ccbbc7e5b5e30",
+      "behavior": "Durable native receipt input; one deliberate Save including recovered bill/payment; retain unsaved inputs, lock on persistence, exact stable retry, no auto posting.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -2014,11 +2018,17 @@
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/seller-single-save.test.tsx",
-        "src/lottery/negative-stock-ui.test.tsx"
+        "src/lottery/negative-stock-ui.test.tsx",
+        "src/lottery/legacy-phone-save.test.tsx",
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/lottery/native-receipt-hook.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout.",
-      "reuse": "Eleven changed sellers trigger exactly one workspace read, exact bills, stock and totals, no untouched/replayed sale; mixed bill+receipt, receipt-only and failed-row retry retain exact separate payment records. Browser verifies two changed table rows, one read, layout, negative stock reconciliation and reload."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "09d0dc72f36992058e37396c9f5c0e4610ad6728",
@@ -2759,8 +2769,8 @@
       "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation."
     },
     "src/lottery/transport.ts": {
-      "blob": "b15abef9c78475448bc651037ecbd23fe43ccbfe",
-      "behavior": "Version-distinct combined seller bill and receipt command; both commit in the same transaction with same party and date, or neither. Existing standalone receipt and bill routes unchanged. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. CP26 initiating Lottery owner is bound to the verified dispatch token and current account; recheck exact capability/generation after asynchronous digest and immediately before send.",
+      "blob": "15ca18245bcdf37febd0d392698586fab1ced7c0",
+      "behavior": "Native-only durable receipt operation identity carried through existing idempotent local financial operation; strip metadata, reject web or invalid input.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -2774,11 +2784,15 @@
         "src/lottery/transport.test.ts",
         "src/lottery/service.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/accounting/api-boundaries.test.ts"
+        "src/accounting/api-boundaries.test.ts",
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Authoritative Lottery command and existing linked-statement relay wake only; no full-book synchronization or activation.",
-      "reuse": "Transport tests check owner and organization capability changes, pending operation replay and rejected stale dispatch."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
       "blob": "5c5c2b5383bb5fa9b1f95eeae38a76ca4c2223ec",
@@ -3038,7 +3052,7 @@
       "syncReason": "Rendering and explicitly scoped projections only, no transaction mutation or sharing authorization changes."
     },
     "src/lottery/LotterySyncDetails.tsx": {
-      "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
+      "behavior": "Native failed or unconfirmed local ledger posting is labeled Save not confirmed, with review of same entry instead of a misleading sync error; no automatic posting. Web recovery unchanged.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -3051,16 +3065,17 @@
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/seller-receipt-order.test.tsx",
         "src/lottery/seller-recovery-phone.test.ts",
-        "src/lottery/SellerRecoveryActions.test.tsx"
+        "src/lottery/SellerRecoveryActions.test.tsx",
+        "src/lottery/legacy-phone-save.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Only QA Android recovery reads its local books; ordinary sync and server paths unchanged.",
-      "blob": "26688766abac68e9b0a5190a6486936696955c96",
-      "reuse": "Existing reviewed recovery outcome, exact row, no automatic retry and localized UI assertions verify message-only branching; no ledger or payment writer touched."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Local working copy recovery and intentional native ledger posting only. Sync V2 rollout, server transport, ledger schema, payment and statement sharing contracts unchanged.",
+      "blob": "af0d6a2bf2aeaa9750ee45ac0a2488949b1ec22f",
+      "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/lottery/SellerReceipt.tsx": {
-      "blob": "f8141da2383af86716d055225af2acad054329be",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. Reconcile inherited unregistered control signatures with new real browser component acceptance; no runtime change.",
+      "blob": "58211b922badb6c776a047fd50764f412f69c10e",
+      "behavior": "Show recovered disabled-method amount and reject partial receipt until reviewed; existing payment calculation unchanged.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -3074,10 +3089,12 @@
         "src/lottery/SellerReceipt.test.tsx",
         "src/lottery/seller-single-save.test.tsx",
         "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "src/lottery/seller-balance.ts": {
       "blob": "2b241198cdaad84f8d00c4fe306308cd36287f9e",
@@ -3115,7 +3132,7 @@
       "syncReason": "Keeps existing scoped Android data routes and posted Customer View contracts; no full-book Sync v2 behavior or activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingLocalStore.ts": {
-      "behavior": "Recovery-only edits independently preserve a working seller row without creating, replaying or replacing a legacy cloud operation. Existing legacy storage behavior remains intact.",
+      "behavior": "Atomic archive of exact original working row and operation, retain active LOCAL_SAVED row when restored, then remove obsolete queue; failures leave original intact.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -3125,11 +3142,13 @@
         "src/lottery/seller-recovery.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-single-save.test.tsx"
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/legacy-phone-save.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Diagnostic metadata only; existing local-only posting and cloud outbox permissions unchanged.",
-      "blob": "18c16dac226ee38f9007b536343588c4600bf282"
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Local working copy recovery and intentional native ledger posting only. Sync V2 rollout, server transport, ledger schema, payment and statement sharing contracts unchanged.",
+      "blob": "417c53896d47951235f2f032b52ffab6035ec715",
+      "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
       "blob": "28697daaa67abba383df682c8ceef8f0a54bef51",
@@ -3330,19 +3349,21 @@
       "reuse": "Seller recovery tests drive inspection, retry, retention, discard confirmation and phone-only conflict handling."
     },
     "src/lottery/seller-recovery.ts": {
-      "blob": "a3d974f4cb99cc9cbe560938996351cd19e78a15",
-      "behavior": "Android recovery is capability based instead of QA-feature-flag; no cloud replay",
+      "blob": "6ffd5bab86aa53b080b43add9e840d54158e2676",
+      "behavior": "Strict old unposted working adoption on Save plus automatic acknowledgement for uniquely exact existing posted bill; archive source, no old operation replay.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
-        "src/lottery/seller-recovery-phone.test.ts"
+        "src/lottery/seller-recovery-phone.test.ts",
+        "src/lottery/legacy-phone-save.test.tsx",
+        "src/lottery/seller-recovery.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation or schema change; existing product contracts and test isolation retained.",
-      "reuse": "Phone seller recovery tests assert posted-only matching data, rejection and no cloud replay; optional chaining retains missing-sale denial."
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "src/lottery/seller-recovery-phone.ts": {
       "behavior": "Read the Khata Test phone ledger for legacy Seller recovery; review an existing posting or archive only the selected working copy with confirmation.",
@@ -3575,6 +3596,43 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Existing Lottery row storage v2 RPC only, no Sync v2 activation, no schema mutation."
+    },
+    "src/lottery/receipt-working.ts": {
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/native-local/runtime.test.ts"
+      ],
+      "blob": "370a65db6a7edfd3b014f54a8345fe78752c26e7",
+      "behavior": "Exact, scoped old session receipt recovery with digest, party/day, total and uniqueness checks; no inferred values or accounting writes.",
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
+    },
+    "src/lottery/use-native-receipt-working.ts": {
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
+      ],
+      "tests": [
+        "src/lottery/receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/lottery/native-receipt-transport.test.ts",
+        "src/native-local/runtime.test.ts",
+        "src/lottery/native-receipt-hook.test.tsx"
+      ],
+      "blob": "a0b4a027cf8d008fbc04c3c7f634516a5a3bb09c",
+      "behavior": "Restore encrypted receipt form input on entry open; retain operation ID across restart, prevent posting until durable write, verify receipt before clear.",
+      "syncImpact": "COMPATIBLE",
+      "syncReason": "Android private working input and canonical local idempotent Save only; no Sync v2 activation, remote transport changes, schema, production data or Party Statement contract changes. Receipt recovery only on this device, not financial export.",
+      "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     }
   }
 }

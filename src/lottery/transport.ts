@@ -4,6 +4,7 @@ import {androidLocalFirst} from '../native-local/route';
 import {isLotteryRead} from './protocol';
 import {workspaceDiagnosticFrom} from './workspace-diagnostic';
 import {compactWorkspace} from './workspace-history';
+import {validReceiptOperationId} from './receipt-working';
 import {notifyLotteryStatement} from '../customer-view/relay/wake';
 async function lotteryOwner() {
  if (androidLocalFirst()) return (await import('../native-local/runtime')).nativeLocalActor();
@@ -116,18 +117,34 @@ function beginWorkspaceRequest(owner:string,local:boolean,method:string){
  return {generation,workspaceRead};
 }
 
+function requestOperationId(read:boolean,id:string|undefined,key:string,payload:unknown) {
+ if(read)return;
+ return id??pendingOperation(key,payload);
+}
+
+function extractNativeReceiptId(route:Route,local:boolean):string|Response|undefined {
+ const id=route.payload.nativeReceiptOperationId;
+ if(id===undefined)return;
+ if(!local||!['recordPayment','saveDailySellerWithReceipt'].includes(route.method)||!validReceiptOperationId(id))
+  return Response.json({error:{code:'SELLER_RECEIPT_WORKING_INVALID'}},{status:422});
+ delete route.payload.nativeReceiptOperationId;
+ return id;
+}
+
 export async function lotteryFetch(path:string,init:RequestInit={}):Promise<Response>{
  const route=resolveRoute(path,init);
  const owner=await lotterySession();
  if(typeof owner!=='string'){advertisedAtomic=undefined;capabilityOwner=undefined;workspaceGeneration++;return owner;}
  const local=androidLocalFirst();
+ const nativeReceiptId=extractNativeReceiptId(route,local);
+ if(nativeReceiptId instanceof Response)return nativeReceiptId;
  const {generation,workspaceRead}=beginWorkspaceRequest(owner,local,route.method);
  const combined=!local&&route.method==='saveDailySellerWithReceipt';
  const {allowed,beforeDispatch}=combinedGuard(combined,generation,owner,route.payload);
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
  const read=isLotteryRead(route.method);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(route.payload)));const signatureKey=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');const key='orbis.lottery.pending.v1:'+owner+':'+route.method+':'+signatureKey;
  if(!allowed())return Response.json({error:{code:'SELLER_COMBINED_NOT_AVAILABLE'}},{status:409});
- const operationId=read?undefined:pendingOperation(key,route.payload);
+ const operationId=requestOperationId(read,nativeReceiptId,key,route.payload);
  try{
   const result=await requestOwnerBoundLottery<unknown>(owner,{...route,...(operationId?{operationId}:{})},beforeDispatch);
   const response=lotteryResponse(route.method,result);

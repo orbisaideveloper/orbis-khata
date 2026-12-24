@@ -27,6 +27,7 @@ import { isLotteryRead, lotteryInput } from '../lottery/protocol'
 import { encryptFinancialBackup, inspectFinancialBackup } from '../sync/financial-backup'
 import { restoreSelectedBackupPostings, selectableBackupPostings } from '../sync/selected-backup-restore'
 import { projectPhoneSellerRecovery } from '../lottery/seller-recovery-phone'
+import { parseReceiptWorking, receiptWorkingConfirmed, receiptWorkingKey, validateReceiptWorking, validReceiptOperationId, type ReceiptWorkingEntry } from '../lottery/receipt-working'
 import type { SellerRecoveryRequest } from '../lottery/seller-recovery-contract'
 import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
@@ -698,6 +699,61 @@ export function saveNativeStatementRelay(actor: string, value: unknown, qaLink?:
     const snapshot = readDeviceLocalSnapshot()
     snapshot.workspaceEvents[relayWorkspaceKey(qaLink)] = { payload: '', result: structuredClone(value) }
     restoreDeviceLocalSnapshot(snapshot)
+  })
+}
+/** Unsaved receipt form inputs are a small, actor-scoped encrypted record.
+ * They never enter the ledger or any sync/outbox until an explicit Save. */
+export function readNativeSellerReceiptWorking(actor:string, organizationId:string, day:string) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day)
+    const rows=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const events=readDeviceLocalSnapshot().workspaceEvents
+    const remaining=rows.filter(row=>!receiptWorkingConfirmed(events,row,organizationId,day))
+    if(remaining.length!==rows.length){
+      try{await encryptedWrite(scope.db,actor,key,JSON.stringify(remaining))}catch{/* Authoritative acknowledgement still prevents replay. */}
+    }
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    return remaining
+  })
+}
+export function writeNativeSellerReceiptWorking(actor:string, organizationId:string, day:string, entry:ReceiptWorkingEntry, previous?:string) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day),next=validateReceiptWorking(entry)
+    const original=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const events=readDeviceLocalSnapshot().workspaceEvents
+    if(previous!==undefined&&!validReceiptOperationId(previous))throw new Error('SELLER_RECEIPT_WORKING_INVALID')
+    if(receiptWorkingConfirmed(events,next,organizationId,day))throw new Error('SELLER_RECEIPT_ALREADY_SAVED_REVIEW')
+    const current=original.find(row=>row.partyId===next.partyId)
+    if(current?.operationId===next.operationId){
+      if(JSON.stringify(current)!==JSON.stringify(next))throw new Error('SELLER_RECEIPT_WORKING_CHANGED')
+      return
+    }
+    const committed=Boolean(current&&receiptWorkingConfirmed(events,current,organizationId,day))
+    if((committed&&previous!==undefined)||(!committed&&(current?.operationId!==previous)))
+      throw new Error('SELLER_RECEIPT_WORKING_CHANGED')
+    const rows=original.filter(row=>row.partyId!==next.partyId&&!receiptWorkingConfirmed(events,row,organizationId,day))
+    if(rows.length>=1000)throw new Error('SELLER_RECEIPT_WORKING_CAPACITY')
+    rows.push(next)
+    await encryptedWrite(scope.db,actor,key,JSON.stringify(rows))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+  })
+}
+export function acknowledgeNativeSellerReceiptWorking(actor:string, organizationId:string, day:string, entry:ReceiptWorkingEntry) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day),expected=validateReceiptWorking(entry)
+    const rows=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    if(!receiptWorkingConfirmed(readDeviceLocalSnapshot().workspaceEvents,expected,organizationId,day))return
+    const remaining=rows.filter(row=>row.partyId!==expected.partyId||row.operationId!==expected.operationId)
+    if(remaining.length!==rows.length)await encryptedWrite(scope.db,actor,key,JSON.stringify(remaining))
   })
 }
 export function readNativeSellerRecovery(actor: string, request: SellerRecoveryRequest) {

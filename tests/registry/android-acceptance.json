@@ -492,6 +492,19 @@
       ],
       "reason": "Executable in-app; physical signed execution pending.",
       "writes": false
+    },
+    {
+      "id": "KH-AND-SELLER-RECEIPT-RECOVERY-CP32",
+      "area": "Native Seller Save legacy and receipt working input",
+      "flow": "In-place upgrade synthetic legacy invoice with failed receipt, exact previous saved records auto acknowledged without replay; reopen before Save and after failed or uncertain Save; exact recovered bill and receipt only on deliberate Save, same operation identity and no duplicate. Inspect actual device SQLCipher working copy and ledger, no forced clear or uninstall.",
+      "status": "implemented_unverified",
+      "source": "src/lottery/native-receipt-ui.test.tsx",
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-lottery-transactions-01"
+      ],
+      "reason": "Host UI and mocked encrypted/native runtime regression available; real Play-signed Android acceptance still pending. Only isolated synthetic writes.",
+      "writes": true
     }
   ]
 }

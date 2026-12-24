@@ -224,7 +224,7 @@ function isAccountingOutboxRecord(value: unknown): value is AccountingOutboxReco
 
 export interface LotteryAccountingLocalStore {
   resolveSellerRecovery?(scope: AccountingLocalScope, record: AccountingSellerWorkingRecord,
-    operation: AccountingOutboxRecord | null, resolution: "confirmed" | "discarded"): Promise<void>;
+    operation: AccountingOutboxRecord | null, resolution: "confirmed" | "discarded" | "restored"): Promise<void>;
   listSellerRecoveryCopies?(scope: AccountingLocalScope): Promise<unknown[]>;
   stageSellerRow(
     scope: AccountingLocalScope,
@@ -519,7 +519,9 @@ function createLotteryAccountingLocalStore(
           record: structuredClone(record), operation: structuredClone(operation), resolution, recoveredAt: now() };
         await driver.mutate([
           { store: WORKING_STORE, type: "put", value: archive },
-          { store: WORKING_STORE, type: "delete", key },
+          resolution === "restored"
+            ? { store: WORKING_STORE, type: "put", value: createSellerWorkingRecord(scope, record.occurredAt, record.row, "LOCAL_SAVED", now()) }
+            : { store: WORKING_STORE, type: "delete", key },
           ...queued.map(item => ({ store: OUTBOX_STORE, type: "delete", key: item.operationId } as const)),
         ], { working, outbox, key });
       });
