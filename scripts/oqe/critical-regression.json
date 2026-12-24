@@ -28,6 +28,7 @@
     "src/lottery/LotterySyncDetails.test.tsx",
     "src/lottery/SellerReceipt.test.tsx",
     "src/lottery/SellerRecoveryActions.test.tsx",
+    "src/lottery/negative-stock-ui.test.tsx",
     "src/lottery/priority-balances.test.ts",
     "src/lottery/seller-balance.test.ts",
     "src/lottery/seller-ledger.test.ts",
@@ -59,6 +60,8 @@
     "tests/daily-ledger/oqe-native-fixture.test.ts",
     "tests/database-transport.test.ts",
     "tests/lottery/host-populated-upgrade.test.ts",
+    "tests/lottery/lottery-accounting-business-invariants.test.ts",
+    "tests/lottery/lottery-accounting-core.test.ts",
     "tests/lottery/lottery-accounting-service.test.ts",
     "tests/lottery/native-recurring-sqlite.test.ts",
     "tests/omair/financial-recovery-observation.test.ts"

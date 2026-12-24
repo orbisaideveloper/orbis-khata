@@ -51,12 +51,13 @@
     {
       "id": "KH-AND-SELLER-FINAL-001",
       "area": "Lottery seller final Save and delivery",
-      "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read.",
+      "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read. Negative recorded stock remains a warning, not a Save blocker; explicit Grid and Table saves and later Stockist correction reconcile without duplicate bills/receipts. On the unified ordinary device path each view has one Save immediately below its entry data and before Party Statement/Receipt; no additional receipt action. Measure intentional 11-party table Save on isolated fixture; each acknowledged row persists exactly once, one final workspace refresh, failed row retained, no repeat or account changes; actual physical latency separately recorded.",
       "status": "planned",
       "source": "src/lottery/service.test.ts",
       "browserEvidence": [
         "central-lottery-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "central-lottery-negative-stock-01"
       ],
       "writes": true
     },

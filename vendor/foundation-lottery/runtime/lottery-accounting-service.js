@@ -1868,6 +1868,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     const effectiveStock = effectiveStockistEntries(activeMovements,
       visibleAfterClearances(stockClearances,
         projectAccountingRows(dailyStock, stockCorrections, "STOCKIST_ENTRY", { includeVoided: true }), "STOCKIST"), []);
+    // Lottery accounting allows out-of-order purchases and sales; the shared summary flags negative closing stock.
     stockSummary([
       ...activeMovements.filter((row) => !isStockistMovement(row)).map((movement) => ({
         type: movement.movementType, quantity: movement.quantity,
@@ -1880,7 +1881,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
         type: movement.movementType,
         quantity: movement.quantity,
       })),
-    ]);
+    ], { allowNegative: true });
     await client.foundationLotteryStockMovement.createMany({
       data: movements.map((movement) => ({
         organizationId,

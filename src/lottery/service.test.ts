@@ -366,3 +366,33 @@ it('commits a matched seller bill and receipt together, rejects an alternate pay
  const {partyStatement}=await import("../customer-view/statement")
  expect(partyStatement(book,seller.id,day,day).balance).toBe(String(BigInt(saved.sale.netPayablePaise)-200n))
 })
+
+it('posts out-of-order negative-stock seller bills and receipts with exact reconciliation and no duplicate financial rows', async () => {
+ const {org,seller,stockist}=await fixture()
+ const bill=(day:string)=>({organizationId:org,partyId:seller.id,occurredAt:day,dispatchQuantity:'10',
+  morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',
+  expectedStatus:'NEW',expectedVersion:0})
+ const future=await run('finalizeDailySellerEntry',bill('2026-10-31'))
+ expect(future.sale).toMatchObject({status:'POSTED',netPayablePaise:'10000'})
+ const before=structuredClone(state)
+ const receipt={totalAmountPaise:'200',methodSplit:{cashPaise:'200'}}
+ await expect(run('saveDailySellerWithReceipt',{bill:bill('2026-10-30'),receipt:{...receipt,methodSplit:{cashPaise:'100'}}})).rejects.toThrow()
+ expect(state).toEqual(before)
+ const saved=await run('saveDailySellerWithReceipt',{bill:bill('2026-10-30'),receipt})
+ expect(saved.sale).toMatchObject({status:'POSTED',netPayablePaise:'10000'})
+ expect(saved.payment).toMatchObject({totalAmountPaise:'200'})
+ let workspace=await run('getWorkspace',{organizationId:org})
+ expect(workspace.sales).toHaveLength(2)
+ expect(workspace.payments).toHaveLength(1)
+ expect(workspace.summary).toMatchObject({stock:{closing:'-20'},netPayablePaise:'20000',outstandingPaise:'19800',anomalies:expect.arrayContaining(['NEGATIVE_STOCK_BALANCE'])})
+ const after=structuredClone(state)
+ await expect(run('saveDailySellerWithReceipt',{bill:bill('2026-10-30'),receipt})).rejects.toThrow('SELLER_FINAL_CONFLICT')
+ expect(state).toEqual(after)
+ await run('saveDailyStockistEntry',{organizationId:org,partyId:stockist.id,occurredAt:'2026-10-30',purchaseQuantity:'25',commissionPaise:'0'})
+ workspace=await run('getWorkspace',{organizationId:org})
+ expect(workspace.summary.stock.closing).toBe('5')
+ expect(workspace.summary.anomalies).not.toContain('NEGATIVE_STOCK_BALANCE')
+ expect(workspace.summary.outstandingPaise).toBe('19800')
+ expect(workspace.sales).toHaveLength(2)
+ expect(workspace.payments).toHaveLength(1)
+})

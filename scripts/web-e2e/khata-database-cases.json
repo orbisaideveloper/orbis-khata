@@ -25,7 +25,7 @@
   },
   {
     "id": "DB-LOTTERY-SELLER-FINAL-01",
-    "title": "Seller final Save and atomic correction, receipt replay, exact money and tenant isolation; actual Edge adapter combined save, injected SQL rollback and mixed-version receipt",
+    "title": "Seller final Save and atomic correction, receipt replay, exact money and tenant isolation; actual Edge adapter combined save, injected SQL rollback and mixed-version receipt; negative stock permits atomic bill/receipt, exact replay and later stockist reconciliation",
     "spec": "scripts/verify-lottery-rows.mjs",
     "evidence": "lottery-row-storage.json"
   },

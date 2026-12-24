@@ -191,6 +191,32 @@ assert.equal(afterLegacy.payments.length,2);
 assert.equal(partyStatement(afterLegacy,mixedSeller.id,businessDay,businessDay).balance,'55000');
 assert.equal(afterLegacy.summary.methodBalances.cashPaise,'5000');
 console.log('PASS: CP27 actual Edge command adapter on isolated SQL: joint bill/receipt, injected mid-commit failure rollback, idempotent replay/conflict, old-client payment, exact balance.');
+
+// CP31: a late stockist purchase must not prevent an explicit seller bill and receipt.
+const deficitOrg=await edgeCommand('createOrganization',{name:'CP31 negative-stock fixture'},crypto.randomUUID());
+const deficitSeller=await edgeCommand('createParty',{organizationId:deficitOrg.id,name:'Deficit seller',partyType:'SELLER',ticketRatePaise:'1000'},crypto.randomUUID());
+const deficitStockist=await edgeCommand('createParty',{organizationId:deficitOrg.id,name:'Deficit stockist',partyType:'STOCKIST',ticketRatePaise:'900'},crypto.randomUUID());
+const deficitBill={organizationId:deficitOrg.id,partyId:deficitSeller.id,occurredAt:businessDay,dispatchQuantity:'10',commissionPaise:'0',expectedStatus:'NEW',expectedVersion:0};
+const deficitReceipt={totalAmountPaise:'2000',methodSplit:{cashPaise:'2000'}};
+const negativeOperation=crypto.randomUUID();
+const deficitSaved=await edgeCommand('saveDailySellerWithReceipt',{bill:deficitBill,receipt:deficitReceipt},negativeOperation);
+assert.equal(deficitSaved.sale.status,'POSTED');
+assert.equal(deficitSaved.sale.netPayablePaise,'10000');
+assert.equal(deficitSaved.payment.totalAmountPaise,'2000');
+assert.deepEqual(await edgeCommand('saveDailySellerWithReceipt',{bill:deficitBill,receipt:deficitReceipt},negativeOperation),deficitSaved);
+let deficitBook=await edgeCommand('getWorkspace',{organizationId:deficitOrg.id});
+assert.equal(deficitBook.summary.stock.closing,'-10');
+assert(deficitBook.summary.anomalies.includes('NEGATIVE_STOCK_BALANCE'));
+assert.equal(deficitBook.sales.length,1);assert.equal(deficitBook.payments.length,1);
+assert.equal(partyStatement(deficitBook,deficitSeller.id,businessDay,businessDay).balance,'8000');
+await edgeCommand('saveDailyStockistEntry',{organizationId:deficitOrg.id,partyId:deficitStockist.id,occurredAt:businessDay,purchaseQuantity:'15',commissionPaise:'0'},crypto.randomUUID());
+deficitBook=await edgeCommand('getWorkspace',{organizationId:deficitOrg.id});
+assert.equal(deficitBook.summary.stock.closing,'5');
+assert(!deficitBook.summary.anomalies.includes('NEGATIVE_STOCK_BALANCE'));
+assert.equal(deficitBook.sales.length,1);assert.equal(deficitBook.payments.length,1);
+assert.equal(partyStatement(deficitBook,deficitSeller.id,businessDay,businessDay).balance,'8000');
+console.log('PASS: CP31 negative stock is nonblocking; durable joint save, duplicate replay, warning, later reconciliation and exact statement balance.');
+
 await config(other);
 const foreignPosting=(await rpc({action:'load'})).state;
 assert(!JSON.stringify(foreignPosting).includes(posted.sale.id));
@@ -198,7 +224,7 @@ await db.close();
 const sellerFinalEvidence=process.env.KHATA_SELLER_FINAL_EVIDENCE_FILE;
 if (sellerFinalEvidence) {
   await writeFile(sellerFinalEvidence, JSON.stringify({id:'DB-LOTTERY-SELLER-FINAL-01',
-    passed:true,draftNotPosted:true,replay:true,atomicCorrection:true,distinctReceipts:true,ownerScope:true,atomicCombinedSave:true,midCommitRollback:true,mixedVersionLegacyReceipt:true,independentBalancePaise:'55000'})+'\n');
+    passed:true,draftNotPosted:true,replay:true,atomicCorrection:true,distinctReceipts:true,ownerScope:true,atomicCombinedSave:true,midCommitRollback:true,mixedVersionLegacyReceipt:true,independentBalancePaise:'55000',negativeStockAllowed:true,negativeStockReconciled:true,negativeStockBalancePaise:'8000'})+'\n');
 }
 console.log('PASS: seller draft finalization, replay, atomic correction, distinct receipts and owner isolation.');
 console.log('PASS: legacy preservation, write isolation, bounded history, exact IDs and fragments, tenant isolation and correction invalidation.');

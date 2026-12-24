@@ -280,13 +280,15 @@
         "central-lottery-archive-01",
         "central-lottery-results-01",
         "central-oqe-receipt-01",
-        "central-oqe-phone-recovery-01"
+        "central-oqe-phone-recovery-01",
+        "central-lottery-negative-stock-01"
       ],
       "negative": [
         "central-lottery-results-01"
       ],
       "boundary": [
-        "central-lottery-results-03"
+        "central-lottery-results-03",
+        "central-lottery-negative-stock-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical camera and document viewer, delayed live publication, and the prior accounting evidence gaps remain separately open."

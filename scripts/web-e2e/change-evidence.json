@@ -436,8 +436,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "5e4f5bc094ca45c0f18f83bb51b411f626c1bd7d",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome.",
+      "blob": "831b3f552ed4cd111db7059acc70f9c03764549c",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. CP26 authoritative current workspace advertises atomic seller save; old ordinary gateway without the exact capability never receives combined writes, no split retry on uncertain outcome. Show actual organization-wide negative closing stock as a nonblocking localized warning in Daily Entry; Save remains the deliberate entry action. Table Save preserves serial per-party acknowledgement, one final workspace refresh rather than one per row, including mixed and partial success; Grid keeps immediate refresh.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -447,7 +447,9 @@
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/LotterySyncDetails.test.tsx",
         "src/lottery/seller-recovery.test.ts",
-        "src/lottery/seller-single-save.test.tsx"
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/negative-stock-ui.test.tsx",
+        "src/lottery/stockist-return-ui.test.tsx"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -460,10 +462,12 @@
         "central-lottery-money-period-01",
         "central-lottery-commission-ledger-01",
         "central-lottery-settings-01",
-        "central-lottery-archive-01"
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
+      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout. Same existing ledger/stock IDs, command idempotency, storage and relay routes; no Sync v2 activation.",
+      "reuse": "Eleven changed sellers trigger exactly one workspace read, exact bills, stock and totals, no untouched/replayed sale; mixed bill+receipt, receipt-only and failed-row retry retain exact separate payment records. Browser verifies two changed table rows, one read, layout, negative stock reconciliation and reload."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1992,13 +1996,14 @@
       "syncReason": "Results presentation only; no data, feed, ledger, native bridge or synchronization change."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": {
-      "blob": "5982a46aa735703ee30745902970ee4052f51ada",
-      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling.",
+      "blob": "3bb3f54a638dce4ec850a7442de6f14ede0703c1",
+      "behavior": "One explicit daily Seller Save handles changed bill, intentional receipt-only, or both. Preserve standalone receipts, scoped recovery, party ownership, unchanged calculations and existing PDF styling. Owner clarified Grid Save row immediately below the entry card, Table Save table immediately below the table, before the separate Party receipt panel. Exactly one combined Save in unified ordinary mode; older unsupported-capability standalone receipt stays safe. No write logic change. Table Save preserves serial per-party acknowledgement, one final workspace refresh rather than one per row, including mixed and partial success; Grid keeps immediate refresh.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
         "central-seller-statement-parity-01",
-        "DB-LOTTERY-SELLER-FINAL-01"
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-negative-stock-01"
       ],
       "tests": [
         "src/lottery/seller-receipt-order.test.tsx",
@@ -2008,10 +2013,12 @@
         "src/lottery/transport.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-single-save.test.tsx"
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/negative-stock-ui.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout."
+      "syncReason": "Existing native or cloud Lottery transaction boundaries and scoped statements only; no Sync v2 rollout.",
+      "reuse": "Eleven changed sellers trigger exactly one workspace read, exact bills, stock and totals, no untouched/replayed sale; mixed bill+receipt, receipt-only and failed-row retry retain exact separate payment records. Browser verifies two changed table rows, one read, layout, negative stock reconciliation and reload."
     },
     "src/customer-view/useMasterPartyLink.ts": {
       "blob": "09d0dc72f36992058e37396c9f5c0e4610ad6728",
@@ -2774,20 +2781,25 @@
       "reuse": "Transport tests check owner and organization capability changes, pending operation replay and rejected stale dispatch."
     },
     "vendor/foundation-lottery/runtime/lottery-accounting-service.js": {
-      "blob": "ba8410e96a91d4b92bf2322655fa72021bec51f1",
-      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties. In the same stockist save transaction, compare the optional reviewed row identity and correction revision before any write; maintain compatibility with older callers.",
+      "blob": "5c5c2b5383bb5fa9b1f95eeae38a76ca4c2223ec",
+      "behavior": "Change only party status with stable identity and audited idempotence. Active operations stay guarded; history, stock and money retain archived parties. In the same stockist save transaction, compare the optional reviewed row identity and correction revision before any write; maintain compatibility with older callers. Allow explicit Lottery seller posting even when stock closing is negative; keep input validation and show signed stock anomaly until a later receipt reconciles it.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
-        "DB-PARTY-SHARING-01"
+        "DB-PARTY-SHARING-01",
+        "central-lottery-negative-stock-01",
+        "DB-LOTTERY-SELLER-FINAL-01"
       ],
       "tests": [
         "src/lottery/service.test.ts",
         "tests/lottery/native-recurring-sqlite.test.ts",
-        "tests/lottery/lottery-accounting-service.test.ts"
+        "tests/lottery/lottery-accounting-service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "tests/lottery/lottery-accounting-core.test.ts",
+        "tests/lottery/lottery-accounting-business-invariants.test.ts"
       ],
       "syncImpact": "COMPATIBLE",
-      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change."
+      "syncReason": "Same party identity, status in existing scoped store and encrypted export; tested on file-backed synthetic Android SQLite and disposable PostgreSQL. No Sync V2 activation or schema change. Same existing ledger/stock IDs, command idempotency, storage and relay routes; no Sync v2 activation."
     },
     "vendor/foundation-lottery/src/admin/models/lotteryAccountingClient.ts": {
       "blob": "80150ace33ba499408e3b8d7df61fe9310b9f357",

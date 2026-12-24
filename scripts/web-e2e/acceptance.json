@@ -1818,6 +1818,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Browser synthetic component evidence; no actual Android, live account or real native DB tested."
+    },
+    {
+      "id": "central-lottery-negative-stock-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery negative stock permits explicit grid and table saves then reconciles",
+      "preconditions": "Synthetic owner with three sellers and no stock",
+      "expected": "Enter and blur do not post; explicit grid and table save produce exactly three bills with signed stock warning; later stockist save clears warning, exact 15000 paise and closing 5, no draft or duplicate, reload retains state. Actual mobile/desktop geometry verifies one Grid Save before separate receipt panel and one Table Save after table but before receipt party selection; combined receipt or bill retains prior semantics. Two changed table rows require one full workspace read, all three seller bills and original exact total retained.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical installed Android and hosted production scoped acceptance remain separate."
     }
   ]
 }

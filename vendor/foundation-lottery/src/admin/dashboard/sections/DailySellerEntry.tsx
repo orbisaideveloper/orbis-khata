@@ -372,9 +372,10 @@ export interface DailySellerEntryProps {
   recoveryEpoch?: number;
   organizationId: string;
   workspace: LotteryWorkspace;
-  onSavePayment?: (payload:Record<string,unknown>)=>Promise<void>;
-  onFinalize?: (payload: Record<string, unknown>) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
+  onSavePayment?: (payload:Record<string,unknown>, deferWorkspaceRefresh?: boolean)=>Promise<void>;
+  onFinalize?: (payload: Record<string, unknown>, deferWorkspaceRefresh?: boolean) => Promise<Omit<LotteryDailySellerDraftIdentity, "status"> & {status:"POSTED"}>;
   onSaveBillAndReceipt?: DailySellerEntryProps["onFinalize"];
+  onRefreshAfterTable?: () => Promise<boolean>;
   allowDeviceFinalize?: boolean;
   onSaveDraft: (
     payload: Record<string, unknown>,
@@ -411,6 +412,7 @@ export function DailySellerEntry({
   onSavePayment,
   onFinalize,
   onSaveBillAndReceipt,
+  onRefreshAfterTable,
   allowDeviceFinalize,
   onUpdateDraft,
   onDeleteDraft,
@@ -1121,7 +1123,7 @@ export function DailySellerEntry({
     } finally { setPartySaving(party.id, false); }
   };
 
-  const saveRow = async (party: LotteryParty) => {
+  const saveRow = async (party: LotteryParty, deferRefresh = false) => {
     setLocalError(null);
     const row = rowsRef.current[party.id];
     if (!onFinalize || !row) return persistRowRef.current(party.id, true);
@@ -1132,6 +1134,7 @@ export function DailySellerEntry({
       return false;
     }
     if (savingPartyIdsRef.current.has(party.id)) return false;
+    const refreshOption: [] | [true] = deferRefresh ? [true] : [];
     const day = currentDateRef.current;
     const key = receiptKey(party.id, day);
     const draft = unifiedReceipts ? receiptDrafts[key] : undefined;
@@ -1147,14 +1150,15 @@ export function DailySellerEntry({
     if (input && input.entered > 0n && onSavePayment && onSaveBillAndReceipt) {
       const receipt = { totalAmountPaise: input.entered.toString(), methodSplit: input.methodSplit, bankChannel: input.bankChannel };
       if (hasBillChanges) {
-        const saved = await saveFinalSeller(party, row, bill => onSaveBillAndReceipt({ bill, receipt }));
+        const saved = await saveFinalSeller(party, row, bill => onSaveBillAndReceipt({ bill, receipt }, ...refreshOption));
         if (saved) clearReceipt(key);
         return saved;
       }
       const generation = viewGenerationRef.current;
       setPartySaving(party.id, true);
       try {
-        await onSavePayment({ ...receipt, organizationId, partyId: party.id, occurredAt: day, direction: "RECEIPT" });
+        const payload = { ...receipt, organizationId, partyId: party.id, occurredAt: day, direction: "RECEIPT" };
+        await onSavePayment(payload, ...refreshOption);
         clearReceipt(key);
         explicitlyEditedRowsRef.current.delete(party.id);
         return true;
@@ -1171,7 +1175,7 @@ export function DailySellerEntry({
       explicitlyEditedRowsRef.current.delete(party.id);
       return true;
     }
-    return saveFinalSeller(party,row,onFinalize);
+    return saveFinalSeller(party,row,payload => onFinalize(payload, ...refreshOption));
   };
 
   useEffect(() => {
@@ -1258,12 +1262,10 @@ export function DailySellerEntry({
     sellers:
       viewMode === "grid" && selectedSeller ? [selectedSeller] : sellers,
     rows,
-    receiptFor,
     savingPartyIds,
     onChange: updateRow,
     onSave: async (party: LotteryParty) => { if (!batchSavingRef.current) await saveRow(party); },
     batchSaving,
-    unifiedReceipts,
     changedPartyIds: explicitlyEditedRowsRef.current,
     onSaveTable: async () => {
       if (batchSavingRef.current || savingPartyIdsRef.current.size) return;
@@ -1277,16 +1279,22 @@ export function DailySellerEntry({
       const stillHere = () => viewGenerationRef.current === generation && currentDateRef.current === date;
       const notSaved: string[] = [];
       let savedCount = 0;
+      let attempted = false;
+      const deferRefresh = explicitPosting && Boolean(onRefreshAfterTable);
       batchSavingRef.current = true;
       setBatchSaving(true);
       setLocalError(null);
       try {
         for (const party of parties) {
           if (!stillHere()) break;
-          const saved = explicitPosting ? await saveRow(party) : await persistRowRef.current(party.id, true);
+          attempted = true;
+          const saved = explicitPosting ? await saveRow(party, deferRefresh) : await persistRowRef.current(party.id, true);
           if (saved) savedCount++;
           else notSaved.push(party.name);
         }
+        // Financial writes remain serial and acknowledged per party. Read back the
+        // full workspace once, including after a partially successful or interrupted batch.
+        if (deferRefresh && attempted) await onRefreshAfterTable?.();
         if (explicitPosting && stillHere()) {
           setTableSaveSummary(notSaved.length
             ? `Saved ${savedCount} of ${parties.length}. Not confirmed: ${notSaved.join(", ")}. Check the entries before retrying.`
@@ -1345,10 +1353,14 @@ export function DailySellerEntry({
       {tableSaveSummary && <output className="block text-xs" aria-live="polite">{tableSaveSummary}</output>}
 
       {viewMode === "grid" ? (
-        <DailySellerGrid {...sellerViewProps} />
+        <>
+          <DailySellerGrid {...sellerViewProps} />
+          {selectedSeller && receiptFor(selectedSeller)}
+        </>
       ) : (
         <>
           <DailySellerTable {...sellerViewProps} />
+          <SaveTableButton busy={batchSaving || savingPartyIds.size > 0} onSaveTable={sellerViewProps.onSaveTable} />
           {unifiedReceipts && selectedSeller && <label className="block text-xs">
             Receipt party
             <select aria-label="Receipt party" value={selectedPartyId} disabled={batchSaving}
@@ -1357,7 +1369,6 @@ export function DailySellerEntry({
             </select>
           </label>}
           {selectedSeller && receiptFor(selectedSeller)}
-          {unifiedReceipts && <SaveTableButton busy={batchSaving || savingPartyIds.size > 0} onSaveTable={sellerViewProps.onSaveTable} />}
         </>
       )}
 
@@ -1371,7 +1382,6 @@ export function DailySellerEntry({
 }
 
 interface SellerRowsProps {
-  receiptFor:(party:LotteryParty)=>React.ReactNode;
   sellers: LotteryParty[];
   rows: Record<string, DailySellerRow>;
   savingPartyIds: ReadonlySet<string>;
@@ -1384,7 +1394,6 @@ interface SellerRowsProps {
   onSave: (party: LotteryParty) => Promise<void>;
   onSaveTable: () => Promise<void>;
   batchSaving: boolean;
-  unifiedReceipts: boolean;
   changedPartyIds: ReadonlySet<string>;
 }
 
@@ -1428,13 +1437,9 @@ function SaveTableButton({
 function DailySellerTable({
   sellers,
   rows,
-  savingPartyIds,
   tdsRateBps,
   onChange,
-  onSaveTable,
-  batchSaving,
   changedPartyIds,
-  unifiedReceipts,
 }: Readonly<SellerRowsProps>) {
   const rowCalculations = sellers.map((party) => ({
     party,
@@ -1495,7 +1500,6 @@ function DailySellerTable({
           <span className="inline-flex items-center gap-1 text-[9px] text-slate-500">
             Scroll sideways <ChevronDown className="h-3 w-3 -rotate-90" />
           </span>
-{!unifiedReceipts && <SaveTableButton busy={batchSaving || savingPartyIds.size > 0} onSaveTable={onSaveTable} />}
         </div>
       </div>
       <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
@@ -1698,7 +1702,6 @@ function CommissionCell({
 }
 
 function DailySellerGrid({
-  receiptFor,
   sellers,
   rows,
   savingPartyIds,
@@ -1807,7 +1810,6 @@ function DailySellerGrid({
                 />
               </div>
 
-              {receiptFor(party)}
               <div className="mt-3 flex items-center justify-between gap-2">
                 <span className="text-[8px] font-bold text-emerald-800">
                   {savingPartyIds.has(party.id)

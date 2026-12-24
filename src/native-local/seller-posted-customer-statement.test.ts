@@ -20,12 +20,17 @@ it('shares only the final phone bill and preserves two equal, separate receipts 
   const rows = async () => lotteryProjection(await workspace(),scope,true).rows.filter(row=>row.kind!=='opening')
   const draft = await write<{sale:{id:string;syncVersion:number}}>('createDailySellerDraft',fields)
   const final = command('finalizeDailySellerEntry',{...fields,saleId:draft.sale.id,expectedStatus:'DRAFT',expectedVersion:draft.sale.syncVersion})
-  await expect(deviceLottery(final,owner)).rejects.toThrow('NEGATIVE_STOCK')
   expect(await rows()).toEqual([])
+  const postedWithoutStock=await deviceLottery(final,owner)
+  expect(postedWithoutStock.result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'255100'}})
+  expect((await workspace()).summary).toMatchObject({stock:{closing:'-400'},anomalies:expect.arrayContaining(['NEGATIVE_STOCK_BALANCE'])})
+  expect(await rows()).toMatchObject([{kind:'POSTED',amount:'255100'}])
+  expect(await deviceLottery(final,owner)).toEqual({result:postedWithoutStock.result,changed:false})
   await write('saveDailyStockistEntry',{organizationId,partyId:stockist.id,occurredAt:date,
     purchaseQuantity:'600',morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'})
-  expect(await rows()).toEqual([])
-  expect((await deviceLottery(final,owner)).result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'255100'}})
+  expect((await workspace()).summary.stock.closing).toBe('200')
+  expect((await workspace()).summary.anomalies).not.toContain('NEGATIVE_STOCK_BALANCE')
+  expect(await rows()).toMatchObject([{kind:'POSTED',amount:'255100'}])
   const original = (await workspace()).sales[0]
   const correction = command('finalizeDailySellerEntry',{...fields,dispatchQuantity:'520',saleId:original.id,
     expectedStatus:'POSTED',expectedVersion:original.syncVersion})
@@ -46,7 +51,7 @@ it('shares only the final phone bill and preserves two equal, separate receipts 
   expect(posted.reduce((total,row)=>total+BigInt(row.amount),0n)).toBe(228100n)
 })
 
-it('keeps a backdated stock rejection out of the ledger, then posts exactly once after stock exists', async () => {
+it('posts a backdated negative-stock sale once and reconciles after the matching purchase', async () => {
   const owner='22222222-2222-4222-8222-222222222222'
   const date='2026-12-18'
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
@@ -60,11 +65,14 @@ it('keeps a backdated stock rejection out of the ledger, then posts exactly once
   const workspace=()=>write<LotteryWorkspace>('getWorkspace',{organizationId})
   const bill=command('finalizeDailySellerEntry',{organizationId,partyId,occurredAt:date,expectedStatus:'NEW',expectedVersion:0,
     dispatchQuantity:'500',morningReturnQuantity:'30',dayReturnQuantity:'20',eveningReturnQuantity:'50',commissionPaise:'5000'})
-  await expect(deviceLottery(bill,owner)).rejects.toThrow('NEGATIVE_STOCK')
-  expect((await workspace()).sales).toHaveLength(0)
-  await purchase(date)
   const posted=await deviceLottery(bill,owner)
   expect(posted.result).toMatchObject({sale:{status:'POSTED',netPayablePaise:'255100'}})
+  expect((await workspace()).summary).toMatchObject({stock:{closing:'-400'},anomalies:expect.arrayContaining(['NEGATIVE_STOCK_BALANCE'])})
+  expect(await deviceLottery(bill,owner)).toEqual({result:posted.result,changed:false})
+  expect((await workspace()).sales).toHaveLength(1)
+  await purchase(date)
+  expect((await workspace()).summary.stock.closing).toBe('200')
+  expect((await workspace()).summary.anomalies).not.toContain('NEGATIVE_STOCK_BALANCE')
   expect(await deviceLottery(bill,owner)).toEqual({result:posted.result,changed:false})
   expect((await workspace()).sales).toHaveLength(1)
 })

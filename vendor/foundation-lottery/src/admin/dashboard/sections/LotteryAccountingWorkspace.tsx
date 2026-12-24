@@ -1927,6 +1927,9 @@ function DailyPanel({
   onLocalRowStateChange: SellerLocalStateChange;
   onLocalRowRemoved: (partyId: string, occurredAt: string) => void;
 }>) {
+  const language = useLotteryLanguage();
+  const stockClosing = workspace.summary?.stock?.closing;
+  const negativeStock = typeof stockClosing === "string" && /^-[1-9]\d*$/u.test(stockClosing);
   return (
     <div className="space-y-3">
       <div className="flex gap-2 overflow-x-auto rounded-2xl border border-emerald-100 bg-white p-2">
@@ -1949,6 +1952,15 @@ function DailyPanel({
         ))}
       </div>
 
+      {negativeStock && (mode === "SELLER" || mode === "STOCKIST" || mode === "CASH_CUSTOMER") && (
+        <p aria-live="polite" className="rounded-xl border border-orange-100 bg-orange-50 p-3 text-xs text-orange-800">
+          {inLanguage(language,
+            `বর্তমান নথিভুক্ত স্টক ${stockClosing} টিকিট। এন্ট্রি সেভ করা যাবে। স্টকিস্টের ক্রয় ও রিটার্ন মিলিয়ে নিন।`,
+            `वर्तमान दर्ज स्टॉक ${stockClosing} टिकट है। प्रविष्टि सहेज सकते हैं। स्टॉकिस्ट की खरीद और वापसी मिलाएँ।`,
+            `Current recorded stock: ${stockClosing} tickets. Entries can still be saved. Reconcile stockist purchases and returns.`)}
+        </p>
+      )}
+
       {mode === "SELLER" && (
         <DailySellerEntry
           recoveryEpoch={recoveryEpoch}
@@ -1956,18 +1968,18 @@ function DailyPanel({
           workspace={workspace}
           editRequest={sellerEditRequest}
           allowDeviceFinalize={allowDeviceFinalize}
-          onFinalize={finalizesSeller && api.finalizeDailySellerEntry ? async payload => {
+          onFinalize={finalizesSeller && api.finalizeDailySellerEntry ? async (payload, deferWorkspaceRefresh) => {
             const finalize = api.finalizeDailySellerEntry;
             if (!finalize) throw new Error("Seller final Save is unavailable.");
             const saved = await trackSellerPersistence(() => finalize(payload));
-            await refreshWorkspace();
+            if (!deferWorkspaceRefresh) await refreshWorkspace();
             return saved;
           } : undefined}
-          onSaveBillAndReceipt={finalizesSeller && workspace.serviceCapabilities?.sellerAtomicSaveV1 === true && api.saveDailySellerWithReceipt ? async payload => {
+          onSaveBillAndReceipt={finalizesSeller && workspace.serviceCapabilities?.sellerAtomicSaveV1 === true && api.saveDailySellerWithReceipt ? async (payload, deferWorkspaceRefresh) => {
             const save = api.saveDailySellerWithReceipt;
             if (!save) throw new Error("SELLER_COMBINED_NOT_AVAILABLE");
             const saved = await trackSellerPersistence(() => save(payload));
-            await refreshWorkspace();
+            if (!deferWorkspaceRefresh) await refreshWorkspace();
             return saved;
           } : undefined}
           localScope={localScope}
@@ -2009,7 +2021,8 @@ function DailyPanel({
             await refreshWorkspace();
             return true;
           }}
-          onSavePayment={async payload=>{await api.recordPayment(payload);await refreshWorkspace();}}
+          onSavePayment={async (payload, deferWorkspaceRefresh)=>{await api.recordPayment(payload);if (!deferWorkspaceRefresh) await refreshWorkspace();}}
+          onRefreshAfterTable={refreshWorkspace}
           onRegisterFlush={registerSellerFlush}
         />
       )}
