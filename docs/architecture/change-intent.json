@@ -1,25 +1,10 @@
 {
   "schema": 1,
-  "base": "334166e26cba4a78dc687868d7bc39e75dba371a",
+  "base": "b6e2cac2bc04b8cf2e18943ae00ccbaa2b403c16",
   "reviewedObjects": {
-    "docs/DECISIONS.md": "100644:bbfca5446494102d1ee2f82c82a3ee7ea075c85d",
-    "docs/PROJECT_STATUS.md": "100644:a8295227938b12055224587e3b3fd3ba0f987648",
+    "docs/PROJECT_STATUS.md": "100644:253f4f9b0262138b7359764542c0f573c6eead71",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/lottery.spec.ts": "100644:d26c189f462dec6e820bf4c001b49b9296b619a9",
-    "scripts/oqe/critical-regression.json": "100644:478763f453a0232ce68d69c47384232e1eba00ce",
-    "scripts/verify-lottery-rows.mjs": "100644:a521a91b00722f293893449119860baeedd558f3",
-    "scripts/web-e2e/acceptance.json": "100644:c8ee3bb33bfd4e775b3cd8708c0df6f54365c1e9",
-    "scripts/web-e2e/change-evidence.json": "100644:49d307a76346c5cb29742633cd729ce69b2d9492",
-    "scripts/web-e2e/features.json": "100644:4aef21241718b8523b32ca70b9316ad4101bd03f",
-    "scripts/web-e2e/khata-database-cases.json": "100644:45012e060c819a366af66fcab7d661d7f6f325ae",
-    "src/lottery/negative-stock-ui.test.tsx": "100644:ec2960446365c7353251687548a4f4719af5ead7",
-    "src/lottery/seller-single-save.test.tsx": "100644:f29d752561e83c6eaccb940bc40b5de883eb12c8",
-    "src/lottery/service.test.ts": "100644:f144b3cb95805a129b5ad2f49bf0dc5833cbb049",
-    "src/native-local/seller-posted-customer-statement.test.ts": "100644:a8d5a6b43b7dcc3cbc082843a244c6744c61fe6c",
-    "tests/registry/android-acceptance.json": "100644:ee12ab0346a0cf53db0591cf689d1f15f4321f50",
-    "vendor/foundation-lottery/runtime/lottery-accounting-service.js": "100644:5c5c2b5383bb5fa9b1f95eeae38a76ca4c2223ec",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx": "100644:3bb3f54a638dce4ec850a7442de6f14ede0703c1",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:831b3f552ed4cd111db7059acc70f9c03764549c"
+    "src/lottery/negative-stock-ui.test.tsx": "100644:cbcd91f3744818bd75446db3bcd5b023da3e8ee7"
   },
   "groups": [
     {
@@ -34,90 +19,28 @@
       ],
       "tests": [
         "src/lottery/negative-stock-ui.test.tsx",
-        "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "tests/lottery/lottery-accounting-core.test.ts",
-        "tests/lottery/lottery-accounting-business-invariants.test.ts",
-        "scripts/verify-lottery-rows.mjs",
-        "e2e-central/lottery.spec.ts",
-        "src/lottery/seller-single-save.test.tsx"
-      ],
-      "evidence": [
-        "docs/DECISIONS.md",
-        "docs/PROJECT_STATUS.md",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/oqe/critical-regression.json"
-      ],
-      "problem": "V34 ordinary Lottery final save rejects valid negative stock before late or backdated stockist entry, contradicting approved policy.",
-      "intent": "Owner-authorized local P0 correction: preserve deliberate Save and permit signed recorded stock with reconciliation warning.",
-      "behavior": "Seller and optional receipt commit through the shared existing transaction; negative stock is visible without blocking save, later stockist entry reconciles. Existing identity, language, amounts, and correction/retry behavior retained. Owner clarified Save placement: one Save immediately below current Grid/Table data and above separate receipt panel; combined bill/receipt semantics unchanged. Seller Table preserves serial per-party posting and coalesces full workspace readback to one final read after attempted batch; Grid unchanged.",
-      "contract": "No raw financial write, schema change, new command, authorization weakening or automatic posting. Strict stock helper default and validation of quantities/types preserved.",
-      "persistence": "Existing native-local and ordinary Edge row schema, atomic receipts, ownership and durable replay retained; no automatic recovery or historical migration.",
-      "verification": "New regression RED on exact baseline, mapped component/domain 161 PASS, isolated SQL persisted combined negative and reconciliation PASS, browser mobile/desktop 2/2 PASS, typecheck and control inventory PASS. Integrated mapped 166/166 and actual mobile/desktop 2/2 PASS; separate mobile screenshot capture PASS. Controlled actual UI/service 11-party baseline 11 reads/1685ms, new 1 read/697ms and 670ms; 168 mapped PASS, mixed receipt and injected failure retry, date interruption PASS; physical latency not verified.",
-      "reviewNotes": "Registered Android acceptance is pending physical proof and any new release remains separately owner-approved. Visual position was asserted in DOM and bounding boxes, and actual test screenshots captured.",
-      "scopeReason": "Only Lottery stock posting, warning and test mapping plus durable documentation; no unrelated Grid UI changes. Further owner-authorized placement-only fix, no separate receipt Save or autosave. Owner explicitly authorized measured speed optimization and one Main push; official PDF link bot data retained.",
-      "testReason": "Replaced obsolete negative-rejection expectation with stronger exact financial, warning, idempotency, reconciliation and delivery assertions; strict default-helper tests retained. Two failing layout order assertions corrected without removing financial assertions. Eleven-party exact read-count regression and mixed partial success/receipt and date-switch assertions retain financial outcome and no duplicates.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "Uses unchanged scoped ledger events, identities, idempotency, existing relay and database; Sync V2 stays off.",
-      "paths": [
-        "e2e-central/lottery.spec.ts",
-        "scripts/verify-lottery-rows.mjs",
-        "src/lottery/negative-stock-ui.test.tsx",
-        "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "vendor/foundation-lottery/runtime/lottery-accounting-service.js",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
         "src/lottery/seller-single-save.test.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx"
-      ]
-    },
-    {
-      "features": [
-        "BK-KHATA-LOT",
-        "CI-REQUIRED-ENFORCEMENT"
-      ],
-      "controls": [],
-      "views": [
-        "B03",
-        "B05"
-      ],
-      "tests": [
-        "src/lottery/negative-stock-ui.test.tsx",
         "src/lottery/service.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "tests/lottery/lottery-accounting-core.test.ts",
-        "tests/lottery/lottery-accounting-business-invariants.test.ts",
-        "scripts/verify-lottery-rows.mjs",
-        "e2e-central/lottery.spec.ts",
-        "src/lottery/seller-single-save.test.tsx"
+        "src/native-local/seller-posted-customer-statement.test.ts"
       ],
       "evidence": [
-        "docs/DECISIONS.md",
-        "docs/PROJECT_STATUS.md",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/oqe/critical-regression.json"
+        "docs/PROJECT_STATUS.md"
       ],
-      "problem": "V34 ordinary Lottery final save rejects valid negative stock before late or backdated stockist entry, contradicting approved policy.",
-      "intent": "Owner-authorized local P0 correction: preserve deliberate Save and permit signed recorded stock with reconciliation warning.",
-      "behavior": "Register exact product SHA blobs and new executable negative-stock verification; retain original control mapping and prior evidence, add permanent regression case and update existing Android planned flow and docs. Owner clarified Save placement: one Save immediately below current Grid/Table data and above separate receipt panel; combined bill/receipt semantics unchanged. Seller Table preserves serial per-party posting and coalesces full workspace readback to one final read after attempted batch; Grid unchanged.",
-      "contract": "No raw financial write, schema change, new command, authorization weakening or automatic posting. Strict stock helper default and validation of quantities/types preserved.",
-      "persistence": "Existing native-local and ordinary Edge row schema, atomic receipts, ownership and durable replay retained; no automatic recovery or historical migration.",
-      "verification": "New regression RED on exact baseline, mapped component/domain 161 PASS, isolated SQL persisted combined negative and reconciliation PASS, browser mobile/desktop 2/2 PASS, typecheck and control inventory PASS. Integrated mapped 166/166 and actual mobile/desktop 2/2 PASS; separate mobile screenshot capture PASS. Controlled actual UI/service 11-party baseline 11 reads/1685ms, new 1 read/697ms and 670ms; 168 mapped PASS, mixed receipt and injected failure retry, date interruption PASS; physical latency not verified.",
-      "reviewNotes": "Registered Android acceptance is pending physical proof and any new release remains separately owner-approved. Visual position was asserted in DOM and bounding boxes, and actual test screenshots captured.",
-      "scopeReason": "Only Lottery stock posting, warning and test mapping plus durable documentation; no unrelated Grid UI changes. Further owner-authorized placement-only fix, no separate receipt Save or autosave. Owner explicitly authorized measured speed optimization and one Main push; official PDF link bot data retained.",
-      "testReason": "Replaced obsolete negative-rejection expectation with stronger exact financial, warning, idempotency, reconciliation and delivery assertions; strict default-helper tests retained. Two failing layout order assertions corrected without removing financial assertions. Eleven-party exact read-count regression and mixed partial success/receipt and date-switch assertions retain financial outcome and no duplicates.",
+      "problem": "CP31 Quality automatic push failed because JSCPD identified two duplicated synthetic test fixture setup blocks. All tests and other workflows passed.",
+      "intent": "Extract reusable test helpers without changing tests, product behavior, or quality rules.",
+      "behavior": "Fresh per-scenario synthetic state and business date, same workspace mock inputs and table navigation. All 36 original assertion lines identical.",
+      "contract": "Test only; original financial writer, scope, receipt, timing and recovery contracts unchanged.",
+      "persistence": "No production writes or schema changes; same isolated synthetic state clone per operation.",
+      "verification": "Exact baseline two clones RED; candidate full JSCPD 0 clones PASS, 38/38 related tests PASS.",
+      "reviewNotes": "Hosted Quality/Sonar confirmation separately pending; no production release.",
+      "scopeReason": "Owner authorized only corrective CI test deduplication and one Main push.",
+      "testReason": "Shared fixture helper is behavior preserving; existing exact count, no-duplicate, accounting and partial-retry assertions unchanged.",
       "syncV2": "COMPATIBLE",
-      "syncReason": "Uses unchanged scoped ledger events, identities, idempotency, existing relay and database; Sync V2 stays off.",
+      "syncReason": "Test-only change; production storage and paused Sync V2 unchanged.",
       "paths": [
-        "docs/DECISIONS.md",
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/oqe/critical-regression.json",
-        "scripts/web-e2e/acceptance.json",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/features.json",
-        "scripts/web-e2e/khata-database-cases.json",
-        "tests/registry/android-acceptance.json"
+        "src/lottery/negative-stock-ui.test.tsx"
       ]
     }
   ]

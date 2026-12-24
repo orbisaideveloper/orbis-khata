@@ -6,26 +6,40 @@ import { runLottery } from './service'
 
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); vi.useRealTimers() })
 
-it('shows negative stock without disabling intentional grid Save, then clears warning on stockist reconciliation', async () => {
+// Each scenario retains its own state, fixed business date and mutation IDs.
+async function sellerFixture(day:string,name:string) {
  const owner='11111111-1111-7111-8111-111111111111'
- const day='2026-12-23'
  let state:unknown={}
  async function execute(method:string,payload:Record<string,unknown>={}) {
-  const result=await runLottery(state,{method,payload,operationId:crypto.randomUUID()},owner,()=>new Date('2026-12-23T10:00:00Z'))
+  const result=await runLottery(state,{method,payload,operationId:crypto.randomUUID()},owner,()=>new Date(day+'T10:00:00Z'))
   state=structuredClone(result.state)
   return result.result
  }
- const {id:organizationId}=await execute('createOrganization',{name:'Negative stock fixture'})
+ const {id:organizationId}=await execute('createOrganization',{name})
+ async function openDailyEntry(overrides:Record<string,unknown>) {
+  const api={listOrganizations:()=>execute('listOrganizations'),
+   loadWorkspace:(id:string)=>execute('getWorkspace',{organizationId:id}),...overrides} as unknown as LotteryAccountingClient
+  render(<LotteryAccountingWorkspace api={api} localStore={null} localScope={{ownerKind:'PUBLIC_USER',ownerId:owner}}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Daily entry'}))
+ }
+ return {execute,organizationId,openDailyEntry}
+}
+
+function openSellerTable(day:string) {
+ fireEvent.change(screen.getByLabelText('Entry date for all sellers'),{target:{value:day}})
+ fireEvent.click(screen.getByRole('button',{name:'Table view'}))
+}
+
+it('shows negative stock without disabling intentional grid Save, then clears warning on stockist reconciliation', async () => {
+ const day='2026-12-23'
+ const {execute,organizationId,openDailyEntry}=await sellerFixture(day,'Negative stock fixture')
  const {id:partyId}=await execute('createParty',{organizationId,name:'Test seller',partyType:'SELLER',ticketRatePaise:'1000'})
  await execute('createParty',{organizationId,name:'Test stockist',partyType:'STOCKIST',ticketRatePaise:'900'})
  await execute('finalizeDailySellerEntry',{organizationId,partyId,occurredAt:day,dispatchQuantity:'10',
   morningReturnQuantity:'0',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0',expectedStatus:'NEW',expectedVersion:0})
  const finalize=vi.fn(async(payload:Record<string,unknown>) => (await execute('finalizeDailySellerEntry',payload)).sale)
  const stockistSave=vi.fn(async(payload:Record<string,unknown>)=>execute('saveDailyStockistEntry',payload))
- const api={listOrganizations:()=>execute('listOrganizations'),loadWorkspace:(id:string)=>execute('getWorkspace',{organizationId:id}),
-  finalizeDailySellerEntry:finalize,saveDailyStockistEntry:stockistSave} as unknown as LotteryAccountingClient
- render(<LotteryAccountingWorkspace api={api} localStore={null} localScope={{ownerKind:'PUBLIC_USER',ownerId:owner}}/>)
- fireEvent.click(await screen.findByRole('button',{name:'Daily entry'}))
+ await openDailyEntry({finalizeDailySellerEntry:finalize,saveDailyStockistEntry:stockistSave})
  expect(await screen.findByText('Current recorded stock: -10 tickets. Entries can still be saved. Reconcile stockist purchases and returns.')).toBeVisible()
  fireEvent.change(screen.getByLabelText('Entry date for all sellers'), {target:{value:'2026-12-24'}})
  const field=screen.getByLabelText('Test seller dispatch')
@@ -60,15 +74,8 @@ it('shows negative stock without disabling intentional grid Save, then clears wa
 })
 
 it('saves eleven changed seller rows in sequence with one final workspace read, exact totals and no duplicate', async () => {
- const owner='11111111-1111-7111-8111-111111111111'
  const day='2026-12-24'
- let state:unknown={}
- async function execute(method:string,payload:Record<string,unknown>={}) {
-  const result=await runLottery(state,{method,payload,operationId:crypto.randomUUID()},owner,()=>new Date('2026-12-24T10:00:00Z'))
-  state=structuredClone(result.state)
-  return result.result
- }
- const {id:organizationId}=await execute('createOrganization',{name:'Eleven seller timing fixture'})
+ const {execute,organizationId,openDailyEntry}=await sellerFixture(day,'Eleven seller timing fixture')
  for(let i=0;i<12;i++) await execute('createParty',{organizationId,name:'Agent '+String(i).padStart(2,'0'),partyType:'SELLER',ticketRatePaise:'1000'})
  const finalize=vi.fn(async(payload:Record<string,unknown>) => (await execute('finalizeDailySellerEntry',payload)).sale)
  const loadWorkspace=vi.fn(async(id:string)=>{
@@ -76,11 +83,8 @@ it('saves eleven changed seller rows in sequence with one final workspace read, 
   await new Promise(resolve=>setTimeout(resolve,100))
   return execute('getWorkspace',{organizationId:id})
  })
- const api={listOrganizations:()=>execute('listOrganizations'),loadWorkspace,finalizeDailySellerEntry:finalize} as unknown as LotteryAccountingClient
- render(<LotteryAccountingWorkspace api={api} localStore={null} localScope={{ownerKind:'PUBLIC_USER',ownerId:owner}}/>)
- fireEvent.click(await screen.findByRole('button',{name:'Daily entry'}))
- fireEvent.change(screen.getByLabelText('Entry date for all sellers'),{target:{value:day}})
- fireEvent.click(screen.getByRole('button',{name:'Table view'}))
+ await openDailyEntry({loadWorkspace,finalizeDailySellerEntry:finalize})
+ openSellerTable(day)
  for(let i=0;i<11;i++) fireEvent.change(screen.getByLabelText('Agent '+String(i).padStart(2,'0')+' dispatch'),{target:{value:'10'}})
  loadWorkspace.mockClear()
  const start=performance.now()
@@ -101,15 +105,8 @@ it('saves eleven changed seller rows in sequence with one final workspace read, 
 },20000)
 
 it('refreshes once after a mixed partial table save and does not replay successful receipts', async () => {
- const owner='11111111-1111-7111-8111-111111111111'
  const day='2026-12-24'
- let state:unknown={}
- async function execute(method:string,payload:Record<string,unknown>={}) {
-  const result=await runLottery(state,{method,payload,operationId:crypto.randomUUID()},owner,()=>new Date('2026-12-24T10:00:00Z'))
-  state=structuredClone(result.state)
-  return result.result
- }
- const {id:organizationId}=await execute('createOrganization',{name:'Mixed seller fixture'})
+ const {execute,organizationId,openDailyEntry}=await sellerFixture(day,'Mixed seller fixture')
  const ids:string[]=[]
  for(const name of ['A combined','B receipt only','C retry']) ids.push((await execute('createParty',{organizationId,name,partyType:'SELLER',ticketRatePaise:'1000'})).id)
  const finalize=vi.fn(async(payload:Record<string,unknown>)=>{
@@ -119,12 +116,8 @@ it('refreshes once after a mixed partial table save and does not replay successf
  const combined=vi.fn(async(payload:Record<string,unknown>)=>(await execute('saveDailySellerWithReceipt',payload)).sale)
  const payment=vi.fn(async(payload:Record<string,unknown>)=>execute('recordPayment',payload))
  const loadWorkspace=vi.fn((id:string)=>execute('getWorkspace',{organizationId:id}))
- const api={listOrganizations:()=>execute('listOrganizations'),loadWorkspace,finalizeDailySellerEntry:finalize,
-  saveDailySellerWithReceipt:combined,recordPayment:payment} as unknown as LotteryAccountingClient
- render(<LotteryAccountingWorkspace api={api} localStore={null} localScope={{ownerKind:'PUBLIC_USER',ownerId:owner}}/>)
- fireEvent.click(await screen.findByRole('button',{name:'Daily entry'}))
- fireEvent.change(screen.getByLabelText('Entry date for all sellers'),{target:{value:day}})
- fireEvent.click(screen.getByRole('button',{name:'Table view'}))
+ await openDailyEntry({loadWorkspace,finalizeDailySellerEntry:finalize,saveDailySellerWithReceipt:combined,recordPayment:payment})
+ openSellerTable(day)
  fireEvent.change(screen.getByLabelText('A combined dispatch'),{target:{value:'10'}})
  fireEvent.change(screen.getByLabelText('C retry dispatch'),{target:{value:'20'}})
  fireEvent.change(screen.getByLabelText('Receipt party'),{target:{value:ids[0]}})
