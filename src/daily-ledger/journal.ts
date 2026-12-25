@@ -23,7 +23,10 @@ export type BusinessParty = Header & Readonly<{ kind: 'businessParty'; name: str
 export type BusinessCategory = Header & Readonly<{ kind: 'businessCategory'; direction: BusinessDirection; name: string; parentId?: string }>
 export type BusinessCash = Header & Readonly<{ kind: 'businessCash'; direction: BusinessDirection; amountMinor: string;
   partyId: string; categoryId: string; subcategoryId?: string; reference?: string; correctionOf?: string }>
-export type BusinessCommand = BusinessParty | BusinessCategory | BusinessCash
+export type BusinessMasterChange = Header & Readonly<{
+  kind: 'businessMasterChange'; targetId: string; previousId: string
+}> & (Readonly<{ action: 'rename'; name: string }> | Readonly<{ action: 'retire' }>)
+export type BusinessCommand = BusinessParty | BusinessCategory | BusinessCash | BusinessMasterChange
 const removableHouseholdCategories = ['food','monthlyBillBudget','emi','education','travel','home'] as const
 export type HouseholdRemoval = Header & Readonly<{kind:'householdRemoval'; key:string; operationIds:readonly string[]}>
 
@@ -192,8 +195,19 @@ function normalizeBusinessMaster(input: BusinessParty | BusinessCategory, header
     ...(input.parentId && { parentId: input.parentId }) }
 }
 
+function normalizeMasterChange(input: BusinessMasterChange, header: Header): BusinessMasterChange {
+  if (!validId(input.targetId) || !validId(input.previousId) || input.targetId === input.id || input.previousId === input.id) {
+    throw new Error('DAILY_REFERENCE_INVALID')
+  }
+  const common = { ...header, kind: 'businessMasterChange' as const, targetId: input.targetId, previousId: input.previousId }
+  if (input.action === 'rename') return { ...common, action: input.action, name: businessName(input.name) }
+  if (input.action === 'retire' && !('name' in input)) return { ...common, action: input.action }
+  throw new Error('DAILY_COMMAND_INVALID')
+}
+
 export function isBusinessCommand(command: Command): command is BusinessCommand {
-  return command.kind === 'businessParty' || command.kind === 'businessCategory' || command.kind === 'businessCash'
+  return command.kind === 'businessParty' || command.kind === 'businessCategory' ||
+    command.kind === 'businessCash' || command.kind === 'businessMasterChange'
 }
 
 function normalizeHouseholdRemoval(input: HouseholdRemoval, header: Header): HouseholdRemoval {
@@ -220,6 +234,8 @@ export function normalize(input: Command): Command {
     throw new Error('DAILY_COMMAND_INVALID')
   }
   switch (kind) {
+    case 'businessMasterChange':
+      return normalizeMasterChange(input, header)
     case 'businessParty':
     case 'businessCategory':
       return normalizeBusinessMaster(input, header)
@@ -243,7 +259,7 @@ export function validHouseholdRemovalKey(key: unknown): key is string {
 
 const child = (id: string, slot: number) => id + ':' + slot
 function postCount(command: Command) {
-  if (command.kind === 'businessParty' || command.kind === 'businessCategory' ||
+  if (command.kind === 'businessParty' || command.kind === 'businessCategory' || command.kind === 'businessMasterChange' ||
       (command.kind === 'businessCash' && command.amountMinor === '0')) return 0
   return command.kind === 'householdRemoval' || command.kind === 'budget' || command.kind === 'person' || command.kind === 'bill' ||
     command.kind === 'billSeries' || command.kind === 'billOccurrence' || command.kind === 'bankSavings' ? 0 : 2
@@ -270,6 +286,7 @@ export function post(command: Command, original?: Entry): Entry {
   switch (command.kind) {
     case 'businessParty':
     case 'businessCategory':
+    case 'businessMasterChange':
       return { command, postings: [] }
     case 'businessCash':
       if (command.amountMinor === '0') return { command, postings: [] }

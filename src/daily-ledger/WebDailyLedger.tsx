@@ -10,7 +10,7 @@ import { webLedgerStore } from './web-store'
 
 export default function WebDailyLedger({ owner, language, shell }: Readonly<{ owner: string; language: Language; shell?: LedgerShellLinks }>) {
   const store = useMemo(() => Object.assign(
-    webLedgerStore(<T,>(input: unknown) => requestOnlineDailyLedger<T>(owner, input), true),
+    webLedgerStore(<T,>(input: unknown) => requestOnlineDailyLedger<T>(owner, input), true, true),
     { businessIntents: recoverBusinessIntent(browserBusinessIntents(owner)) },
   ), [owner])
   return <DailyLedger key={owner} store={store} householdCardOwner={owner} language={language} shell={shell} shellView={DailyLedgerShell} web />

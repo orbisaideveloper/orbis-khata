@@ -734,3 +734,161 @@ test('lottery negative stock permits explicit grid and table saves then reconcil
  await page.getByLabel('Accounting workspace sections').getByRole('button',{name:'Daily entry',exact:true}).click();
  await expect(page.getByText(/Current recorded stock:/)).toHaveCount(0);
 });
+
+test('lottery opening advance and payment channels preserve existing postings and exact detail navigation', async ({page,baseURL})=>{
+ test.setTimeout(90000);
+ const fixture=await postedLotteryFixture(page,baseURL);
+ const organizationId=await page.getByLabel('Accounting organization').inputValue();
+ const before=await fixture.seed('getWorkspace',{organizationId});
+ const sections=page.getByLabel('Accounting workspace sections');
+ await sections.getByRole('button',{name:'Masters',exact:true}).click();
+ await page.getByRole('button',{name:'Stockist',exact:true}).click();
+ await page.getByRole('button',{name:'+ Add Stockist',exact:true}).click();
+ await page.getByLabel('Party name').fill('Advance stockist fixture');
+ await page.getByLabel('Party fixed rate').fill('9');
+ await page.getByLabel('Opening balance direction').selectOption('advance');
+ await page.getByLabel('Opening balance amount').fill('123.45');
+ await page.getByLabel('Opening balance date').fill('2026-10-25');
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(page.getByLabel('Party name')).toHaveCount(0);
+ const afterMaster=await fixture.seed('getWorkspace',{organizationId});
+ expect(afterMaster.parties.find((party:{name:string})=>party.name==='Advance stockist fixture'))
+   .toMatchObject({openingBalancePaise:'-12345',openingBalanceDate:'2026-10-25',partyType:'STOCKIST'});
+ const header=page.locator('header.module-heading');
+ await header.getByLabel('More options').click();
+ await header.getByRole('button',{name:'Payment methods',exact:true}).click();
+ const settings=page.getByRole('region',{name:'Payment settings',exact:true});
+ await settings.getByLabel('Online / UPI').check();
+ await settings.getByLabel('Cheque').check();
+ await settings.getByLabel('Bank folders').fill('Test folder');
+ await settings.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(settings.getByRole('status')).toHaveText('Saved');
+ const afterSettings=await fixture.seed('getWorkspace',{organizationId});
+ expect(afterSettings.organization.paymentOptions).toMatchObject({upi:true,cheque:true,bankChannels:['Test folder']});
+ expect(afterSettings.payments).toEqual(before.payments);
+ expect(afterSettings.sales).toEqual(before.sales);
+ await settings.getByRole('button',{name:/Back/}).click();
+ await sections.getByRole('button',{name:'Dashboard',exact:true}).click();
+ await page.getByLabel('Dashboard period').getByRole('button',{name:'Today',exact:true}).click();
+ await page.getByRole('button',{name:/^Cash.*₹200\.00/}).click();
+ const money=page.getByRole('region',{name:'Money details'});
+ await money.getByRole('button',{name:/^Bank.*₹50\.00/}).click();
+ const channels=money.getByLabel('Bank channels');
+ const back=money.getByRole('button',{name:/Back/});
+ await expect(money.locator('.cash-summary')).toContainText('₹50.00');
+ for(const channel of ['UPI','Cheque','Test folder']){
+   await channels.getByRole('button',{name:new RegExp('^'+channel)}).click();
+   await expect(money.getByRole('heading',{name:channel,exact:true})).toBeVisible();
+   await expect(money.getByText('No transactions in this period.',{exact:true})).toBeVisible();
+   await expect(money.locator('.cash-summary')).toContainText('₹0.00');
+   await back.click();
+   await expect(channels.getByRole('button',{name:new RegExp('^'+channel)})).toBeVisible();
+   await expect(money.locator('.cash-summary')).toContainText('₹50.00');
+ }
+ await back.click();
+ await expect(money.getByRole('button',{name:/^Bank.*₹50\.00/})).toBeVisible();
+ await back.click();
+ await expect(money).toHaveCount(0);
+ await page.getByRole('button',{name:/^Commission/}).click();
+ const commission=page.getByLabel('Commission statement');
+ await commission.getByRole('button',{name:'2026-10-30',exact:true}).click();
+ await expect(commission.getByRole('heading',{name:'Seller commission',exact:true})).toBeVisible();
+ await expect(commission.getByRole('row').filter({hasText:'Test seller'})).toContainText('₹40.00');
+ await commission.getByRole('button',{name:/Back/}).click();
+ await expect(commission.getByRole('button',{name:'2026-10-30',exact:true})).toBeVisible();
+ await commission.getByRole('button',{name:/Back/}).click();
+ await expect(commission).toHaveCount(0);
+});
+
+test('lottery audit history snapshot retry export and commission pagination preserve posted accounting',async({page,baseURL})=>{
+ test.setTimeout(90000);
+ const fixture=await postedLotteryFixture(page,baseURL);
+ const organizationId=await page.getByLabel('Accounting organization').inputValue();
+ const before=await fixture.seed('getWorkspace',{organizationId});
+ const reads:Record<string,unknown>[]=[];
+ const entry=(id:string,json:string,offset=0,complete=true)=>({id,json,offset,complete});
+ const audit=entry('audit-payment-first','{"event":"payment","amount":"17000"}');
+ const refreshed=entry('audit-payment-refreshed','{"event":"payment","amount":"17000"}');
+ const second=entry('audit-payment-second','{"event":"payment","amount":"3000"}');
+ const ledger=entry('ledger-payment','{"credit":"3000"}');
+ let attempt=0;
+ await page.route('https://data.example.test/**',async route=>{
+  if(route.request().method()!=='POST')return route.fallback();
+  const body=route.request().postDataJSON();
+  if(body.operation!=='lottery'||body.input.method!=='getWorkspaceHistory')return route.fallback();
+  reads.push(body.input.payload);
+  expect(body.input.payload.organizationId).toBe(organizationId);
+  expect(body.input.payload.search).toBe('payment');
+  attempt++;
+  const data=attempt===1?{entries:[audit],next:{revision:'1',ordinal:'2',offset:0}}
+   :attempt===2?{lotteryError:'LOTTERY_HISTORY_CHANGED'}
+   :attempt===3?{entries:[refreshed],next:{revision:'2',ordinal:'2',offset:0}}
+   :attempt===4?{entries:[second],next:null}
+   :{entries:[ledger],next:null};
+  await route.fulfill({headers:{'access-control-allow-origin':new URL(baseURL!).origin},json:{data}});
+ });
+ const sections=page.getByLabel('Accounting workspace sections');
+ await sections.getByRole('button',{name:'Ledger',exact:true}).click();
+ const history=page.locator('details').filter({has:page.getByText('Audit and ledger history',{exact:true})});
+ await history.getByText('Audit and ledger history',{exact:true}).click();
+ await history.getByLabel('Search history').fill('payment');
+ await history.getByRole('button',{name:'Search',exact:true}).click();
+ await expect(history.getByText(audit.id,{exact:true})).toBeVisible();
+ const row=history.locator('details').filter({hasText:audit.id});
+ await row.locator('summary').click();
+ await expect(row.locator('pre')).toHaveText(audit.json);
+ await history.getByRole('button',{name:'Next page',exact:true}).click();
+ await expect(history.getByRole('alert')).toContainText('Records changed');
+ await expect(history.getByRole('button',{name:'Next page',exact:true})).toBeDisabled();
+ await history.getByRole('button',{name:'Retry',exact:true}).click();
+ await expect(history.getByText(refreshed.id,{exact:true})).toBeVisible();
+ await expect(history.getByText(audit.id,{exact:true})).toHaveCount(0);
+ await history.getByRole('button',{name:'Next page',exact:true}).click();
+ await expect(history.getByText(second.id,{exact:true})).toBeVisible();
+ await expect(history.getByText(refreshed.id,{exact:true})).toHaveCount(0);
+ await expect(history.getByRole('button',{name:'Next page',exact:true})).toHaveCount(0);
+ const download=page.waitForEvent('download');
+ await history.getByRole('button',{name:'Export this page',exact:true}).click();
+ const file=await download;
+ expect(file.suggestedFilename()).toBe('lottery-audit-page.json');
+ const {readFile}=await import('node:fs/promises');
+ expect(JSON.parse(await readFile((await file.path())!,'utf8'))).toEqual({version:1,kind:'audit',entries:[second],next:null});
+ await history.getByLabel('History type').selectOption('ledger');
+ await expect(history.getByText(second.id,{exact:true})).toHaveCount(0);
+ await expect(history.getByRole('button',{name:'Export this page',exact:true})).toHaveCount(0);
+ await history.getByRole('button',{name:'Search',exact:true}).click();
+ await expect(history.getByText(ledger.id,{exact:true})).toBeVisible();
+ expect(reads).toEqual([
+  {organizationId,kind:'audit',search:'payment'},
+  {organizationId,kind:'audit',search:'payment',revision:'1',ordinal:'2',offset:'0'},
+  {organizationId,kind:'audit',search:'payment'},
+  {organizationId,kind:'audit',search:'payment',revision:'2',ordinal:'2',offset:'0'},
+  {organizationId,kind:'ledger',search:'payment'}
+ ]);
+ await sections.getByRole('button',{name:'Dashboard',exact:true}).click();
+ await page.getByLabel('Dashboard period').getByRole('button',{name:'Custom',exact:true}).click();
+ await page.getByLabel('Dashboard from date').fill('2026-09-01');
+ await page.getByLabel('Dashboard to date').fill('2026-10-30');
+ await page.getByRole('button',{name:/^Commission/}).click();
+ const commission=page.getByLabel('Commission statement');
+ const previous=commission.getByRole('button',{name:'Previous',exact:true}),next=commission.getByRole('button',{name:'Next',exact:true});
+ await expect(commission.locator('tbody tr')).toHaveCount(50);
+ await expect(previous).toBeDisabled();
+ await expect(commission.getByRole('button',{name:'2026-09-01',exact:true})).toBeVisible();
+ await expect(commission.getByRole('button',{name:'2026-10-20',exact:true})).toBeVisible();
+ await expect(commission.locator('tfoot')).toContainText('₹40.00');
+ await next.click();
+ await expect(commission.locator('tbody tr')).toHaveCount(10);
+ await expect(commission.getByRole('button',{name:'2026-10-21',exact:true})).toBeVisible();
+ await expect(commission.getByRole('button',{name:'2026-10-30',exact:true})).toBeVisible();
+ await expect(next).toBeDisabled();
+ await expect(commission.locator('tfoot')).toContainText('₹40.00');
+ await previous.click();
+ await expect(commission.locator('tbody tr')).toHaveCount(50);
+ await expect(previous).toBeDisabled();
+ await expect(commission.getByRole('button',{name:'2026-09-01',exact:true})).toBeVisible();
+ const after=await fixture.seed('getWorkspace',{organizationId});
+ expect(after.payments).toEqual(before.payments);
+ expect(after.sales).toEqual(before.sales);
+ expect(after.stockistEntries).toEqual(before.stockistEntries);
+});

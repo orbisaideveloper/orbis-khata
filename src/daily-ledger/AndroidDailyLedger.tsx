@@ -25,6 +25,7 @@ export default function AndroidDailyLedger({ owner, language, shell }: Readonly<
     categoryAssignments: () => readNativeCategoryAssignments(owner),
     saveCategorized: (command, categoryId) => saveNativeCategorizedLedger(owner, command, categoryId),
     businessAccounts: true,
+    businessMasterLifecycle: true,
     businessIntents: recoverBusinessIntent({
       read: () => readNativeBusinessIntent(owner),
       stage: input => stageNativeBusinessIntent(owner, input),

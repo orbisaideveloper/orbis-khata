@@ -53,3 +53,16 @@ test('guest welcome and sign-in remain keyboard accessible', async ({ page }) =>
   await page.keyboard.press('Enter')
   await expect(page.getByText('Choose your module')).toBeVisible()
 })
+
+test('guest shell back controls and all accounting action chips remain read-only',async({page})=>{
+ await page.goto('/');await page.getByRole('combobox',{name:'ভাষা নির্বাচন'}).selectOption('en')
+ await page.getByRole('button',{name:/Get started/}).click()
+ await page.locator('.login-scene .bar .back').click()
+ await expect(page.getByRole('heading',{name:/Your business/})).toBeVisible()
+ await page.getByRole('button',{name:/Get started/}).click();await page.getByRole('button',{name:/Open app without signing in/}).click()
+ await page.getByRole('button',{name:/Khata Boi.*Open/}).click()
+ const actions=page.locator('.actions-row .action-chip')
+ await expect(actions).toHaveCount(4);for(const action of await actions.all())await expect(action).toBeDisabled()
+ await expect(page.locator('.metric strong')).toHaveText(['—','—','—','—'])
+ await page.locator('.bar .back').click();await expect(page.getByText('Choose your module')).toBeVisible()
+})

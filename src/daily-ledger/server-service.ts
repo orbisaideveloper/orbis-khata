@@ -40,7 +40,7 @@ const commandErrors = new Set([
   'DAILY_OPENING_EXISTS', 'DAILY_OPENING_SOURCE_REQUIRED', 'DAILY_REFERENCE_INVALID', 'DAILY_REVERSAL_INVALID',
   'DAILY_CATEGORY_REMOVAL_INVALID', 'DAILY_CATEGORY_ALREADY_REMOVED', 'DAILY_CATEGORY_REMOVAL_LIMIT',
   'DAILY_CATEGORY_REMOVAL_DEPENDENCY', 'DAILY_CATEGORY_REMOVAL_STALE', 'DAILY_CATEGORY_REMOVAL_REFERENCE',
-  'DAILY_SAVINGS_EXCEEDS_BANK', 'DAILY_AMOUNT_INVALID', 'DAILY_BUSINESS_DUPLICATE', 'DAILY_RECURRING_DATE_INVALID', 'DAILY_SETTLEMENT_EXISTS', 'DAILY_SETTLEMENT_LIMIT',
+  'DAILY_SAVINGS_EXCEEDS_BANK', 'DAILY_AMOUNT_INVALID', 'DAILY_BUSINESS_DUPLICATE', 'DAILY_BUSINESS_MASTER_CONFLICT', 'DAILY_BUSINESS_MASTER_CHILDREN', 'DAILY_RECURRING_DATE_INVALID', 'DAILY_SETTLEMENT_EXISTS', 'DAILY_SETTLEMENT_LIMIT',
 ])
 
 function validate<T>(work: () => T): T {
@@ -193,10 +193,14 @@ async function readLedgerPage(db: DailyLedgerDatabase, owner: string, input: Rec
   if (input.businessAccounts !== true && page.records.some(({ entry }) => isBusinessCommand(entry.command))) {
     throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
   }
+  if (input.businessMasterLifecycle !== true && page.records.some(({ entry }) => entry.command.kind === 'businessMasterChange')) {
+    throw new GatewayRejection(409, 'DAILY_WEB_UPGRADE_REQUIRED')
+  }
   if (input.householdRemoval !== true && page.records.some(({entry})=>entry.command.kind==='householdRemoval'))
     throw new GatewayRejection(409,'DAILY_WEB_UPGRADE_REQUIRED')
   const { categorySchemaAvailable, ...snapshot } = page
-  return { ...snapshot, businessAccounts: true as const, linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const, atomicBillCorrection: true as const,
+  return { ...snapshot, businessAccounts: true as const,
+    ...(input.businessMasterLifecycle === true && { businessMasterLifecycle: true as const }), linkedCashCorrections: true as const, atomicPersonOpening: true as const, atomicPartyCorrection: true as const, atomicTransactionCorrection: true as const, atomicBillCorrection: true as const,
     ...(db.atomicHouseholdRemoval && input.householdRemoval === true && {atomicHouseholdRemoval:true as const}),
     ...(categorySchemaAvailable !== false && db.categoryList && db.categorySave ? { categoryMaster: true as const } : {}) }
 }

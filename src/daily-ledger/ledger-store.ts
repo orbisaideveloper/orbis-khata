@@ -12,6 +12,7 @@ export interface CategoryStore {
 
 export interface LedgerStore {
   readonly businessAccounts?: boolean
+  readonly businessMasterLifecycle?: boolean
   readonly businessIntents?: BusinessIntentRecovery
   readonly openingBalances?: boolean
   readonly atomicTransactionCorrection?: boolean

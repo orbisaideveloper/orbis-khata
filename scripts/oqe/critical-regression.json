@@ -74,6 +74,11 @@
     "tests/lottery/lottery-accounting-core.test.ts",
     "tests/lottery/lottery-accounting-service.test.ts",
     "tests/lottery/native-recurring-sqlite.test.ts",
-    "tests/omair/financial-recovery-observation.test.ts"
+    "tests/omair/financial-recovery-observation.test.ts",
+    "src/daily-ledger/business-accounts.test.ts",
+    "src/daily-ledger/BusinessEntryForm.test.tsx",
+    "src/daily-ledger/web-store.test.tsx",
+    "tests/daily-ledger/repository.test.ts",
+    "tests/native/play-update-contract.test.ts"
   ]
 }

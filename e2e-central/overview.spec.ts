@@ -225,3 +225,50 @@ test('summary cards open due lists and scoped ledgers while the independent Ledg
     await page.keyboard.press('Enter');
     await assertFlatSelectedTab('Home');
 });
+
+test('signed-in dashboard and overview recover from failed scoped reads without writes',async({page})=>{
+ const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'},company={id:'22222222-2222-4222-8222-222222222222',name:'Read recovery fixture'}
+ const party={id:'33333333-3333-4333-8333-333333333333',name:'Read fixture party',kind:'customer',receivable:'8000',payable:'0'}
+ const report={entries:[],count:0,parties:[party],balances:{cash:{opening:'0',movement:'0',closing:'0'}},ledger_balances:{receivable:{opening:'0',closing:'8000'}},opening_entries:[]}
+ const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'}
+ let fail=true,failLedger=false,failParty=false
+ const reads:{company:string;from:string;to:string;offset:number;party:string|null}[]=[]
+ await page.clock.setFixedTime(new Date('2026-10-29T10:00:00Z'))
+ await page.addInitScript(({customer})=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1','en')},{customer})
+ await page.route('https://admin.example.test/**',r=>r.fulfill({headers,json:{version:'orbis.customer.v1',customer}}))
+ await page.route('https://data.example.test/**',async r=>{
+  if(await emptyStatementRelay(r))return
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers})
+  const {operation,input}=r.request().postDataJSON();let data:unknown
+  if(operation==='companies')data=[company]
+  if(operation==='masters')data={parties:[party],items:[]}
+  if(operation==='report'){reads.push(input);expect(input.company).toBe(company.id);if(fail||failParty&&input.party)return r.fulfill({status:503,headers,json:{code:'OFFLINE'}});data=report}
+  if(operation==='expense-report')data={entries:[],count:0,categories:[],bills:[],balances:{}}
+  if(operation==='inventory-report'){if(failLedger)return r.fulfill({status:503,headers,json:{code:'OFFLINE'}});data={items:[],warehouses:[],stocks:[],documents:[],count:0}}
+  if(operation==='workspace'&&input.action==='settings')data=null
+  if(operation==='retired-companies'||operation==='party-sharing')data=[]
+  expect(data,'Unexpected operation '+operation).toBeDefined();return r.fulfill({headers,json:{data}})
+ })
+ await page.goto('/');await page.locator('[data-workspace-card="khata"]').getByRole('button',{name:/Khata Boi.*Open/}).click()
+ const dashboard=page.locator('.kh-dashboard'),alert=page.locator('.books output[role=alert]').filter({hasText:'Could not load balances'})
+ await expect(alert).toBeVisible();await expect(dashboard.getByRole('button',{name:'To receive',exact:true})).toHaveCount(0)
+ const first=reads.at(-1)
+ fail=false;await alert.getByRole('button',{name:'Retry',exact:true}).click();await expect(dashboard.getByRole('button',{name:'To receive',exact:true})).toBeVisible();expect(reads.at(-1)).toEqual(first)
+ await dashboard.getByRole('button',{name:'To receive',exact:true}).click();await expect(page.getByRole('button',{name:/Read fixture party/})).toBeVisible()
+ fail=true;await page.getByRole('button',{name:'Yesterday',exact:true}).click();await expect(alert).toBeVisible()
+ const yesterday=reads.at(-1);expect(yesterday).toMatchObject({company:company.id,from:'2026-10-28',to:'2026-10-28'})
+ const retryStart=reads.length;fail=false;await alert.getByRole('button',{name:'Retry',exact:true}).click();await expect(page.getByRole('button',{name:/Read fixture party/})).toBeVisible()
+ expect(reads.slice(retryStart)).toContainEqual(yesterday)
+ fail=true;await page.getByRole('button',{name:'Today',exact:true}).click();await expect(alert).toBeVisible()
+ await alert.getByRole('button',{name:'Home',exact:true}).click();await expect(dashboard).toBeVisible();await expect(dashboard.getByRole('button',{name:'To receive',exact:true})).toHaveCount(0)
+ fail=false;await dashboard.getByRole('button',{name:'Retry',exact:true}).click();await expect(dashboard.getByRole('button',{name:'To receive',exact:true})).toBeVisible()
+ failLedger=true;await dashboard.getByRole('button',{name:'All ledgers',exact:true}).click()
+ const ledgerError=page.locator('.books output').filter({hasText:'Could not load the books'});await expect(ledgerError).toBeVisible()
+ failLedger=false;await ledgerError.getByRole('button',{name:'Retry',exact:true}).click()
+ const ledger=page.getByRole('region',{name:'Ledger',exact:true});await expect(ledger).toBeVisible()
+ failParty=true;await ledger.getByRole('button',{name:/Read fixture party/}).click();await expect(ledgerError).toBeVisible()
+ const partyRetry=reads.length;failParty=false;await ledgerError.getByRole('button',{name:'Retry',exact:true}).click();await expect(ledger.locator('.ledger-detail')).toContainText('₹80.00');expect(reads.slice(partyRetry).some(r=>r.party===party.id&&r.company===company.id)).toBe(true)
+ await ledger.getByRole('button',{name:'Back to list',exact:true}).click()
+ await page.locator('.books').getByRole('button',{name:'Reports',exact:true}).last().click()
+ await expect(page.getByRole('region',{name:'Business reports',exact:true})).toBeVisible()
+})

@@ -601,7 +601,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (en)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Optional expense schedule and real payments (en). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
+      "expected": "Optional expense schedule and real payments (en). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates. Also test explicit read failure and Retry, exact retained save retry after failed response, stop/resume dates and work history, and two-confirm payment reversal preserving all prior journal entries.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -617,7 +617,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (bn)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Optional expense schedule and real payments (bn). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
+      "expected": "Optional expense schedule and real payments (bn). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates. Also test explicit read failure and Retry, exact retained save retry after failed response, stop/resume dates and work history, and two-confirm payment reversal preserving all prior journal entries.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -633,7 +633,7 @@
       "spec": "e2e-central/optional-expenses.spec.ts",
       "title": "one-row optional expense schedule and real payments (hi)",
       "preconditions": "Synthetic browser protocol fixture",
-      "expected": "Optional expense schedule and real payments (hi). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates.",
+      "expected": "Optional expense schedule and real payments (hi). Draft-to-list makes no writes. The separate variable bill creates ₹80.25 due without a journal posting; a ₹30.00 cash payment leaves ₹50.25 due. A second-confirmation cancel makes no change; the actual bill void retains that payment as ₹30.00 advance, the original schedule is unaffected, and both date inputs use the chosen dates. Also test explicit read failure and Retry, exact retained save retry after failed response, stop/resume dates and work history, and two-confirm payment reversal preserving all prior journal entries.",
       "profiles": [
         "central-mobile",
         "central-desktop"
@@ -1850,6 +1850,458 @@
       ],
       "evidence": "central.json",
       "dependency": "Actual Chromium + synthetic owner service; real native dispatch covered separately by host AES and native tests; physical Android not verified."
+    },
+    {
+      "id": "central-daily-business-master-lifecycle",
+      "suite": "central",
+      "module": "daily-ledger",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "Daily Ledger Business stable master rename and retirement preserve the posted history",
+      "preconditions": "Synthetic Central and Daily Ledger fixture advertises lifecycle capability",
+      "expected": "Stable identity rename; retirement confirmation, history and balance stay unchanged, no second cash write, reload retains history. Only capable web gateway or native local permits lifecycle controls.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Real SQLite and registered PostgreSQL owner-scoped save/backup; separate Android physical acceptance."
+    },
+    {
+      "id": "central-lottery-opening-channels-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery opening advance and payment channels preserve existing postings and exact detail navigation",
+      "preconditions": "Synthetic posted Lottery book using existing authenticated scoped service fixture",
+      "expected": "Advance form direction, amount and date persist exactly; payment switches and named channel persist; bank drill-down returns to exact totals; dated commission opens ledger detail; pre-existing sales and payments unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic local browser service; actual device contact provider and hosted production separate."
+    },
+    {
+      "id": "central-lottery-history-pagination-01",
+      "suite": "central",
+      "module": "lottery",
+      "file": "lottery.spec.ts",
+      "spec": "e2e-central/lottery.spec.ts",
+      "title": "lottery audit history snapshot retry export and commission pagination preserve posted accounting",
+      "preconditions": "Seeded synthetic posted Lottery owner; scoped read protocol fixtures",
+      "expected": "History opens, query and kind exact; stale snapshot fails closed, retry restarts, next uses exact revision/ordinal, exported JSON contains only selected page. Switching kind resets prior results. Custom 60-day commission period pages 50+10 and back, full totals and posted payments/sales/stock unchanged.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual cloud PostgreSQL history and physical Android separate."
+    },
+    {
+      "id": "ledger-preview-legacy-category-person-savings-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "isolated preview legacy category person and savings controls preserve exact balance",
+      "preconditions": "Isolated compiled Daily Ledger preview with fixed date and synthetic account records.",
+      "expected": "Opening cancel preserves balance; transfer and savings allocation leave total unchanged; select explicit bank wallet, legacy custom category created and selected, exact 12.50 expense; person name/phone/address and report history readback.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Preview in-memory sample data, not signed-in or physical Android; no external network or actual customer data."
+    },
+    {
+      "id": "ledger-preview-related-recharge-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "isolated preview related mobile bill selects exact obligation and saves only one payment",
+      "preconditions": "Isolated compiled Daily Ledger preview with fixed date and synthetic account records.",
+      "expected": "Explicit payment category and existing bill selection; related mobile bill cancel preserves selected bill, create exact masked mobile bill, single recharge payment of 80, zero outstanding, one CSV settlement and balance 1970.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Preview in-memory sample data, not signed-in or physical Android; no external network or actual customer data."
+    },
+    {
+      "id": "central-company-management-01",
+      "suite": "central",
+      "module": "masters",
+      "file": "masters.spec.ts",
+      "spec": "e2e-central/masters.spec.ts",
+      "title": "company management retries scoped creation and confirms retirement and restoration without ledger writes",
+      "preconditions": "Actual signed-in web UI with isolated synthetic gateway and no live account",
+      "expected": "Failed company read retries; canceled create emits no write; failed create retry preserves exact payload and creates once; wrong retirement name and canceled restore emit no mutation; exact typed retirement and retry restoration preserve original stable company identity, other companies and no ledger writes.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic browser boundary only; real database and physical Android acceptance separate"
+    },
+    {
+      "id": "central-legacy-accounting-01",
+      "suite": "central",
+      "module": "legacy-accounting-component",
+      "file": "legacy-accounting.spec.ts",
+      "spec": "e2e-central/legacy-accounting.spec.ts",
+      "title": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters",
+      "preconditions": "Vite DEV-only direct Accounting component with actual React controls and isolated synthetic gateway; not the normal signed-in production route",
+      "expected": "Exact report date, party and pagination scopes; receipt form cancel and review cancel emit no writes; review locks company/navigation; edit retains amount; exact paise and date/ref/note/bank, uncertain save identical retry and cleared pending; reversal uses original ID and paise; party create retry identical and exact kind, company ID.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Standalone component behavior only; ordinary signed-in navigation and physical Android separate. Test fixture not present in production dist."
+    },
+    {
+      "id": "central-legacy-inventory-01",
+      "suite": "central",
+      "module": "legacy-inventory-component",
+      "file": "legacy-inventory.spec.ts",
+      "spec": "e2e-central/legacy-inventory.spec.ts",
+      "title": "isolated legacy Inventory component reviews exact master transfer purchase and history with safe retry",
+      "preconditions": "DEV-only direct actual Inventory component and isolated synthetic gateway; not normal signed-in production route",
+      "expected": "Read retry, scoped search, cancel item review and warehouse draft no mutation, exact same item retry clears pending, guarded extra line removal, transfer 2.5 source/destination and purchase 1.25 at 123.45 total 154.31, original bill ID/total, exact history scope and pagination.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Standalone component only. Real DB, production route and physical Android separate. Test fixture is not a product entry."
+    },
+    {
+      "id": "central-invoice-row-controls-01",
+      "suite": "central",
+      "module": "invoice",
+      "file": "bill-share.spec.ts",
+      "spec": "e2e-central/bill-share.spec.ts",
+      "title": "invoice row controls preserve date warehouse payment account and exact newly selected party",
+      "preconditions": "Actual signed-in web UI and isolated gateway",
+      "expected": "Canceled add-party no write, created party selected; historical date and warehouse, exact amount-driven pricing, guarded row deletion, bank receipt, notes, both Back actions no bill, exact one final bill.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic browser gateway only; actual live DB and physical device acceptance separate."
+    },
+    {
+      "id": "central-legacy-expense-invoice-01",
+      "suite": "central",
+      "module": "legacy-expense-invoice-component",
+      "file": "legacy-expense-invoice.spec.ts",
+      "spec": "e2e-central/legacy-expense-invoice.spec.ts",
+      "title": "isolated expense invoice captures description category payment and exact print paper",
+      "preconditions": "DEV-only actual expense InvoicePage; not normal production expense route",
+      "expected": "Exact category description bank method and 12550 paise with two units at 6275, print paper exact values and no UI controls or duplicate post.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic browser gateway only; actual live DB and physical device acceptance separate."
+    },
+    {
+      "id": "central-demo-shell-01",
+      "suite": "central",
+      "module": "demo-shell-isolated",
+      "file": "demo-shell.spec.ts",
+      "spec": "e2e-central/demo-shell.spec.ts",
+      "title": "isolated demo shell toggles help and production, protects reset and retains no external financial writes",
+      "preconditions": "DEV-only direct existing DemoApp in isolated in-memory demo store; external requests blocked",
+      "expected": "Language, menu/profile/tutorial sync and actual help, saved bill template and production availability toggle; numeric replacement and amount, cancel/confirm leaving bill, first and second reset cancellations preserve demo party, both confirm clear demo only; no external requests.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Standalone development-only demo, not authenticated production app. External requests intercepted and asserted zero."
+    },
+    {
+      "id": "central-seller-sync-details-01",
+      "suite": "central",
+      "module": "seller-sync-standalone",
+      "file": "seller-sync-details.spec.ts",
+      "spec": "e2e-central/seller-sync-details.spec.ts",
+      "title": "seller sync dialog scopes keep-local comparison and blocked review without automatic recovery",
+      "preconditions": "DEV-only actual dialog/component with synthetic recovery boundary and actual lottery CSS",
+      "expected": "Pending trigger safe scoped reason; Escape and Close no auto recovery; cancel keep-local no mutation, confirm exact DRAFT revision and row; blocked review keeps modal, successful exact row closes; posted target no overwrite option; device-local no server retry; unknown private error hidden.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic boundary only; real native/remote recovery acceptance separate."
+    },
+    {
+      "id": "central-demo-master-edit-01",
+      "suite": "central",
+      "module": "demo-legacy-master-edit",
+      "file": "demo-master-edit.spec.ts",
+      "spec": "e2e-central/demo-master-edit.spec.ts",
+      "title": "demo flag legacy masters edit and cancel with identical IDs, balances, and scoped item ledger",
+      "preconditions": "Isolated DEV-only VITE_KHATA_DEMO=true server, actual demo store, no external network",
+      "expected": "Cancel party and item edit without mutation, same IDs after confirmed rename and exact item code/unit/rate; ₹900 receivable retained, both stock list occurrences open scoped ledger and return; no external requests.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual in-memory demo flags only; no real financial data, signed-in production path or device proof."
+    },
+    {
+      "id": "central-expense-profile-standalone-01",
+      "suite": "central",
+      "module": "expense-profile-standalone",
+      "file": "expense-profile-standalone.spec.ts",
+      "spec": "e2e-central/expense-profile-standalone.spec.ts",
+      "title": "standalone expense profile category changes protect in-use identity and never post cash before payment",
+      "preconditions": "DEV-only standalone ExpenseProfiles with actual isolated in-memory demo store and zero external requests.",
+      "expected": "Category create/cancel, rename with stable ID, used-category disabled, double-confirm unused removal, profile exact category and amount, cancel draft, Back; no expense or cash posted before payment.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Demo store only; no real account or physical acceptance."
+    },
+    {
+      "id": "ledger-preview-budget-recurring-correction-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "isolated preview budget, monthly bill creation and correction protect cash and historical references",
+      "preconditions": "Compiled isolated Daily Ledger preview with fixed 2026-11-12 date and in-memory sample journal.",
+      "expected": "Cancelled custom budget not persisted, confirmed ₹123.45 plan, recurring day 31 and explicit one-time month issue, ₹100 payment reversed and corrected to ₹75, ₹775 remains owed and cash ₹1975, exact history ID.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Real product preview UI and sample store; no real customer, Android or production acceptance."
+    },
+    {
+      "id": "ledger-preview-loan-history-deletion-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "isolated preview related loan identity and date-locked deletion keep unchanged balances until confirmation",
+      "preconditions": "Compiled isolated Daily Ledger preview with fixed 2026-11-12 date and in-memory sample journal.",
+      "expected": "Nested Escape prevents accidental dismissal, cancelled person not added, saved person selected automatically, loan ₹45 moves balance to ₹2005, amount links exact person, date locked for deletion, cancel retains row and confirmed reversal restores ₹2050.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Real product preview UI and sample store; no real customer, Android or production acceptance."
+    },
+    {
+      "id": "ledger-preview-unpaid-bill-correction-01",
+      "suite": "ledger",
+      "module": "daily-ledger",
+      "file": "accounting.spec.ts",
+      "spec": "e2e-ledger/accounting.spec.ts",
+      "title": "isolated preview unpaid bill reversal and corrected bill preserve the cash wallet",
+      "preconditions": "Compiled isolated Daily Ledger preview with fixed 2026-11-12 date and in-memory sample journal.",
+      "expected": "Cancel reversal leaves original unpaid bill; confirmed off-wallet reversal then corrected ₹800 bill; no cash movement ₹2050 and no duplicate correction.",
+      "profiles": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "evidence": "ledger.json",
+      "dependency": "Real product preview UI and sample store; no real customer, Android or production acceptance."
+    },
+    {
+      "id": "central-dashboard-overview-read-recovery-01",
+      "suite": "central",
+      "module": "dashboard-and-ledger-read-recovery",
+      "file": "overview.spec.ts",
+      "spec": "e2e-central/overview.spec.ts",
+      "title": "signed-in dashboard and overview recover from failed scoped reads without writes",
+      "preconditions": "Ordinary signed-in app with isolated synthetic gateway and fixed 2026-10-29 date.",
+      "expected": "Dashboard load failure, exact retry; overview date changes fail then exact retry, failed overview Home, independent ledger list and selected party retries, exact scoped party ₹80, report shortcut. No write operations.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Synthetic gateway and actual UI; no live account or physical acceptance."
+    },
+    {
+      "id": "central-legacy-accounting-integrated-01",
+      "suite": "central",
+      "module": "legacy-accounting-nested",
+      "file": "legacy-accounting.spec.ts",
+      "spec": "e2e-central/legacy-accounting.spec.ts",
+      "title": "legacy Accounting nested inventory and expenses preserve locks, reload parent and save settings once",
+      "preconditions": "Actual DEV-only direct legacy Accounting with isolated synthetic gateway.",
+      "expected": "Ledger↔stock, item reviewed lock & cancel, explicit item create/readback, expense read retry, reviewed lock and exact ₹21.25 bank expense readback, parent report reloads, one Settings save and browser reload persists setting. No unrelated writes.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual legacy component; synthetic gateway only, not physical or live production acceptance."
+    },
+    {
+      "id": "central-owner-contact-rate-controls-01",
+      "suite": "central",
+      "module": "owner-misc-standalone",
+      "file": "owner-misc-controls.spec.ts",
+      "spec": "e2e-central/owner-misc-controls.spec.ts",
+      "title": "isolated owner contact selection and exact rates never dial or mutate real records",
+      "preconditions": "Actual DEV-only owner components with synthetic data/browser API and isolated read gateway.",
+      "expected": "Invalid number hides link, Abort preserves input, mock picker exact sanitized dial href intercepted without dialing; Lottery contact error and retry exact callback, no real contacts. Precise stored rate focus/blur and change produces ₹1151.63.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Standalone actual UI; synthetic contacts/share/print boundaries. No device dial, data, real sharing or physical acceptance."
+    },
+    {
+      "id": "central-party-ledger-print-share-recent-01",
+      "suite": "central",
+      "module": "owner-misc-standalone",
+      "file": "owner-misc-controls.spec.ts",
+      "spec": "e2e-central/owner-misc-controls.spec.ts",
+      "title": "isolated party ledger print share and recent bill read preserve exact scoped statement",
+      "preconditions": "Actual DEV-only owner components with synthetic data/browser API and isolated read gateway.",
+      "expected": "Actual PDF share capture and HTML print exact fixture party, ref and ₹1130; failed recent bill read retries and pages to active bill; exact scope, no write.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Standalone actual UI; synthetic contacts/share/print boundaries. No device dial, data, real sharing or physical acceptance."
+    },
+    {
+      "id": "central-daily-legacy-controls-01",
+      "suite": "central",
+      "module": "daily-legacy-standalone",
+      "file": "daily-legacy-controls.spec.ts",
+      "spec": "e2e-central/daily-legacy-controls.spec.ts",
+      "title": "isolated Daily Ledger category, Escape, refresh, report share and person history correction controls",
+      "preconditions": "DEV-only actual DailyLedger with synthetic in-memory sample store, fixed date and controlled category, refresh and report share boundaries.",
+      "expected": "Escape no save, stable category ID linked exact amount, failed refresh and same stored journal after explicit retry, report share failure/retry, person history edit/delete/cancel/back and exact wallet ₹1935. No external traffic.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual sample store control behavior; synthetic boundary, no real share or native acceptance."
+    },
+    {
+      "id": "central-profile-read-recovery-01",
+      "suite": "central",
+      "module": "owner-final-controls",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "profile reload recovers an unavailable read without changing central identity",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Actual signed-in synthetic account; failure then explicit Reload reads same ID and no write.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "central-production-read-recovery-01",
+      "suite": "central",
+      "module": "owner-final-controls",
+      "file": "production.spec.ts",
+      "spec": "e2e-central/production.spec.ts",
+      "title": "production report retry restores exact stock choices without posting",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Actual ordinary UI failure then retry exact stock choices; no posting.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "central-demo-workspace-report-corrections-01",
+      "suite": "central",
+      "module": "owner-final-controls",
+      "file": "demo-workspace-reports.spec.ts",
+      "spec": "e2e-central/demo-workspace-reports.spec.ts",
+      "title": "isolated legacy DemoWorkspace navigation and both report correction callbacks refresh original demo ledger",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Actual isolated demo inner nav (hidden in ordinary shell); both report entry point corrections, exact cancellation, ₹350→₹250→₹0, original reversals remain.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "smoke-guest-locked-actions-back-01",
+      "suite": "smoke",
+      "module": "owner-final-controls",
+      "file": "smoke.spec.ts",
+      "spec": "e2e/smoke.spec.ts",
+      "title": "guest shell back controls and all accounting action chips remain read-only",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Actual guest-only dev shell; both header Back routes and all four accounting action chips disabled; blank metrics. No login or data.",
+      "profiles": [
+        "chromium-mobile"
+      ],
+      "evidence": "smoke.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "central-native-identity-hint-google-recovery-01",
+      "suite": "central",
+      "module": "owner-final-controls",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "simulated Android identity hint failure offers reload and explicit login with guarded native Google chooser",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Actual useAccount invalid synthetic hint rejected before database; reload preserves hint, online sign-in available; mocked native chooser cancellation and fresh nonce; synthetic gateway rejection signs nobody in. No physical proof.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "central-lottery-module-customer-route-01",
+      "suite": "central",
+      "module": "owner-final-controls",
+      "file": "account.spec.ts",
+      "spec": "e2e-central/account.spec.ts",
+      "title": "signed-in Lottery module picker and header customer shortcut preserve existing actor",
+      "preconditions": "Isolated local browser with synthetic account, guest or demo state as stated.",
+      "expected": "Ordinary signed-in Lottery route, module picker Customer View and back then header Customer View; no write, synthetic actor retained.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
     }
   ]
 }

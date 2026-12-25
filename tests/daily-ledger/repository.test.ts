@@ -9,6 +9,7 @@ import fc from 'fast-check'
 import type { SqlitePort } from '../../src/local-db/sqlite-repository'
 import { createDailyLedgerDriveWorkflow } from '../../src/daily-ledger/drive-workflow'
 import { budgets } from '../../src/daily-ledger/budget'
+import { projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { exportDailyLedgerArchive, openDailyLedgerArchive, sha256 } from '../../src/daily-ledger/backup'
 import { financialBackupCodec, generateFinancialBackupKey } from '../../src/sync/financial-backup'
 import { today } from '../../src/accounting/model'
@@ -1229,4 +1230,36 @@ it('removes a whole household category atomically, restores all financial effect
   const other=await openDailyLedger(sqlite(join(directory,'other.db')),codec,crypto.randomUUID(),noop)
   await expect(other.removeHouseholdCategory(request)).rejects.toThrow('DAILY_CATEGORY_REMOVAL_STALE')
   expect(await other.list()).toEqual([])
+})
+
+
+it('persists stable Business master lifecycle through reopen, duplicate retry and authenticated backup restore', async () => {
+  directory = mkdtempSync(join(tmpdir(),'business-master-'))
+  const db = sqlite(join(directory,'ledger.db'))
+  const local = await openDailyLedger(db,codec,owner,noop)
+  const other = await openDailyLedger(db,codec,crypto.randomUUID(),noop)
+  const header = () => ({ ...base, id: crypto.randomUUID() })
+  const party = { ...header(), kind: 'businessParty', name: 'Original' } as const
+  const category = { ...header(), kind: 'businessCategory', direction: 'receive', name: 'Sales' } as const
+  const sale = { ...header(), kind: 'businessCash', direction: 'receive', partyId: party.id, categoryId: category.id, amountMinor: '9876' } as const
+  for (const command of [party,category,sale]) await local.save(command)
+  const rename = { ...header(), kind:'businessMasterChange', targetId:party.id, previousId:party.id, action:'rename', name:'Renamed' } as const
+  const retire = { ...header(), kind:'businessMasterChange', targetId:party.id, previousId:rename.id, action:'retire' } as const
+  await expect(other.save(rename)).rejects.toThrow('DAILY_BUSINESS_MASTER_CONFLICT')
+  expect((await local.save(rename)).postings).toEqual([])
+  expect(await local.save(rename)).toEqual(post(rename))
+  await expect(local.save({...retire,previousId:party.id})).rejects.toThrow('DAILY_BUSINESS_MASTER_CONFLICT')
+  await local.save(retire)
+  await expect(local.save({...sale,id:crypto.randomUUID()})).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  const reopened=await openDailyLedger(db,codec,owner,noop)
+  const entries=await reopened.list()
+  expect(entries).toHaveLength(5)
+  expect(projectBusinessRows(entries)[0]).toMatchObject({id:sale.id,name:'Renamed',minor:9876n})
+  expect(summarize(entries,date).balance.cash).toBe(9876n)
+  const key=generateFinancialBackupKey()
+  const bytes=await reopened.exportBackup(key)
+  const destination=await openDailyLedger(sqlite(),codec,owner,noop)
+  expect((await destination.restoreBackup(bytes,key)).inserted).toBe(5)
+  expect(await destination.list()).toEqual(entries)
+  expect((await destination.restoreBackup(bytes,key)).inserted).toBe(0)
 })

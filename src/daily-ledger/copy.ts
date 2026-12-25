@@ -3,6 +3,7 @@ import type { Language } from '../i18n'
 const labels = {
   businessParty: ['ব্যবসার পার্টি', 'व्यवसाय का पक्ष', 'Business party'],
   businessCategory: ['ব্যবসার বিভাগ', 'व्यवसाय श्रेणी', 'Business category'],
+  businessMasterChange: ['ব্যবসার নাম ও অবস্থা', 'व्यवसाय का नाम और स्थिति', 'Business master change'],
   businessCash: ['ব্যবসার লেনদেন', 'व्यवसाय का लेन-देन', 'Business transaction'],
   r3AddParty: ['পার্টি যোগ করুন', 'पार्टी जोड़ें', 'Add party'],
   r3AddSubcategory: ['সাব-ক্যাটাগরি যোগ করুন', 'उपश्रेणी जोड़ें', 'Add sub-category'],

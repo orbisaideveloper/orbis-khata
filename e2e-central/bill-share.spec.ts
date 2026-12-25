@@ -178,3 +178,63 @@ test('bill settings stay collapsed and export the selected Bengali invoice as a 
   await expect(page.getByRole('heading',{name:'At a glance'})).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('invoice row controls preserve date warehouse payment account and exact newly selected party',async({page})=>{
+ const actor={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
+ const company={id:'22222222-2222-4222-8222-222222222222',name:'Invoice fixture'}
+ const first={id:'33333333-3333-4333-8333-333333333333',company:company.id,name:'Original party',kind:'customer',phone:'',email:'',address:'',receivable:'0',payable:'0',credit_limit:null,credit_days:null,opening_amount:'0',opening_side:'none',opening_date:'',opening_account:'receivable'}
+ const item={id:'44444444-4444-4444-8444-444444444444',company:company.id,name:'Milk',unit:'litre',code:'',default_rate:'5000'}
+ const warehouses=[{id:'55555555-5555-4555-8555-555555555555',name:'Main'},{id:'66666666-6666-4666-8666-666666666666',name:'Depot'}]
+ let parties=[first];const masterWrites:Record<string,any>[]=[],bills:Record<string,any>[]=[],numbers:unknown[]=[],reads:unknown[]=[]
+ const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'}
+ await page.addInitScript(actor=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer:actor,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1','en')},actor)
+ await page.route('https://admin.example.test/**',r=>r.fulfill({headers,json:{version:'orbis.customer.v1',customer:actor}}))
+ await page.route('https://data.example.test/**',async r=>{
+  if(await emptyStatementRelay(r))return
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers})
+  const {operation,input}=r.request().postDataJSON();let data:unknown=null
+  if(operation==='companies')data=[company]
+  if(operation==='masters')data={parties,items:[item]}
+  if(operation==='report')data={balances:{},ledger_balances:{},parties,entries:[],count:0}
+  if(operation==='inventory-report'){reads.push(input);data={items:[item],warehouses,stocks:warehouses.map(w=>({item:item.id,warehouse:w.id,closing:'100000000'})),documents:[],count:0}}
+  if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:[],count:0}
+  if(operation==='party-balance')data='0'
+  if(operation==='party-save'){masterWrites.push(input);expect(input.company).toBe(company.id);parties=[...parties,input];data=input.id}
+  if(operation==='workspace'){
+   if(input.action==='settings')data=defaultSettings()
+   if(input.action==='number-preview'){numbers.push(input);data='9'}
+   if(input.action==='invoice-save'){bills.push(input.command);data={id:input.command.bill.id,reference:'9'}}
+  }
+  await r.fulfill({headers,json:{data}})
+ })
+ await page.goto('/');await page.getByRole('button',{name:/Khata Boi.*Open/}).click();await page.getByRole('button',{name:'Sale',exact:true}).click()
+ const invoice=page.locator('.invoice-page')
+ await expect(invoice.getByLabel('Bill number',{exact:true})).toHaveValue('9')
+ await invoice.getByRole('button',{name:/Add party/}).click();await page.getByLabel('Name',{exact:true}).fill('Cancelled party');await page.getByRole('button',{name:'Cancel',exact:true}).click()
+ expect(masterWrites).toEqual([]);await expect(invoice).toBeVisible()
+ await invoice.getByRole('button',{name:/Add party/}).click();await page.getByLabel('Name',{exact:true}).fill('New invoice party');await page.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(invoice.getByRole('combobox',{name:'Party',exact:true})).toHaveValue(masterWrites[0].id);expect(masterWrites).toHaveLength(1)
+ await invoice.locator('input[type=date]').fill('2026-10-22')
+ await expect.poll(()=>numbers.some(x=>(x as any).date==='2026-10-22')).toBe(true)
+ await expect.poll(()=>reads.some(x=>JSON.stringify(x)===JSON.stringify({company:company.id,from:'2026-10-22',to:'2026-10-22',offset:0}))).toBe(true)
+ await invoice.locator('label').filter({hasText:'Godown'}).locator('select').selectOption(warehouses[1].id)
+ await invoice.getByLabel('Item name 1',{exact:true}).selectOption(item.id);await invoice.getByLabel('Quantity 1',{exact:true}).fill('2');await invoice.getByLabel('Amount 1',{exact:true}).fill('125.50')
+ await expect(invoice.locator('.invoice-table tfoot')).toContainText('₹125.50')
+ await expect(invoice.getByRole('button',{name:'Remove 1',exact:true})).toBeDisabled()
+ await invoice.locator('.memo-add-row').click();await expect(invoice.locator('tbody tr')).toHaveCount(2)
+ page.once('dialog',d=>d.dismiss());await invoice.getByRole('button',{name:'Remove 2',exact:true}).click();await expect(invoice.locator('tbody tr')).toHaveCount(2)
+ const accept=async(d:import('@playwright/test').Dialog)=>{await d.accept()};page.on('dialog',accept);await invoice.getByRole('button',{name:'Remove 2',exact:true}).click();page.off('dialog',accept);await expect(invoice.locator('tbody tr')).toHaveCount(1)
+ await invoice.getByLabel('Received now',{exact:true}).fill('25.50');await invoice.locator('.bill-payment select').selectOption('bank')
+ await invoice.locator('.invoice-notes summary').click();await invoice.locator('.invoice-notes textarea').fill('Exact invoice note')
+ await expect(invoice.locator('.bill-payment')).toContainText('₹100.00')
+ await invoice.getByRole('button',{name:'Review bill',exact:true}).click();expect(bills).toEqual([])
+ await expect(page.locator('.bill-review')).toContainText('Exact invoice note')
+ await page.locator('.bill-review').getByRole('button',{name:'Back',exact:true}).click();expect(bills).toEqual([])
+ await page.getByRole('button',{name:'Sales invoice',exact:true}).click()
+ await expect(invoice).toBeVisible();await invoice.locator('.memo-back').click();expect(bills).toEqual([])
+ await page.reload();await page.getByRole('button',{name:'Sale',exact:true}).click()
+ await invoice.getByRole('combobox',{name:'Party',exact:true}).selectOption(masterWrites[0].id);await invoice.locator('input[type=date]').fill('2026-10-22');await invoice.locator('label').filter({hasText:'Godown'}).locator('select').selectOption(warehouses[1].id)
+ await invoice.getByLabel('Item name 1',{exact:true}).selectOption(item.id);await invoice.getByLabel('Quantity 1',{exact:true}).fill('2');await invoice.getByLabel('Amount 1',{exact:true}).fill('125.50');await invoice.getByLabel('Received now',{exact:true}).fill('25.50');await invoice.locator('.bill-payment select').selectOption('bank');await invoice.locator('.invoice-notes summary').click();await invoice.locator('.invoice-notes textarea').fill('Exact invoice note')
+ await invoice.getByRole('button',{name:'Review bill',exact:true}).click();await page.getByRole('button',{name:'Confirm & save',exact:true}).click();await expect(page.getByText('Bill saved.',{exact:true})).toBeVisible()
+ expect(bills).toHaveLength(1);expect(bills[0]).toMatchObject({paid:'2550',account:'bank',bill:{company:company.id,party:masterWrites[0].id,date:'2026-10-22',note:'Exact invoice note',lines:[{item:item.id,warehouse:warehouses[1].id,quantity:'2000000',rate:'6275'}]}})
+})

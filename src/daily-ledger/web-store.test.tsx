@@ -283,3 +283,21 @@ it('requires an explicit new capability before sending a bill correction to an o
   await expect(store.savePartyCorrection!(input)).resolves.toEqual(post(input.replacement))
   expect(request.mock.lastCall?.[0]).toMatchObject({action:'savePartyCorrection',...input})
 })
+
+it('negotiates Business master lifecycle without exposing writes on an older gateway', async () => {
+  const newer = { ...snapshotFlags, businessMasterLifecycle:true, through:'0', nextCursor:null, records:[] }
+  const request = vi.fn().mockResolvedValueOnce(newer)
+  const store=webLedgerStore(<T,>(input:unknown)=>request(input) as Promise<T>,true,true)
+  await store.list()
+  expect(store.businessMasterLifecycle).toBe(true)
+  expect(request.mock.calls[0][0]).toMatchObject({action:'list',businessMasterLifecycle:true,businessAccounts:true})
+  const older = vi.fn().mockRejectedValueOnce(new Error('DAILY_WEB_INPUT_INVALID')).mockResolvedValueOnce({...newer,businessMasterLifecycle:undefined})
+  const legacy=webLedgerStore(<T,>(input:unknown)=>older(input) as Promise<T>,true,true)
+  await legacy.list()
+  expect(legacy.businessMasterLifecycle).toBe(false)
+  expect(older.mock.calls[1][0]).not.toHaveProperty('businessMasterLifecycle')
+  const change={version:1 as const,kind:'businessMasterChange' as const,id:crypto.randomUUID(),targetId:crypto.randomUUID(),
+    previousId:crypto.randomUUID(),date:today(),note:'',action:'retire' as const}
+  await expect(legacy.save(change)).rejects.toThrow('DAILY_WEB_UPGRADE_REQUIRED')
+  expect(older).toHaveBeenCalledTimes(2)
+})

@@ -752,8 +752,8 @@
       "syncReason": "Isolated in-memory QA only, no protected storage or network access and no Sync v2 activation."
     },
     "src/daily-ledger/AndroidDailyLedger.tsx": {
-      "blob": "e316aa3f9bbec6c2ad5ad5d4137c8b5b16ff7173",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. One native runtime import; owner-scoped adapter calls are unchanged. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Wire native transaction with the same double confirmation and effective journal projection.",
+      "blob": "cdb3f23058e64e9ff568376252b30bcac7f76dba",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. One native runtime import; owner-scoped adapter calls are unchanged. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Wire native transaction with the same double confirmation and effective journal projection. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
@@ -763,7 +763,8 @@
         "central-daily-household-removal-sample",
         "central-daily-household-removal-sample-failure",
         "DB-17",
-        "central-daily-household-removal-commit"
+        "central-daily-household-removal-commit",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
@@ -773,10 +774,11 @@
         "src/daily-ledger/web-store.test.tsx",
         "src/daily-ledger/HouseholdCardActions.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/AndroidLedgerDrive.tsx": {
       "blob": "e803fe2dc6157584a73a7c05bd12b08bc5e6c941",
@@ -1084,8 +1086,8 @@
       "blob": "7bd273fde45382bf59e2980b685e0749d5b8733f"
     },
     "src/daily-ledger/WebDailyLedger.tsx": {
-      "blob": "2352cb928415c237bdfef86fd15e07527cb3008a",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Wire authenticated dedicated removal flow and reset review state on owner change.",
+      "blob": "22fa9588756537984489dda1a489c9ce81efb69f",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Wire authenticated dedicated removal flow and reset review state on owner change. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
@@ -1093,7 +1095,8 @@
         "central-daily-household-removal-sample",
         "central-daily-household-removal-sample-failure",
         "DB-17",
-        "central-daily-household-removal-commit"
+        "central-daily-household-removal-commit",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
@@ -1101,14 +1104,16 @@
         "src/daily-ledger/BusinessEntryForm.test.tsx",
         "src/daily-ledger/HouseholdCardActions.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/web-store.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/DailyLedger.tsx": {
-      "blob": "29cf799ad1525ff0769efd792580e8f6bba7c415",
-      "behavior": "Today receive and pay open the same protected R3 quick forms; non-R3 entry path is kept.",
+      "blob": "a66e6c794dadfd7e8fd3a974d60e55cb05b56b2a",
+      "behavior": "Today receive and pay open the same protected R3 quick forms; non-R3 entry path is kept. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
@@ -1137,7 +1142,8 @@
         "central-daily-household-card-guard",
         "central-daily-household-removal-sample",
         "central-daily-household-removal-sample-failure",
-        "central-daily-household-removal-commit"
+        "central-daily-household-removal-commit",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "src/daily-ledger/DailyLedgerShell.test.tsx",
@@ -1155,11 +1161,12 @@
         "src/daily-ledger/budget.test.ts",
         "src/daily-ledger/HouseholdCardActions.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Existing read-side UI projections and browser display preference only; journal writes, records, exports' financial contents, backup and Sync V2 are unchanged.",
-      "reuse": "Existing entry, payment, receipt and household removal tests assert exact dialog flow, warning, stored commands and projected totals after factoring rendering and review."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF.",
+      "reuse": "Existing entry, payment, receipt and household removal tests assert exact dialog flow, warning, stored commands and projected totals after factoring rendering and review.; current lifecycle regression independently extends stable-ID and zero-posting coverage."
     },
     "src/daily-ledger/HouseholdPanel.tsx": {
       "blob": "a87c53ea99bb9815fe1c831c31ecc81a36d4b7a8",
@@ -1607,19 +1614,23 @@
       "syncReason": "Read-only public PDFs and explicit device-local tutorial consent only; financial records, AUTH, backup, offline accounting and Sync v2 activation remain unchanged."
     },
     "src/daily-ledger/BusinessEntryForm.tsx": {
-      "blob": "a93e1c7f77d760da67abd88f0ad3e93cff933359",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "6bfdb568a25c63d2873adb5657a58d8db4a0ef8a",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx"
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/web-store.test.tsx",
+        "tests/daily-ledger/repository.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/backup.ts": {
       "blob": "b43396257d352c570a2a5ae2644720b83766446d",
@@ -1639,33 +1650,42 @@
       "reuse": "Existing archive and native repository tests assert valid v1/v2/v3 compatibility, malformed archive rejection, and exact restored commands."
     },
     "src/daily-ledger/business-accounts.ts": {
-      "blob": "99db040f8734a5a683b8ac50e2d0bfc64e4b7ce5",
-      "behavior": "Verify terminal no-write status against the exact owner journal; preserve existing Business Accounts accounting and preview isolation.",
+      "blob": "4f1a9407136e401978ddff30589436a99eabd56e",
+      "behavior": "Verify terminal no-write status against the exact owner journal; preserve existing Business Accounts accounting and preview isolation. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/DailyLedgerShell.test.tsx"
+        "src/daily-ledger/DailyLedgerShell.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/web-store.test.tsx",
+        "tests/daily-ledger/repository.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "No new Sync or journal behavior; receipt existence is read from existing owner data."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/business-copy.ts": {
-      "blob": "c5ffead34e121f6eff0772d83b7676115279ffe6",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format.",
+      "blob": "f46edb52079d31d3078711bbc0595321c17a9c8d",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx"
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/web-store.test.tsx",
+        "tests/daily-ledger/repository.test.ts"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/business-entry.css": {
       "behavior": "Keep the exact V1 direction spacing on the native fieldset so the mobile Save control remains above the fixed shortcuts.",
@@ -1680,8 +1700,8 @@
       "blob": "73f2b86b04336ce3795f413aba50d4b04ff6bdd8"
     },
     "src/daily-ledger/copy.ts": {
-      "blob": "572cb092467aef1c55a620c84545fab49bf0eb9f",
-      "behavior": "Localize the authorized Add party/category-child controls and conditional subcategory line; no financial format changes. Provide budget group, period and drilldown labels in three languages. Budget overview provides independent select/spent details and payment entry; actual saved obligations and existing journal writer give exact month plans, no posting for bill setup and one posting for payment. Food-only four optional expense types remain within the existing one monthly Food allocation. The canonical expense command and label/reversal projections are reused. Description may be blank. The EMI card shows full selected-month scheduled instalments separately from actual spending. R3 budget views classify existing EMI bill payments and reversals solely in EMI by bill type; aggregate totals and stored categories do not change. Reuse existing fully scoped A4 and bill payment paths. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Only verified bill-link and posting disagreements show a tri-language review notice; allocation shortfall opens the existing budget form without writing. Budget Date range filters actual amounts and shared statements inclusively without allocating; Reports monthly and yearly separate EMI while preserving combined expenses. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Dedicated Today statement with locale date, responsive view and day-only export; general History remains separate. Restore the six canonical daily totals, use a four-column phone table with inline name and a separate wide name column, and render day sums and closing as distinct table rows for Today without changing other exports. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Label the optional historical balance date in all three languages. Name the Education fee and extra-expense buttons without changing existing global spend text. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Localized journal marker and approved V23 labels.",
+      "blob": "6397759b7415ee7d1b91adac7abcdcdbf9896d8f",
+      "behavior": "Localize the authorized Add party/category-child controls and conditional subcategory line; no financial format changes. Provide budget group, period and drilldown labels in three languages. Budget overview provides independent select/spent details and payment entry; actual saved obligations and existing journal writer give exact month plans, no posting for bill setup and one posting for payment. Food-only four optional expense types remain within the existing one monthly Food allocation. The canonical expense command and label/reversal projections are reused. Description may be blank. The EMI card shows full selected-month scheduled instalments separately from actual spending. R3 budget views classify existing EMI bill payments and reversals solely in EMI by bill type; aggregate totals and stored categories do not change. Reuse existing fully scoped A4 and bill payment paths. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Only verified bill-link and posting disagreements show a tri-language review notice; allocation shortfall opens the existing budget form without writing. Budget Date range filters actual amounts and shared statements inclusively without allocating; Reports monthly and yearly separate EMI while preserving combined expenses. Read-only Budget/Reports date range uses aligned date fields, category-only phone totals, detail on wide display and the shared five-column A4 statement; normal month workflows remain unchanged. Dedicated Today statement with locale date, responsive view and day-only export; general History remains separate. Restore the six canonical daily totals, use a four-column phone table with inline name and a separate wide name column, and render day sums and closing as distinct table rows for Today without changing other exports. Scope wide responsive layout and flat document summary to Today; present existing category references in the day-only download without any posting or storage changes. Non-cumulative paging controls leave selected-period totals and complete export data unchanged. Today, History and Budget/Reports slices remain read-only. Label the optional historical balance date in all three languages. Name the Education fee and extra-expense buttons without changing existing global spend text. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Localized journal marker and approved V23 labels. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-shell-01",
         "central-daily-shell-02",
@@ -1701,7 +1721,10 @@
         "central-daily-household-card-guard",
         "central-daily-household-removal-sample",
         "central-daily-household-removal-sample-failure",
-        "central-daily-household-removal-commit"
+        "central-daily-household-removal-commit",
+        "central-daily-business-master-lifecycle",
+        "central-daily-business-v1-write",
+        "DB-13"
       ],
       "tests": [
         "src/daily-ledger/DailyLedger.test.tsx",
@@ -1714,10 +1737,12 @@
         "src/daily-ledger/budget.test.ts",
         "src/daily-ledger/HouseholdCardActions.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/household.ts": {
       "blob": "28d3dfff5f8cbbe1abe8f48f3f649b1677fafe8e",
@@ -1733,45 +1758,51 @@
       "syncReason": "New personal_ledger command kinds and v1 child IDs need explicit future frozen-writer/receipt/feed codec mapping; Sync v2 remains paused/OFF."
     },
     "src/daily-ledger/journal.ts": {
-      "blob": "213bc23aab49be48aab7b1cc9c8f7964cb6ffb4a",
-      "behavior": "Additive canonical journal kinds; cash pairs and deterministic child IDs, zero edits use no postings. Scope displayed Income without changing canonical commands, persisted postings, wallet totals or default ledger behavior. Reversals referring to business commands are likewise excluded only from Income. Validate bounded immutable category removal marker with no financial postings.",
+      "blob": "ca1ee739b8f34bc21bc5091e194723631f1067d6",
+      "behavior": "Additive canonical journal kinds; cash pairs and deterministic child IDs, zero edits use no postings. Scope displayed Income without changing canonical commands, persisted postings, wallet totals or default ledger behavior. Reversals referring to business commands are likewise excluded only from Income. Validate bounded immutable category removal marker with no financial postings. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "DB-13",
         "central-daily-business-v1-write",
         "DB-16",
         "central-daily-household-removal-commit",
-        "DB-17"
+        "DB-17",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "src/daily-ledger/business-accounts.test.ts",
         "tests/daily-ledger/repository.test.ts",
         "src/daily-ledger/journal.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/web-store.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport.",
-      "reuse": "Existing journal and storage tests assert normalized marker commands, strict ID order, immutable postings and deletion parity."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF.",
+      "reuse": "Existing journal and storage tests assert normalized marker commands, strict ID order, immutable postings and deletion parity.; current lifecycle regression independently extends stable-ID and zero-posting coverage."
     },
     "src/daily-ledger/ledger-store.ts": {
-      "blob": "6a6c59da9f9f8024dc707613d0dba2894f3a29e1",
-      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Optional explicit capability; unsupported storage cannot offer destructive confirmation.",
+      "blob": "5767402d038130a2ab0e3e6822f66b074f7daec4",
+      "behavior": "Retain owner-scoped business posting identity until authoritative receipt recovery; preserve existing journal, balances and archive format. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Optional explicit capability; unsupported storage cannot offer destructive confirmation. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "central-daily-business-v1-write",
         "DB-13",
         "central-daily-bill-edit-r3",
         "DB-18",
         "central-daily-household-removal-commit",
-        "DB-17"
+        "DB-17",
+        "central-daily-business-master-lifecycle"
       ],
       "tests": [
         "tests/omair/financial-recovery-observation.test.ts",
         "src/daily-ledger/browser-business-intents.test.ts",
         "src/daily-ledger/BusinessEntryForm.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/web-store.test.tsx"
       ],
-      "syncImpact": "NONE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/party-correction.ts": {
       "blob": "038fbb017653f9d478e9a0e198761b6273b3bd86",
@@ -1808,64 +1839,74 @@
       "reuse": "Existing SQLite tests assert transaction rollback, replay, stale rejection and unaffected records."
     },
     "src/daily-ledger/server-service.ts": {
-      "blob": "a1195fa88d4c626e31b0b0ccad3bf7b072e89868",
-      "behavior": "Validate authenticated owner references and reject stale readers before exposing new kinds. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Explicit capability and owner-locked marker route; outdated readers are rejected rather than offered incorrect totals. Generic marker admission blocked.",
+      "blob": "735f04bb66339c6e82ae125b0623f3197dd9190b",
+      "behavior": "Validate authenticated owner references and reject stale readers before exposing new kinds. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Explicit capability and owner-locked marker route; outdated readers are rejected rather than offered incorrect totals. Generic marker admission blocked. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "DB-13",
         "central-daily-bill-edit-r3",
         "DB-18",
         "central-daily-household-removal-commit",
         "DB-17",
-        "DB-19"
+        "DB-19",
+        "central-daily-business-master-lifecycle",
+        "central-daily-business-v1-write"
       ],
       "tests": [
         "src/daily-ledger/web-store.test.tsx",
         "src/daily-ledger/business-accounts.test.ts",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/web-contract.ts": {
-      "blob": "80328e7f6412e885c48501842891f55e9038d514",
-      "behavior": "Capability-negotiated read contract protects existing unfrozen browser clients. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Opt-in list negotiation avoids incorrect totals in older consumers; validate exact request and marker receipt.",
+      "blob": "01b15139f8a85311cf06d625b65364e42f88381a",
+      "behavior": "Capability-negotiated read contract protects existing unfrozen browser clients. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Opt-in list negotiation avoids incorrect totals in older consumers; validate exact request and marker receipt. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "DB-13",
         "central-daily-bill-edit-r3",
         "DB-18",
         "central-daily-household-removal-commit",
         "DB-17",
-        "DB-19"
+        "DB-19",
+        "central-daily-business-master-lifecycle",
+        "central-daily-business-v1-write"
       ],
       "tests": [
         "src/daily-ledger/web-store.test.tsx",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF."
     },
     "src/daily-ledger/web-store.ts": {
-      "blob": "c85198d0454e3d7e78d72f6ea0e291b43cd75629",
-      "behavior": "Preserve the previous gateway compatibility fallback and rethrow unexpected errors with the standard catch binding. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Dispatch dedicated marker operation only with capability; refresh complete owner history for review and negotiate legacy read support.",
+      "blob": "5c371af3f70f68449308def6fb03da6599007873",
+      "behavior": "Preserve the previous gateway compatibility fallback and rethrow unexpected errors with the standard catch binding. Unpaid manual Monthly bills can correct amount and due date only, using the existing owner-scoped atomic reversal/replacement, version 1 command shapes and no cash postings. Paid or recurring bills are not edited. Explicit web feature advertisement protects older gateways. New A4 reflects the confirmed latest bill. Dispatch dedicated marker operation only with capability; refresh complete owner history for review and negotiate legacy read support. Master lifecycle: stable-ID append-only rename/retire with exact prior revision, no financial postings, retired references only for historical correction, safe capability negotiation and owner-scope.",
       "scenarios": [
         "DB-13",
         "central-daily-bill-edit-r3",
         "DB-18",
         "central-daily-household-removal-commit",
         "DB-17",
-        "DB-19"
+        "DB-19",
+        "central-daily-business-master-lifecycle",
+        "central-daily-business-v1-write"
       ],
       "tests": [
         "src/daily-ledger/web-store.test.tsx",
         "src/daily-ledger/business-accounts.test.ts",
         "tests/daily-ledger/repository.test.ts",
-        "tests/daily-ledger/web-postgres.test.ts"
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/BusinessEntryForm.test.tsx"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Daily Ledger owner-scoped journal compatibility only; no Sync V2 activation or change to its transport.",
-      "reuse": "Existing Web store and PostgreSQL tests assert history pagination, capability fallback, write guards and exact receipt validation."
+      "syncImpact": "INTEGRATION REQUIRED",
+      "syncReason": "New nonfinancial command needs future Sync v2 protocol review. Existing owner ledger storage preserved; Sync v2 OFF.",
+      "reuse": "Existing Web store and PostgreSQL tests assert history pagination, capability fallback, write guards and exact receipt validation.; current lifecycle regression independently extends stable-ID and zero-posting coverage."
     },
     "vite.daily-ledger-preview.config.ts": {
       "behavior": "Allow only explicitly reviewed Daily Ledger UI and pure calculation modules required by the standalone sample-data preview. Preserve the production auth/repository exclusion, connect-src none, and preview-worker cache scope. Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Keep the isolated preview build with the shared removal projection import and exact read-only ReportOverview source; leave other modules blocked.",
@@ -3723,7 +3764,7 @@
       "reuse": "Host tests cover exact legacy input and scope/digest, encrypted storage contract restart, same operation ID retry and confirmed suppression; existing seller posting/accounting/receipt assertions retained. Physical acceptance pending."
     },
     "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java": {
-      "behavior": "Ordinary non-debuggable distribution retains Play update UI; adb debug candidate and separate QA package never initialize the Play update manager. Native Back dispatch is unchanged.",
+      "behavior": "Ordinary distribution eligibility unchanged; explicit foreground/generation, one-hour offer/install deferrals and install lock with failure recovery.",
       "scenarios": [
         "central-account-08",
         "central-bill-share-01"
@@ -3731,12 +3772,13 @@
       "tests": [
         "src/auth/AccountForm.test.tsx",
         "src/quality-centre/QualityCentreEntry.test.tsx",
-        "src/native/open-document.test.ts"
+        "src/native/open-document.test.ts",
+        "tests/native/play-update-contract.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Debug-only presentation isolation; no ledger or transport, database, auth, backup or Sync V2 change.",
-      "reuse": "Existing tests exercise real Back event contract and native document path; new Java policy 5 cases and instrumentation initialization assertion are separately registered. No physical Android success inferred.",
-      "blob": "5eb699c7ae212eb567d2f939744ad1e50bc32343"
+      "syncReason": "Native-only prompt/update handling; no financial state, data access, migration or Sync v2 operation.",
+      "reuse": "Host Java checks execute real policy; Android JUnit shares the same assertions, instrumentation maps actual dialog controller with official fake, and the TS executable verifies factory/eligibility isolation and existing CI wiring. No live Play acceptance claimed. Existing real Back event contract and native document assertions remain mapped without change.",
+      "blob": "aebbd1ba36e453a1cc5cef1f1f960c7049c83627"
     },
     "src/lottery/day-correction.ts": {
       "blob": "9db96adcfe17f697b7e9cdaf7dcb7f19c480ff50",
@@ -3799,6 +3841,17 @@
       "syncImpact": "COMPATIBLE",
       "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
       "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained. CP36 tests additionally verify unsaved browser unload, invalid payment, native accessible status, exact day acknowledgment and deterministic failure/invalid UUID; existing cross-owner, rollback, settlement, chronological later-spend and native persistence tests retained."
+    },
+    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java": {
+      "behavior": "Inject official update interface and monotonic clock for isolated Android instrumentation; production constructor still real Play factory, lifecycle and explicit consent. Failed installation/download clears lock for later retry. Late failure replaces stale prompt without duplicating a visible retry.",
+      "scenarios": [],
+      "tests": [
+        "tests/native/play-update-contract.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Native-only prompt/update handling; no financial state, data access, migration or Sync v2 operation.",
+      "reuse": "Host Java checks execute real policy; Android JUnit shares the same assertions, instrumentation maps actual dialog controller with official fake, and the TS executable verifies factory/eligibility isolation and existing CI wiring. No live Play acceptance claimed.",
+      "blob": "679926b05225a36866b0b3d2341e01c3ae4ddd42"
     }
   }
 }

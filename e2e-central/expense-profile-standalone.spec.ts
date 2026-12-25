@@ -1,0 +1,42 @@
+import {expect,test} from '@playwright/test'
+test('standalone expense profile category changes protect in-use identity and never post cash before payment',async({page})=>{
+ const external:string[]=[]
+ await page.route(/https?:\/\/(?!127\.0\.0\.1:4190)/,route=>{external.push(route.request().url());return route.abort()})
+ await page.goto('http://127.0.0.1:4190/e2e-central/fixtures/expense-profile-standalone.html')
+ const region=page.getByRole('region',{name:'Salary and bills'}),manage=region.locator('details').filter({hasText:'Manage categories'})
+ const newCategory=region.getByRole('button',{name:'＋ Category',exact:true}),newProfile=region.getByRole('button',{name:'＋ Profile',exact:true})
+ const snapshot=()=>page.evaluate(async()=>{
+  const path='/src/demo/store.ts';const store=await import(path),company='11111111-1111-4111-8111-111111111111'
+  return {state:await store.demoRequest('expense-profiles',{company,action:'list'}),ledger:await store.demoRequest('expense-report',{company,from:'2026-01-01',to:'2026-12-31',offset:0})}
+ })
+ await expect(newProfile).toBeDisabled()
+ page.once('dialog',d=>d.dismiss());await newCategory.click();expect((await snapshot()).state.categories).toEqual([])
+ page.once('dialog',d=>d.accept('Salary'));await newCategory.click();await expect(newProfile).toBeEnabled()
+ page.once('dialog',d=>d.accept('Utilities'));await newCategory.click();await manage.locator('summary').click()
+ await expect(manage.getByText('Utilities',{exact:true})).toBeVisible()
+ const before=await snapshot(),utilities=before.state.categories.find((c:{name:string})=>c.name==='Utilities')
+ const row=manage.locator('.expense-profile-summary').filter({hasText:'Utilities'})
+ page.once('dialog',d=>d.dismiss());await row.getByRole('button',{name:'Edit'}).click();expect(await snapshot()).toEqual(before)
+ page.once('dialog',d=>d.accept('Power'));await row.getByRole('button',{name:'Edit'}).click();await expect(page.getByTestId('profile-revision')).toHaveText('3');await manage.locator('summary').click();await expect(manage.getByText('Power',{exact:true})).toBeVisible()
+ expect((await snapshot()).state.categories.find((c:{name:string})=>c.name==='Power').id).toBe(utilities.id)
+ await newProfile.click()
+ await region.getByLabel('Profile name').fill('Cancelled worker')
+ await region.getByLabel('Profile category').selectOption(utilities.id)
+ await region.getByRole('button',{name:'Cancel',exact:true}).click()
+ expect((await snapshot()).state.profiles).toEqual([])
+ await newProfile.click();await region.getByLabel('Profile name').fill('Power account');await region.getByLabel('Profile category').selectOption(utilities.id);await region.getByLabel('Profile amount').fill('125.50')
+ await region.getByRole('button',{name:'Save',exact:true}).click();await expect(region.getByRole('button',{name:/Power account/})).toBeVisible()
+ const saved=await snapshot()
+ expect(saved.state.profiles).toEqual([expect.objectContaining({name:'Power account',categoryId:utilities.id,schedule:expect.objectContaining({amount:'12550'})})])
+ expect(saved.ledger).toEqual(before.ledger)
+ await manage.locator('summary').click();await expect(manage.getByRole('button',{name:'Remove Power'})).toBeDisabled()
+ const remove=manage.getByRole('button',{name:'Remove Salary'})
+ let confirms=0;const secondCancel=async(d:import('@playwright/test').Dialog)=>{if(++confirms===1)await d.accept();else await d.dismiss()}
+ page.on('dialog',secondCancel);await remove.click();page.off('dialog',secondCancel);expect(confirms).toBe(2);expect(await snapshot()).toEqual(saved)
+ const accept=async(d:import('@playwright/test').Dialog)=>{await d.accept()};page.on('dialog',accept);await remove.click();page.off('dialog',accept)
+ await expect(page.getByTestId('profile-revision')).toHaveText('5');await manage.locator('summary').click();await expect(remove).toHaveCount(0)
+ const after=await snapshot();expect(after.state.categories).toEqual([{id:utilities.id,name:'Power'}]);expect(after.state.profiles).toEqual(saved.state.profiles);expect(after.ledger).toEqual(before.ledger)
+ await expect(page.getByTestId('profile-lock')).toHaveText('false')
+ await region.getByRole('button',{name:'← Back',exact:true}).click();await expect(page.getByRole('heading',{name:'Returned to account list'})).toBeVisible()
+ expect(await snapshot()).toEqual(after);expect(external).toEqual([])
+})

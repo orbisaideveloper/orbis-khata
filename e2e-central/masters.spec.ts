@@ -144,3 +144,83 @@ test('item removal requires both confirmations and persists only the exact delet
  await openItems()
  await expect(remove).toHaveCount(0);expect(deletes).toHaveLength(1)
 })
+
+test('company management retries scoped creation and confirms retirement and restoration without ledger writes',async({page})=>{
+ const actor={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
+ const first={id:'22222222-2222-4222-8222-222222222222',name:'Original fixture'}
+ const second={id:'77777777-7777-4777-8777-777777777777',name:'Other fixture'}
+ let companies=[first,second],retired:{id:string;name:string;purge_after:string}[]=[]
+ let failCompanies=false,failCreate=true,failRestore=true
+ const creations:unknown[]=[],mutations:unknown[]=[],ledgerWrites:unknown[]=[]
+ const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'}
+ await page.addInitScript(({actor})=>{localStorage.setItem('orbis.central.customer.v1',JSON.stringify({version:1,customer:actor,accessToken:'test.access',refreshToken:'test.refresh',expiresAt:Date.now()+3600000}));localStorage.setItem('orbis-khata-ui-language-v1','en')},{actor})
+ await page.route('https://admin.example.test/**',route=>route.fulfill({headers,json:{version:'orbis.customer.v1',customer:actor}}))
+ await page.route('https://data.example.test/**',async route=>{
+  if(await emptyStatementRelay(route))return
+  if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return}
+  const {operation,input}=route.request().postDataJSON();let data:unknown=null
+  if(operation==='companies'){
+   if(failCompanies){failCompanies=false;return route.fulfill({status:503,headers,json:{code:'OFFLINE'}})}
+   data=companies
+  }else if(operation==='retired-companies')data=retired
+  else if(operation==='masters')data={parties:[],items:[]}
+  else if(operation==='report')data={balances:{},ledger_balances:{},parties:[],entries:[],count:0,as_of:'2026-10-26'}
+  else if(operation==='inventory-report')data={items:[],warehouses:[],stocks:[],documents:[],count:0}
+  else if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:[],count:0}
+  else if(operation==='create'){
+   creations.push(input);expect(input.table).toBe('khata_companies');expect(input.row.owner_id).toBeUndefined()
+   if(failCreate){failCreate=false;return route.fulfill({status:503,headers,json:{code:'OFFLINE'}})}
+   data={id:input.row.id,name:input.row.name};companies.push(data as typeof first)
+  }else if(operation==='workspace'){
+   if(input.action==='settings')data={accounts:[{id:'cash',name:'Cash',kind:'cash',channel:'',active:true},{id:'bank',name:'Bank',kind:'bank',channel:'',active:true}],numbering:{sale:'S-',purchase:'P-',expense:'E-'},next:{sale:'1',purchase:'1',expense:'1'}}
+   if(input.action==='accounts')data=[]
+   if(input.action==='retire'){
+    mutations.push(input);const row=companies.find(c=>c.id===input.company);expect(row?.name).toBe(input.name)
+    retired.push({...row!,purge_after:'2027-01-25'});companies=companies.filter(c=>c.id!==input.company);data={ok:true}
+   }
+   if(input.action==='restore'){
+    mutations.push(input);if(failRestore){failRestore=false;return route.fulfill({status:503,headers,json:{code:'OFFLINE'}})}
+    const row=retired.find(c=>c.id===input.company);expect(row?.name).toBe(input.name);companies.push({id:row!.id,name:row!.name});retired=retired.filter(c=>c.id!==input.company);data={ok:true}
+   }
+  }else if(/post|save|delete|payment/.test(operation))ledgerWrites.push({operation,input})
+  await route.fulfill({headers,json:{data}})
+ })
+ await page.goto('/');await page.getByRole('button',{name:/Khata Boi.*Open/}).click()
+ await expect(page.getByRole('heading',{name:'At a glance'})).toBeVisible()
+ failCompanies=true
+ await page.getByRole('button',{name:/Create \/ switch company/}).click()
+ await expect(page.getByText('Could not load the books. Check your connection and retry.')).toBeVisible()
+ await page.getByRole('button',{name:'Retry',exact:true}).click()
+ const selector=page.getByRole('combobox',{name:'Company',exact:true})
+ await expect(selector).toHaveValue(first.id)
+ await selector.selectOption(second.id);await expect(selector).toHaveValue(second.id)
+ const add=page.getByRole('button',{name:/New company/})
+ await add.click()
+ await page.getByLabel('Company name',{exact:true}).fill('Cancelled fixture')
+ await page.getByRole('button',{name:'Cancel',exact:true}).click()
+ expect(creations).toEqual([])
+ await add.click();await page.getByLabel('Company name',{exact:true}).fill(' Third fixture ')
+ await page.getByRole('button',{name:'Create',exact:true}).click()
+ await expect(page.getByLabel('Company name',{exact:true})).toBeDisabled()
+ await page.getByRole('button',{name:'Retry',exact:true}).click()
+ await expect(selector).toContainText('Third fixture');expect(creations).toHaveLength(2);expect(creations[0]).toEqual(creations[1])
+ const third=companies.find(c=>c.name==='Third fixture')!;await expect(selector).toHaveValue(third.id)
+ await page.getByLabel('More options').click();await page.locator('.workspace-menu-panel').getByRole('button',{name:'Settings',exact:true}).click()
+ await page.getByText('Company management',{exact:true}).click()
+ const remove=page.getByRole('button',{name:'Delete company',exact:true})
+ const handle=(name:string)=>async(d:import('@playwright/test').Dialog)=>{if(d.type()==='prompt')await d.accept(name);else await d.accept()}
+ const wrong=handle('Wrong name');page.on('dialog',wrong);await remove.click();page.off('dialog',wrong);expect(mutations).toEqual([])
+ const right=handle('Third fixture');page.on('dialog',right);await remove.click();page.off('dialog',right)
+ await expect.poll(()=>mutations).toEqual([{company:third.id,action:'retire',name:third.name}])
+ await page.reload()
+ await expect(page.getByRole('heading',{name:'At a glance'})).toBeVisible()
+ await page.getByRole('button',{name:/Create \/ switch company/}).click()
+ await page.getByText('Deleted companies',{exact:true}).click()
+ await expect(page.getByText('2027-01-25',{exact:true})).toBeVisible()
+ const restore=page.getByRole('button',{name:'Restore',exact:true})
+ page.once('dialog',d=>d.dismiss());await restore.click();expect(mutations).toHaveLength(1)
+ page.once('dialog',d=>d.accept());await restore.click();await expect(page.getByText('Restore failed',{exact:true})).toBeVisible()
+ page.once('dialog',d=>d.accept());await restore.click()
+ await expect(selector).toContainText('Third fixture');expect(mutations).toEqual([{company:third.id,action:'retire',name:third.name},{company:third.id,action:'restore',name:third.name},{company:third.id,action:'restore',name:third.name}])
+ expect(companies).toEqual([first,second,third]);expect(retired).toEqual([]);expect(ledgerWrites).toEqual([])
+})

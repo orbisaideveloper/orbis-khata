@@ -22,7 +22,17 @@
     "scripts/oqe/qa-fixtures/relay.ts",
     "scripts/oqe/upgrade-matrix.mjs",
     "scripts/oqe/host-populated-upgrade.mjs",
-    "e2e-central/fixtures/owner-day-correction.tsx"
+    "e2e-central/fixtures/owner-day-correction.tsx",
+    "e2e-central/fixtures/daily-legacy-controls.tsx",
+    "e2e-central/fixtures/demo-master-edit.tsx",
+    "e2e-central/fixtures/demo-shell.tsx",
+    "e2e-central/fixtures/demo-workspace-reports.tsx",
+    "e2e-central/fixtures/expense-profile-standalone.tsx",
+    "e2e-central/fixtures/legacy-accounting.tsx",
+    "e2e-central/fixtures/legacy-expense-invoice.tsx",
+    "e2e-central/fixtures/legacy-inventory.tsx",
+    "e2e-central/fixtures/owner-misc-controls.tsx",
+    "e2e-central/fixtures/seller-sync-details.tsx"
   ],
   "playwright": {
     "config": [

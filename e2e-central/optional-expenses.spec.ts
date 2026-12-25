@@ -6,7 +6,7 @@ import {translations} from '../src/i18n';
 import {inLanguage} from '../src/localize';
 for(const language of ['en','bn','hi'] as const)test(`one-row optional expense schedule and real payments (${language})`,async({page})=>{
  const l=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en),day='2026-11-30',company={id:'22222222-2222-4222-8222-222222222222',name:'Schedule fixture'},customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
- let state=emptyProfiles(),journal:Record<string,unknown>[]=[],accept=true,confirmations:number|null=null;
+ let state=emptyProfiles(),journal:Record<string,unknown>[]=[],accept=true,confirmations:number|null=null,failList=false,failMutation=false;
  const mutations:ProfileCommand[]=[];
  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'};
  await page.clock.setFixedTime(new Date(day+'T10:00:00Z'));page.on('dialog',async dialog=>{if(accept&&(confirmations===null||confirmations-- > 0))await dialog.accept();else await dialog.dismiss();});
@@ -21,7 +21,12 @@ for(const language of ['en','bn','hi'] as const)test(`one-row optional expense s
   if(operation==='report')data={parties:[],entries:[],balances:{},ledger_balances:{},count:0,as_of:day};
   if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:journal.map(row=>({...row,effective_date:row.date,parent_id:null,reverses_id:null,reversed:false})),count:journal.length};
   if(operation==='inventory-report')data={items:[],warehouses:[],stocks:[],documents:[],count:0};if(operation==='workspace'&&input.action==='settings')data=defaultSettings();
-  if(operation==='expense-profiles'){expect(input.company).toBe(company.id);expect(profileCommand(input)).toBe(true);if(input.action!=='list')mutations.push(input);state=await runProfiles(state,input as ProfileCommand,async row=>{journal.push(row);});data=state;}
+  if(operation==='expense-profiles'){
+   expect(input.company).toBe(company.id);expect(profileCommand(input)).toBe(true);
+   if(input.action==='list'&&failList){failList=false;return route.abort('failed');}
+   if(input.action!=='list'){mutations.push(input);if(failMutation){failMutation=false;return route.abort('failed');}}
+   state=await runProfiles(state,input as ProfileCommand,async row=>{journal.push(row);});data=state;
+  }
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();
@@ -109,4 +114,52 @@ await page.screenshot({path:test.info().outputPath('optional-schedule.png'),full
  await expenses.getByRole('button',{name:/Worker/}).click();
  await expect(expenses.getByText(l('Advance','अग्रिम','Advance')+': ₹50.00',{exact:true})).toBeVisible();
 
+ // Read failure must be explicit; retry the same company/category without posting.
+ const beforeWork=structuredClone(journal);
+ await page.reload();await openExpenses();await category.fill('Delivery');
+ failList=true;await toggle.check();
+ const inline=expenses.locator('.expense-scheduled-inline');
+ const retryLoad=inline.getByRole('button',{name:l('আবার চেষ্টা','फिर कोशिश','Retry'),exact:true});
+ await expect(retryLoad).toBeVisible();await retryLoad.click();
+ await expect(inline.getByRole('button',{name:/Worker/})).toBeVisible();
+ expect(journal).toEqual(beforeWork);
+ await inline.getByRole('button',{name:/Worker/}).click();
+ await inline.getByText(l('সময়সূচি বন্ধ / চালু','समय-सारणी बंद / चालू','Stop / resume schedule'),{exact:true}).click();
+ const work=inline.locator('.expense-work-switch');
+ await work.locator('input[name=date]').fill('2026-11-25');
+ const stop=work.getByRole('button',{name:'Stop schedule',exact:true});
+ const beforeStop=mutations.length;confirmations=1;await stop.click();
+ expect(mutations).toHaveLength(beforeStop);
+ confirmations=null;failMutation=true;await stop.click();
+ const retrySave=inline.getByRole('button',{name:l('একই এন্ট্রি আবার পাঠান','यही प्रविष्टि फिर भेजें','Retry same entry'),exact:true});
+ await expect(retrySave).toBeVisible();
+ const attempted=structuredClone(mutations.at(-1));
+ expect(attempted).toMatchObject({action:'save',profile:{id:saved.id,schedule:{changes:[{date:'2026-11-26',active:false}]}}});
+ expect(state.profiles.find(p=>p.id===saved.id)?.schedule.changes).toEqual([]);
+ await retrySave.click();
+ await expect(retrySave).toHaveCount(0);
+ expect(mutations.at(-1)).toEqual(attempted);
+ expect(state.profiles.find(p=>p.id===saved.id)?.schedule.changes).toEqual([{date:'2026-11-26',active:false}]);
+ const workOpen=inline.getByText(l('সময়সূচি বন্ধ / চালু','समय-सारणी बंद / चालू','Stop / resume schedule'),{exact:true});
+ if(!await work.getByRole('button',{name:'Start schedule',exact:true}).isVisible())await workOpen.click();
+ await work.locator('input[name=date]').fill('2026-11-27');
+ await work.getByRole('button',{name:'Start schedule',exact:true}).click();
+ await expect.poll(()=>state.profiles.find(p=>p.id===saved.id)?.schedule.changes).toEqual([{date:'2026-11-26',active:false},{date:'2026-11-27',active:true}]);
+ const history=inline.getByText(l('বন্ধ–চালুর ইতিহাস','काम की स्थिति का इतिहास','Work history'),{exact:true});
+ await history.click();
+ const changes=inline.locator('details').filter({hasText:l('বন্ধ–চালুর ইতিহাস','काम की स्थिति का इतिहास','Work history')});
+ await expect(changes).toContainText('2026-11-26');
+ await expect(changes).toContainText('2026-11-27');
+ expect(journal).toEqual(beforeWork);
+
+ // Cancel a posted payment only after both explicit confirmations, retaining original history.
+ const pay=state.payments.find(p=>p.profileId===saved.id&&!p.voided)!;
+ const row=inline.locator('.expense-profile-summary').filter({hasText:'₹150.00'});
+ const voidPayment=row.getByRole('button',{name:'×',exact:true});
+ confirmations=1;await voidPayment.click();expect(journal).toEqual(beforeWork);
+ confirmations=null;await voidPayment.click();
+ await expect(voidPayment).toHaveCount(0);
+ expect(state.payments.find(p=>p.id===pay.id)).toMatchObject({id:pay.id,voided:true,voidDate:day});
+ expect(journal.slice(0,-1)).toEqual(beforeWork);
+ expect(journal.at(-1)).toMatchObject({kind:'reversal',parent:pay.id,amount:'15000',company:company.id,date:day});
 });

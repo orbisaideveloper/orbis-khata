@@ -1,70 +1,1510 @@
 {
   "schema": 1,
-  "base": "1a8cedda713531851910c3fa96268a1398359022",
+  "base": "1c93f0ec9bd6f911de5038ca5a77169ae919592e",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:a7522482d5a3e3a693986d70e43fe0e74153a78b",
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java": "100644:5de79092dfefb3f5aa5aef1981084beb161cf7e3",
+    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java": "100644:aebbd1ba36e453a1cc5cef1f1f960c7049c83627",
+    "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java": "100644:679926b05225a36866b0b3d2341e01c3ae4ddd42",
+    "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java": "100644:bc114d80d83aea90efaaca84b0b677e6051d8424",
+    "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java": "100644:71e8123cc5cb0e8a3f4d8135465c8ebc17e5c66a",
+    "docs/PLAY_UPDATE_ACCEPTANCE.md": "100644:ccfaba43753c99f23c0fd753deffe0fc1ec5f31b",
+    "docs/PROJECT_STATUS.md": "100644:a2d318f60176a3872edf776b18ca21b68c1e5d53",
+    "docs/UI_MAPPING_CP38_A.md": "100644:fc66802af9ecf6ce958a14330bed5f3cc3c06952",
+    "docs/UI_MAPPING_CP38_B.md": "100644:1b1a7046f9bb26ec7b476827b8a3134f83f96c71",
+    "docs/UI_MAPPING_CP38_C.md": "100644:eac8db15eb917957e06ae616449b8c74a571f4b9",
+    "docs/UI_MAPPING_CP38_D.md": "100644:1bf758d69f5ee5d61b57e4a9d1233d8f81e2b1ea",
+    "docs/UI_MAPPING_CP38_E.md": "100644:170f1eb8d9042825a3476de073fce1f104079947",
+    "docs/UI_MAPPING_CP38_F.md": "100644:8e51578779e13b5789149590b0d725eef91ffb4c",
+    "docs/UI_MAPPING_CP38_G.md": "100644:7ca01489085f9a7c094083420c426524f25060e2",
+    "docs/UI_MAPPING_CP38_H.md": "100644:bc2396a1aea4e7463b2111859b7c1ddd53d74cd0",
+    "docs/UI_MAPPING_CP38_I.md": "100644:5666174869bbf99f71faf1848210ba925a80f86e",
+    "docs/UI_MAPPING_CP38_J.md": "100644:d68f4f78ce07b5b3c5a0ee871572e4b6ab54a6f5",
+    "docs/UI_MAPPING_CP38_K.md": "100644:ae4194a3b33df70be1142493859c152bfe904c31",
+    "docs/UI_MAPPING_CP38_L.md": "100644:e5324a7329ac97635ab179acc9336e53d5b11c23",
+    "docs/UI_MAPPING_CP38_M.md": "100644:c196984626bea5dddb77db8e0dfa3c72bdb56d90",
+    "docs/UI_MAPPING_CP38_N.md": "100644:5d344c0dcbdc6f1dce22988a0f83fb9a6a38ba7c",
+    "docs/UI_MAPPING_CP38_O.md": "100644:b9978270d8368921b87d1aa0a8904348da308a94",
+    "docs/UI_MAPPING_CP38_P_NATIVE.md": "100644:516df77eaf3afc8da9a3f12d842e083dfd3745df",
+    "docs/UI_MAPPING_CP38_Q.md": "100644:adee00ece1b2892686c2624b648b65cee82ad678",
+    "docs/UI_MAPPING_CP38_R.md": "100644:fcbc0a75bd249cdea86b388e099a87bb78776387",
+    "docs/UI_MAPPING_CP38_S.md": "100644:fb3c00ccb0f6a048392ce6361c353c20dc835528",
+    "docs/UI_MAPPING_CP38_T.md": "100644:6327885f06f8b8463a4508ee032f6d44cc790421",
+    "docs/UI_MAPPING_CP38_U.md": "100644:5d3a78f918a9701414c5a06acb49fdd186785aa0",
+    "docs/UI_MAPPING_CP38_V_ORPHAN_RECONCILIATION.md": "100644:a323441c1d9dfa0dd72e2d357579f9a003f253d9",
+    "docs/UI_MAPPING_CP38_W_QUALITY.md": "100644:2f015429d9d1a5f8b592bdc07a5189ea7364174d",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:5fc8c375fc642d02367c6119c422e27f67c6f640",
-    "src/lottery/OwnerDayCorrection.tsx": "100644:006c128ca796961fb380a00c4b530ebfe0c65b56",
-    "src/lottery/day-correction.ts": "100644:9db96adcfe17f697b7e9cdaf7dcb7f19c480ff50",
-    "src/lottery/native-receipt-transport.test.ts": "100644:4069d496bc699077df3bff889ccc4e5a2cf1b519",
-    "src/lottery/owner-day-correction.test.tsx": "100644:8c77da848b896f84b998bbee9e966f3238247d16",
-    "src/lottery/transport.ts": "100644:03c45b72e391086dd553810f45374c59c12d844e"
+    "e2e-central/account.spec.ts": "100644:ed8097e23e5f9570af70a9eea5988863fddf5c42",
+    "e2e-central/bill-share.spec.ts": "100644:7cf551da1c2363767da1cb2e834dc6b18147e6ee",
+    "e2e-central/daily-legacy-controls.spec.ts": "100644:bfaa5ac62ca24fc2ccbdf77059a06490593b736c",
+    "e2e-central/demo-master-edit.spec.ts": "100644:ed853423f463baf80763e667f941b02c8e18cc9f",
+    "e2e-central/demo-shell.spec.ts": "100644:01604839465e0dee50e5249e6749ccb2de44a1b3",
+    "e2e-central/demo-workspace-reports.spec.ts": "100644:9b6505b985c05250f6e26b02bbcd8a09596ce905",
+    "e2e-central/expense-profile-standalone.spec.ts": "100644:2897b6961625cd6c7355720de551fffdd759faec",
+    "e2e-central/fixtures/daily-legacy-controls.html": "100644:639dc6e87a411637e6405bb2c6d22876f47cd662",
+    "e2e-central/fixtures/daily-legacy-controls.tsx": "100644:c86f1349306ae3c6be9f5f05e4b38ea60a623239",
+    "e2e-central/fixtures/demo-master-edit.html": "100644:6d05ef8787fe01468da3c40d4a64a2f6fdce7ca9",
+    "e2e-central/fixtures/demo-master-edit.tsx": "100644:e5207e2e16c55e4528918ada12bdba99ed408345",
+    "e2e-central/fixtures/demo-shell.html": "100644:d1c0b41f81fec1639c089af748ba3cd958344206",
+    "e2e-central/fixtures/demo-shell.tsx": "100644:d0e6020233072eef76569cc1ac063aabb6a4e27a",
+    "e2e-central/fixtures/demo-workspace-reports.html": "100644:6aebff7d06fcefc6c4810ecd208f2900f4c819d7",
+    "e2e-central/fixtures/demo-workspace-reports.tsx": "100644:25cb579684693dd18eafa651066bae79b6aa2d6a",
+    "e2e-central/fixtures/expense-profile-standalone.html": "100644:194e2ee2e81662510ff710ef8bf07bf3abe823d4",
+    "e2e-central/fixtures/expense-profile-standalone.tsx": "100644:97fa3f6cb979b3c3dfca29474abde2e2e241ebb1",
+    "e2e-central/fixtures/legacy-accounting.html": "100644:c7c5821c4b236e77abf743718d50bce611ffa82a",
+    "e2e-central/fixtures/legacy-accounting.tsx": "100644:ce702a0f41c69fc17fed04335091307f25f012f7",
+    "e2e-central/fixtures/legacy-expense-invoice.html": "100644:5b0ac988f6fc7c5e7f1d5beb30582dffe18134fc",
+    "e2e-central/fixtures/legacy-expense-invoice.tsx": "100644:a4ee004bb73c3436076aaef829e12bb5dbbbdedc",
+    "e2e-central/fixtures/legacy-inventory.html": "100644:ec683b66180fd71a5819a3c24e51651351ec4bf8",
+    "e2e-central/fixtures/legacy-inventory.tsx": "100644:5118f8fd8d0e0739038f062c8c3e3f29c7cb11b8",
+    "e2e-central/fixtures/owner-misc-controls.html": "100644:548cb1fdfbb56d946fc794664de49a94a33c60de",
+    "e2e-central/fixtures/owner-misc-controls.tsx": "100644:f11947f7ba797ed5bebadc12aaf2d11a0a45160a",
+    "e2e-central/fixtures/seller-sync-details.html": "100644:e04756ae7288b398cd413d57f0de69f8a4d37670",
+    "e2e-central/fixtures/seller-sync-details.tsx": "100644:0d21ccdaeece917bdd7767510e3b853db1fa6206",
+    "e2e-central/legacy-accounting.spec.ts": "100644:4c8f3a519e00a5827ca960f571569ef2fe4f9697",
+    "e2e-central/legacy-expense-invoice.spec.ts": "100644:62358d53786bdeae12f305c02092d593bd6b790b",
+    "e2e-central/legacy-inventory.spec.ts": "100644:584b92a05db6a8733d9f02c0016118fa397b2c73",
+    "e2e-central/lottery.spec.ts": "100644:0bf84c306acd1ba8c20878fa0c78624df98ed1dc",
+    "e2e-central/masters.spec.ts": "100644:b876c747bd2259f29ab8187cff0527eb38ffa23a",
+    "e2e-central/optional-expenses.spec.ts": "100644:fad7983c06394bbc7807ea9f7e6bc44b2b9b2375",
+    "e2e-central/overview.spec.ts": "100644:b7f2f82403e98de3d398661f1f6f9eaa5378f896",
+    "e2e-central/owner-misc-controls.spec.ts": "100644:9991a299c17f7e6d5da5a0c03b00589293d86b7b",
+    "e2e-central/production.spec.ts": "100644:fe73df12c5c53a3000e8b4b9e5be24cc4eeb2218",
+    "e2e-central/seller-sync-details.spec.ts": "100644:3c698d88fc5901cf0c1f979f9cfa47226ec90fce",
+    "e2e-ledger/accounting.spec.ts": "100644:a0a95a95fb66c37c4026ad7095210cd397df61dc",
+    "e2e/smoke.spec.ts": "100644:6aea7032f5631eb4f0c88672c014e95df1fdca9c",
+    "knip.json": "100644:826b6c952538cc48c1c6ce4c435140b306c11a21",
+    "playwright.central.config.ts": "100644:1906b0d3bc15eac662b3fc3b1a918324ade581a0",
+    "scripts/omair/control-features.json": "100644:42d68ccdec4364c2367ec68177f1a29726abcf19",
+    "scripts/omair/registry.json": "100644:105a83456345317dbbe858379775dbd015475686",
+    "scripts/oqe/critical-regression.json": "100644:96d1e49e79b77ff8f412e160b2c3e3e854e1ff61",
+    "scripts/web-e2e/acceptance.json": "100644:8ab680f66ba73d92250c86651c35b522fdabc1e6",
+    "scripts/web-e2e/change-evidence.json": "100644:5e287b0f5ddd578bf8e5d1a121687f2fcc47a625",
+    "scripts/web-e2e/control-register.json": "100644:33bb8ac398b2b2cd436902b1d4cd70847cab7ca8",
+    "scripts/web-e2e/controls.json": "100644:62f3e10a053fda983e465c8498948f831a2879fe",
+    "scripts/web-e2e/features.json": "100644:606c751abcbcac98f58ca2ca73c8ddc2fad94380",
+    "scripts/web-e2e/fixture-entrypoints.test.mjs": "100644:69e256ae6fe1faf6969e3a59dd509348df31c82c",
+    "scripts/web-e2e/native-ui-control-evidence.test.mjs": "100644:c99af48b716f44fd97ae9301c05224e809a1f7e4",
+    "src/daily-ledger/AndroidDailyLedger.tsx": "100644:cdb3f23058e64e9ff568376252b30bcac7f76dba",
+    "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx": "100644:20e04c91b398e8eaa15f3f9b97397dd5237aba0a",
+    "src/daily-ledger/BusinessEntryForm.test.tsx": "100644:302baad19533473e616691e021321fcc3fc71dd4",
+    "src/daily-ledger/BusinessEntryForm.tsx": "100644:6bfdb568a25c63d2873adb5657a58d8db4a0ef8a",
+    "src/daily-ledger/DailyLedger.tsx": "100644:a66e6c794dadfd7e8fd3a974d60e55cb05b56b2a",
+    "src/daily-ledger/WebDailyLedger.tsx": "100644:22fa9588756537984489dda1a489c9ce81efb69f",
+    "src/daily-ledger/business-accounts.test.ts": "100644:17d3e166263434537b70bea3ad882fa00a3de5a4",
+    "src/daily-ledger/business-accounts.ts": "100644:4f1a9407136e401978ddff30589436a99eabd56e",
+    "src/daily-ledger/business-copy.ts": "100644:f46edb52079d31d3078711bbc0595321c17a9c8d",
+    "src/daily-ledger/copy.ts": "100644:6397759b7415ee7d1b91adac7abcdcdbf9896d8f",
+    "src/daily-ledger/journal.ts": "100644:ca1ee739b8f34bc21bc5091e194723631f1067d6",
+    "src/daily-ledger/ledger-store.ts": "100644:5767402d038130a2ab0e3e6822f66b074f7daec4",
+    "src/daily-ledger/server-service.ts": "100644:735f04bb66339c6e82ae125b0623f3197dd9190b",
+    "src/daily-ledger/web-contract.ts": "100644:01b15139f8a85311cf06d625b65364e42f88381a",
+    "src/daily-ledger/web-store.test.tsx": "100644:807d569039df849f096e26ef05e09dead5a48744",
+    "src/daily-ledger/web-store.ts": "100644:5c371af3f70f68449308def6fb03da6599007873",
+    "tests/daily-ledger/repository.test.ts": "100644:a070febf69657aee2f7c8bebdb1c090c2bbbefc7",
+    "tests/daily-ledger/web-postgres.test.ts": "100644:4fd3d32af7023565a9039e5c52fd18a3e17c982d",
+    "tests/native/play-update-contract.test.ts": "100644:f16b1e6a303cc12ae626a28dc8abfd13b0b3862a",
+    "tests/registry/android-acceptance.json": "100644:e2bf3e79a62193b54de76dad538a40a806166d39",
+    "tests/registry/native-ui-control-evidence.json": "100644:a0d7f9bf81d7a54cd606a8d0a9daf5e96a605906"
   },
   "groups": [
     {
       "features": [
-        "OFFLINE-ANDROID",
-        "BK-KHATA-LOT",
-        "LOT-JOURNAL",
-        "LOT-SELLER"
+        "DL-BIZ-MASTER-LIFECYCLE",
+        "DL-BIZ-PARTY",
+        "DL-BIZ-CATEGORY",
+        "DL-BIZ-SUBCATEGORY",
+        "PLAT-PLAY-UPDATE"
       ],
       "controls": [
-        "src/lottery/OwnerDayCorrection.tsx#05bf96c30a0d7277",
-        "src/lottery/OwnerDayCorrection.tsx#0ae7af877e121000",
-        "src/lottery/OwnerDayCorrection.tsx#226a139fbd07c37f",
-        "src/lottery/OwnerDayCorrection.tsx#49c686bb82a41c5a",
-        "src/lottery/OwnerDayCorrection.tsx#725afb59f176c388",
-        "src/lottery/OwnerDayCorrection.tsx#cd5929041ac9642b",
-        "src/lottery/OwnerDayCorrection.tsx#cc754cceae13a6e2"
+        "src/daily-ledger/BusinessEntryForm.tsx#13494bb61a968509",
+        "src/daily-ledger/BusinessEntryForm.tsx#4505bb3f03608fea",
+        "src/daily-ledger/BusinessEntryForm.tsx#47a649077cc5d02a",
+        "src/daily-ledger/BusinessEntryForm.tsx#6845db0bc3d105b3",
+        "src/daily-ledger/BusinessEntryForm.tsx#71710b594c79f67c",
+        "src/daily-ledger/BusinessEntryForm.tsx#979402c8600b94f4",
+        "src/daily-ledger/BusinessEntryForm.tsx#d3e932b175f2aef4"
+      ],
+      "views": [
+        "B01",
+        "B03",
+        "B04",
+        "B05",
+        "B07",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/business-accounts.test.ts",
+        "tests/daily-ledger/repository.test.ts",
+        "tests/daily-ledger/web-postgres.test.ts",
+        "src/daily-ledger/web-store.test.tsx",
+        "e2e-central/account.spec.ts",
+        "tests/native/play-update-contract.test.ts",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
+        "scripts/web-e2e/change-evidence.json",
+        "tests/registry/android-acceptance.json",
+        "docs/UI_MAPPING_CP38_A.md",
+        "docs/UI_MAPPING_CP38_B.md",
+        "docs/UI_MAPPING_CP38_C.md",
+        "docs/UI_MAPPING_CP38_D.md",
+        "docs/UI_MAPPING_CP38_E.md",
+        "docs/UI_MAPPING_CP38_F.md"
+      ],
+      "problem": "Two incomplete architecture test mappings: stable-ID business master rename/retirement not implemented and Play updater inaccessible to repeatable tests.",
+      "intent": "Implement zero-posting explicit rename/retire and reusable Play-managed policy, test-only provider simulation, and exact mapping without altering Lottery or existing accounting calculations.",
+      "behavior": "Master identity and past entries retained; retirement hides from new selections, preserves historical corrections. Play ordinary eligibility, Later and real provider consent preserved, retry handles late failures.",
+      "contract": "Append-only owner-scoped metadata events with compare-prior revision and capability handshake; no new schema; real Play factory used only by ordinary non-debuggable package.",
+      "persistence": "Existing SQLite and PostgreSQL journal/outbox transaction, encrypted backup/restore and exact postings. Older incompatible readers must not accept new events; forward-compatible upgrade required, no data deletion.",
+      "verification": "Actual scoped component/native-host/SQLite/PostgreSQL/Chromium evidence; registered Android fake instrumentation and physical managed Play test remain separate from executed host proof.",
+      "reviewNotes": "User explicitly authorized local work only, future approval required before any push. Existing map associations retained; no new stale findings or gates weakened. CP38-A preserves same product source and all prior evidence, updates control register and associations with 8 independently rechecked actual hosted scenario receipts, and repairs two stale test anchors. No CI replay. CP38-B updates shared registries and status without any additional runtime changes. CP38-C maps 24 unchanged control signatures with exact receipts; no additional runtime edits. CP38-D adds scoped new browser case and register mapping without runtime changes. CP38-E adds 30 scoped Daily Ledger control mappings and two explicit preview journeys, no new runtime modifications. CP38-F adds 12 scoped mappings and strengthens existing three browser cases, no runtime edits.",
+      "scopeReason": "Only the two named Architecture gaps; their shared test and registry updates are included. Existing 309 unrelated UI gaps retained.",
+      "testReason": "Stable-ID rename/retire, zero cash, child-first, owner isolation, stale revision, rollback and backup; provider no-update, Later, download/Install, failures and lifecycle scope.",
+      "syncV2": "NEEDS-REVIEW",
+      "syncReason": "New metadata command needs future protocol review; no activation or change to current Sync V2 transport.",
+      "paths": [
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
+        "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json",
+        "e2e-central/account.spec.ts",
+        "scripts/omair/control-features.json",
+        "scripts/omair/registry.json",
+        "scripts/oqe/critical-regression.json",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "scripts/web-e2e/features.json",
+        "src/daily-ledger/AndroidDailyLedger.tsx",
+        "src/daily-ledger/BusinessEntryForm.test.tsx",
+        "src/daily-ledger/BusinessEntryForm.tsx",
+        "src/daily-ledger/DailyLedger.tsx",
+        "src/daily-ledger/WebDailyLedger.tsx",
+        "src/daily-ledger/business-accounts.test.ts",
+        "src/daily-ledger/business-accounts.ts",
+        "src/daily-ledger/business-copy.ts",
+        "src/daily-ledger/copy.ts",
+        "src/daily-ledger/journal.ts",
+        "src/daily-ledger/ledger-store.ts",
+        "src/daily-ledger/server-service.ts",
+        "src/daily-ledger/web-contract.ts",
+        "src/daily-ledger/web-store.test.tsx",
+        "src/daily-ledger/web-store.ts",
+        "tests/daily-ledger/repository.test.ts",
+        "tests/daily-ledger/web-postgres.test.ts",
+        "tests/native/play-update-contract.test.ts",
+        "tests/registry/android-acceptance.json"
+      ]
+    },
+    {
+      "features": [
+        "LOT-ORG",
+        "LOT-REPORTS",
+        "LOT-SELLER",
+        "OFFLINE-ANDROID"
+      ],
+      "controls": [
+        "src/lottery/CommissionStatement.tsx#08e938b74e4eb2f4",
+        "src/lottery/CommissionStatement.tsx#516e068639b1c67a",
+        "src/lottery/CommissionStatement.tsx#4040ef95035aa2a4",
+        "src/lottery/LotteryPreferences.tsx#3f1ea957f9370b74",
+        "src/lottery/LotteryPreferences.tsx#86a4d94376256691",
+        "src/lottery/SellerReceipt.tsx#c19e65b4b202cbcd",
+        "src/lottery/SellerRecoveryActions.tsx#9a3487b8419eb038",
+        "src/lottery/SellerRecoveryActions.tsx#f579daa397f05990"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/lottery.spec.ts",
+        "e2e-central/oqe-controls.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_A.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Eight existing Lottery controls had no individual browser test association.",
+      "intent": "Reconcile each exact existing control to witnessed registered browser assertions; no source edits or additional CI.",
+      "behavior": "Identical current product sources; no accounting, navigation or UI behavior change.",
+      "contract": "No contract, credentials or deployment change.",
+      "persistence": "No persistence change or user data writes.",
+      "verification": "Authenticated Full Web #153, job 159467672545, both profiles PASS for exact unchanged source and scenario; inventory, registry and OMAIR checked locally.",
+      "reviewNotes": "Two old anchors now point to already split actual case titles; three unrelated orphans remain recorded.",
+      "scopeReason": "Owner authorized 309 historical UI mappings in cumulative local batches, no push.",
+      "testReason": "Existing assertions prove selected controls; no redundant test run. Other untested branches remain open.",
+      "syncV2": "NONE",
+      "syncReason": "Mappings only; no runtime change.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_A.md"
+      ]
+    },
+    {
+      "features": [
+        "LOT-ORG",
+        "LOT-REPORTS",
+        "KB-COMPANY",
+        "KB-MASTERS",
+        "KB-PURCHASE",
+        "KB-PRODUCTION",
+        "KB-SALE",
+        "KB-REPORTS",
+        "KB-CORRECTION"
+      ],
+      "controls": [
+        "src/lottery/PartyOpeningFields.tsx#442f00d999c809e4",
+        "src/lottery/PartyOpeningFields.tsx#f66c650a1e80232e",
+        "src/lottery/PartyOpeningFields.tsx#1c9474dabe754590",
+        "src/lottery/LotteryPreferences.tsx#518f760d416866a7",
+        "src/lottery/LotteryPreferences.tsx#d3b66aacad25afff",
+        "src/lottery/LotteryCashDetails.tsx#d76744396899b212",
+        "src/lottery/LotteryCashDetails.tsx#6199a8f368bbba13",
+        "src/lottery/LotteryCashDetails.tsx#e03bc137d2838995",
+        "src/lottery/LotteryCashDetails.tsx#4c4bfa7756b44218",
+        "src/lottery/CommissionStatement.tsx#6e3a88252b3f0985",
+        "src/demo/InvoicePage.tsx#c166b56ff8b76c7e",
+        "src/demo/InvoicePage.tsx#673e985b56a93aa9",
+        "src/demo/Dashboard.tsx#ab3316eaee8b6aae",
+        "src/demo/Dashboard.tsx#464817c63da5a15f",
+        "src/demo/Dashboard.tsx#e3775cd956ba690b",
+        "src/demo/DemoWorkspace.tsx#24e3a4da271f5544",
+        "src/demo/DemoWorkspace.tsx#1205685f06f8ad20",
+        "src/demo/DemoWorkspace.tsx#b611cd0f04d3cbfe",
+        "src/demo/DemoWorkspace.tsx#3ae4c703a2ed3048",
+        "src/demo/DemoWorkspace.tsx#d1d1e4e43893e966",
+        "src/accounting/RecordLines.tsx#b1d1ef52ea59eb9d",
+        "src/accounting/RecordSettlement.tsx#97595c42543be36b"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "e2e-central/lottery.spec.ts",
+        "e2e-central/production.spec.ts",
+        "e2e-central/masters.spec.ts",
+        "e2e-central/business-reports.spec.ts",
+        "e2e-central/bill-share.spec.ts",
+        "e2e-central/bill-advance.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_B.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "22 existing controls lacked distinct evidence associations.",
+      "intent": "Add one actual browser journey and map exact controls to observed assertions, reusing unchanged existing cases.",
+      "behavior": "No product source or runtime behavior changed in CP38-B.",
+      "contract": "No contract or deployment change.",
+      "persistence": "Isolated synthetic fixture only; no user data writes.",
+      "verification": "Two actual Chromium passes, authenticated prior Full Web #153 receipts, unchanged exact source, build and registry validation.",
+      "reviewNotes": "Three inherited OMAIR orphan associations remain visible; no gate weakened.",
+      "scopeReason": "Owner authorized cumulative local UI mapping without push.",
+      "testReason": "Test actual opening advance, settings and money navigation; reuse exact previous browser receipts for unchanged controls.",
+      "syncV2": "NONE",
+      "syncReason": "Test and documentation mapping only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_B.md",
+        "e2e-central/lottery.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "ROOT-ROUTES",
+        "KB-PRODUCTION",
+        "KB-REPORTS",
+        "KB-RECEIVE-PAY",
+        "KB-EXPENSES",
+        "KB-PURCHASE",
+        "KB-INVENTORY",
+        "KB-MASTERS",
+        "GUIDE-LOCALE",
+        "KB-FISCAL-NUMBERING"
+      ],
+      "controls": [
+        "src/App.tsx#eba81c5a921d9239",
+        "src/App.tsx#f807416e22e5165c",
+        "src/App.tsx#e4120e695954c30e",
+        "src/App.tsx#e15d7466baf3a61c",
+        "src/demo/Dashboard.tsx#007050a71ea15e67",
+        "src/demo/DemoWorkspace.tsx#b9ffc265bfe303d4",
+        "src/demo/DemoWorkspace.tsx#61fb5901710cab3b",
+        "src/demo/DemoWorkspace.tsx#24a8d003901afdb2",
+        "src/demo/DemoWorkspace.tsx#297948d52a1f4cd5",
+        "src/demo/DemoWorkspace.tsx#58c4c6f4f7f865c9",
+        "src/demo/DemoWorkspace.tsx#6da444c60b444565",
+        "src/demo/DemoWorkspace.tsx#b1af4c913074bc9a",
+        "src/demo/DemoWorkspace.tsx#0bd3ccd4fab72fa1",
+        "src/demo/PartySection.tsx#90c2670f005f0e24",
+        "src/demo/PartySection.tsx#c60a7d3169f84c3f",
+        "src/demo/PartyPhone.tsx#c0f7f50f8c730a24",
+        "src/theme.tsx#1f9d49ff99f4ce25",
+        "src/demo/InvoicePage.tsx#88d5f84a9e114cb9",
+        "src/accounting/InvoiceNumberField.tsx#9a7aa1a82049aef2",
+        "src/accounting/BusinessReports.tsx#080ac4f39c8de776",
+        "src/accounting/BusinessReports.tsx#657cf5fcd9f2a006",
+        "src/accounting/Expenses.tsx#83d2a5023f3f202d",
+        "src/accounting/Expenses.tsx#e9830b6e3fb7432f",
+        "src/accounting/Expenses.tsx#23116386a2f3523b"
+      ],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "e2e-central/overview.spec.ts",
+        "e2e-central/dashboard-details.spec.ts",
+        "e2e-central/business-reports.spec.ts",
+        "e2e-central/payment-recovery.spec.ts",
+        "e2e-central/production.spec.ts",
+        "e2e-central/masters.spec.ts",
+        "e2e-central/stock-transfer.spec.ts",
+        "e2e-central/bill-share.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_C.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "24 existing controls lacked distinct test evidence associations.",
+      "intent": "Reconcile unchanged controls to actual witnessed browser assertions.",
+      "behavior": "No product runtime code modified.",
+      "contract": "No contract or deployment changes.",
+      "persistence": "No data writes or migration.",
+      "verification": "Authenticated Full Web #153 job 159467672545 exact unchanged cases, both profiles pass; local inventory/register checked.",
+      "reviewNotes": "Mapping scoped to observed conditions; three inherited OMAIR orphans remain visible.",
+      "scopeReason": "Owner authorized local UI mapping and no push.",
+      "testReason": "Reuse unchanged verified evidence, not redundant CI.",
+      "syncV2": "NONE",
+      "syncReason": "Register and documentation only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_C.md"
+      ]
+    },
+    {
+      "features": [
+        "LOT-JOURNAL",
+        "LOT-REPORTS"
+      ],
+      "controls": [
+        "src/lottery/LotteryWorkspaceHistory.tsx#e7c21435daa86311",
+        "src/lottery/LotteryWorkspaceHistory.tsx#910c11104c34e9db",
+        "src/lottery/LotteryWorkspaceHistory.tsx#03a9615dc50098d2",
+        "src/lottery/LotteryWorkspaceHistory.tsx#2f6f027d7d3549c0",
+        "src/lottery/LotteryWorkspaceHistory.tsx#0a59931fa9e60828",
+        "src/lottery/LotteryWorkspaceHistory.tsx#a6a40dddf7bcb75c",
+        "src/lottery/LotteryWorkspaceHistory.tsx#9ec90d0dbc514922",
+        "src/lottery/LotteryWorkspaceHistory.tsx#539ede6a480e7d74",
+        "src/lottery/LotteryWorkspaceHistory.tsx#32d7bb7b8cf7df17",
+        "src/lottery/CommissionStatement.tsx#7d09a5d07f030680",
+        "src/lottery/CommissionStatement.tsx#f4ee319fcfbc4b13"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/lottery.spec.ts",
+        "src/lottery/LotteryWorkspaceHistory.test.tsx",
+        "src/lottery/workspace-history.test.tsx",
+        "src/lottery/commission-statement.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_D.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "11 history and pagination controls lacked individual evidence.",
+      "intent": "Exercise real bundled history and commission UI on isolated synthetic fixture.",
+      "behavior": "Only test and registry additions; posted ledger unchanged.",
+      "contract": "Existing owner-scoped history transport and cursor protocol exercised; no live cloud write.",
+      "persistence": "Read only history, posted data equality checked before and after.",
+      "verification": "Actual Chromium mobile and desktop PASS, component/domain 5/5, build and registries PASS.",
+      "reviewNotes": "Synthetic cloud response proof only; three inherited OMAIR associations remain.",
+      "scopeReason": "Owner authorized local mapping without push.",
+      "testReason": "Actual search/type/retry/error/export and paging across 60 dates; unchanged sums.",
+      "syncV2": "NONE",
+      "syncReason": "No Sync code change or activation.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_D.md"
+      ]
+    },
+    {
+      "features": [
+        "DL-PERSONAL",
+        "DL-CATEGORIES",
+        "DL-DUES",
+        "DL-EXPORT",
+        "DL-BUDGET"
+      ],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#5b22a69853bf9f67",
+        "src/daily-ledger/DailyLedger.tsx#c04e4a30adf18f0f",
+        "src/daily-ledger/DailyLedger.tsx#704efd271506856e",
+        "src/daily-ledger/DailyLedger.tsx#8f233ba6230e7528",
+        "src/daily-ledger/DailyLedger.tsx#dbbe0f53d9907bc6",
+        "src/daily-ledger/DailyLedger.tsx#cac6166dcf5f45e1",
+        "src/daily-ledger/DailyLedger.tsx#805cd575cec850c9",
+        "src/daily-ledger/DailyLedger.tsx#fed99049797e3d4b",
+        "src/daily-ledger/DailyLedger.tsx#d7b36cddbd196aff",
+        "src/daily-ledger/DailyLedger.tsx#ccdd6fcbc0e5010b",
+        "src/daily-ledger/DailyLedger.tsx#7ac26cf3f0eee004",
+        "src/daily-ledger/DailyLedger.tsx#cc8f6c338987eab0",
+        "src/daily-ledger/DailyLedger.tsx#2e76815fbf32dd9e",
+        "src/daily-ledger/DailyLedger.tsx#59173011276f9ad8",
+        "src/daily-ledger/HouseholdPanel.tsx#1996ffb1fa24f2e4",
+        "src/daily-ledger/DailyLedger.tsx#734ab28b5299d1ec",
+        "src/daily-ledger/DailyLedger.tsx#8115a016c9e763f9",
+        "src/daily-ledger/DailyLedger.tsx#0307024e6468546e",
+        "src/daily-ledger/DailyLedger.tsx#a93ac3d8a0acb088",
+        "src/daily-ledger/DailyLedger.tsx#fe77641704af19d1",
+        "src/daily-ledger/DailyLedger.tsx#2058a10bbfc4d28c",
+        "src/daily-ledger/DailyLedger.tsx#461e7a1f40a86acc",
+        "src/daily-ledger/DailyLedger.tsx#640dc222b4edbfc3",
+        "src/daily-ledger/DailyLedger.tsx#4cac71f76c62de5e",
+        "src/daily-ledger/DailyLedger.tsx#86d942a9ef55a31b",
+        "src/daily-ledger/DailyLedger.tsx#4091b3b6e754ab8c",
+        "src/daily-ledger/DailyLedger.tsx#5a7de0591a91e4be",
+        "src/daily-ledger/DailyLedger.tsx#b19392e07df9c2ff",
+        "src/daily-ledger/DailyLedger.tsx#61c8159d63a1bb71",
+        "src/daily-ledger/DailyLedger.tsx#5b1377aceb268bcf"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "e2e-ledger/accounting.spec.ts",
+        "e2e-central/account.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_E.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "30 Daily Ledger control signatures lacked direct evidence associations.",
+      "intent": "Map actual signed-in opening controls and isolated preview legacy flows via actual Chromium repeatable proof.",
+      "behavior": "No production runtime changes. Explicitly isolate preview-only coverage.",
+      "contract": "Existing preview and synthetic signed-in fixtures only; no live records.",
+      "persistence": "Exact sample totals, noncash opening/prior history and single bill payment checked.",
+      "verification": "Central 12/12 and preview 12/12 final case/profile pairs, actual browser. Registry and inventory PASS.",
+      "reviewNotes": "Corrected authoring locator assumptions after actual snapshots; three inherited OMAIR orphans remain and no physical proof implied.",
+      "scopeReason": "Owner requested complete mapping locally, no push.",
+      "testReason": "Two new preview cases plus four existing test journeys relevant to mapped controls; extra selected central tests passed as regression.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and mappings only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_E.md",
+        "e2e-ledger/accounting.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "KB-EXPENSES",
+        "LOT-RESULTS",
+        "KB-PURCHASE"
+      ],
+      "controls": [
+        "src/accounting/Expenses.tsx#e83d1386403d6371",
+        "src/expense-profiles/ExpenseProfiles.tsx#7d10311b481c31aa",
+        "src/expense-profiles/ExpenseProfiles.tsx#da40e86388ab52d9",
+        "src/expense-profiles/ExpenseProfiles.tsx#60f2a36f0f72eeb7",
+        "src/expense-profiles/ExpenseProfiles.tsx#cbf34843bd7774df",
+        "src/expense-profiles/ExpenseProfiles.tsx#9263c51dd630e10e",
+        "src/expense-profiles/ExpenseProfiles.tsx#a99af1173c9b5eae",
+        "src/expense-profiles/ExpenseProfiles.tsx#ef5caf23458c6ed3",
+        "src/expense-profiles/ScheduleFields.tsx#f1dda206ec056c1d",
+        "src/expense-profiles/ScheduleFields.tsx#68a2ed91a1126051",
+        "src/App.tsx#d47d0006fdcd6dca",
+        "src/App.tsx#3b0bda4a49a9a883"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "e2e-central/optional-expenses.spec.ts",
+        "e2e-central/lottery-results.spec.ts",
+        "e2e-central/bill-share.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_F.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "12 controls lacked exact test evidence.",
+      "intent": "Strengthen actual expense schedule failure/recovery, stop/resume and reversal proof; reconcile unchanged App controls.",
+      "behavior": "Only test and mapping/documentation changed.",
+      "contract": "Existing expense command and same-operation-ID pending retry remain unchanged.",
+      "persistence": "Synthetic fixture authorized scope; explicitly check prior journal unchanged and one reversal.",
+      "verification": "Actual local browser 6/6 PASS; exact hosted V37 unchanged App cases both profiles; mapping and build PASS.",
+      "reviewNotes": "Hidden standalone and native branches remain unproved; no weakening or runtime modifications.",
+      "scopeReason": "Owner requested continued mapping locally and no push.",
+      "testReason": "Distinct error/read-retry, same-command save retry, dates/history, double confirmation and exact reversal.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and registry only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_F.md",
+        "e2e-central/optional-expenses.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "KB-COMPANY"
+      ],
+      "controls": [
+        "src/accounting/Accounting.tsx#b213d0ed4df76069",
+        "src/accounting/Accounting.tsx#ffd648395fb25173",
+        "src/accounting/Accounting.tsx#e2ae523f920e75ef",
+        "src/accounting/Accounting.tsx#4fae4343dbc9b4c8",
+        "src/accounting/Accounting.tsx#d92c17819de82a6f",
+        "src/accounting/Accounting.tsx#63435458783a62c9",
+        "src/accounting/Accounting.tsx#a25120c661fbc369",
+        "src/accounting/Accounting.tsx#109000fec8f5b4dd",
+        "src/accounting/Accounting.tsx#2dde82d66d7415c2",
+        "src/accounting/WorkspaceSettings.tsx#b63f7611f4bc1cb7",
+        "src/accounting/WorkspaceSettings.tsx#7b8d4ba6aa94fdaf",
+        "src/accounting/WorkspaceSettings.tsx#e65a34b00dadbd13",
+        "src/demo/DemoWorkspace.tsx#f9a42a5575907f2c",
+        "src/demo/DemoWorkspace.tsx#47f90d9f5d144368"
       ],
       "views": [
         "B03",
         "B05"
       ],
       "tests": [
-        "src/lottery/owner-day-correction.test.tsx",
-        "src/lottery/native-receipt-transport.test.ts",
-        "src/lottery/day-correction.test.ts",
-        "src/lottery/transport.test.ts",
-        "tests/lottery/day-native.test.ts",
-        "tests/lottery/host-native-receipt-working.test.ts",
-        "e2e-central/owner-day-correction.spec.ts"
+        "e2e-central/masters.spec.ts"
       ],
       "evidence": [
+        "docs/UI_MAPPING_CP38_G.md",
         "docs/PROJECT_STATUS.md",
-        "scripts/web-e2e/change-evidence.json"
+        "scripts/web-e2e/control-register.json"
       ],
-      "problem": "CP35 hosted strict Sonar #442 reported 10 issues (reliability rating 4), though other automatic workflows passed.",
-      "intent": "Resolve all ten actual reported rules using equivalent safe branches and native accessibility semantics. No gate suppression.",
-      "behavior": "Owner day edit and one Save semantics retained; cancelable browser unload, output status, exact native correction acknowledgement and pending storage semantics retained. Read-only Customer View unchanged.",
-      "contract": "Same API/UUID, local-only dispatch guard, owner scope, exact error and confirmed acknowledgement. No remote writer/schema.",
-      "persistence": "Same native transaction, backup/Keystore, financial history/stock, idempotency and audit. No schema change.",
-      "verification": "Targeted and mapped unit, native file-backed host and browser checks, local Sonar counterparts and typecheck; exact hosted Sonar remains mandatory.",
-      "reviewNotes": "Corrected actual Sonar issues only. Original failed job preserved; no relaxed threshold, no manual rerun of old SHA.",
-      "scopeReason": "Owner directly authorized repair and reviewed push after local tests.",
-      "testReason": "New regressions for unload, invalid input, accessible status, error/no wake, exact ack and invalid UUID; existing stale/cross-party, zero, receipt, chronology and SQLite rollback tests.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "Existing transaction and owner boundary unchanged; activation remains off.",
+      "problem": "14 control fingerprints lacked exact browser evidence.",
+      "intent": "Verify existing company read retry, creation, selection, retirement and restore without modifying app logic.",
+      "behavior": "Only tests, maps and documentation changed.",
+      "contract": "Existing company scope and stable ID verified, retry exact payload; no ledger writes.",
+      "persistence": "Synthetic gateway; no real data changes or database certification.",
+      "verification": "Local central mobile/desktop 2/2 PASS; app build PASS.",
+      "reviewNotes": "Actual signed-in journey; native and legacy standalone surfaces remain separate.",
+      "scopeReason": "Owner requested remaining mapping in local batches without push.",
+      "testReason": "Distinct failed read, cancel/create, exact scoped retry, guarded retirement and restoration.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and mappings only.",
       "paths": [
+        "docs/UI_MAPPING_CP38_G.md",
+        "e2e-central/masters.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "KB-COMPANY",
+        "KB-CORRECTION",
+        "KB-MASTERS",
+        "KB-RECEIVE-PAY",
+        "KB-REPORTS"
+      ],
+      "controls": [
+        "src/accounting/Accounting.tsx#aed21623ee280be3",
+        "src/accounting/Accounting.tsx#15a2f7b9066ce871",
+        "src/accounting/Accounting.tsx#a395e747d1ff021d",
+        "src/accounting/Accounting.tsx#9bb20ca115b948fb",
+        "src/accounting/Accounting.tsx#2b3acc5a79421579",
+        "src/accounting/Accounting.tsx#b019c453d6830650",
+        "src/accounting/Accounting.tsx#e53f66ebac5497a4",
+        "src/accounting/Accounting.tsx#5e53a2f7288bddb3",
+        "src/accounting/Accounting.tsx#11e36d6ecc542fa0",
+        "src/accounting/Accounting.tsx#d0fbd5f5977c90a5",
+        "src/accounting/Accounting.tsx#60f2a36f0f72eeb7",
+        "src/accounting/Accounting.tsx#325b0c5441d1123b",
+        "src/accounting/Accounting.tsx#12e05c83e95230ed",
+        "src/accounting/Accounting.tsx#2503d153010f114f",
+        "src/accounting/Accounting.tsx#023f0e3ba9088ddc",
+        "src/accounting/Accounting.tsx#2dc3d6357fcb309e",
+        "src/accounting/Accounting.tsx#26effb53068e8242",
+        "src/accounting/Accounting.tsx#a9f2a523ad53dbc0",
+        "src/accounting/Accounting.tsx#471aca03de906ff5",
+        "src/accounting/Accounting.tsx#fcd8e48739b795b6",
+        "src/accounting/Accounting.tsx#ca5c751d92909306",
+        "src/accounting/Accounting.tsx#d75cb5aa0792eed8",
+        "src/accounting/Accounting.tsx#c2e8e8ac52327e37",
+        "src/accounting/Accounting.tsx#bb98428030c4240d",
+        "src/accounting/Accounting.tsx#ea587c6a4f02b798",
+        "src/accounting/Accounting.tsx#21cb36084f2336a6"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/legacy-accounting.spec.ts",
+        "src/accounting/Accounting.test.tsx",
+        "src/accounting/Accounting.boundaries.test.tsx",
+        "src/accounting/WorkspaceSettings.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_H.md",
         "docs/PROJECT_STATUS.md",
-        "docs/architecture/change-intent.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/lottery/OwnerDayCorrection.tsx",
-        "src/lottery/day-correction.ts",
-        "src/lottery/native-receipt-transport.test.ts",
-        "src/lottery/owner-day-correction.test.tsx",
-        "src/lottery/transport.ts"
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "26 legacy component control fingerprints lacked executable browser mapping.",
+      "intent": "Prove existing isolated legacy Accounting controls without overriding product navigation.",
+      "behavior": "Only DEV harness, tests, maps and documentation changed; standalone scope not ordinary signed-in.",
+      "contract": "Scoped query, typed exact paise, immutable retry and original reversal ID.",
+      "persistence": "Synthetic gateway only; confirmed no writes before review and exact retry ID, no live DB.",
+      "verification": "Chromium 153 2/2 PASS and 49/49 targeted existing tests PASS. Canonical build passed; no fixture in dist.",
+      "reviewNotes": "Nested select label locator diagnosed, only named selector fixed. No weakening or product edit.",
+      "scopeReason": "Owner requested continued local mapping, no push.",
+      "testReason": "Direct component test covers hidden legacy surfaces without misrepresenting normal production reachability.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and mapping only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_H.md",
+        "e2e-central/legacy-accounting.spec.ts",
+        "e2e-central/fixtures/legacy-accounting.html",
+        "e2e-central/fixtures/legacy-accounting.tsx"
+      ]
+    },
+    {
+      "features": [
+        "KB-INVENTORY"
+      ],
+      "controls": [
+        "src/inventory/Inventory.tsx#51655ade3dc0869e",
+        "src/inventory/Inventory.tsx#9b68245bad7c0367",
+        "src/inventory/Inventory.tsx#437a853de6106b67",
+        "src/inventory/Inventory.tsx#758920f7b5e7eaff",
+        "src/inventory/Inventory.tsx#279b5e7ea1dde79b",
+        "src/inventory/Inventory.tsx#325b0c5441d1123b",
+        "src/inventory/Inventory.tsx#c233e0a97b923e92",
+        "src/inventory/Inventory.tsx#f8df0978b011affb",
+        "src/inventory/Inventory.tsx#a827bcadbcc450c0",
+        "src/inventory/Inventory.tsx#b217bad276e083e3",
+        "src/inventory/Inventory.tsx#8385acddb26a4e8e",
+        "src/inventory/Inventory.tsx#94060296d22ca4b6",
+        "src/inventory/Inventory.tsx#152a4f749687098e",
+        "src/inventory/Inventory.tsx#9d0ff4737c608ff2",
+        "src/inventory/Inventory.tsx#2503d153010f114f",
+        "src/inventory/Inventory.tsx#023f0e3ba9088ddc",
+        "src/inventory/Inventory.tsx#e5a47591b42871fe",
+        "src/inventory/Inventory.tsx#26d35a701c978d13",
+        "src/inventory/Inventory.tsx#a7d624316bf4135f",
+        "src/inventory/Inventory.tsx#995a0d98a3e42714",
+        "src/inventory/Inventory.tsx#c5e25a4740bfd3dc",
+        "src/inventory/Inventory.tsx#6ebd990dbf43e1aa",
+        "src/inventory/Inventory.tsx#4a21cf7649bac29c",
+        "src/inventory/Inventory.tsx#21cb36084f2336a6",
+        "src/inventory/Inventory.tsx#15e2eef4de10b5fc"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/legacy-inventory.spec.ts",
+        "src/inventory/Inventory.test.tsx",
+        "src/inventory/recovery.test.tsx",
+        "src/inventory/StockTable.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_I.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "25 standalone inventory control fingerprints lacked exact browser test evidence.",
+      "intent": "Verify inventory component existing controls in a DEV-only test fixture.",
+      "behavior": "Only tests, mappings and docs; runtime untouched.",
+      "contract": "Exact company scope, item and warehouse IDs, amount, rate, eligible transfer destination and same retry.",
+      "persistence": "Synthetic gateway, no actual ledger data mutation.",
+      "verification": "Local Chromium mobile/desktop 2/2 PASS; 20/20 targeted existing Inventory/recovery/StockTable tests PASS.",
+      "reviewNotes": "Duplicate demo edit controls left open; actual production reachability and physical Android not certified.",
+      "scopeReason": "Owner requested remaining local mapping without push.",
+      "testReason": "Proves independent master/transfer/bill/history behavior without overriding hidden production routes.",
+      "syncV2": "NONE",
+      "syncReason": "Test-only changes.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_I.md",
+        "e2e-central/legacy-inventory.spec.ts",
+        "e2e-central/fixtures/legacy-inventory.html",
+        "e2e-central/fixtures/legacy-inventory.tsx"
+      ]
+    },
+    {
+      "features": [
+        "KB-SALE",
+        "KB-EXPENSES",
+        "KB-PRINT"
+      ],
+      "controls": [
+        "src/demo/InvoicePage.tsx#459148a7ad312830",
+        "src/demo/InvoicePage.tsx#52d885e00414cfd0",
+        "src/demo/InvoicePage.tsx#66f7c34926e15490",
+        "src/demo/InvoicePage.tsx#016a5af8534970b6",
+        "src/demo/InvoicePage.tsx#03b4e5fb78a906a4",
+        "src/demo/InvoicePage.tsx#9084a51912d8434c",
+        "src/demo/InvoicePage.tsx#a128309a595a46e8",
+        "src/demo/InvoicePage.tsx#cc242d72ae2b4494",
+        "src/demo/InvoicePage.tsx#fd3b9674638c8359",
+        "src/demo/InvoicePage.tsx#9ff59af0433447c0",
+        "src/demo/InvoicePage.tsx#a90177deee335956",
+        "src/demo/InvoicePage.tsx#0e93c6194cda8bb9",
+        "src/demo/InvoicePage.tsx#99bd2a65670c23db",
+        "src/demo/InvoicePage.tsx#26a6522a56a7ce72",
+        "src/demo/DemoWorkspace.tsx#e9be1a84a946e8d8",
+        "src/billing/BillShare.tsx#add92dd48d213a20"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/bill-share.spec.ts",
+        "e2e-central/legacy-expense-invoice.spec.ts",
+        "src/demo/InvoicePage.test.tsx",
+        "src/billing/BillShare.test.tsx",
+        "src/billing/bill-print.test.ts",
+        "src/billing/amounts.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_J.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "16 invoice/control fingerprints lacked executable mapping.",
+      "intent": "Verify stock invoice and legacy expense-form controls with exact paise and paper.",
+      "behavior": "Tests, mappings and DEV-only fixture; no runtime changes.",
+      "contract": "Exact scoped invoice and expense payload with amount-driven rate and selection.",
+      "persistence": "Synthetic gateway, zero write on cancel and exactly one save.",
+      "verification": "Chrome 4/4 PASS, 31/31 targeted tests PASS.",
+      "reviewNotes": "Locator ambiguity fixed against observed UI. Legacy expense isolated from ordinary route.",
+      "scopeReason": "Owner requested local mapping, no push.",
+      "testReason": "Exact row, date, warehouse, party, method, amount and printed paper.",
+      "syncV2": "NONE",
+      "syncReason": "Test-only changes.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_J.md",
+        "e2e-central/bill-share.spec.ts",
+        "e2e-central/legacy-expense-invoice.spec.ts",
+        "e2e-central/fixtures/legacy-expense-invoice.html",
+        "e2e-central/fixtures/legacy-expense-invoice.tsx"
+      ]
+    },
+    {
+      "features": [
+        "GUIDE-LOCALE",
+        "KB-PRINT",
+        "KB-PRODUCTION",
+        "KB-REPORTS",
+        "ROOT-ROUTES"
+      ],
+      "controls": [
+        "src/demo/DemoApp.tsx#aa1732947b07cafe",
+        "src/demo/DemoApp.tsx#67eb94599d4bc4b9",
+        "src/demo/DemoApp.tsx#c1b076c37f1e54d5",
+        "src/demo/DemoApp.tsx#320c1d8a659d9acc",
+        "src/demo/DemoApp.tsx#d831dad76e757f10",
+        "src/demo/DemoApp.tsx#a64a246623bd0919",
+        "src/demo/DemoApp.tsx#e15d7466baf3a61c",
+        "src/demo/DemoApp.tsx#c56445decf71c1b4",
+        "src/WorkspaceMenu.tsx#5793cf93e8a0d8d6",
+        "src/WorkspaceMenu.tsx#91e9cd2192483f19",
+        "src/demo/BillDesign.tsx#8a7570c38878779e",
+        "src/demo/Dashboard.tsx#ba7d505237a57723"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/demo-shell.spec.ts",
+        "src/demo/DemoApp.test.tsx",
+        "src/demo/DemoWorkspace.acceptance.test.tsx",
+        "src/demo/Dashboard.test.tsx",
+        "src/demo/store.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_K.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "12 demo shell control signatures lacked browser proof.",
+      "intent": "Audit existing isolated demo shell and local state protection.",
+      "behavior": "Test-only fixture and mapping; no runtime changes.",
+      "contract": "Local demo memory only, no external requests, double confirmation reset.",
+      "persistence": "No real accounts; demo local in-memory store reset only after both confirmations.",
+      "verification": "Chromium mobile/desktop 2/2 and 53/53 existing tests PASS.",
+      "reviewNotes": "Direct demo shell scope, no product route or physical proof; separate flag-specific demo edit still open.",
+      "scopeReason": "Owner requested local remaining mapping no push.",
+      "testReason": "Actual shell language navigation, tutorial, settings, numeric and reset protection.",
+      "syncV2": "NONE",
+      "syncReason": "Test-only changes.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_K.md",
+        "e2e-central/demo-shell.spec.ts",
+        "e2e-central/fixtures/demo-shell.html",
+        "e2e-central/fixtures/demo-shell.tsx"
+      ]
+    },
+    {
+      "features": [
+        "LOT-SELLER"
+      ],
+      "controls": [
+        "src/lottery/SellerRecoveryActions.tsx#19d2522e553f2a5e",
+        "src/lottery/SellerRecoveryActions.tsx#9aacfbb2efef1b54",
+        "src/lottery/SellerRecoveryActions.tsx#b067e680ee70e06e",
+        "src/lottery/LotterySyncDetails.tsx#48a4088c3c0eb88a",
+        "src/lottery/LotterySyncDetails.tsx#a8eeda654702a5d5",
+        "src/lottery/LotterySyncDetails.tsx#8084336f24a92340",
+        "src/lottery/LotterySyncDetails.tsx#15c3c706516ce18d",
+        "src/lottery/LotterySyncDetails.tsx#831a8729febc792e"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/seller-sync-details.spec.ts",
+        "src/lottery/LotterySyncDetails.test.tsx",
+        "src/lottery/SellerRecoveryActions.test.tsx",
+        "src/lottery/seller-recovery.test.ts",
+        "src/lottery/seller-recovery-phone.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_L.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "8 recovery dialog controls lacked browser evidence.",
+      "intent": "Verify guarded keep-local, exact target and blocked review without automatic financial action.",
+      "behavior": "Test-only harness with actual product CSS.",
+      "contract": "Exact reviewed draft party/date/id/version, posted and local device guards.",
+      "persistence": "Synthetic recovery callback; no real ledger or payment mutations.",
+      "verification": "Chromium mobile/desktop 2/2 and 61/61 existing unit tests PASS.",
+      "reviewNotes": "Fixture CSS and diagnostic wrap corrected against browser trace; no runtime change.",
+      "scopeReason": "Owner asked remaining UI mapping locally.",
+      "testReason": "Proves explicit dialog interactions and exact recovery target while preserving customer records.",
+      "syncV2": "NONE",
+      "syncReason": "Test-only changes.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_L.md",
+        "e2e-central/seller-sync-details.spec.ts",
+        "e2e-central/fixtures/seller-sync-details.html",
+        "e2e-central/fixtures/seller-sync-details.tsx"
+      ]
+    },
+    {
+      "features": [
+        "KB-MASTERS",
+        "KB-INVENTORY"
+      ],
+      "controls": [
+        "src/accounting/Accounting.tsx#7be7381f53c2765b",
+        "src/accounting/Accounting.tsx#22a505dfd429509d",
+        "src/accounting/Accounting.tsx#cc8f6c338987eab0",
+        "src/accounting/Accounting.tsx#1927bb45a8debc0d",
+        "src/accounting/Accounting.tsx#352c1f964cb61a43",
+        "src/inventory/Inventory.tsx#cc8f6c338987eab0",
+        "src/inventory/Inventory.tsx#86d8ac48f33bce3d",
+        "src/inventory/Inventory.tsx#ace9160816c90552",
+        "src/inventory/Inventory.tsx#beaf7ef42fc0098f",
+        "src/inventory/Inventory.tsx#1927bb45a8debc0d",
+        "src/inventory/Inventory.tsx#a44625a82be35812",
+        "src/inventory/Inventory.tsx#df93729b0fbd247b",
+        "src/inventory/StockTable.tsx#9d242322fd5330a8"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/demo-master-edit.spec.ts",
+        "e2e-central/legacy-inventory.spec.ts",
+        "src/accounting/Accounting.test.tsx",
+        "src/accounting/Accounting.boundaries.test.tsx",
+        "src/inventory/Inventory.test.tsx",
+        "src/inventory/StockTable.test.tsx",
+        "src/demo/store.test.ts",
+        "src/accounting/LedgerExplorer.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_M.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "13 demo-specific or shared signatures missing actual browser proof.",
+      "intent": "Exercise actual demo-only master edit flag and both item selection occurrences.",
+      "behavior": "Test-only fixture and isolated additional Vite test server; no product logic changes.",
+      "contract": "Cancel does not write, confirmed master names use same IDs, original receivable and item rate unchanged.",
+      "persistence": "In-memory demo only, zero external requests.",
+      "verification": "2/2 Chromium and 105/105 unit regression PASS.",
+      "reviewNotes": "Shared create/edit fields link both prior and current receipts; real devices and production not certified.",
+      "scopeReason": "Owner requests complete remaining UI mapping locally.",
+      "testReason": "Actual separate flag branch rather than extrapolation from normal create.",
+      "syncV2": "NONE",
+      "syncReason": "Demo-only tests and mappings.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_M.md",
+        "e2e-central/demo-master-edit.spec.ts",
+        "e2e-central/fixtures/demo-master-edit.html",
+        "e2e-central/fixtures/demo-master-edit.tsx",
+        "playwright.central.config.ts"
+      ]
+    },
+    {
+      "features": [
+        "KB-EXPENSES"
+      ],
+      "controls": [
+        "src/expense-profiles/ExpenseProfiles.tsx#441290201d34512b",
+        "src/expense-profiles/ExpenseProfiles.tsx#8c1c5cc8b678f67c",
+        "src/expense-profiles/ExpenseProfiles.tsx#903e07f454a2fb96",
+        "src/expense-profiles/ExpenseProfiles.tsx#6b318ef367bf463a",
+        "src/expense-profiles/ExpenseProfiles.tsx#63d410988f3d03f7",
+        "src/expense-profiles/ExpenseProfiles.tsx#8aaacf9dd6e1f51c",
+        "src/expense-profiles/ExpenseProfiles.tsx#e471b200d06ef916"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/expense-profile-standalone.spec.ts",
+        "src/expense-profiles/ExpenseProfiles.test.tsx",
+        "src/expense-profiles/model.test.ts",
+        "src/expense-profiles/model-coverage.test.ts",
+        "src/expense-profiles/schedule.test.ts",
+        "src/expense-profiles/optional-expenses.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_N.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "7 standalone expense profile controls lacked exact browser proof.",
+      "intent": "Verify standalone profile category actions and accounting isolation.",
+      "behavior": "DEV-only harness using actual demo store, no runtime changes.",
+      "contract": "Exact category and profile identities; no accounting postings before payments.",
+      "persistence": "In-memory demo ledger only, no external traffic.",
+      "verification": "2/2 Chromium and 42/42 unit PASS.",
+      "reviewNotes": "Initial locator corrected after checking real collapsed details; no weakened assertions.",
+      "scopeReason": "Owner requests remaining UI mappings locally.",
+      "testReason": "Explicit actual standalone branch and payment separation.",
+      "syncV2": "NONE",
+      "syncReason": "Test/doc changes only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_N.md",
+        "e2e-central/expense-profile-standalone.spec.ts",
+        "e2e-central/fixtures/expense-profile-standalone.html",
+        "e2e-central/fixtures/expense-profile-standalone.tsx"
+      ]
+    },
+    {
+      "features": [
+        "DL-BUDGET",
+        "DL-PERSONAL",
+        "DL-DUES"
+      ],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#8f2ca9c76477ea17",
+        "src/daily-ledger/DailyLedger.tsx#ad630c90d25e1c4e",
+        "src/daily-ledger/DailyLedger.tsx#a6582f6afe7944a0",
+        "src/daily-ledger/HouseholdPanel.tsx#742099171a78341e",
+        "src/daily-ledger/HouseholdPanel.tsx#32dd70bb09dbeedf",
+        "src/daily-ledger/DailyLedger.tsx#fa554f4b67fb197b",
+        "src/daily-ledger/DailyLedger.tsx#1996ffb1fa24f2e4",
+        "src/daily-ledger/DailyLedger.tsx#fb236f242ce9f045",
+        "src/daily-ledger/DailyLedger.tsx#357816efd3f154c0",
+        "src/daily-ledger/DailyLedger.tsx#95010f5d7dc62ae9",
+        "src/daily-ledger/DailyLedger.tsx#3115a7c4533f3096",
+        "src/daily-ledger/HouseholdPanel.tsx#5bf95ffd1462f7d2",
+        "src/daily-ledger/HouseholdPanel.tsx#880e1e73a57b35b9"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-ledger/accounting.spec.ts",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/HouseholdPanel.test.tsx",
+        "src/daily-ledger/household.test.ts",
+        "src/daily-ledger/budget.test.ts",
+        "src/daily-ledger/budget-coverage.test.ts",
+        "src/daily-ledger/effective-history.test.tsx",
+        "preview/daily-ledger/sample-store.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_O.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "13 preview bill, budget and history signatures lacked exact completed mapping.",
+      "intent": "Prove controls using actual compiled preview and safe sample ledger.",
+      "behavior": "Three additional executable preview cases; existing spec retained under its prior path owner.",
+      "contract": "Exact amounts, dates and IDs; cancel/reversal does not silently post, no duplicate occurrence or correction.",
+      "persistence": "Sample store only; no real customer records.",
+      "verification": "9/9 browser across mobile/tablet/desktop and 111/111 unit PASS.",
+      "reviewNotes": "Actual auto-selected party and Back label verified against trace. Prior ledger-accounting-04 covers history edit, current tests cover linked amount and delete.",
+      "scopeReason": "Owner requests remaining UI mapping locally.",
+      "testReason": "Actual exact control journeys with financial readback.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and mapping only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_O.md"
+      ]
+    },
+    {
+      "features": [
+        "BK-DAILY",
+        "BK-KHATA-LOT",
+        "TRANSFER-MANUAL"
+      ],
+      "controls": [
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#d83df57738010c9f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#e83abfc8756607a2",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#6f6382d10b16514f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#f2e64392a5af8944",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#64dbbe6e07f2365d",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#7a369f75ca46f68f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#6f588ae8f41297e6",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#04d09fa054ed0223",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#4aa318f52fea8a2c",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#ade85738daa7c14a",
+        "src/native-local/DriveBackupPanel.tsx#eaf1888ca05f648f",
+        "src/native-local/DriveBackupPanel.tsx#fc27cde8754f12f1",
+        "src/native-local/DriveBackupPanel.tsx#23266bf282ae0d2c",
+        "src/native-local/DriveBackupPanel.tsx#50a5a3f5bc0b9f36",
+        "src/native-local/DriveBackupPanel.tsx#931af65c1b0d922f",
+        "src/native-local/DriveBackupPanel.tsx#659bb4d7da416939",
+        "src/native-local/DriveBackupPanel.tsx#3df93fa48d4450b8",
+        "src/native-local/DriveBackupPanel.tsx#2a4e5279df86ed12",
+        "src/native-local/DriveBackupPanel.tsx#f90c41dc21e880c4",
+        "src/native-local/DriveBackupPanel.tsx#f385998abe3b64c7",
+        "src/native-local/CompanySyncPreview.tsx#17887aff116baa43",
+        "src/native-local/CompanySyncPreview.tsx#b1dcc50d854c6a1b",
+        "src/native-local/CompanySyncPreview.tsx#b6e8e2bd5384da8e",
+        "src/native-local/CompanySyncPreview.tsx#d2c181ee641227aa",
+        "src/native-local/CompanySyncPreview.tsx#f277613277f98d8c",
+        "src/native-local/CompanySyncPreview.tsx#2d7af4b8b39cb34a",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#fcf98116f4dbb476",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#6e267b34f618e2f9",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#ce67a301383a6830",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#aea788f8767b4192"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/native-local/CompanySyncPreview.test.tsx",
+        "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+        "scripts/web-e2e/native-ui-control-evidence.test.mjs"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_P_NATIVE.md",
+        "tests/registry/native-ui-control-evidence.json",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Native-only controls lacked exact separately scoped host-test links.",
+      "intent": "Connect 30 host control receipts without changing physical acceptance gates.",
+      "behavior": "New host disclosure assertion, separate native evidence register and additive validator; no product code.",
+      "contract": "Physical native acceptance remains blocked with exact case IDs; host mock success never promoted as physical.",
+      "persistence": "Fake host test callbacks only, no account data, external Drive or native device changes.",
+      "verification": "55/55 host component tests PASS; additive registry test verifies coverage and anchors.",
+      "reviewNotes": "All native original gaps retained; existing host stubs and Android accepted/planned statuses not modified.",
+      "scopeReason": "Owner requests full mapping; distinguish implementation-linked test from signed native execution.",
+      "testReason": "Enumerate exact source signatures and executable host test anchors for every native gap.",
+      "syncV2": "NONE",
+      "syncReason": "No real sync or activation; mock comparison evidence only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_P_NATIVE.md",
+        "tests/registry/native-ui-control-evidence.json",
+        "scripts/web-e2e/native-ui-control-evidence.test.mjs",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx"
+      ]
+    },
+    {
+      "features": [
+        "KB-REPORTS"
+      ],
+      "controls": [
+        "src/demo/Dashboard.tsx#01ecf44f8ee7e21a",
+        "src/demo/DemoWorkspace.tsx#9be9abb2b8e03415",
+        "src/demo/DemoWorkspace.tsx#1ad96c5e2bb5b25e",
+        "src/demo/DemoWorkspace.tsx#dd770482de2c522a",
+        "src/accounting/LedgerExplorer.tsx#3c826329a7d045d0"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/overview.spec.ts",
+        "src/demo/Dashboard.test.tsx",
+        "src/demo/DemoWorkspace.acceptance.test.tsx",
+        "src/accounting/BusinessReports.test.tsx",
+        "src/accounting/OverviewDetails.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_Q.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Five actual read recovery/navigation control signatures lacked completed mapping.",
+      "intent": "Prove explicit scoped retry and no stale amounts after errors.",
+      "behavior": "Test-only ordinary central synthetic gateway extension.",
+      "contract": "No writes and retries preserve exact scoped date/company/party.",
+      "persistence": "Read-only synthetic fixture; no production or customer information.",
+      "verification": "Extended 2/2 Chromium, 18/18 unit PASS.",
+      "reviewNotes": "Initial case extended to cover both shared LedgerExplorer retry occurrences and assert new retry slice.",
+      "scopeReason": "Owner requests remaining UI mapping locally.",
+      "testReason": "Actual ordinary entry and failure paths; financial readback.",
+      "syncV2": "NONE",
+      "syncReason": "Tests only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_Q.md",
+        "e2e-central/overview.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "KB-COMPANY",
+        "KB-INVENTORY",
+        "KB-EXPENSES"
+      ],
+      "controls": [
+        "src/accounting/Accounting.tsx#6d79580ba8231fc8",
+        "src/accounting/Accounting.tsx#f723028bf5a09f83",
+        "src/accounting/Accounting.tsx#3587428ed7b798fe",
+        "src/accounting/Accounting.tsx#47bd2e5bcc165fa2",
+        "src/accounting/Accounting.tsx#3d775688e7a3380e",
+        "src/accounting/Expenses.tsx#564301577908e022"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/legacy-accounting.spec.ts",
+        "src/accounting/Accounting.test.tsx",
+        "src/accounting/Accounting.boundaries.test.tsx",
+        "src/accounting/Expenses.test.tsx",
+        "src/inventory/Inventory.test.tsx",
+        "src/accounting/WorkspaceSettings.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_R.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Six legacy nested controls lacked exact mapped evidence.",
+      "intent": "Exercise nested lock, refresh, retry and settings reload against real component.",
+      "behavior": "Test-only synthetic gateway and evidence.",
+      "contract": "Exact reviewed writes, no duplicate or unrelated write, parent read refresh and lock release.",
+      "persistence": "Synthetic gateway only.",
+      "verification": "2/2 Chromium and 79/79 unit PASS.",
+      "reviewNotes": "Child remount makes ephemeral success message unsuitable; exact expense row and parent refresh asserted.",
+      "scopeReason": "Owner requests complete remaining mapping locally.",
+      "testReason": "Verify legacy nested callbacks with visible state and exact payload.",
+      "syncV2": "NONE",
+      "syncReason": "Tests only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_R.md"
+      ]
+    },
+    {
+      "features": [
+        "KB-MASTERS",
+        "LOT-ORG",
+        "KB-CORRECTION",
+        "KB-PRINT"
+      ],
+      "controls": [
+        "src/demo/PartyPhone.tsx#7336872ded5e983a",
+        "src/demo/PartyPhone.tsx#1ffa4303527f1452",
+        "src/lottery/PartyOpeningFields.tsx#bed5f1b9b7e877c0",
+        "src/accounting/RecordLines.tsx#48af3475194ad2c9",
+        "src/accounting/PartyLedger.tsx#fece7b0417068c21",
+        "src/accounting/PartyLedger.tsx#7087ab58c56393ef",
+        "src/demo/PartyActivity.tsx#137296db04bff927"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/owner-misc-controls.spec.ts",
+        "src/contact-phone.test.ts",
+        "src/accounting/ledger-export.test.ts",
+        "src/accounting/PartyLedger.test.tsx",
+        "src/demo/PartyActivity.test.tsx",
+        "src/demo/PartyPhone.test.tsx",
+        "src/lottery/PartyOpeningFields.test.tsx",
+        "src/accounting/RecordLines.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_S.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Seven precise control signatures lacked exact browser proof.",
+      "intent": "Verify safe contact selection, raw rate precision, scoped print/share and recent read.",
+      "behavior": "Actual standalone DEV-only test fixtures, no runtime change.",
+      "contract": "No real dial/share; exact sanitized link, raw rate and rounded visible values, exact PDF/print/paginated read.",
+      "persistence": "Synthetic inputs, no actual account writes.",
+      "verification": "Final 4/4 Chromium and 29/29 unit PASS.",
+      "reviewNotes": "Browser boundary mocked explicitly; physical contact picker and share/print not certified.",
+      "scopeReason": "Owner requests remaining mapping locally.",
+      "testReason": "Actual controls and generated outputs under safe synthetic boundaries.",
+      "syncV2": "NONE",
+      "syncReason": "Tests only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_S.md",
+        "e2e-central/owner-misc-controls.spec.ts",
+        "e2e-central/fixtures/owner-misc-controls.html",
+        "e2e-central/fixtures/owner-misc-controls.tsx"
+      ]
+    },
+    {
+      "features": [
+        "DL-CATEGORIES",
+        "DL-SHELL",
+        "DL-DUES",
+        "DL-PERSONAL"
+      ],
+      "controls": [
+        "src/daily-ledger/DailyLedger.tsx#0a9dca013b485e78",
+        "src/daily-ledger/DailyLedger.tsx#45096e9e52673373",
+        "src/daily-ledger/DailyLedger.tsx#2371c54054e56f42",
+        "src/daily-ledger/DailyLedger.tsx#12ec147a92f2ca17",
+        "src/daily-ledger/DailyLedger.tsx#4e006637be13a015"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/daily-legacy-controls.spec.ts",
+        "src/daily-ledger/DailyLedger.test.tsx",
+        "src/daily-ledger/HouseholdPanel.test.tsx",
+        "src/daily-ledger/category-master.test.ts",
+        "src/daily-ledger/effective-history.test.tsx",
+        "preview/daily-ledger/sample-store.test.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_T.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Five legacy Daily Ledger signatures lacked exact mapped evidence.",
+      "intent": "Verify sample-store control behavior, refresh/share retries and history edit/delete.",
+      "behavior": "Test-only direct fixture and exact mapping.",
+      "contract": "Stable category, no duplicate writes, exact wallet balances and explicit retries.",
+      "persistence": "Isolated sample journal, synthetic category/refresh/share boundaries.",
+      "verification": "2/2 browser and 82/82 unit PASS.",
+      "reviewNotes": "No real share/production/native proof.",
+      "scopeReason": "Owner requests remaining UI mappings locally.",
+      "testReason": "Actual conditions and exact financial readback.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and evidence only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_T.md",
+        "e2e-central/daily-legacy-controls.spec.ts",
+        "e2e-central/fixtures/daily-legacy-controls.html",
+        "e2e-central/fixtures/daily-legacy-controls.tsx"
+      ]
+    },
+    {
+      "features": [
+        "AUTH-GOOGLE",
+        "AUTH-RECOVERY",
+        "AUTH-SESSION",
+        "KB-CORRECTION",
+        "KB-PRODUCTION",
+        "KB-REPORTS",
+        "ROOT-ROUTES"
+      ],
+      "controls": [
+        "src/App.tsx#c1af9135c358845f",
+        "src/App.tsx#c0a7ae50a1ea62af",
+        "src/App.tsx#79833c073f1b3270",
+        "src/App.tsx#7ec441284d826d58",
+        "src/App.tsx#bf92004dc7529097",
+        "src/App.tsx#0bcb888f3185d376",
+        "src/App.tsx#31431da32ae0d3d9",
+        "src/App.tsx#baa33cb10247978c",
+        "src/auth/GoogleAccountButton.tsx#d128f0a2ee2183bf",
+        "src/auth/GoogleAccountButton.tsx#5c05d67ee103ae48",
+        "src/demo/DemoWorkspace.tsx#7d1645e2c5781562",
+        "src/demo/DemoWorkspace.tsx#e863ce80e512c0a9",
+        "src/accounting/LedgerExplorer.tsx#8fa9bcca7dd0a307",
+        "src/production/Production.tsx#ea39744e46df2957",
+        "src/profile/CommonAccountProfile.tsx#946d30e7ec5efddf"
+      ],
+      "views": [
+        "B01",
+        "B03",
+        "B05",
+        "B08",
+        "B09"
+      ],
+      "tests": [
+        "e2e-central/account.spec.ts",
+        "e2e-central/production.spec.ts",
+        "e2e-google/account.spec.ts",
+        "e2e-central/khata-correction.spec.ts",
+        "e2e-central/khata-expense-correction.spec.ts",
+        "e2e-central/demo-workspace-reports.spec.ts",
+        "e2e/smoke.spec.ts",
+        "src/App.boundaries.test.tsx",
+        "src/App.test.tsx",
+        "src/auth/useAccount.test.tsx",
+        "src/auth/GoogleAccountButton.test.tsx",
+        "src/demo/DemoWorkspace.acceptance.test.tsx",
+        "src/accounting/LedgerExplorer.test.tsx",
+        "src/profile/common-profile-ui.test.tsx",
+        "src/profile/common-profile.test.ts",
+        "src/production/Production.test.tsx"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_U.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/control-register.json",
+        "tests/registry/native-ui-control-evidence.json"
+      ],
+      "problem": "Final 15 ordinary control signatures lacked exact mapped evidence.",
+      "intent": "Close ordinary UI mapping and preserve native physical acceptance boundary.",
+      "behavior": "Only executable tests, fixtures and mapping; no product runtime change.",
+      "contract": "Exact retry/readback, guarded auth, same actor routing and correction scope; synthetic only.",
+      "persistence": "Isolated demo and synthetic gateway, no actual native DB or real account data.",
+      "verification": "21/21 local browser profiles across targeted runs; 91/91 and 57/57 unit receipts (overlap).",
+      "reviewNotes": "Shared recovery callback invoked in actual reset only; nonreset placements exercised, simulated native chooser does not certify physical behavior; 30 native gaps remain. Existing compiled correction and Google link receipts rerun.",
+      "scopeReason": "Complete owner-requested mapping locally without pushing.",
+      "testReason": "Explicit final actual control evidence for every ordinary gap.",
+      "syncV2": "NONE",
+      "syncReason": "Tests and mapping only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_U.md",
+        "e2e-central/demo-workspace-reports.spec.ts",
+        "e2e-central/fixtures/demo-workspace-reports.html",
+        "e2e-central/fixtures/demo-workspace-reports.tsx",
+        "e2e-central/production.spec.ts",
+        "e2e/smoke.spec.ts"
+      ]
+    },
+    {
+      "features": [
+        "CUST-RELAY",
+        "ROOT-ROUTES",
+        "KB-CORRECTION"
+      ],
+      "controls": [
+        "src/customer-view/CustomerView.tsx#f84a925fe6e480ae",
+        "src/accounting/RecordDetail.tsx#34bd8d7dfed65f65",
+        "src/accounting/RecordDetail.tsx#fc8ad04654722061"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "e2e-central/khata-correction.spec.ts",
+        "e2e-central/statement-relay.spec.ts",
+        "e2e-central/account.spec.ts"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_V_ORPHAN_RECONCILIATION.md",
+        "docs/PROJECT_STATUS.md",
+        "scripts/omair/control-features.json"
+      ],
+      "problem": "Three inherited stale static association IDs flagged by report-only OMAIR.",
+      "intent": "Replace verified stale fingerprint with actual current successor while preserving feature ownership and historical source provenance.",
+      "behavior": "Documentation and static association metadata only.",
+      "contract": "Exact old and new control hashes, no gate weakening or runtime changes.",
+      "persistence": "No product data changed.",
+      "verification": "Historic GitHub blob SHA and exact AST hashes reproduced; current browser register and CP38-U actual ledger correction and route evidence remain.",
+      "reviewNotes": "Preserved exact old associations in report; report-only subset is not an exhaustive static ownership list.",
+      "scopeReason": "Owner requested complete UI mapping and accurate architecture evidence.",
+      "testReason": "Eliminate stale association findings through verified successor replacement.",
+      "syncV2": "NONE",
+      "syncReason": "Mapping metadata only.",
+      "paths": [
+        "docs/UI_MAPPING_CP38_V_ORPHAN_RECONCILIATION.md"
+      ]
+    },
+    {
+      "features": [
+        "UI-CONTROL-ENFORCEMENT"
+      ],
+      "controls": [],
+      "views": [
+        "B03",
+        "B05",
+        "B08"
+      ],
+      "tests": [
+        "scripts/web-e2e/fixture-entrypoints.test.mjs"
+      ],
+      "evidence": [
+        "docs/UI_MAPPING_CP38_W_QUALITY.md"
+      ],
+      "problem": "Knip flags ten actual fixture entrypoints unused because HTML script and Playwright URL are not traced.",
+      "intent": "Explicitly identify actual fixture entrypoints and guard their executable linkage.",
+      "behavior": "QA metadata and additive test only; no wildcard ignore.",
+      "contract": "Each declared TSX entrypoint has an HTML script element and registered executable spec.",
+      "persistence": "No product data change.",
+      "verification": "Knip passed after explicit declarations; fixture entrypoint guard passed.",
+      "reviewNotes": "No weakened quality gate or product behavior change.",
+      "scopeReason": "Complete local quality for UI mapping.",
+      "testReason": "Prevent unregistered or disconnected fixture declarations.",
+      "syncV2": "NONE",
+      "syncReason": "QA-only metadata.",
+      "paths": [
+        "knip.json",
+        "scripts/web-e2e/fixture-entrypoints.test.mjs",
+        "docs/UI_MAPPING_CP38_W_QUALITY.md"
       ]
     }
   ]
