@@ -1,3 +1,4 @@
+import { verifyUpgrade } from './upgrade-matrix.mjs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { randomInt } from 'node:crypto'
@@ -26,7 +27,7 @@ const isolatedRegressions=process.argv.includes('--isolated-regressions')
 const receipt=destination+'.vitest.json'
 const changeReceipt=destination+'.change.json'
 const shardManifest=destination+'.vitest-shards.json'
-if ([destination,receipt,changeReceipt,shardManifest,destination+'.oqe-durable-book.json'].some(existsSync)) throw new Error('Use a fresh report path')
+if ([destination,destination+'.upgrade.json',receipt,changeReceipt,shardManifest,destination+'.oqe-durable-book.json'].some(existsSync)) throw new Error('Use a fresh report path')
 let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.test\.tsx?$/u.test(name)).sort().map(name=>'src/quality-centre/'+name),
     'src/customer-view/MasterPartyLink.test.tsx','src/customer-view/relay/LotteryRelayLedger.test.tsx',
     'src/customer-view/relay/storage.test.ts','src/customer-view/relay/sync.test.ts',
@@ -37,7 +38,8 @@ let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.
     'src/native-local/seller-posted-customer-statement.test.ts','src/lottery/SellerRecoveryActions.test.tsx',
     'tests/daily-ledger/oqe-native-fixture.test.ts','tests/android/khata-test-signing-preflight.test.ts']
 const plan = [
-  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs']],
+  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/upgrade-matrix.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs']],
+  ['populated-host-upgrade',node,['scripts/oqe/upgrade-matrix.mjs',destination+'.upgrade.json']],
   ['feature-map',node,['scripts/web-e2e/check-register.mjs']],
   ['changed-code-mapping',node,['scripts/web-e2e/test-with-change.mjs',baseline]],
   ['control-inventory',node,['scripts/web-e2e/inventory.mjs']],
@@ -101,6 +103,10 @@ for (const [id,command,args] of plan) {
     cwd:root,env:id==='changed-code-mapping'?{...env,KHATA_CHANGE_EVIDENCE_FILE:changeReceipt}:env,
     encoding:'utf8',timeout: ['unit-and-security-regressions','typecheck','registered-browser-discovery'].includes(id)?600000:180000,maxBuffer:8*1024*1024})
   let verified=result.status===0&&!result.error
+  if(id==='populated-host-upgrade'&&verified){
+    try {verifyUpgrade(destination+'.upgrade.json',sha,tree)}
+    catch(error){verified=false;console.error(error.message)}
+  }
   if (id==='unit-and-security-regressions'&&verified) {
     try {verified=vitestReceipt(JSON.parse(readFileSync(receipt,'utf8')),tests,root)} catch {verified=false}
   }

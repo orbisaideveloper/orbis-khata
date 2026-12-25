@@ -23,7 +23,9 @@ function fixtureRecords(seed: number): FixtureRecords {
 }
 
 function reopenLedger(records: FixtureRecords, seed: number): SyntheticCheck[] {
-  const restored: Report = JSON.parse(JSON.stringify(records.book))
+  // Preserve a persisted JSON book roundtrip (including JSON format semantics).
+  const serializedBook = JSON.stringify(records.book)
+  const restored: Report = JSON.parse(serializedBook)
   const after = ledgerRows(restored, day)
   return [
     { field: 'Khata canonical stored book', expected: 'MATCH', actual: JSON.stringify(restored) === JSON.stringify(fixtureRecords(seed).book) ? 'MATCH' : 'CHANGED' },
@@ -47,7 +49,7 @@ function customerProjection(records: FixtureRecords, seed: number): SyntheticChe
   const output = khataProjection(snapshot, scope)
   return [
     { field: 'selected party', expected: party, actual: output.scope.party },
-    { field: 'same two voucher origins', expected: 'old-bill:receivable,old-receipt:receivable', actual: output.rows.map(row => row.id).sort().join(',') },
+    { field: 'same two voucher origins', expected: 'old-bill:receivable,old-receipt:receivable', actual: output.rows.map(row => row.id).sort((left, right) => left.localeCompare(right, 'en')).join(',') },
     { field: 'shared balance paise', expected: String(205100 + 2 * seed), actual: String(output.rows.reduce((sum, row) => sum + BigInt(row.amount), 0n)) },
   ]
 }
@@ -92,8 +94,9 @@ export async function runKhataFullSynthetic(signal?: AbortSignal, progress?: (co
       progress?.(++last, lotteryTotal + cases.length)
     }
   })
-  const fixtureStatus = signal?.aborted || lottery.status === 'CANCELLED'
-    ? 'CANCELLED' : lottery.status === 'PASS' && khata.every(row => row.verdict === 'PASS') ? 'PASS' : 'FAIL'
+  let fixtureStatus: 'CANCELLED' | 'PASS' | 'FAIL' = 'FAIL'
+  if (signal?.aborted || lottery.status === 'CANCELLED') fixtureStatus = 'CANCELLED'
+  else if (lottery.status === 'PASS' && khata.every(row => row.verdict === 'PASS')) fixtureStatus = 'PASS'
   const coverage = fullAppCoverage()
   return {
     schema: 4,

@@ -75,14 +75,14 @@ test('QA quality panel retains real fixture history, copies report and resets on
 })
 
 test('QA quality cancellation does not write a successful fixture receipt',async({page})=>{
-  // Delay only the runner boundary. No success result is fabricated: after cancellation
-  // the real fixture runner observes the actual aborted controller.
+  // Hold only the runner boundary until the actual controller aborts. This avoids
+  // racing a fixed delay on slower hosts; the real runner still observes cancellation.
   await page.route('**/src/quality-centre/khata-full-synthetic.ts*',async route=>{
     const url=new URL(route.request().url())
     if(url.searchParams.has('qa-real')) return route.continue()
     url.searchParams.set('qa-real','1')
     await route.fulfill({contentType:'application/javascript',body:
-      'import {runKhataFullSynthetic as actual} from '+JSON.stringify(url.pathname+url.search)+'; export async function runKhataFullSynthetic(...args){await new Promise(r=>setTimeout(r,1200));return actual(...args)}'})
+      'import {runKhataFullSynthetic as actual} from '+JSON.stringify(url.pathname+url.search)+'; export async function runKhataFullSynthetic(...args){const signal=args[0];if(!signal)throw Error("CANCELLATION_SIGNAL_REQUIRED");if(!signal.aborted)await new Promise(resolve=>signal.addEventListener("abort",resolve,{once:true}));return actual(...args)}'})
   })
   await qualityBridge(page)
   await page.getByRole('button',{name:'Run all tests'}).click()

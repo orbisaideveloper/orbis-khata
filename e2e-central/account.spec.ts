@@ -16,7 +16,7 @@ import { dailyWebPageSize } from '../src/daily-ledger/web-contract';
 const customer = { orbisIdentityId: '11111111-1111-7111-8111-111111111111', displayId: 'ORB-U-23456789' };
 const session = { version: 'orbis.customer.v1', customer, session: { accessToken: 'test.access', refreshToken: 'test.refresh', expiresIn: 3600 } };
 async function backend(page: Page, securityFixture?: { passwordSet: boolean }, bearers?: readonly string[], daily?: ReturnType<typeof dailyFixture>) {
-    const state = { revoked: false, paths: [] as string[], data: [] as Record<string, unknown>[], companies: [] as {
+    const state = { revoked: false, profileUnavailable: false, paths: [] as string[], data: [] as Record<string, unknown>[], companies: [] as {
             id: string;
             name: string;
         }[] };
@@ -35,6 +35,7 @@ async function backend(page: Page, securityFixture?: { passwordSet: boolean }, b
             value = session;
         }
         if (path === 'profile') {
+            if(state.profileUnavailable && request.method()==='GET')return route.fulfill({status:503,headers,json:{code:'OFFLINE'}});
             if (request.method() === 'POST') {
                 profile = request.postDataJSON();
             }
@@ -986,7 +987,7 @@ test('flat profile and security fit Bengali and Hindi at enlarged tablet text', 
 });
 
 type ReceiptFixture = {revision:string;entry:Entry;categoryId?:string};
-function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomicPersonOpening=false, atomicHouseholdRemoval=false) {
+function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomicPersonOpening=false, atomicHouseholdRemoval=false,businessMasterLifecycle=false) {
     const personId='4e7fa555-3457-4cb6-b362-df8dbee4bf95', categoryId='ee915555-3457-4cb6-b362-df8dbee4bf95';
     const command=(id:string,date:string)=>({version:1 as const,id,date,note:''});
     const source:Command[]=[
@@ -1006,7 +1007,13 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
         {id:'da915555-3457-4cb6-b362-df8dbee4bf95',name:'Fixture produce',parentId:categoryId,revision:1,retired:false},
     ];
     let loseNextReceipt = false;
+    let holdNextMaster: Promise<void> | undefined;
     return { before, records, writes, personId, categories, categoryWrites,
+        holdNextMasterChange() {
+            let release!: () => void;
+            holdNextMaster = new Promise<void>(resolve => { release = resolve; });
+            return release;
+        },
         loseNextBusinessReceipt() { loseNextReceipt = true; },
         dropReceipt(input: Record<string, unknown>) {
             const next = input.action === 'savePartyCorrection' ? input.replacement : input.command;
@@ -1021,7 +1028,7 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
             const end=Math.min(after+dailyWebPageSize,through);
             return {records:records.slice(after,end),through:String(through),nextCursor:end<through?String(end):null,
                 categoryMaster:true,atomicTransactionCorrection:true,atomicPartyCorrection:true,
-                ...(atomicHouseholdRemoval && {atomicHouseholdRemoval:true}),...(atomicBillCorrection && {atomicBillCorrection:true}),...(atomicPersonOpening && {atomicPersonOpening:true}),businessAccounts};
+                ...(businessMasterLifecycle && {businessMasterLifecycle:true}),...(atomicHouseholdRemoval && {atomicHouseholdRemoval:true}),...(atomicBillCorrection && {atomicBillCorrection:true}),...(atomicPersonOpening && {atomicPersonOpening:true}),businessAccounts};
         }
         if (atomicHouseholdRemoval && input.action==='removeHouseholdCategory') {
             return prepareHouseholdRemoval(records.map(row=>row.entry), [], input.request as HouseholdRemovalRequest, '2026-12-08')
@@ -1072,7 +1079,13 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
             return append(input.replacement as Command,true);
         }
         expect(input.action).toBe('save');
-        return append(input.command as Command);
+        const next = input.command as Command;
+        if (next.kind === 'businessMasterChange' && holdNextMaster) {
+            const held = holdNextMaster;
+            holdNextMaster = undefined;
+            return held.then(()=>append(next));
+        }
+        return append(next);
     }};
 }
 async function openDailyShell(page:Page,business=false,instant='2026-12-08T06:30:00Z',
@@ -3188,3 +3201,141 @@ test('Daily Ledger reopens with removed household accounting and keeps unrelated
     await expect(food).toHaveCount(0);
     await page.screenshot({path:info.outputPath('household-live-after-removal.png'),scale:'css'});
 });
+
+test('Daily Ledger Business stable master rename and retirement preserve the posted history', async ({page}) => {
+    const daily=await openDailyShell(page,true,'2026-12-08T06:30:00Z',dailyFixture(true,false,false,false,true));
+    const shell=page.locator('.module-shell'), form=shell.locator('.dl-business-entry');
+    await dailyBusiness(page);
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await form.getByRole('button',{name:'+ Add party',exact:true}).click();
+    await form.getByLabel('Add party',{exact:true}).fill('Master party');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await form.getByLabel('Category',{exact:true}).selectOption('add');
+    await form.getByLabel('Add category',{exact:true}).fill('Master category');
+    await form.getByRole('button',{name:'Add',exact:true}).click();
+    await form.getByLabel('Amount (₹)',{exact:true}).fill('100');
+    await form.getByRole('button',{name:'Save receipt',exact:true}).click();
+    await expect(shell.getByRole('button',{name:/Master party.*₹100/})).toBeVisible();
+    const posted = daily.writes.find(row=>row.kind==='businessCash');
+    const party = daily.writes.find(row=>row.kind==='businessParty');
+    await shell.getByRole('button',{name:'+ Collection',exact:true}).click();
+    await form.getByRole('button',{name:'Master party',exact:true}).click();
+    await form.getByRole('button',{name:'Rename · Master party',exact:true}).click();
+    await form.getByLabel('New name',{exact:true}).fill('Renamed party');
+    await expect(form.getByRole('button',{name:'Save receipt',exact:true})).toBeDisabled();
+    await form.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(form.getByLabel('Received from')).toHaveValue('Renamed party');
+    await expect(form.getByLabel('Last Balance')).toHaveText('₹100');
+    await form.getByLabel('Category',{exact:true}).selectOption({label:'Master category'});
+    await form.getByRole('button',{name:'Rename · Master category',exact:true}).click();
+    await form.getByLabel('New name',{exact:true}).fill('Renamed category');
+    await form.getByRole('button',{name:'Save changes',exact:true}).click();
+    await expect(form.getByLabel('Category',{exact:true}).locator('option:checked')).toHaveText('Renamed category');
+    await form.getByRole('button',{name:'Retire · Renamed category',exact:true}).click();
+    await form.getByRole('button',{name:'Retire',exact:true}).click();
+    await expect(form.getByLabel('Category',{exact:true}).getByRole('option',{name:'Renamed category'})).toHaveCount(0);
+    await form.getByRole('button',{name:'Retire · Renamed party',exact:true}).click();
+    await form.getByRole('button',{name:'Cancel',exact:true}).click();
+    await form.getByRole('button',{name:'Retire · Renamed party',exact:true}).click();
+    const release = daily.holdNextMasterChange();
+    // The option list is hidden while a party is selected, so absence of its
+    // button before the asynchronous write proves nothing. Await the exact
+    // committed receipt, then verify the acknowledged selection and open list.
+    try {
+        await form.getByRole('button',{name:'Retire',exact:true}).click();
+        await expect(form.getByRole('button',{name:'Save receipt',exact:true})).toBeDisabled();
+        await expect(form.getByLabel('Received from')).toHaveValue('Renamed party');
+        expect(daily.writes.filter(row=>row.kind==='businessMasterChange')).toHaveLength(3);
+    } finally { release(); }
+    await expect.poll(()=>daily.writes.filter(row=>row.kind==='businessMasterChange')).toHaveLength(4);
+    await expect(form.getByLabel('Received from')).toHaveValue('');
+    await expect(form.getByRole('button',{name:'Search by name',exact:true})).toHaveAttribute('aria-expanded','true');
+    await expect(form.getByRole('button',{name:'Renamed party',exact:true})).toHaveCount(0);
+    expect(daily.writes.filter(row=>row.kind==='businessCash')).toEqual([posted]);
+    const metadata=daily.writes.filter(row=>row.kind==='businessMasterChange');
+    expect(metadata).toHaveLength(4);
+    expect(metadata[0]).toMatchObject({targetId:party?.id,previousId:party?.id,action:'rename'});
+    expect(metadata[3]).toMatchObject({targetId:party?.id,previousId:metadata[0].id,action:'retire'});
+    await page.reload();
+    await page.getByRole('button',{name:/Daily accounts.*Open|Daily Ledger.*Open/i}).click();
+    await dailyBusiness(page);
+    await expect(shell.getByRole('button',{name:/Renamed party.*₹100/})).toBeVisible();
+    await fits(page);
+});
+
+test('profile reload recovers an unavailable read without changing central identity',async({page})=>{
+ const state=await backend(page);await login(page)
+ state.profileUnavailable=true
+ const posts:unknown[]=[];page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.endsWith('/profile'))posts.push(r.postDataJSON())})
+ await page.getByLabel('More options',{exact:true}).click();await page.getByRole('button',{name:'Profile',exact:true}).click()
+ const profile=page.getByRole('region',{name:'Common account profile',exact:true})
+ await expect(profile.getByText('Profile could not be loaded or saved. Please retry.',{exact:true})).toBeVisible()
+ await expect(profile.getByRole('button',{name:'Edit profile',exact:true})).toHaveCount(0)
+ const before=state.paths.filter(p=>p==='profile').length
+ state.profileUnavailable=false;await profile.getByRole('button',{name:'Reload',exact:true}).click()
+ await expect(profile.getByText('Sample customer',{exact:true}).first()).toBeVisible()
+ await expect(profile.getByText('ORBIS ID: '+customer.displayId,{exact:true})).toBeVisible()
+ expect(state.paths.filter(p=>p==='profile').length).toBe(before+1);expect(posts).toEqual([])
+})
+
+test('simulated Android identity hint failure offers reload and explicit login with guarded native Google chooser',async({page})=>{
+ const hint='orbis.khata.android.local.actor.v1'
+ const calls:{action:string;body?:unknown}[]=[];let challenges=0
+ const headers={'access-control-allow-origin':'http://127.0.0.1:4187','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'content-type,authorization'}
+ await page.addInitScript(({hint})=>{
+  localStorage.setItem('orbis-khata-ui-language-v1','en');localStorage.setItem(hint,'fixture-invalid-identity')
+  const nativeCalls:unknown[]=[]
+  Object.assign(window,{androidBridge:{},nativeGoogleFixtureCalls:nativeCalls,Capacitor:{PluginHeaders:[{name:'OrbisGoogleIdentity',methods:[{name:'choose',rtype:'promise'}]}],nativePromise:async(plugin:string,method:string,options:unknown)=>{
+   if(plugin!=='OrbisGoogleIdentity'||method!=='choose')throw Error('Fixture plugin unavailable')
+   nativeCalls.push(options);if(nativeCalls.length===1)throw Error('Fixture cancelled chooser')
+   return {idToken:'fixture-native-google-token'}
+  }}})
+ },{hint})
+ await page.route('https://admin.example.test/**',async r=>{
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers})
+  const action=new URL(r.request().url()).pathname.split('/').at(-1)!;calls.push({action,body:r.request().postDataJSON()??undefined})
+  if(action==='challenge'){challenges++;return r.fulfill({headers,json:{clientId:'123-fixture.apps.googleusercontent.com',nonce:'n'.repeat(42)+challenges,nonceDigest:'d'.repeat(63)+challenges}})}
+  if(action==='google')return r.fulfill({headers,status:401,json:{error:'CUSTOMER_GOOGLE_LINK_REQUIRED'}})
+  return r.fulfill({headers,status:401,json:{error:'CUSTOMER_LOGIN_REQUIRED'}})
+ })
+ await page.route('https://accounts.google.com/**',r=>r.abort())
+ await page.goto('/')
+ const diagnostic=page.getByTestId('native-auth-diagnostic'),online=page.getByRole('button',{name:'Sign in again online',exact:true})
+ await expect(diagnostic).toHaveText('Error code: OFFLINE_RESTORE / ANDROID_LOCAL_IDENTITY_HINT_INVALID')
+ const reload=page.waitForEvent('framenavigated',f=>f===page.mainFrame())
+ await page.getByRole('button',{name:'Retry',exact:true}).click();await reload
+ await expect(diagnostic).toHaveText('Error code: OFFLINE_RESTORE / ANDROID_LOCAL_IDENTITY_HINT_INVALID')
+ expect(await page.evaluate(key=>localStorage.getItem(key),hint)).toBe('fixture-invalid-identity')
+ await online.click()
+ await expect(page.getByRole('form',{name:'Log in',exact:true})).toBeVisible()
+ await expect(diagnostic).toHaveCount(0)
+ const google=page.getByRole('button',{name:'Continue with Google',exact:true})
+ await google.click();await expect(page.getByText(/Could not continue with Google/)).toBeVisible()
+ expect(calls.filter(c=>c.action==='google')).toEqual([])
+ await google.click();await expect.poll(()=>calls.filter(c=>c.action==='google').length).toBe(1)
+ expect(calls.filter(c=>c.action==='google')[0].body).toEqual({nonce:'n'.repeat(42)+'2',idToken:'fixture-native-google-token'})
+ expect(await page.evaluate(()=>Reflect.get(window,'nativeGoogleFixtureCalls'))).toEqual([
+  {clientId:'123-fixture.apps.googleusercontent.com',nonce:'d'.repeat(63)+'1'},
+  {clientId:'123-fixture.apps.googleusercontent.com',nonce:'d'.repeat(63)+'2'}
+ ])
+ await expect(page.getByText(/Could not continue with Google/)).toBeVisible()
+ expect(await page.evaluate(key=>localStorage.getItem(key),hint)).toBe('fixture-invalid-identity')
+ await expect(page.getByText(customer.displayId,{exact:true})).toHaveCount(0)
+})
+
+test('signed-in Lottery module picker and header customer shortcut preserve existing actor',async({page})=>{
+ const state=await backend(page);await login(page)
+ await page.locator('[data-workspace-card="lottery"]').getByRole('button',{name:/Lottery.*Open/}).click()
+ const lottery=page.getByRole('region',{name:'Lottery accounts',exact:true})
+ await expect(lottery).toBeVisible()
+ await lottery.locator('.module-picker > summary').click()
+ await lottery.getByRole('navigation',{name:'Choose module'}).getByRole('button',{name:/Customer view/i}).click()
+ await expect(page.getByRole('heading',{name:'Customer view',exact:false})).toBeVisible()
+ await page.getByRole('navigation',{name:'Customer view navigation'}).getByRole('button',{name:'Lottery',exact:true}).click()
+ await expect(lottery).toBeVisible()
+ await lottery.getByLabel('More options',{exact:true}).click()
+ await lottery.locator('.workspace-menu-panel').getByRole('button',{name:/Customer view/i}).click()
+ await expect(page.getByRole('heading',{name:'Customer view',exact:false})).toBeVisible()
+ expect(state.data.some(b=>b.operation==='lottery')).toBe(true)
+ expect(state.data.every(b=>['party-sharing','lottery','companies','workspace','masters','inventory-report','expense-report','report','retired-companies','drive-recovery'].includes(String(b.operation)))).toBe(true)
+})

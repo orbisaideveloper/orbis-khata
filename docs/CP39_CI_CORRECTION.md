@@ -1,0 +1,9 @@
+# CP39 — exact automatic CI correction, 25 Dec 2026 IST
+
+Main a66948b failed Quality #444 and Android Candidate #323 at the same historical persistence gate, before Android build. The cumulative local regression used earlier did not execute the upgrade matrix. Reproduction against the pinned CP28 source produced the identical 15 unreviewed paths.
+
+The Daily Ledger lifecycle addition introduces zero-posting append-only metadata without schema, codec or storage declaration changes. Register only exact CP28/current blob pairs; do not exempt paths or weaken missing/stale evidence checks. Dedicated lifecycle receipt scope includes the actual business, form, Android backup, web capability and SQLite repository suites. All historical source journeys now seed actual Business party/category/collection in addition to old household entries; candidate and rollback must preserve their IDs, original postings, balances and readback. Candidate applies metadata only to the separate restored copy, checks exact duplicate replay, retired-reference rejection, unchanged original journal and current balance, reopen and integrity. Downgrade after new command kinds is not certified. Existing host provider/ownership, receipt/day, five adapter epochs and three populated upgrade/rollback gates remain.
+
+Full Web E2E #155 failed identical mobile and desktop case: expected four metadata writes, got three. Party option button is already hidden while selected, so an absence assertion before async receipt was not evidence of save. Fixture deliberately holds the final write; verify pending disabled, selected value and exactly three writes before release, then wait for exactly four writes, acknowledged cleared selection, opened option list, absence of retired party, unchanged financial posting, and reload readback. No weaker count or runtime behavior change.
+
+No application runtime, SQL declaration, Sync V2, production, release or customer-data changes.

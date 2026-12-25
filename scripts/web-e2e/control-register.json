@@ -1,337 +1,5 @@
 {
   "knownGaps": {
-    "src/daily-ledger/DailyLedger.tsx#86d942a9ef55a31b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#0bcb888f3185d376": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#31431da32ae0d3d9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#3b0bda4a49a9a883": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#79833c073f1b3270": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#7ec441284d826d58": {
-      "occurrences": 3,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#baa33cb10247978c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#bf92004dc7529097": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#c0a7ae50a1ea62af": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#c1af9135c358845f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#d47d0006fdcd6dca": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#e15d7466baf3a61c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#e4120e695954c30e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#eba81c5a921d9239": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/App.tsx#f807416e22e5165c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/WorkspaceMenu.tsx#5793cf93e8a0d8d6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/WorkspaceMenu.tsx#91e9cd2192483f19": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#023f0e3ba9088ddc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#109000fec8f5b4dd": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#11e36d6ecc542fa0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#12e05c83e95230ed": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#15a2f7b9066ce871": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#1927bb45a8debc0d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#21cb36084f2336a6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#22a505dfd429509d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#2503d153010f114f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#26effb53068e8242": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#2b3acc5a79421579": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#2dc3d6357fcb309e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#2dde82d66d7415c2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#325b0c5441d1123b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#352c1f964cb61a43": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#3587428ed7b798fe": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#3d775688e7a3380e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#471aca03de906ff5": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#47bd2e5bcc165fa2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#4fae4343dbc9b4c8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#5e53a2f7288bddb3": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#60f2a36f0f72eeb7": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#63435458783a62c9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#6d79580ba8231fc8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#7be7381f53c2765b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#9bb20ca115b948fb": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#a25120c661fbc369": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#a395e747d1ff021d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#a9f2a523ad53dbc0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#aed21623ee280be3": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#b019c453d6830650": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#b213d0ed4df76069": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#bb98428030c4240d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#c2e8e8ac52327e37": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#ca5c751d92909306": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#cc8f6c338987eab0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#d0fbd5f5977c90a5": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#d75cb5aa0792eed8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#d92c17819de82a6f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#e2ae523f920e75ef": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#e53f66ebac5497a4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#ea587c6a4f02b798": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#f723028bf5a09f83": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#fcd8e48739b795b6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Accounting.tsx#ffd648395fb25173": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/BusinessReports.tsx#080ac4f39c8de776": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/BusinessReports.tsx#657cf5fcd9f2a006": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Expenses.tsx#23116386a2f3523b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Expenses.tsx#564301577908e022": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Expenses.tsx#83d2a5023f3f202d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Expenses.tsx#e83d1386403d6371": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/Expenses.tsx#e9830b6e3fb7432f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/InvoiceNumberField.tsx#9a7aa1a82049aef2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/LedgerExplorer.tsx#3c826329a7d045d0": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/accounting/LedgerExplorer.tsx#8fa9bcca7dd0a307": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/accounting/PartyLedger.tsx#7087ab58c56393ef": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/PartyLedger.tsx#fece7b0417068c21": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/RecordLines.tsx#48af3475194ad2c9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/RecordLines.tsx#b1d1ef52ea59eb9d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/RecordSettlement.tsx#97595c42543be36b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/WorkspaceSettings.tsx#7b8d4ba6aa94fdaf": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/WorkspaceSettings.tsx#b63f7611f4bc1cb7": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/accounting/WorkspaceSettings.tsx#e65a34b00dadbd13": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/auth/GoogleAccountButton.tsx#5c05d67ee103ae48": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/auth/GoogleAccountButton.tsx#d128f0a2ee2183bf": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/billing/BillShare.tsx#add92dd48d213a20": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
     "src/daily-ledger/AndroidLedgerDrive.tsx#6e267b34f618e2f9": {
       "occurrences": 1,
       "kind": "native"
@@ -387,778 +55,6 @@
     "src/daily-ledger/AndroidLedgerLocalBackup.tsx#f2e64392a5af8944": {
       "occurrences": 1,
       "kind": "native"
-    },
-    "src/daily-ledger/DailyLedger.tsx#0307024e6468546e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#0a9dca013b485e78": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#12ec147a92f2ca17": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#1996ffb1fa24f2e4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#2058a10bbfc4d28c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#2371c54054e56f42": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#2e76815fbf32dd9e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#3115a7c4533f3096": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#357816efd3f154c0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#4091b3b6e754ab8c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#45096e9e52673373": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#461e7a1f40a86acc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#4cac71f76c62de5e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#4e006637be13a015": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#59173011276f9ad8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#5a7de0591a91e4be": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#5b1377aceb268bcf": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#5b22a69853bf9f67": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#61c8159d63a1bb71": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#640dc222b4edbfc3": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#704efd271506856e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#734ab28b5299d1ec": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#7ac26cf3f0eee004": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#805cd575cec850c9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#8115a016c9e763f9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#8f233ba6230e7528": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#8f2ca9c76477ea17": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#95010f5d7dc62ae9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#a6582f6afe7944a0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#a93ac3d8a0acb088": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#ad630c90d25e1c4e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#b19392e07df9c2ff": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#c04e4a30adf18f0f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#cac6166dcf5f45e1": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#cc8f6c338987eab0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#ccdd6fcbc0e5010b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#d7b36cddbd196aff": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#dbbe0f53d9907bc6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#fa554f4b67fb197b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#fb236f242ce9f045": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#fe77641704af19d1": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/DailyLedger.tsx#fed99049797e3d4b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/HouseholdPanel.tsx#1996ffb1fa24f2e4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/HouseholdPanel.tsx#32dd70bb09dbeedf": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/HouseholdPanel.tsx#5bf95ffd1462f7d2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/HouseholdPanel.tsx#742099171a78341e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/daily-ledger/HouseholdPanel.tsx#880e1e73a57b35b9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/BillDesign.tsx#8a7570c38878779e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#007050a71ea15e67": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#01ecf44f8ee7e21a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#464817c63da5a15f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#ab3316eaee8b6aae": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#ba7d505237a57723": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/Dashboard.tsx#e3775cd956ba690b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#320c1d8a659d9acc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#67eb94599d4bc4b9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#a64a246623bd0919": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#aa1732947b07cafe": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#c1b076c37f1e54d5": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#c56445decf71c1b4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#d831dad76e757f10": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoApp.tsx#e15d7466baf3a61c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#0bd3ccd4fab72fa1": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#1205685f06f8ad20": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#1ad96c5e2bb5b25e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#24a8d003901afdb2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#24e3a4da271f5544": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#297948d52a1f4cd5": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#3ae4c703a2ed3048": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#47f90d9f5d144368": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#58c4c6f4f7f865c9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#61fb5901710cab3b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#6da444c60b444565": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#7d1645e2c5781562": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#9be9abb2b8e03415": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#b1af4c913074bc9a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#b611cd0f04d3cbfe": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#b9ffc265bfe303d4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#d1d1e4e43893e966": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#dd770482de2c522a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#e863ce80e512c0a9": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#e9be1a84a946e8d8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/DemoWorkspace.tsx#f9a42a5575907f2c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#016a5af8534970b6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#03b4e5fb78a906a4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#0e93c6194cda8bb9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#26a6522a56a7ce72": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#459148a7ad312830": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#52d885e00414cfd0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#66f7c34926e15490": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#673e985b56a93aa9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#88d5f84a9e114cb9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#9084a51912d8434c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#99bd2a65670c23db": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#9ff59af0433447c0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#a128309a595a46e8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#a90177deee335956": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#c166b56ff8b76c7e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#cc242d72ae2b4494": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/InvoicePage.tsx#fd3b9674638c8359": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartyActivity.tsx#137296db04bff927": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartyPhone.tsx#1ffa4303527f1452": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartyPhone.tsx#7336872ded5e983a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartyPhone.tsx#c0f7f50f8c730a24": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartySection.tsx#90c2670f005f0e24": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/demo/PartySection.tsx#c60a7d3169f84c3f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#441290201d34512b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#60f2a36f0f72eeb7": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#63d410988f3d03f7": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#6b318ef367bf463a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#7d10311b481c31aa": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#8aaacf9dd6e1f51c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#8c1c5cc8b678f67c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#903e07f454a2fb96": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#9263c51dd630e10e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#a99af1173c9b5eae": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#cbf34843bd7774df": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#da40e86388ab52d9": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#e471b200d06ef916": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ExpenseProfiles.tsx#ef5caf23458c6ed3": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ScheduleFields.tsx#68a2ed91a1126051": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/expense-profiles/ScheduleFields.tsx#f1dda206ec056c1d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#023f0e3ba9088ddc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#152a4f749687098e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#15e2eef4de10b5fc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#1927bb45a8debc0d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#21cb36084f2336a6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#2503d153010f114f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#26d35a701c978d13": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#279b5e7ea1dde79b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#325b0c5441d1123b": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#437a853de6106b67": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#4a21cf7649bac29c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#51655ade3dc0869e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#6ebd990dbf43e1aa": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#758920f7b5e7eaff": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#8385acddb26a4e8e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#86d8ac48f33bce3d": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#94060296d22ca4b6": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#995a0d98a3e42714": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#9b68245bad7c0367": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#9d0ff4737c608ff2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#a44625a82be35812": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#a7d624316bf4135f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#a827bcadbcc450c0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#ace9160816c90552": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#b217bad276e083e3": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#beaf7ef42fc0098f": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#c233e0a97b923e92": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#c5e25a4740bfd3dc": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#cc8f6c338987eab0": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#df93729b0fbd247b": {
-      "occurrences": 2,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#e5a47591b42871fe": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/Inventory.tsx#f8df0978b011affb": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/inventory/StockTable.tsx#9d242322fd5330a8": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#08e938b74e4eb2f4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#4040ef95035aa2a4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#516e068639b1c67a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#6e3a88252b3f0985": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#7d09a5d07f030680": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/CommissionStatement.tsx#f4ee319fcfbc4b13": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryCashDetails.tsx#4c4bfa7756b44218": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryCashDetails.tsx#6199a8f368bbba13": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryCashDetails.tsx#d76744396899b212": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryCashDetails.tsx#e03bc137d2838995": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryPreferences.tsx#3f1ea957f9370b74": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryPreferences.tsx#518f760d416866a7": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryPreferences.tsx#86a4d94376256691": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryPreferences.tsx#d3b66aacad25afff": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotterySyncDetails.tsx#15c3c706516ce18d": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotterySyncDetails.tsx#48a4088c3c0eb88a": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotterySyncDetails.tsx#8084336f24a92340": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotterySyncDetails.tsx#831a8729febc792e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotterySyncDetails.tsx#a8eeda654702a5d5": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#03a9615dc50098d2": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#0a59931fa9e60828": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#2f6f027d7d3549c0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#32d7bb7b8cf7df17": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#539ede6a480e7d74": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#910c11104c34e9db": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#9ec90d0dbc514922": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#a6a40dddf7bcb75c": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/LotteryWorkspaceHistory.tsx#e7c21435daa86311": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/PartyOpeningFields.tsx#1c9474dabe754590": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/PartyOpeningFields.tsx#442f00d999c809e4": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/PartyOpeningFields.tsx#bed5f1b9b7e877c0": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/PartyOpeningFields.tsx#f66c650a1e80232e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerReceipt.tsx#c19e65b4b202cbcd": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#19d2522e553f2a5e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#9a3487b8419eb038": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#9aacfbb2efef1b54": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#b067e680ee70e06e": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/lottery/SellerRecoveryActions.tsx#f579daa397f05990": {
-      "occurrences": 1,
-      "kind": "unmapped"
     },
     "src/native-local/CompanySyncPreview.tsx#17887aff116baa43": {
       "occurrences": 1,
@@ -1223,18 +119,6 @@
     "src/native-local/DriveBackupPanel.tsx#fc27cde8754f12f1": {
       "occurrences": 1,
       "kind": "native"
-    },
-    "src/production/Production.tsx#ea39744e46df2957": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/profile/CommonAccountProfile.tsx#946d30e7ec5efddf": {
-      "occurrences": 1,
-      "kind": "unmapped"
-    },
-    "src/theme.tsx#1f9d49ff99f4ce25": {
-      "occurrences": 1,
-      "kind": "unmapped"
     }
   },
   "mapped": {
@@ -1399,10 +283,6 @@
     ],
     "src/customer-view/relay/LotteryRelayLedger.tsx#804dac7ab752c5b5": [
       "central-seller-statement-parity-01"
-    ],
-    "src/customer-view/relay/LotteryRelayLedger.tsx#25e351496588c0c2": [
-      "central-statement-relay-save-receive-01",
-      "central-statement-relay-publish-01"
     ],
     "src/customer-view/relay/LotteryRelayLedger.tsx#baf56809bead6a1e": [
       "central-seller-statement-parity-01",
@@ -2597,7 +1477,12 @@
       "central-bill-share-01"
     ],
     "src/lottery/LotteryPage.tsx#e9d69e9a1fc2f3ba": [
-      "central-lottery-review-01"
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/App.tsx#aa2e3afb6fcc2875": [
       "central-dashboard-details-01",
@@ -2618,7 +1503,13 @@
     ],
     "src/App.tsx#610f36326483a411": [
       "central-lottery-01",
-      "central-lottery-review-01"
+      "central-lottery-transactions-01",
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/accounting/BusinessReports.tsx#2373a19eb9fe5b0c": [
       "central-business-reports-01"
@@ -2630,7 +1521,13 @@
     ],
     "src/WorkspaceMenu.tsx#897daabddf010c25": [
       "central-lottery-01",
-      "central-lottery-review-01"
+      "central-lottery-transactions-01",
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/accounting/AccountBreakdown.tsx#ff07755f6d096081": [
       "central-business-reports-01"
@@ -2815,16 +1712,36 @@
       "central-stock-transfer-03"
     ],
     "src/lottery/BankFolder.tsx#a345649280397879": [
-      "central-lottery-review-01"
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/lottery/LotteryPreferences.tsx#1cd57c7227a8c954": [
-      "central-lottery-review-01"
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/lottery/LotteryPreferences.tsx#b8cd960e5d404f49": [
-      "central-lottery-review-01"
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/lottery/LotteryPreferences.tsx#f36659f9c87d6878": [
-      "central-lottery-review-01"
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/accounting/BusinessReports.tsx#253996ff5838a4f9": [
       "central-dashboard-details-01",
@@ -3216,7 +2133,13 @@
     "src/WorkspaceMenu.tsx#5fb20dad27494c65": [
       "central-account-08",
       "central-lottery-01",
-      "central-lottery-review-01"
+      "central-lottery-transactions-01",
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/WorkspaceMenu.tsx#80c6f3be931a2bf7": [
       "central-account-08"
@@ -3383,7 +2306,13 @@
     "src/App.tsx#91600bdba1fd0294": [
       "central-account-12",
       "central-lottery-01",
-      "central-lottery-review-01"
+      "central-lottery-transactions-01",
+      "central-lottery-review-01",
+      "central-lottery-layout-01",
+      "central-lottery-money-period-01",
+      "central-lottery-commission-ledger-01",
+      "central-lottery-settings-01",
+      "central-lottery-archive-01"
     ],
     "src/App.tsx#a24e9606b8f7e1da": [
       "central-account-07",
@@ -3460,16 +2389,20 @@
       "central-lottery-broadcast-lifecycle-01"
     ],
     "src/customer-view/MasterPartyLink.tsx#64448ad362ea6039": [
-      "central-lottery-01"
+      "central-lottery-01",
+      "central-lottery-transactions-01"
     ],
     "src/customer-view/MasterPartyLink.tsx#9e4fb24c15068eb5": [
-      "central-lottery-01"
+      "central-lottery-01",
+      "central-lottery-transactions-01"
     ],
     "src/customer-view/MasterPartyLink.tsx#d8795763814cc2b4": [
-      "central-lottery-01"
+      "central-lottery-01",
+      "central-lottery-transactions-01"
     ],
     "src/customer-view/MasterPartyLink.tsx#ef40ef71fb4be470": [
-      "central-lottery-01"
+      "central-lottery-01",
+      "central-lottery-transactions-01"
     ],
     "src/lottery-results/TicketScanner.tsx#3b849732f9a7f6d8": [
       "central-lottery-scanner-exit-01"
@@ -3511,16 +2444,10 @@
     "src/daily-ledger/BusinessEntryForm.tsx#38b5013ceeddf7b5": [
       "central-daily-business-v1-write"
     ],
-    "src/daily-ledger/BusinessEntryForm.tsx#0b019368307382db": [
-      "central-daily-business-v1-write"
-    ],
     "src/daily-ledger/BusinessEntryForm.tsx#76fdc79a60657219": [
       "central-daily-business-v1-write"
     ],
     "src/daily-ledger/BusinessEntryForm.tsx#28f38a4124bdb53a": [
-      "central-daily-business-v1-write"
-    ],
-    "src/daily-ledger/BusinessEntryForm.tsx#7d9653a2f8b26cab": [
       "central-daily-business-v1-write"
     ],
     "src/daily-ledger/BusinessEntryForm.tsx#962c6b8135857b7d": [
@@ -3598,7 +2525,7 @@
     "src/lottery/SellerRecoveryActions.tsx#0c464b195a60f331": [
       "central-oqe-phone-recovery-01"
     ],
-    "src/lottery/SellerRecoveryActions.tsx#36aae0589662a569": [
+    "src/lottery/SellerRecoveryActions.tsx#a959868b93d610a1": [
       "central-oqe-phone-recovery-01"
     ],
     "src/quality-centre/QualityCentreEntry.tsx#4676d98bae9f7bb3": [
@@ -3625,7 +2552,7 @@
       "central-oqe-panel-01",
       "central-oqe-cancel-01"
     ],
-    "src/quality-centre/QualityCentreEntry.tsx#9ccba02b48f39d93": [
+    "src/quality-centre/QualityCentreEntry.tsx#4457f3f9b8b5c862": [
       "central-oqe-panel-01",
       "central-oqe-cancel-01"
     ],
@@ -3639,6 +2566,943 @@
     ],
     "src/quality-centre/QualityCentreEntry.tsx#99a03a4006be2b2a": [
       "central-oqe-panel-01"
+    ],
+    "src/customer-view/relay/LotteryRelayLedger.tsx#81c7a9b7f3ee0b1c": [
+      "central-owner-day-correction-01",
+      "central-statement-relay-save-receive-01",
+      "central-statement-relay-publish-01",
+      "central-seller-statement-parity-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#05bf96c30a0d7277": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#0ae7af877e121000": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#226a139fbd07c37f": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#49c686bb82a41c5a": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#725afb59f176c388": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#cd5929041ac9642b": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerLotteryStatement.tsx#9e013475b0c788ac": [
+      "central-owner-day-correction-01"
+    ],
+    "src/lottery/OwnerDayCorrection.tsx#cc754cceae13a6e2": [
+      "central-owner-day-correction-01"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#13494bb61a968509": [
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#4505bb3f03608fea": [
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#47a649077cc5d02a": [
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#6845db0bc3d105b3": [
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#71710b594c79f67c": [
+      "central-daily-business-v1-write",
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#979402c8600b94f4": [
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/daily-ledger/BusinessEntryForm.tsx#d3e932b175f2aef4": [
+      "central-daily-business-v1-write",
+      "central-daily-business-master-lifecycle"
+    ],
+    "src/lottery/CommissionStatement.tsx#08e938b74e4eb2f4": [
+      "central-lottery-commission-ledger-01"
+    ],
+    "src/lottery/CommissionStatement.tsx#516e068639b1c67a": [
+      "central-lottery-commission-ledger-01"
+    ],
+    "src/lottery/CommissionStatement.tsx#4040ef95035aa2a4": [
+      "central-lottery-commission-ledger-01"
+    ],
+    "src/lottery/LotteryPreferences.tsx#3f1ea957f9370b74": [
+      "central-lottery-settings-01"
+    ],
+    "src/lottery/LotteryPreferences.tsx#86a4d94376256691": [
+      "central-lottery-settings-01"
+    ],
+    "src/lottery/SellerReceipt.tsx#c19e65b4b202cbcd": [
+      "central-oqe-receipt-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#9a3487b8419eb038": [
+      "central-oqe-phone-recovery-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#f579daa397f05990": [
+      "central-oqe-phone-recovery-01"
+    ],
+    "src/lottery/PartyOpeningFields.tsx#442f00d999c809e4": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/PartyOpeningFields.tsx#f66c650a1e80232e": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/PartyOpeningFields.tsx#1c9474dabe754590": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/LotteryPreferences.tsx#518f760d416866a7": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/LotteryPreferences.tsx#d3b66aacad25afff": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/LotteryCashDetails.tsx#d76744396899b212": [
+      "central-lottery-opening-channels-01",
+      "central-lottery-money-period-01"
+    ],
+    "src/lottery/LotteryCashDetails.tsx#6199a8f368bbba13": [
+      "central-lottery-opening-channels-01",
+      "central-lottery-money-period-01"
+    ],
+    "src/lottery/LotteryCashDetails.tsx#e03bc137d2838995": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/LotteryCashDetails.tsx#4c4bfa7756b44218": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/lottery/CommissionStatement.tsx#6e3a88252b3f0985": [
+      "central-lottery-opening-channels-01"
+    ],
+    "src/demo/InvoicePage.tsx#c166b56ff8b76c7e": [
+      "central-production-01"
+    ],
+    "src/demo/InvoicePage.tsx#673e985b56a93aa9": [
+      "central-production-01"
+    ],
+    "src/demo/Dashboard.tsx#ab3316eaee8b6aae": [
+      "central-business-reports-01"
+    ],
+    "src/demo/Dashboard.tsx#464817c63da5a15f": [
+      "central-bill-advance-01",
+      "central-production-01"
+    ],
+    "src/demo/Dashboard.tsx#e3775cd956ba690b": [
+      "central-masters-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#24e3a4da271f5544": [
+      "central-masters-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#1205685f06f8ad20": [
+      "central-masters-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#b611cd0f04d3cbfe": [
+      "central-masters-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#3ae4c703a2ed3048": [
+      "central-production-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#d1d1e4e43893e966": [
+      "central-production-01"
+    ],
+    "src/accounting/RecordLines.tsx#b1d1ef52ea59eb9d": [
+      "central-bill-share-01"
+    ],
+    "src/accounting/RecordSettlement.tsx#97595c42543be36b": [
+      "central-bill-share-01"
+    ],
+    "src/App.tsx#eba81c5a921d9239": [
+      "central-overview-01",
+      "central-dashboard-details-01",
+      "central-dashboard-details-02",
+      "central-dashboard-details-03"
+    ],
+    "src/App.tsx#f807416e22e5165c": [
+      "central-overview-01",
+      "central-production-01"
+    ],
+    "src/App.tsx#e4120e695954c30e": [
+      "central-overview-01"
+    ],
+    "src/App.tsx#e15d7466baf3a61c": [
+      "central-production-01"
+    ],
+    "src/demo/Dashboard.tsx#007050a71ea15e67": [
+      "central-overview-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#b9ffc265bfe303d4": [
+      "central-overview-01",
+      "central-dashboard-details-01",
+      "central-dashboard-details-02",
+      "central-dashboard-details-03"
+    ],
+    "src/demo/DemoWorkspace.tsx#61fb5901710cab3b": [
+      "central-overview-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#24a8d003901afdb2": [
+      "central-business-reports-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#297948d52a1f4cd5": [
+      "central-payment-recovery-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#58c4c6f4f7f865c9": [
+      "central-business-reports-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#6da444c60b444565": [
+      "central-bill-share-01",
+      "central-production-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#b1af4c913074bc9a": [
+      "central-stock-transfer-01",
+      "central-stock-transfer-02",
+      "central-stock-transfer-03"
+    ],
+    "src/demo/DemoWorkspace.tsx#0bd3ccd4fab72fa1": [
+      "central-stock-transfer-01",
+      "central-stock-transfer-02",
+      "central-stock-transfer-03"
+    ],
+    "src/demo/PartySection.tsx#90c2670f005f0e24": [
+      "central-masters-01"
+    ],
+    "src/demo/PartySection.tsx#c60a7d3169f84c3f": [
+      "central-masters-01"
+    ],
+    "src/demo/PartyPhone.tsx#c0f7f50f8c730a24": [
+      "central-masters-01"
+    ],
+    "src/theme.tsx#1f9d49ff99f4ce25": [
+      "central-masters-01"
+    ],
+    "src/demo/InvoicePage.tsx#88d5f84a9e114cb9": [
+      "central-bill-share-01"
+    ],
+    "src/accounting/InvoiceNumberField.tsx#9a7aa1a82049aef2": [
+      "central-bill-share-01"
+    ],
+    "src/accounting/BusinessReports.tsx#080ac4f39c8de776": [
+      "central-business-reports-01"
+    ],
+    "src/accounting/BusinessReports.tsx#657cf5fcd9f2a006": [
+      "central-business-reports-01"
+    ],
+    "src/accounting/Expenses.tsx#83d2a5023f3f202d": [
+      "central-business-reports-01"
+    ],
+    "src/accounting/Expenses.tsx#e9830b6e3fb7432f": [
+      "central-business-reports-01"
+    ],
+    "src/accounting/Expenses.tsx#23116386a2f3523b": [
+      "central-business-reports-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#e7c21435daa86311": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#910c11104c34e9db": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#03a9615dc50098d2": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#2f6f027d7d3549c0": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#0a59931fa9e60828": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#a6a40dddf7bcb75c": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#9ec90d0dbc514922": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#539ede6a480e7d74": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/LotteryWorkspaceHistory.tsx#32d7bb7b8cf7df17": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/CommissionStatement.tsx#7d09a5d07f030680": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/lottery/CommissionStatement.tsx#f4ee319fcfbc4b13": [
+      "central-lottery-history-pagination-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#5b22a69853bf9f67": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#c04e4a30adf18f0f": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#704efd271506856e": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#8f233ba6230e7528": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#dbbe0f53d9907bc6": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#cac6166dcf5f45e1": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#805cd575cec850c9": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#fed99049797e3d4b": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#d7b36cddbd196aff": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#ccdd6fcbc0e5010b": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#7ac26cf3f0eee004": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#cc8f6c338987eab0": [
+      "ledger-preview-legacy-category-person-savings-01",
+      "central-daily-r3-home-modules"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#2e76815fbf32dd9e": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#59173011276f9ad8": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/HouseholdPanel.tsx#1996ffb1fa24f2e4": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#734ab28b5299d1ec": [
+      "central-daily-r3-home-modules"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#8115a016c9e763f9": [
+      "central-daily-r3-home-modules"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#0307024e6468546e": [
+      "ledger-preview-legacy-category-person-savings-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#a93ac3d8a0acb088": [
+      "ledger-accounting-09"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#fe77641704af19d1": [
+      "ledger-accounting-09"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#2058a10bbfc4d28c": [
+      "ledger-accounting-08"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#461e7a1f40a86acc": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#640dc222b4edbfc3": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#4cac71f76c62de5e": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#86d942a9ef55a31b": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#4091b3b6e754ab8c": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#5a7de0591a91e4be": [
+      "ledger-preview-related-recharge-01",
+      "central-daily-r3-home-modules"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#b19392e07df9c2ff": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#61c8159d63a1bb71": [
+      "ledger-preview-related-recharge-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#5b1377aceb268bcf": [
+      "ledger-preview-related-recharge-01",
+      "central-daily-budget-r3"
+    ],
+    "src/accounting/Expenses.tsx#e83d1386403d6371": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#7d10311b481c31aa": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#da40e86388ab52d9": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#60f2a36f0f72eeb7": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#cbf34843bd7774df": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#9263c51dd630e10e": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#a99af1173c9b5eae": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#ef5caf23458c6ed3": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ScheduleFields.tsx#f1dda206ec056c1d": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/expense-profiles/ScheduleFields.tsx#68a2ed91a1126051": [
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03"
+    ],
+    "src/App.tsx#d47d0006fdcd6dca": [
+      "central-lottery-results-03"
+    ],
+    "src/App.tsx#3b0bda4a49a9a883": [
+      "central-bill-share-01"
+    ],
+    "src/accounting/Accounting.tsx#109000fec8f5b4dd": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#2dde82d66d7415c2": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#4fae4343dbc9b4c8": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#63435458783a62c9": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#a25120c661fbc369": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#b213d0ed4df76069": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#d92c17819de82a6f": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#e2ae523f920e75ef": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#ffd648395fb25173": [
+      "central-company-management-01"
+    ],
+    "src/accounting/WorkspaceSettings.tsx#7b8d4ba6aa94fdaf": [
+      "central-company-management-01"
+    ],
+    "src/accounting/WorkspaceSettings.tsx#b63f7611f4bc1cb7": [
+      "central-company-management-01"
+    ],
+    "src/accounting/WorkspaceSettings.tsx#e65a34b00dadbd13": [
+      "central-company-management-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#47f90d9f5d144368": [
+      "central-company-management-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#f9a42a5575907f2c": [
+      "central-company-management-01"
+    ],
+    "src/accounting/Accounting.tsx#aed21623ee280be3": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#15a2f7b9066ce871": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#a395e747d1ff021d": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#9bb20ca115b948fb": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#2b3acc5a79421579": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#b019c453d6830650": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#e53f66ebac5497a4": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#5e53a2f7288bddb3": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#11e36d6ecc542fa0": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#d0fbd5f5977c90a5": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#60f2a36f0f72eeb7": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#325b0c5441d1123b": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#12e05c83e95230ed": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#2503d153010f114f": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#023f0e3ba9088ddc": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#2dc3d6357fcb309e": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#26effb53068e8242": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#a9f2a523ad53dbc0": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#471aca03de906ff5": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#fcd8e48739b795b6": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#ca5c751d92909306": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#d75cb5aa0792eed8": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#c2e8e8ac52327e37": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#bb98428030c4240d": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#ea587c6a4f02b798": [
+      "central-legacy-accounting-01"
+    ],
+    "src/accounting/Accounting.tsx#21cb36084f2336a6": [
+      "central-legacy-accounting-01"
+    ],
+    "src/inventory/Inventory.tsx#51655ade3dc0869e": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#9b68245bad7c0367": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#437a853de6106b67": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#758920f7b5e7eaff": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#279b5e7ea1dde79b": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#325b0c5441d1123b": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#c233e0a97b923e92": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#f8df0978b011affb": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#a827bcadbcc450c0": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#b217bad276e083e3": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#8385acddb26a4e8e": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#94060296d22ca4b6": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#152a4f749687098e": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#9d0ff4737c608ff2": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#2503d153010f114f": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#023f0e3ba9088ddc": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#e5a47591b42871fe": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#26d35a701c978d13": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#a7d624316bf4135f": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#995a0d98a3e42714": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#c5e25a4740bfd3dc": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#6ebd990dbf43e1aa": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#4a21cf7649bac29c": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#21cb36084f2336a6": [
+      "central-legacy-inventory-01"
+    ],
+    "src/inventory/Inventory.tsx#15e2eef4de10b5fc": [
+      "central-legacy-inventory-01"
+    ],
+    "src/demo/InvoicePage.tsx#459148a7ad312830": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#52d885e00414cfd0": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#66f7c34926e15490": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#016a5af8534970b6": [
+      "central-invoice-row-controls-01",
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/InvoicePage.tsx#03b4e5fb78a906a4": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#9084a51912d8434c": [
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/InvoicePage.tsx#a128309a595a46e8": [
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/InvoicePage.tsx#cc242d72ae2b4494": [
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/InvoicePage.tsx#fd3b9674638c8359": [
+      "central-invoice-row-controls-01",
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/InvoicePage.tsx#9ff59af0433447c0": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#a90177deee335956": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#0e93c6194cda8bb9": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#99bd2a65670c23db": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/InvoicePage.tsx#26a6522a56a7ce72": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#e9be1a84a946e8d8": [
+      "central-invoice-row-controls-01"
+    ],
+    "src/billing/BillShare.tsx#add92dd48d213a20": [
+      "central-legacy-expense-invoice-01"
+    ],
+    "src/demo/DemoApp.tsx#aa1732947b07cafe": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#67eb94599d4bc4b9": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#c1b076c37f1e54d5": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#320c1d8a659d9acc": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#d831dad76e757f10": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#a64a246623bd0919": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#e15d7466baf3a61c": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/DemoApp.tsx#c56445decf71c1b4": [
+      "central-demo-shell-01"
+    ],
+    "src/WorkspaceMenu.tsx#5793cf93e8a0d8d6": [
+      "central-demo-shell-01"
+    ],
+    "src/WorkspaceMenu.tsx#91e9cd2192483f19": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/BillDesign.tsx#8a7570c38878779e": [
+      "central-demo-shell-01"
+    ],
+    "src/demo/Dashboard.tsx#ba7d505237a57723": [
+      "central-demo-shell-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#19d2522e553f2a5e": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#9aacfbb2efef1b54": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/SellerRecoveryActions.tsx#b067e680ee70e06e": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/LotterySyncDetails.tsx#48a4088c3c0eb88a": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/LotterySyncDetails.tsx#a8eeda654702a5d5": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/LotterySyncDetails.tsx#8084336f24a92340": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/LotterySyncDetails.tsx#15c3c706516ce18d": [
+      "central-seller-sync-details-01"
+    ],
+    "src/lottery/LotterySyncDetails.tsx#831a8729febc792e": [
+      "central-seller-sync-details-01"
+    ],
+    "src/accounting/Accounting.tsx#7be7381f53c2765b": [
+      "central-demo-master-edit-01"
+    ],
+    "src/accounting/Accounting.tsx#22a505dfd429509d": [
+      "central-demo-master-edit-01"
+    ],
+    "src/accounting/Accounting.tsx#cc8f6c338987eab0": [
+      "central-demo-master-edit-01"
+    ],
+    "src/accounting/Accounting.tsx#1927bb45a8debc0d": [
+      "central-demo-master-edit-01"
+    ],
+    "src/accounting/Accounting.tsx#352c1f964cb61a43": [
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#cc8f6c338987eab0": [
+      "central-legacy-inventory-01",
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#86d8ac48f33bce3d": [
+      "central-legacy-inventory-01",
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#ace9160816c90552": [
+      "central-legacy-inventory-01",
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#beaf7ef42fc0098f": [
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#1927bb45a8debc0d": [
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#a44625a82be35812": [
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/Inventory.tsx#df93729b0fbd247b": [
+      "central-demo-master-edit-01"
+    ],
+    "src/inventory/StockTable.tsx#9d242322fd5330a8": [
+      "central-demo-master-edit-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#441290201d34512b": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#8c1c5cc8b678f67c": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#903e07f454a2fb96": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#6b318ef367bf463a": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#63d410988f3d03f7": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#8aaacf9dd6e1f51c": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/expense-profiles/ExpenseProfiles.tsx#e471b200d06ef916": [
+      "central-expense-profile-standalone-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#8f2ca9c76477ea17": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#ad630c90d25e1c4e": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#a6582f6afe7944a0": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/HouseholdPanel.tsx#742099171a78341e": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/HouseholdPanel.tsx#32dd70bb09dbeedf": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#fa554f4b67fb197b": [
+      "ledger-preview-budget-recurring-correction-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#1996ffb1fa24f2e4": [
+      "ledger-preview-loan-history-deletion-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#fb236f242ce9f045": [
+      "ledger-preview-loan-history-deletion-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#357816efd3f154c0": [
+      "ledger-preview-loan-history-deletion-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#95010f5d7dc62ae9": [
+      "ledger-preview-loan-history-deletion-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#3115a7c4533f3096": [
+      "ledger-preview-loan-history-deletion-01",
+      "ledger-accounting-04"
+    ],
+    "src/daily-ledger/HouseholdPanel.tsx#5bf95ffd1462f7d2": [
+      "ledger-preview-unpaid-bill-correction-01"
+    ],
+    "src/daily-ledger/HouseholdPanel.tsx#880e1e73a57b35b9": [
+      "ledger-preview-unpaid-bill-correction-01"
+    ],
+    "src/demo/Dashboard.tsx#01ecf44f8ee7e21a": [
+      "central-dashboard-overview-read-recovery-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#9be9abb2b8e03415": [
+      "central-dashboard-overview-read-recovery-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#1ad96c5e2bb5b25e": [
+      "central-dashboard-overview-read-recovery-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#dd770482de2c522a": [
+      "central-dashboard-overview-read-recovery-01"
+    ],
+    "src/accounting/LedgerExplorer.tsx#3c826329a7d045d0": [
+      "central-dashboard-overview-read-recovery-01"
+    ],
+    "src/accounting/Accounting.tsx#6d79580ba8231fc8": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/accounting/Accounting.tsx#f723028bf5a09f83": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/accounting/Accounting.tsx#3587428ed7b798fe": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/accounting/Accounting.tsx#47bd2e5bcc165fa2": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/accounting/Accounting.tsx#3d775688e7a3380e": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/accounting/Expenses.tsx#564301577908e022": [
+      "central-legacy-accounting-integrated-01"
+    ],
+    "src/demo/PartyPhone.tsx#7336872ded5e983a": [
+      "central-owner-contact-rate-controls-01"
+    ],
+    "src/demo/PartyPhone.tsx#1ffa4303527f1452": [
+      "central-owner-contact-rate-controls-01"
+    ],
+    "src/lottery/PartyOpeningFields.tsx#bed5f1b9b7e877c0": [
+      "central-owner-contact-rate-controls-01"
+    ],
+    "src/accounting/RecordLines.tsx#48af3475194ad2c9": [
+      "central-owner-contact-rate-controls-01"
+    ],
+    "src/accounting/PartyLedger.tsx#fece7b0417068c21": [
+      "central-party-ledger-print-share-recent-01"
+    ],
+    "src/accounting/PartyLedger.tsx#7087ab58c56393ef": [
+      "central-party-ledger-print-share-recent-01"
+    ],
+    "src/demo/PartyActivity.tsx#137296db04bff927": [
+      "central-party-ledger-print-share-recent-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#0a9dca013b485e78": [
+      "central-daily-legacy-controls-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#45096e9e52673373": [
+      "central-daily-legacy-controls-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#2371c54054e56f42": [
+      "central-daily-legacy-controls-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#12ec147a92f2ca17": [
+      "central-daily-legacy-controls-01"
+    ],
+    "src/daily-ledger/DailyLedger.tsx#4e006637be13a015": [
+      "central-daily-legacy-controls-01"
+    ],
+    "src/App.tsx#c1af9135c358845f": [
+      "central-lottery-module-customer-route-01"
+    ],
+    "src/App.tsx#c0a7ae50a1ea62af": [
+      "central-native-identity-hint-google-recovery-01"
+    ],
+    "src/App.tsx#79833c073f1b3270": [
+      "central-native-identity-hint-google-recovery-01"
+    ],
+    "src/App.tsx#7ec441284d826d58": [
+      "central-account-05",
+      "central-native-identity-hint-google-recovery-01",
+      "central-profile-read-recovery-01"
+    ],
+    "src/App.tsx#bf92004dc7529097": [
+      "smoke-guest-locked-actions-back-01"
+    ],
+    "src/App.tsx#0bcb888f3185d376": [
+      "central-lottery-module-customer-route-01"
+    ],
+    "src/App.tsx#31431da32ae0d3d9": [
+      "central-lottery-module-customer-route-01"
+    ],
+    "src/App.tsx#baa33cb10247978c": [
+      "smoke-guest-locked-actions-back-01"
+    ],
+    "src/auth/GoogleAccountButton.tsx#d128f0a2ee2183bf": [
+      "central-native-identity-hint-google-recovery-01"
+    ],
+    "src/auth/GoogleAccountButton.tsx#5c05d67ee103ae48": [
+      "google-account-03"
+    ],
+    "src/demo/DemoWorkspace.tsx#7d1645e2c5781562": [
+      "central-demo-workspace-report-corrections-01"
+    ],
+    "src/demo/DemoWorkspace.tsx#e863ce80e512c0a9": [
+      "central-demo-workspace-report-corrections-01"
+    ],
+    "src/accounting/LedgerExplorer.tsx#8fa9bcca7dd0a307": [
+      "central-khata-correction-01",
+      "central-khata-expense-correction-01"
+    ],
+    "src/production/Production.tsx#ea39744e46df2957": [
+      "central-production-read-recovery-01"
+    ],
+    "src/profile/CommonAccountProfile.tsx#946d30e7ec5efddf": [
+      "central-profile-read-recovery-01"
     ]
   }
 }

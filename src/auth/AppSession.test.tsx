@@ -4,7 +4,7 @@ import App from '../App'
 import { guideTitles, tourCopy } from '../highlight-steps'
 import { LANGUAGE_KEY, translations, type Language } from '../i18n'
 import type { LedgerShellLinks } from '../daily-ledger/shell-navigation'
-const state = vi.hoisted(() => ({ session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
+const state = vi.hoisted(() => ({ pendingLedger: null as Promise<void> | null, session: null as null | { user: { id: string } }, loading: false, recovery: false, unavailable: false, setRecovery: vi.fn() }))
 const auth = vi.hoisted(() => ({ signOut: vi.fn() }))
 vi.mock('./useAccount', () => ({ useAccount: () => state }))
 vi.mock('./client', () => ({ authClient: { auth } }))
@@ -13,8 +13,9 @@ vi.mock('../daily-ledger/WebDailyLedger', async () => {
   const { default: Ledger } = await import('../daily-ledger/DailyLedger')
   const { DailyLedgerShell } = await import('../daily-ledger/DailyLedgerShell')
   const fixture = { list: async () => [], save: async () => { throw new Error('read-only fixture') } }
-  return { default: ({ owner,language,shell }: { owner:string;language:Language;shell:LedgerShellLinks }) =>
-    <><h2>Daily Ledger for {owner}</h2><Ledger store={fixture} language={language} shell={shell} shellView={DailyLedgerShell}/></> }
+  return { default: ({ owner,language,shell }: { owner:string;language:Language;shell:LedgerShellLinks }) => {
+    if (state.pendingLedger) throw state.pendingLedger
+    return <><h2>Daily Ledger for {owner}</h2><Ledger store={fixture} language={language} shell={shell} shellView={DailyLedgerShell}/></> } }
 })
 vi.mock('./CompanyGate', () => ({ CompanyGate: ({ userId }: { userId: string }) => <p>Books for {userId}</p> }))
 vi.mock('./AccountForm', () => ({ AccountForm: ({ recovery, onRecovered }: { recovery?: boolean; onRecovered: () => void }) => <button onClick={onRecovered}>{recovery ? 'Finish recovery' : 'Account form'}</button> }))
@@ -116,7 +117,14 @@ it('uses Android Back to dismiss the menu, then return to the previous books pag
   expect(back()).toBe(false)
 })
 
-it('opens Web Daily Ledger for two Central accounts and discards the previous account view', async () => {
+// Load the real fixture dependencies inside the test budget, before the DOM query clock starts.
+async function prepareLedger(signal: AbortSignal) {
+  await import('../daily-ledger/WebDailyLedger')
+  signal.throwIfAborted()
+}
+
+it('opens Web Daily Ledger for two Central accounts and discards the previous account view', async ({ signal }) => {
+  await prepareLedger(signal)
   const owner = '01234567-89ab-7def-8123-456789abcdef'
   const other = '11234567-89ab-7def-8123-456789abcdef'
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
@@ -135,7 +143,32 @@ it('opens Web Daily Ledger for two Central accounts and discards the previous ac
   expect(screen.queryByRole('heading', { name: 'Daily Ledger for ' + other })).toBeNull()
 })
 
-it('opens Help from a gated Daily Ledger and lists its real replay entry', async () => {
+it('discards a pending Daily Ledger when the owner signs out before it resolves', async ({ signal }) => {
+  await prepareLedger(signal)
+  vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
+  state.session = { user: { id: '01234567-89ab-7def-8123-456789abcdef' } }
+  const view = render(<App />)
+  english()
+  let release!: () => void
+  state.pendingLedger = new Promise<void>(resolve => { release = resolve })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+    await act(async () => { await vi.dynamicImportSettled() })
+    signal.throwIfAborted()
+    expect(screen.getByText(/Connecting/)).toBeVisible()
+    state.session = null
+    view.rerender(<App />)
+    expect(screen.queryByText(/Connecting/)).toBeNull()
+  } finally {
+    state.pendingLedger = null
+    await act(async () => { release() })
+  }
+  expect(screen.queryByRole('heading', { name: /Daily Ledger for/ })).toBeNull()
+  expect(screen.getByRole('button', { name: translations.en.start })).toBeVisible()
+})
+
+it('opens Help from a gated Daily Ledger and lists its real replay entry', async ({ signal }) => {
+  await prepareLedger(signal)
   const owner = '01234567-89ab-7def-8123-456789abcdef'
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
   state.session = { user: { id: owner } }

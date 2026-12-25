@@ -37,7 +37,7 @@ export function nextFixtureSeed(history: readonly FixtureRun[]) {
 
 export function reserveFixtureSeed(port: Port, history: readonly FixtureRun[]) {
   const previous = port.getItem(seedKey)
-  if (previous !== null && !/^(0|[1-9][0-9]{0,4})$/u.test(previous)) throw bad()
+  if (previous !== null && !/^(0|[1-9]\d{0,4})$/u.test(previous)) throw bad()
   if (history.length >= maxRuns) throw new Error('QA_FIXTURE_HISTORY_FULL')
   const seed = previous === null ? nextFixtureSeed(history) : Math.max(history.at(-1)?.seed ?? 0, Number(previous)) + 1
   if (seed > 10000) throw new Error('QA_FIXTURE_HISTORY_FULL')

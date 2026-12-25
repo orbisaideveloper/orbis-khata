@@ -3,11 +3,17 @@ import { exchange, type RelayPorts } from '../customer-view/relay/sync'
 
 export type SyntheticCheck = { field: string; expected: string; actual: string }
 
+// Keep the fixture port promise-based, including errors thrown by synchronous cloning.
+function settleFixture<T>(action:()=>T):Promise<T> {
+  try { return Promise.resolve(action()) }
+  catch(error) { return Promise.reject(error) }
+}
+
 function archivePort() {
   let disk: Cache = { version: 1, links: {} }
   return {
-    read: async () => structuredClone(disk),
-    save: async (next: Cache) => { disk = structuredClone(next) },
+    read: () => settleFixture(() => structuredClone(disk)),
+    save: (next: Cache) => settleFixture(() => { disk = structuredClone(next) }),
     current: () => structuredClone(disk),
   }
 }

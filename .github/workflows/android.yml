@@ -12,6 +12,8 @@ on:
       - 'package*.json'
       - 'scripts/khata*.py'
       - 'scripts/test_khata_android_sdk.py'
+      - 'scripts/test_khata_android_foreground.py'
+      - 'scripts/android-emulator-candidate.sh'
       - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
@@ -45,6 +47,8 @@ jobs:
       VITE_KHATA_DATA_URL: ${{ vars.VITE_KHATA_DATA_URL || 'https://gqyaxsczlmvppxuoqbox.supabase.co/functions/v1/orbis-khata-data' }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -63,7 +67,10 @@ jobs:
       - name: Prepare runner report directory
         run: mkdir -p "$HOME/storage/downloads"
       - run: npm ci --include=optional
+      - name: Populated host migration gate before Android build
+        run: node scripts/oqe/upgrade-matrix.mjs "$RUNNER_TEMP/upgrade.json"
       - run: python3 scripts/khata-selftest.py
+      - run: python3 scripts/test_khata_android_foreground.py
       - run: python3 scripts/khata-native-symbols-test.py
       - run: npm test -- src/native src/PwaStatus.test.tsx src/auth/AccountForm.test.tsx src/billing/BillShare.test.tsx src/accounting/ledger-export.test.ts src/accounting/ledger-download.test.ts
       - run: python3 scripts/khata.py test android
@@ -84,14 +91,7 @@ jobs:
           target: ${{ env.KHATA_EMULATOR_TARGET }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            python3 scripts/khata.py test android-device
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n com.orbisaideveloper.khata/.MainActivity
-            adb shell pidof com.orbisaideveloper.khata
-            mkdir -p android/app/build/reports/native-preview
-            adb exec-out screencap -p > android/app/build/reports/native-preview/welcome.png
-            bash scripts/android-keystore-probe-ci.sh
+          script: sh scripts/android-emulator-candidate.sh
       - name: Preserve Android diagnostics
         if: always()
         uses: actions/upload-artifact@v5

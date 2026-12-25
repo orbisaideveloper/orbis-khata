@@ -12,7 +12,7 @@ export type AuditPage = Readonly<{ records: readonly AuditEvent[]; nextCursor: s
 export type CategoryPage = Readonly<{ version: 1; records: readonly CategoryRecord[] }>
 
 export type Receipt = Readonly<{ revision: string; digest: string; entry: Entry; categoryId?: string }>
-export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; atomicBillCorrection?: true; atomicHouseholdRemoval?: true; categoryMaster?: true; categorySchemaAvailable?: boolean; businessAccounts?: true }>
+export type Page = Readonly<{ records: readonly Receipt[]; nextCursor: string | null; through: string; linkedCashCorrections?: true; atomicPersonOpening?: true; atomicPartyCorrection?: true; atomicTransactionCorrection?: true; atomicBillCorrection?: true; atomicHouseholdRemoval?: true; categoryMaster?: true; categorySchemaAvailable?: boolean; businessAccounts?: true; businessMasterLifecycle?: true }>
 
 export function validRevision(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,18})$/u.test(value) &&
@@ -60,8 +60,9 @@ export function dailyWebInput(input: Record<string, unknown>) {
     case 'list':
       return (input.openingBalances === undefined || input.openingBalances === true) &&
         (input.businessAccounts === undefined || input.businessAccounts === true) &&
+        (input.businessMasterLifecycle === undefined || (input.businessMasterLifecycle === true && input.businessAccounts === true)) &&
         (input.householdRemoval === undefined || input.householdRemoval === true) &&
-        pageInput(input, ['action', 'after', 'through', 'openingBalances', 'businessAccounts', 'householdRemoval'])
+        pageInput(input, ['action', 'after', 'through', 'openingBalances', 'businessAccounts', 'householdRemoval', 'businessMasterLifecycle'])
     default:
       return false
   }

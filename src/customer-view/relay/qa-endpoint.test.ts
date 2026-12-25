@@ -19,6 +19,7 @@ it('routes the validated QA action only, rejecting legacy and every other produc
   expect((await handle(request('companies', {}))).status).toBe(400)
   expect((await handle(request('customer-relay', { action: 'list' }))).status).toBe(400)
   expect((await handle(request('customer-relay', { action: 'list-scoped', id: 'wrong' }))).status).toBe(400)
+  expect(verify).not.toHaveBeenCalled()
   expect(perform).not.toHaveBeenCalled()
   const response = await handle(request('customer-relay', { action: 'list-scoped', id }))
   expect(response.status).toBe(200)

@@ -555,3 +555,221 @@ test('household bill rejects excess payment and reconciles cancel, partial and e
   await expect(page.locator('.daily-balance')).toHaveText('₹1,200.00')
   await fits(page)
 })
+
+test('isolated preview legacy category person and savings controls preserve exact balance',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-11-12T12:00:00Z'));
+ await openPreview(page);
+ await page.locator('.ledger-preview-preferences select').first().selectOption('en');
+ const balance=page.locator('.daily-balance'),form=page.locator('.daily-form'),nav=page.getByRole('navigation',{name:'Daily Ledger navigation'});
+ await expect(balance).toHaveText('₹2,050.00');
+ const opening=page.locator('.daily-opening-panel');
+ await opening.locator('summary').click();
+ await opening.getByRole('button',{name:'Cash',exact:true}).click();
+ await expect(form.locator('[name=amount]')).toBeVisible();
+ await form.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(balance).toHaveText('₹2,050.00');
+ await entry(page,'Transfer between my accounts','30','Fixture reserve transfer');
+ await expect(balance).toHaveText('₹2,050.00');
+ const savings=page.locator('.daily-savings-overview');
+ await savings.getByRole('button',{name:'Set savings amount',exact:true}).click();
+ await form.locator('[name=amount]').fill('20');
+ await form.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(savings).toContainText('₹20.00');
+ await expect(balance).toHaveText('₹2,050.00');
+ await page.getByRole('button',{name:'Money paid',exact:true}).click();
+ await form.getByRole('button',{name:'Add category',exact:true}).click();
+ await form.locator('[name=categoryLabel]').fill('Fixture travel');
+ await form.locator('[name=category]').selectOption('other');
+ await form.locator('[name=amount]').fill('12.50');
+ await form.locator('.daily-entry-wallet select').selectOption('bank');
+ await form.locator('[name=note]').fill('Fixture bus ride');
+ await form.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ await expect(balance).toHaveText('₹2,037.50');
+ await page.getByRole('button',{name:'Money paid',exact:true}).click();
+ const category=form.locator('[name=savedCategoryLabel]');
+ await category.selectOption({label:'Fixture travel'});
+ await expect(category).toHaveValue('Fixture travel');
+ await form.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(balance).toHaveText('₹2,037.50');
+ await nav.getByRole('button',{name:'People',exact:true}).click();
+ await page.getByRole('button',{name:'Add person',exact:true}).click();
+ await form.locator('[name=name]').fill('Fixture person');
+ await form.locator('[name=phone]').fill('1234567890');
+ await form.locator('[name=address]').fill('Fixture street');
+ await form.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/Fixture person/})).toBeVisible();
+ await page.getByRole('button',{name:/Fixture person/}).click();
+ await expect(page.getByText('1234567890',{exact:false})).toBeVisible();
+ await expect(page.getByText('Fixture street',{exact:false})).toBeVisible();
+ await nav.getByRole('button',{name:'Reports',exact:true}).click();
+ await page.getByRole('button',{name:'All transactions',exact:true}).click();
+ const row=page.getByRole('row',{name:/Fixture bus ride/});
+ await expect(row).toContainText('₹12.50');
+ await expect(row).toContainText('Fixture travel');
+ await fits(page);
+});
+
+test('isolated preview related mobile bill selects exact obligation and saves only one payment',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-11-12T12:00:00Z'));
+ await openPreview(page);
+ await page.locator('.ledger-preview-preferences select').first().selectOption('en');
+ const balance=page.locator('.daily-balance');
+ await expect(balance).toHaveText('₹2,050.00');
+ await page.getByRole('button',{name:'Money paid',exact:true}).click();
+ const parent=page.locator('form[data-flow=expense]');
+ await parent.getByLabel('Payment category').selectOption('bills');
+ await parent.getByRole('combobox',{name:'Bill type',exact:true}).selectOption('electricity');
+ const pick=parent.getByRole('combobox',{name:'Choose a bill',exact:true});
+ await pick.selectOption('00000000-0000-4000-8000-000000000006');
+ await expect(parent.locator('output')).toContainText('₹850.00');
+ await parent.getByRole('button',{name:'Record bill',exact:true}).click();
+ const related=page.getByRole('dialog',{name:'Record bill',exact:true});
+ await expect(related).toBeVisible();
+ await related.locator('[name=billType]').selectOption('mobileRecharge');
+ await related.locator('[name=amount]').fill('80');
+ await related.locator('[name=dueDate]').fill('2026-11-30');
+ await related.locator('[name=rechargeName]').fill('Fixture mobile');
+ await related.locator('[name=rechargeLastFour]').fill('4321');
+ await related.getByRole('button',{name:'Cancel',exact:true}).click();
+ await expect(related).toHaveCount(0);
+ await expect(pick).toHaveValue('00000000-0000-4000-8000-000000000006');
+ await parent.getByRole('button',{name:'Record bill',exact:true}).click();
+ await related.locator('[name=billType]').selectOption('mobileRecharge');
+ await related.locator('[name=amount]').fill('80');
+ await related.locator('[name=dueDate]').fill('2026-11-30');
+ await related.locator('[name=rechargeName]').fill('Fixture mobile');
+ await related.locator('[name=rechargeLastFour]').fill('4321');
+ await related.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(related).toHaveCount(0);
+ await expect(parent.getByRole('combobox',{name:'Bill type',exact:true})).toHaveValue('mobileRecharge');
+ await expect(parent.locator('output')).toContainText('₹80.00');
+ await expect(parent.locator('output')).toContainText('4321');
+ await expect(parent.locator('[name=amount]')).toHaveCount(0);
+ await parent.getByRole('button',{name:'Record recharge payment',exact:true}).click();
+ await expect(parent).toHaveCount(0);
+ await expect(balance).toHaveText('₹1,970.00');
+ await page.getByRole('navigation',{name:'Daily Ledger navigation'}).getByRole('button',{name:'Bills',exact:true}).click();
+ await page.getByRole('button',{name:/Mobile recharge/,exact:false}).first().click();
+ await expect(page.getByRole('heading',{name:'Mobile recharge · ₹80.00',exact:true})).toBeVisible();
+ await expect(page.getByText('Fixture mobile · •••• 4321',{exact:true})).toBeVisible();
+ await expect(page.getByText('Paid · Outstanding · ₹0.00',{exact:true})).toBeVisible();
+ const paymentRows=page.locator('ul.daily-history > li');
+ await expect(paymentRows).toHaveCount(1);
+ await expect(paymentRows.first()).toContainText('Pay bill');
+ await expect(paymentRows.first()).toContainText('₹80.00');
+ const exportReady=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download settlement CSV',exact:true}).click();
+ const exportFile=await exportReady;
+ const csv=readFileSync(await exportFile.path(),'utf8').trim().split(/\r?\n/);
+ expect(csv).toHaveLength(2);
+ expect(csv[1].split(',')[2]).toBe('"8000"');
+ await fits(page);
+});
+
+test('isolated preview budget, monthly bill creation and correction protect cash and historical references',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-11-12T12:00:00Z'))
+ await openPreview(page);await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+ const nav=page.getByRole('navigation',{name:'Daily Ledger navigation'}),form=page.locator('.daily-form'),balance=page.locator('.daily-balance')
+ await expect(balance).toHaveText('₹2,050.00')
+ await nav.getByRole('button',{name:'Budget',exact:true}).click()
+ await page.getByRole('button',{name:'Add category',exact:true}).click()
+ await form.locator('[name=budgetName]').fill('Cancelled budget')
+ await form.locator('[name=amount]').fill('44');await form.getByRole('button',{name:'Cancel',exact:true}).click()
+ await expect(page.getByText('Cancelled budget',{exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'Add category',exact:true}).click()
+ await form.locator('[name=budgetName]').fill('Fixture budget')
+ await form.locator('[name=amount]').fill('123.45');await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(page.locator('.daily-budget-list').getByRole('button',{name:'Fixture budget',exact:true})).toContainText('₹123.45')
+ await nav.getByRole('button',{name:'Bills',exact:true}).click()
+ await page.getByRole('button',{name:'Set up monthly bill',exact:true}).click()
+ await form.locator('[name=billType]').selectOption('internet');await form.locator('[name=amount]').fill('115.25')
+ await form.locator('[name=dueDay]').fill('31');await form.locator('[name=note]').fill('Fixture recurring internet')
+ await form.getByRole('button',{name:'Save',exact:true}).click()
+ const series=page.locator('.daily-household-record').filter({hasText:'Fixture recurring internet'})
+ await expect(series).toContainText('31')
+ const issue=series.getByRole('button',{name:'Create this month’s bill',exact:true});await issue.click()
+ await form.getByRole('button',{name:'Cancel',exact:true}).click();await expect(issue).toBeVisible()
+ await issue.click();await form.getByRole('button',{name:'Save',exact:true}).click();await expect(issue).toHaveCount(0)
+ await nav.getByRole('button',{name:'Home',exact:true}).click();await expect(balance).toHaveText('₹2,050.00')
+ await nav.getByRole('button',{name:'Bills',exact:true}).click();await page.getByRole('button',{name:'Electricity',exact:true}).click()
+ const electricity=page.locator('.daily-household-record').filter({has:page.getByRole('heading',{name:'Electricity · ₹850.00',exact:true})})
+ await electricity.getByRole('button',{name:'Pay bill',exact:true}).click()
+ await form.locator('[name=amount]').fill('100');await form.locator('[name=note]').fill('Fixture electricity payment');await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(electricity).toContainText('₹750.00')
+ const payment=electricity.locator('ul.daily-history > li').filter({hasText:'Fixture electricity payment'})
+ await payment.getByRole('button',{name:'Reverse entry',exact:true}).click();await form.locator('[name=note]').fill('Fixture incorrect payment');await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(electricity).toContainText('₹850.00')
+ await payment.getByRole('button',{name:'Record corrected entry',exact:true}).click();await form.locator('[name=amount]').fill('75');await form.locator('[name=note]').fill('Fixture corrected payment');await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(electricity).toContainText('₹775.00');await expect(electricity.locator('ul.daily-history > li').filter({hasText:'Fixture corrected payment'})).toContainText('₹75.00')
+ await nav.getByRole('button',{name:'Home',exact:true}).click();await expect(balance).toHaveText('₹1,975.00')
+ await nav.getByRole('button',{name:'Reports',exact:true}).click();await page.getByRole('button',{name:'All transactions',exact:true}).click()
+ const row=page.getByRole('row').filter({hasText:'Fixture corrected payment'})
+ await expect(row).toHaveCount(1);await row.getByText('Entry details',{exact:true}).click()
+ await expect(row.getByText('Entry reference',{exact:true})).toBeVisible()
+ const ref=row.locator('.daily-entry-details dd').first();await expect(ref).toHaveText(/^[0-9a-f-]{36}$/)
+ await expect(row).toContainText('₹75.00')
+ await fits(page)
+})
+
+test('isolated preview related loan identity and date-locked deletion keep unchanged balances until confirmation',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-11-12T12:00:00Z'))
+ await openPreview(page);await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+ const nav=page.getByRole('navigation',{name:'Daily Ledger navigation'}),balance=page.locator('.daily-balance')
+ await expect(balance).toHaveText('₹2,050.00')
+ await page.getByRole('button',{name:'Money paid',exact:true}).click()
+ const parent=page.locator('form[data-flow=expense]')
+ await parent.getByLabel('Payment category').selectOption('loans')
+ await parent.getByRole('button',{name:'Add person',exact:true}).click()
+ const related=page.getByRole('dialog',{name:'Add person',exact:true})
+ await related.locator('[name=name]').fill('Cancelled person')
+ await page.keyboard.press('Escape');await expect(related).toBeVisible()
+ await related.getByRole('button',{name:'Cancel',exact:true}).click()
+ await expect(parent.getByLabel('Person’s name',{exact:true}).locator('option',{hasText:'Cancelled person'})).toHaveCount(0)
+ await parent.getByRole('button',{name:'Add person',exact:true}).click()
+ await related.locator('[name=name]').fill('Fixture loan person');await related.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(related).toHaveCount(0)
+ await expect(parent.locator('select option:checked').filter({hasText:'Fixture loan person'})).toHaveCount(1)
+ await parent.locator('[name=amount]').fill('45');await parent.locator('[name=note]').fill('Fixture issued loan');await parent.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(balance).toHaveText('₹2,005.00')
+ await nav.getByRole('button',{name:'Reports',exact:true}).click();await page.getByRole('button',{name:'All transactions',exact:true}).click()
+ const row=page.getByRole('row').filter({has:page.getByRole('button',{name:'Fixture loan person',exact:true})})
+ await expect(row).toHaveCount(1)
+ await row.getByRole('button',{name:'₹45.00',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Fixture loan person',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'Back to history',exact:true}).click()
+ await expect(row).toHaveCount(1)
+ await row.getByRole('button',{name:'Reverse entry',exact:true}).click()
+ const deletion=page.locator('form[data-flow=reversal]')
+ await expect(deletion.locator('input[type=hidden][name=date]')).toHaveValue('2026-11-12')
+ await deletion.getByRole('button',{name:'Cancel',exact:true}).click();await expect(row).toHaveCount(1)
+ await row.getByRole('button',{name:'Reverse entry',exact:true}).click()
+ await expect(deletion.locator('input[type=hidden][name=date]')).toHaveValue('2026-11-12')
+ await deletion.getByRole('button',{name:'Confirm Delete',exact:true}).click()
+ await nav.getByRole('button',{name:'Home',exact:true}).click();await expect(balance).toHaveText('₹2,050.00')
+ await fits(page)
+})
+
+test('isolated preview unpaid bill reversal and corrected bill preserve the cash wallet',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-11-12T12:00:00Z'))
+ await openPreview(page);await page.locator('.ledger-preview-preferences select').first().selectOption('en')
+ const nav=page.getByRole('navigation',{name:'Daily Ledger navigation'}),form=page.locator('.daily-form')
+ await nav.getByRole('button',{name:'Bills',exact:true}).click();await page.getByRole('button',{name:'Electricity',exact:true}).click()
+ const original=page.locator('.daily-household-record').filter({has:page.getByRole('heading',{name:'Electricity · ₹850.00',exact:true})})
+ await expect(original).toContainText('₹850.00')
+ await original.getByRole('button',{name:'Reverse entry',exact:true}).click()
+ await form.getByRole('button',{name:'Cancel',exact:true}).click();await expect(original.getByRole('button',{name:'Pay bill',exact:true})).toBeVisible()
+ await original.getByRole('button',{name:'Reverse entry',exact:true}).click()
+ await expect(form).toContainText('This does not move money.')
+ await form.locator('[name=note]').fill('Fixture wrong bill')
+ await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(original.getByRole('button',{name:'Pay bill',exact:true})).toHaveCount(0)
+ await original.getByRole('button',{name:'Record corrected entry',exact:true}).click()
+ await form.locator('[name=amount]').fill('800');await form.locator('[name=note]').fill('Fixture corrected original bill')
+ await form.getByRole('button',{name:'Save',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Electricity · ₹800.00',exact:true})).toBeVisible()
+ await expect(original.getByRole('button',{name:'Record corrected entry',exact:true})).toHaveCount(0)
+ await nav.getByRole('button',{name:'Home',exact:true}).click();await expect(page.locator('.daily-balance')).toHaveText('₹2,050.00')
+ await fits(page)
+})

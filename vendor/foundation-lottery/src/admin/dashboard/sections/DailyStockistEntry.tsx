@@ -215,7 +215,9 @@ type Props = {
   workspace: LotteryWorkspace;
   onSave: (
     payload: Record<string, unknown>,
+    deferWorkspaceRefresh?: boolean,
   ) => Promise<LotteryDailyStockistEntryIdentity | null>;
+  onRefreshAfterTable?: () => Promise<boolean>;
   editRequest?: { partyId: string; occurredAt: string; token: number } | null;
 };
 
@@ -284,6 +286,7 @@ export function DailyStockistEntry({
   organizationId,
   workspace,
   onSave,
+  onRefreshAfterTable,
   editRequest,
 }: Readonly<Props>) {
   const language=useLotteryLanguage();
@@ -409,7 +412,7 @@ export function DailyStockistEntry({
     dirtyRef.current.delete(partyId);
   };
 
-  const persistRow = async (partyId: string, showValidation: boolean) => {
+  const persistRow = async (partyId: string, showValidation: boolean, deferRefresh = false) => {
     const candidate = savableStockistRow(
       partyId,
       savingRef.current,
@@ -458,7 +461,7 @@ export function DailyStockistEntry({
       const saved = await onSaveRef.current({
         ...payload,
         expectedStockistRevision: { id: reviewedEntry?.id ?? null, version: ledgerVersion },
-      });
+      }, ...(deferRefresh ? [true] as const : []));
       if (!saved) {
         showPersistError(showValidation, new Error("The stockist row could not be saved."));
         return;
@@ -516,11 +519,15 @@ export function DailyStockistEntry({
     const selected = visiblePartyIds.filter((id) => dirtyRef.current.has(id));
     batchRef.current = true;
     setBatchSaving(true);
+    const deferRefresh=view==="table" && Boolean(onRefreshAfterTable);
+    let attempted=false;
     try {
       for (const id of selected) {
         if (generation !== viewRef.current) break;
-        await persistRef.current(id, true);
+        attempted=true;
+        await persistRef.current(id, true, deferRefresh);
       }
+      if(deferRefresh && attempted)await onRefreshAfterTable?.();
     } finally {
       batchRef.current = false;
       setBatchSaving(false);
@@ -583,18 +590,8 @@ export function DailyStockistEntry({
           </div>
         </div>
         {view === "grid" ? calculations.map(({ party, row, calculation }) => (
-          <div className="mt-3 rounded-xl border border-emerald-100 p-3" key={party.id}>
-            <p className="font-bold">{party.name}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {stockistInputFields.map(([field, label]) => (
-                <label key={field}><span className="text-[10px]">{label}</span>
-                  <StockistInput party={party} row={row} field={field} label={label} update={updateRow} />
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px]">Total return {calculation.totalReturn.toString()} · Net purchase {calculation.netPurchase.toString()} · Payable {formatPaise(calculation.payable)}</p>
-            <p className="text-[10px]">{stockistSaveStatus(saving.has(party.id), row)}</p>
-          </div>
+          <StockistGridCard key={party.id} party={party} row={row} calculation={calculation} update={updateRow}
+            saving={saving.has(party.id)} />
         )) : <div className="mt-3 overflow-x-auto rounded-xl border border-emerald-100">
           <table className="lottery-sticky-party-table min-w-[1260px] border-collapse text-left text-[10px]">
             <thead className="bg-emerald-50 text-[8px] uppercase tracking-wide text-slate-600">
@@ -694,3 +691,39 @@ function StockistInput({ party, row, field, label, update }: Readonly<{
 }
 
 function StockistHelp(){return useTutorial()?<p className="mt-1 text-[10px] text-slate-600">Purchase adds stock. Stockist returns are independent of seller entry; differences are shown for reconciliation. Saving replaces the same day’s entry safely.</p>:null;}
+
+function StockistGridCard({party,row,calculation,update,saving,historical=false}:Readonly<{
+  party:LotteryParty;row:StockistRow;calculation:ReturnType<typeof calculateRow>;
+  update:(partyId:string,field:keyof StockistRow,value:string)=>void;saving:boolean;historical?:boolean;
+}>) {return <div className="mt-3 rounded-xl border border-emerald-100 p-3">
+            <p className="font-bold">{party.name}</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {stockistInputFields.map(([field, label]) => (
+                <label key={field}><span className="text-[10px]">{label}</span>
+                  <StockistInput party={party} row={row} field={field} label={label} update={update} />
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px]">Total return {calculation.totalReturn.toString()} · Net purchase {calculation.netPurchase.toString()} · Payable {formatPaise(calculation.payable)}</p>
+            {!historical && <p className="text-[10px]">{stockistSaveStatus(saving, row)}</p>}
+          </div>;}
+
+/** Same stockist visual fields; historical recorded rate and TDS are frozen. */
+export function HistoricalStockistGrid({entry,party,row,onChange,readOnly}:Readonly<{
+  entry:LotteryWorkspace["stockistEntries"][number];party:LotteryParty;row:StockistRow;
+  onChange:(field:keyof StockistRow,value:string)=>void;readOnly:boolean;
+}>) {
+  const historicalParty={...party,ticketRatePaise:entry.unitRatePaise};
+  return <fieldset disabled={readOnly} className="min-w-0 border-0 p-0"><StockistGridCard
+    party={historicalParty} row={row} calculation={calculateRow(row,historicalParty,entry.tdsRateBps)}
+    update={(_,field,value)=>onChange(field,value)} saving={false} historical/></fieldset>;
+}
+export function stockistHistoricalRow(entry:LotteryWorkspace["stockistEntries"][number]):StockistRow {
+  return {partyId:entry.partyId,purchaseQuantity:entry.purchaseQuantity,morningReturnQuantity:entry.morningReturnQuantity,
+    dayReturnQuantity:entry.dayReturnQuantity,eveningReturnQuantity:entry.eveningReturnQuantity,
+    commissionRupees:paiseToRupeesInput(BigInt(entry.commissionPaise)),saved:true,correctionVersion:stockistCorrectionVersion(entry)};
+}
+export function stockistHistoricalCalculation(entry:LotteryWorkspace["stockistEntries"][number],party:LotteryParty,row:StockistRow) {
+  return calculateRow(row,{...party,ticketRatePaise:entry.unitRatePaise},entry.tdsRateBps);
+}
+export type { StockistRow };

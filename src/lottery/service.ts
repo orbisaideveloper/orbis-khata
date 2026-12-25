@@ -1,3 +1,4 @@
+import { correctPartyDay } from "./day-correction.ts";
 import { accountingBusinessDate } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingBusinessDate.ts';
 import { saveExpenseSchedule } from "./expense-schedule.ts";
 import { scheduledTds, paymentOptions } from "./organization-rules.ts";
@@ -12,7 +13,7 @@ import {
   encodeLottery,
   type LotteryState,
 } from "./domain-store.ts";
-import { lotteryInput, type LotteryInput } from "./protocol.ts";
+import { nativeLotteryInput, type LotteryInput } from "./protocol.ts";
 import { finalizeSellerEntry } from './seller-finalize.ts';
 import { compactWorkspace } from './workspace-history.ts';
 export { lotteryInput, type LotteryInput } from "./protocol.ts";
@@ -22,7 +23,7 @@ export async function runLottery(
   owner: string,
   clock = () => new Date(),
 ) {
-  if (!lotteryInput(input)) throw new Error("LOTTERY_INPUT_INVALID");
+  if (!nativeLotteryInput(input)) throw new Error("LOTTERY_INPUT_INVALID");
   const store = createLotteryStore(
     decodeLottery(state ?? {}) as LotteryState,
     clock,
@@ -30,14 +31,16 @@ export async function runLottery(
   const service = createLotteryAccountingService({
     prisma: store.client,
     now: clock,
+    preserveCorrectionRates: input.method === "correctPartyDay",
   });
   if (input.method === 'getWorkspace' && input.payload.view === compactWorkspace) {
     const workspace = await store.client.$transaction(() =>
       service.getWorkspace({ organizationId: input.payload.organizationId }, { includeHistory: false }));
-    return { result: { ...workspace, historyView: compactWorkspace }, state: encodeLottery(store.snapshot()), changes: store.changes() };
+    return { result: { ...workspace, historyView: compactWorkspace, serviceCapabilities: { sellerAtomicSaveV1: true } }, state: encodeLottery(store.snapshot()), changes: store.changes() };
   }
   // Original cloud/device preference is honored by the copied local projection.
   const result = await store.client.$transaction(async () => {
+    if (input.method === "correctPartyDay" && input.operationId) return correctPartyDay(store.client, service, input.payload, owner, input.operationId);
     if (
       input.method === "updateOrganizationPreferences" ||
       (input.method === "updateOrganizationTdsRate" &&
@@ -79,7 +82,7 @@ export async function runLottery(
     }
     return result;
   });
-  return { result: serialize(result), state: encodeLottery(store.snapshot()), changes: store.changes() };
+  return { result: serialize(input.method === "getWorkspace" ? { ...result, serviceCapabilities: { sellerAtomicSaveV1: true } } : result), state: encodeLottery(store.snapshot()), changes: store.changes() };
 }
 
 function checkedObject(value: unknown): Record<string, unknown> {
@@ -92,7 +95,7 @@ function readCombinedSellerInput(payload: Record<string, unknown>) {
   const bill = checkedObject(payload.bill);
   const receipt = checkedObject(payload.receipt);
   if (Object.keys(receipt).some(key => !["bankChannel", "methodSplit", "totalAmountPaise"].includes(key)) ||
-      typeof receipt.totalAmountPaise !== "string" || !/^[1-9][0-9]*$/u.test(receipt.totalAmountPaise) ||
+      typeof receipt.totalAmountPaise !== "string" || !/^[1-9]\d*$/u.test(receipt.totalAmountPaise) ||
       (receipt.bankChannel !== undefined && typeof receipt.bankChannel !== "string")) {
     throw new Error("SELLER_COMBINED_INVALID");
   }

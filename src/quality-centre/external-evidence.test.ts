@@ -7,3 +7,11 @@ it('rejects absent, stale, malformed or duplicate evidence and never asserts pos
  for(const v of [{...raw,sha:tree},{...raw,versionCode:8},{...raw,localGate:'FAIL'},{...raw,browser:[raw.browser[0],raw.browser[0]]},{...raw,browser:[]}])expect(readExternalEvidence(JSON.stringify(v),sha,9).status).toBe('FAIL')
  expect(readExternalEvidence('bad',sha,9).status).toBe('FAIL')
 })
+
+it('requires exact additional populated upgrade evidence for V12',()=>{
+ const localChecks=['registry-self-test','populated-host-upgrade','feature-map','changed-code-mapping','control-inventory','registered-browser-discovery','unit-and-security-regressions','typecheck','isolated-http-security','isolated-sql-security','isolated-durable-rpc']
+ const read=(checks:string[])=>readExternalEvidence(JSON.stringify({...raw,versionCode:12,localChecks:checks}),sha,12).status
+ expect(read(localChecks)).toBe('VERIFIED_SOURCE')
+ expect(read(localChecks.slice(1))).toBe('FAIL')
+ expect(read(localChecks.map(id=>id==='populated-host-upgrade'?'other':id))).toBe('FAIL')
+})

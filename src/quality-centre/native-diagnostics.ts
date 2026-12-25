@@ -1,5 +1,5 @@
 /** Restricted diagnostics: provider strings, paths, user identities and tokens never leave the adapter. */
-export const nativePhases = ['package','hardware','existing-secret','source-open','restore-open','schema','history','reserve','save','edit','delete','rollback','security','reopen','backup','restore','receipt','receipt-reopen','receipt-readback','cleanup'] as const
+const nativePhases = ['package','hardware','existing-secret','source-open','restore-open','schema','history','reserve','save','edit','delete','rollback','security','reopen','backup','restore','receipt','receipt-reopen','receipt-readback','cleanup'] as const
 export type NativePhase=typeof nativePhases[number]
 const codes=new Set([
  'QA_SEED_INVALID','QA_NATIVE_HISTORY_FULL','QA_NATIVE_QUARANTINE_CHANGED','QA_NATIVE_PREVIOUS_RUN_CHANGED','QA_NATIVE_PREVIOUS_RESTORE_CHANGED',
@@ -23,7 +23,9 @@ const codes=new Set([
 ])
 export function nativeFailure(error:unknown,phase:NativePhase) {
   const value=error instanceof Error?error.message:''
-  const reason=codes.has(value)?value:error instanceof Error && error.name==='AbortError'?'QA_CANCELLED':'NATIVE_PROVIDER_FAILURE'
+  let reason='NATIVE_PROVIDER_FAILURE'
+  if(codes.has(value))reason=value
+  else if(error instanceof Error && error.name==='AbortError')reason='QA_CANCELLED'
   return {reason,phase,component:'isolated-native-ledger',rootCauseEvidence:codes.has(value)?'ALLOWLISTED_ERROR':'PHASE_ONLY',
     // No arbitrary stack, URL, SQL text, native filename or exception text is transmitted.
     sanitizedFrames:[{component:'isolated-native-ledger',phase,code:reason}]}

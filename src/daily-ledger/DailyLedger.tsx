@@ -2821,7 +2821,7 @@ export default function DailyLedger({ store, language, shell, shellView: Shell, 
   return renderReady(entries)
 
   function renderBusinessDraft(businessDraft: BusinessDraft, entries: readonly Entry[]) {
-    return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language} intents={store.businessIntents}
+    return renderShell(<BusinessEntryForm draft={businessDraft} entries={entries} language={language} intents={store.businessIntents} masterLifecycle={store.businessMasterLifecycle}
     onDirection={direction => setBusinessDraft(prior => prior && { ...prior, direction })}
     write={async (command, correction, retrying) => {
       const input = {command, correction}

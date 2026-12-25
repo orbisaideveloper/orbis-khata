@@ -33,6 +33,13 @@ function describeSellerSyncFailure(reason: string, text: SyncText): string {
   return text('আগের সেভ নিশ্চিত হয়নি। এন্ট্রি খুলে বার্তাটি পরীক্ষা করুন।', 'पिछला सेव पक्का नहीं हुआ। एंट्री खोलकर संदेश जाँचें।', 'The earlier save was not confirmed. Open the entry to check the message.');
 }
 
+function describeRecoveryResult(phoneRecovery: boolean, result: string, text: SyncText): string {
+  if (phoneRecovery && result === 'confirmed') return text('ফোনের লেজারে বিল আগেই সেভ ছিল। দ্বিতীয়বার সেভ হয়নি।','बिल फ़ोन लेजर में पहले से था। फिर सेव नहीं हुआ।','The phone ledger already contained this bill. It was not posted again.');
+  if (phoneRecovery) return text('পুরোনো কাজের কপি আর্কাইভ হয়েছে। ফোনের লেজার বা পেমেন্ট বদলায়নি।','पुरानी कार्य प्रति संग्रहित है। फ़ोन का लेजर या भुगतान नहीं बदला।','The older working copy was archived. Phone ledger and receipts are unchanged.');
+  if (result === 'confirmed') return text('সার্ভারে এন্ট্রি নিশ্চিত হয়েছে। পুনরায় পোস্ট হয়নি।', 'सर्वर पर एंट्री की पुष्टि हुई। दोबारा पोस्ट नहीं हुई।', 'The server entry is confirmed. No duplicate was posted.');
+  return text('অপেক্ষমান কপি বাদ দেওয়া হয়েছে; recovery copy আছে। সার্ভারের হিসাব রাখা হয়েছে।', 'स्थानीय बदलाव हटे; रिकवरी कॉपी है। सर्वर का हिसाब सुरक्षित है।', 'Pending changes were discarded; a recovery copy is kept. Server accounting is unchanged.');
+}
+
 /** Displays local recovery data; never deletes or automatically resubmits a financial write. */
 export function LotterySyncDetails({ label, records, workspace, warning, onReview, readFailure, onRecover, onInspect, deviceLocal = false }: Props) {
   const phoneRecovery = usesPhoneSellerRecovery();
@@ -65,6 +72,11 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
     displayLabel = text(`সিঙ্কের অপেক্ষায় (${pendingCount})`,`लंबित सिंक (${pendingCount})`,label);
   }
   const pending = records.filter(record => record.syncState !== 'SYNCED');
+  const phoneStatus = phoneRecovery && (pending.length > 0 || Boolean(warning));
+  if (phoneRecovery && !phoneStatus) displayLabel = text('অসম্পূর্ণ এন্ট্রি নেই','कोई अधूरी एंट्री नहीं','No unsaved entries');
+  if (phoneStatus) {
+    displayLabel = text(`সেভ নিশ্চিত নয় (${pending.length})`, `सेव की पुष्टि नहीं (${pending.length})`, `Save not confirmed (${pending.length})`);
+  }
   useEffect(() => {
     if (!open) return;
     const element = dialog.current;
@@ -85,14 +97,14 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
   };
   return <>
     <button type="button" className="lottery-sync-dot lottery-sync-trigger" aria-label={text('হিসাবের সিঙ্কের অবস্থা','खाते की सिंक स्थिति','Accounting local sync status')}
-      data-sync={label === 'Synced' ? 'ok' : 'pending'} title={displayLabel}
+      data-sync={label === 'Synced' && !phoneStatus ? 'ok' : 'pending'} title={displayLabel}
       aria-expanded={open} onClick={() => void show()}>
       <span aria-hidden="true" className="lottery-sync-light"/><span className="lottery-sr-only">{displayLabel}</span>
     </button>
     {open && createPortal(<dialog ref={dialog} aria-label={text('সিঙ্কের বিবরণ','सिंक विवरण','Local sync details')} className="lottery-sync-dialog"
       onCancel={event => { event.preventDefault(); setOpen(false); }}>
       <header className="lottery-sync-heading">
-        <h2>{deviceLocal ? text('ফোনের এন্ট্রির অবস্থা', 'फ़ोन की एंट्री की स्थिति', 'Phone entry status')
+        <h2>{deviceLocal || phoneRecovery ? text('ফোনের এন্ট্রির অবস্থা', 'फ़ोन की एंट्री की स्थिति', 'Phone entry status')
           : text('সিঙ্কের অবস্থা', 'सिंक की स्थिति', 'Sync status')}</h2>
         <button type="button" aria-label={text('বন্ধ করুন', 'बंद करें', 'Close')} onClick={() => setOpen(false)}>×</button>
       </header>
@@ -100,7 +112,7 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
       {warning && <p>{text('ফোনের সংরক্ষিত তথ্য পড়তে বা পরিষ্কার করতে সমস্যা হয়েছে।', 'डिवाइस का डेटा पढ़ने या साफ करने में समस्या है।', 'Local recovery storage needs attention.')}</p>}
       {pending.length > 0 && <ul className="lottery-sync-records">{pending.map(record => <li key={record.key}>
         <strong>{workspace?.parties.find(party => party.id === record.partyId)?.name ?? text('পার্টি পাওয়া যায়নি', 'पार्टी नहीं मिली', 'Party unavailable')}</strong>
-        <p>{record.occurredAt} · {statusLabels[record.syncState] ?? record.syncState}</p>
+        <p>{record.occurredAt} · {(phoneRecovery ? text('সেভ নিশ্চিত নয়','सेव की पुष्टि नहीं','Save not confirmed') : statusLabels[record.syncState] ?? record.syncState)}</p>
         {reasons[record.key] && <>
           <p>{describeSellerSyncFailure(reasons[record.key], text)}</p>
           <p className="lottery-sync-reason">{reasons[record.key]}</p>
@@ -114,15 +126,9 @@ export function LotterySyncDetails({ label, records, workspace, warning, onRevie
         {onReview && <button type="button" className="lottery-sync-review" disabled={reviewing} onClick={async () => { setReviewing(true); try { if (await onReview(record)) setOpen(false); else setReviewBlocked(true); } catch { setReviewBlocked(true); } finally { setReviewing(false); } }}>{text('এন্ট্রি খুলে যাচাই করুন', 'एंट्री खोलकर जाँचें', 'Review entry')}</button>}
       </li>)}</ul>}
       {reviewBlocked && <output>{text("বর্তমান এন্ট্রির সেভ শেষ করে আবার চেষ্টা করুন।", "मौजूदा एंट्री सेव करके फिर कोशिश करें।", "Finish saving the current entry before opening another date.")}</output>}
-      {result && <output>{phoneRecovery
-        ? result === 'confirmed'
-          ? text('ফোনের লেজারে বিল আগেই সেভ ছিল। দ্বিতীয়বার সেভ হয়নি।','बिल फ़ोन लेजर में पहले से था। फिर सेव नहीं हुआ।','The phone ledger already contained this bill. It was not posted again.')
-          : text('পুরোনো কাজের কপি আর্কাইভ হয়েছে। ফোনের লেজার বা পেমেন্ট বদলায়নি।','पुरानी कार्य प्रति संग्रहित है। फ़ोन का लेजर या भुगतान नहीं बदला।','The older working copy was archived. Phone ledger and receipts are unchanged.')
-        : result === 'confirmed'
-        ? text('সার্ভারে এন্ট্রি নিশ্চিত হয়েছে। পুনরায় পোস্ট হয়নি।', 'सर्वर पर एंट्री की पुष्टि हुई। दोबारा पोस्ट नहीं हुई।', 'The server entry is confirmed. No duplicate was posted.')
-        : text('অপেক্ষমান কপি বাদ দেওয়া হয়েছে; recovery copy আছে। সার্ভারের হিসাব রাখা হয়েছে।', 'स्थानीय बदलाव हटे; रिकवरी कॉपी है। सर्वर का हिसाब सुरक्षित है।', 'Pending changes were discarded; a recovery copy is kept. Server accounting is unchanged.')}</output>}
+      {result && <output>{describeRecoveryResult(phoneRecovery, result, text)}</output>}
       <p className="lottery-sync-help">{phoneRecovery
-        ? text('এটি ফোনের পুরোনো কাজের কপি, Customer View ডেলিভারি নয়। কোনো অটোসেভ হবে না।','यह फ़ोन की पुरानी कार्य प्रति है, Customer View डिलीवरी नहीं। ऑटोसेव नहीं होगा।','This is a legacy phone working copy, not Customer View delivery. Nothing posts automatically.')
+        ? text('এন্ট্রি খুলে দেখে Save চাপুন। লেজারে নিশ্চিত হলে তবেই সেভ হবে।','एंट्री खोलें और देखकर Save दबाएँ। खाते में पुष्टि के बाद ही सेव होगा।','Open the entry, review and press Save. Only a confirmed ledger entry is saved.')
         : text('তথ্য মুছে ফেলা হয়নি। এন্ট্রি খুললে বিলের অটোসেভ আবার চেষ্টা করতে পারে। পেমেন্ট নিজে থেকে পাঠানো হবে না।', 'डेटा नहीं मिटाया गया। एंट्री खोलने पर बिल का ऑटोसेव फिर कोशिश कर सकता है। भुगतान अपने आप नहीं भेजा जाएगा।', 'Your local entry is preserved. Opening it can retry the existing bill autosave. Payments are never submitted automatically.')}</p>
     </dialog>, document.body)}
   </>;

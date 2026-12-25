@@ -23,10 +23,11 @@ import { createAndroidSqlcipherRuntime } from '../local-db/android-sqlcipher-run
 import { openVerifiedAndroidSqlcipher } from '../local-db/native-cipher-gate'
 import { createLocalSqliteRepository, ensureLocalSchema, type SqlitePort } from '../local-db/sqlite-repository'
 import { createAndroidHardwareRecordCodec } from '../offline-integration/android-hardware-codec'
-import { isLotteryRead, lotteryInput } from '../lottery/protocol'
+import { isLotteryRead, nativeLotteryInput as lotteryInput } from '../lottery/protocol'
 import { encryptFinancialBackup, inspectFinancialBackup } from '../sync/financial-backup'
 import { restoreSelectedBackupPostings, selectableBackupPostings } from '../sync/selected-backup-restore'
 import { projectPhoneSellerRecovery } from '../lottery/seller-recovery-phone'
+import { parseReceiptWorking, receiptWorkingConfirmed, receiptWorkingKey, validateReceiptWorking, validReceiptOperationId, type ReceiptWorkingEntry } from '../lottery/receipt-working'
 import type { SellerRecoveryRequest } from '../lottery/seller-recovery-contract'
 import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
@@ -76,6 +77,11 @@ function hexToBytes(value: string) {
 }
 type StoredIdentity = {version:1;actorId:string;displayId:string;enrolledAtMs:number;expiresAtMs:number}
 type SnapshotRow = { sealed_hex:string }
+// Hashes only, never a second plaintext history. Populated exclusively after a
+// verified read or a successful atomic write of this exact actor/connection.
+type CommittedChunkIndex = { conn:SqlitePort; actor:string; header:string; hashes:string[] }
+let committedChunkIndex:CommittedChunkIndex|undefined
+async function chunkHashes(parts:string[]) { return Promise.all(parts.map(part=>sha256(part))) }
 let active: string | null = null
 let db: SqlitePort | null = null
 let storeGeneration = 0
@@ -100,6 +106,10 @@ async function atNativeStage<T>(stage:string,work:()=>Promise<T>):Promise<T> {
     throw new Error(stage)
   }
 }
+function requireHardwareKey(key: {hardwareBacked: boolean; passphrase: string}) {
+  if (!key.hardwareBacked || key.passphrase.length < 48) throw new Error('ANDROID_KEYSTORE_NOT_HARDWARE_BACKED')
+}
+
 async function openDatabase() {
   const sql = new SQLiteConnection(CapacitorSQLite)
   if (!(await sql.isInConfigEncryption()).result) throw new Error('ANDROID_SQLCIPHER_NOT_CONFIGURED')
@@ -110,7 +120,7 @@ async function openDatabase() {
     if (status.secretPresent || (await sql.isDatabase(DATABASE)).result) throw new Error('ANDROID_LOCAL_CIPHER_KEY_MISSING')
     const key = await keyBridge.getOrCreatePassphrase()
     try {
-      if (!key.hardwareBacked || key.passphrase.length < 48) throw new Error('ANDROID_KEYSTORE_NOT_HARDWARE_BACKED')
+      requireHardwareKey(key)
       await sql.setEncryptionSecret(key.passphrase)
     } finally { key.passphrase='' }
   } else if (!(status.secretPresent && status.hardwareBacked)) {
@@ -163,6 +173,8 @@ function parseIdentity(raw:string,actor:string):StoredIdentity {
   return p as StoredIdentity
 }
 async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):Promise<DeviceLocalSnapshot> {
+  committedChunkIndex=undefined
+  const generation=storeGeneration
   const raw=await encryptedRead(conn,actor,STATE)
   if (raw===null) {
     // An enrolled actor losing their finance snapshot must NEVER see an empty ledger.
@@ -192,7 +204,10 @@ async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):P
   if(encoder.encode(text).byteLength!==manifest.bytes || await sha256(text)!==manifest.digest) {
     throw new Error('ANDROID_LOCAL_STATE_DIGEST_MISMATCH')
   }
-  return JSON.parse(text) as DeviceLocalSnapshot
+  const state=JSON.parse(text) as DeviceLocalSnapshot
+  const hashes=await chunkHashes(chunks)
+  if(generation===storeGeneration)committedChunkIndex={conn,actor,header:raw,hashes}
+  return state
 }
 type JournalInput = { operation:string; input:unknown; companyId:string }
 async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapshot,journal?:JournalInput):Promise<void> {
@@ -206,7 +221,15 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
     parts.push(text.slice(i,end));i=end
   }
   if(parts.length<1 || parts.length>1024) throw new Error('ANDROID_LOCAL_STATE_TOO_MANY_CHUNKS')
-  const sealedParts=await Promise.all(parts.map((part,i)=>codec.seal(part,actorScope(actor,`state-part-${i}`))))
+  const generation=storeGeneration
+  const prior=committedChunkIndex?.actor===actor && committedChunkIndex.conn===conn ? committedChunkIndex : undefined
+  // A failed or uncertain transaction must not leave a trusted proposed index.
+  committedChunkIndex=undefined
+  const hashes=await chunkHashes(parts)
+  const changed=parts.flatMap((part,index)=>hashes[index]===prior?.hashes[index] ? [] : [{part,index}])
+  const sealedParts=await Promise.all(changed.map(async ({part,index})=>({
+    index, sealed:await codec.seal(part,actorScope(actor,`state-part-${index}`))
+  })))
   const header=JSON.stringify({kind:'orbis.local.state.v2',count:parts.length,bytes,digest:await sha256(text)})
   const sealedHeader=await codec.seal(header,actorScope(actor,STATE))
   let sealedOperation:Uint8Array|undefined
@@ -226,13 +249,33 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
     sealedOperation=await codec.seal(eventJson,`orbis:outbox:${actor}:${operationCompany}:${operationId}`)
   }
   await conn.transaction(async()=>{
-    // Atomic replacement: old encrypted parts and manifest either ALL survive or ALL change.
-    await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%'`,
-      [actor,actor,LOCAL_SCOPE])
-    await sealedParts.reduce(async (previous, part, index) => {
+    // Keep the existing v2 manifest and chunk IDs. A verified, single-writer
+    // baseline permits unchanged authenticated parts to stay byte-for-byte intact.
+    if(prior) {
+      if(await encryptedRead(conn,actor,STATE)!==prior.header) throw new Error('ANDROID_LOCAL_STATE_BASE_CHANGED')
+      const rows=await conn.all<{object_id:string}>(`SELECT object_id FROM local_snapshots
+        WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%' AND is_deleted=0`,
+        [actor,actor,LOCAL_SCOPE])
+      const ids=new Set(rows.map(row=>row.object_id))
+      if(ids.size!==prior.hashes.length || prior.hashes.some((_,i)=>!ids.has(`state-part-${i}`))) {
+        throw new Error('ANDROID_LOCAL_STATE_CHUNK_MISSING')
+      }
+      for(let i=parts.length;i<prior.hashes.length;i++){
+        await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id=?`,
+          [actor,actor,LOCAL_SCOPE,`state-part-${i}`])
+      }
+    } else {
+      // No trusted cache (e.g. first enrollment): preserve the original path.
+      await conn.run(`DELETE FROM local_snapshots WHERE actor_id=? AND company_id=? AND object_type=? AND object_id LIKE 'state-part-%'`,
+        [actor,actor,LOCAL_SCOPE])
+    }
+    await sealedParts.reduce(async (previous, part) => {
       await previous
-      await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
-        VALUES(?,?,?,?,?,?,0)`, [actor, actor, LOCAL_SCOPE, `state-part-${index}`, '2', part])
+      const written=await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
+        VALUES(?,?,?,?,?,?,0) ON CONFLICT(actor_id,company_id,object_type,object_id)
+        DO UPDATE SET sealed_record=excluded.sealed_record,server_version=excluded.server_version,is_deleted=0`,
+        [actor,actor,LOCAL_SCOPE,`state-part-${part.index}`,'2',part.sealed])
+      if(written.changes!==1)throw new Error('ANDROID_LOCAL_STATE_CHUNK_NOT_DURABLE')
     }, Promise.resolve())
     await conn.run(`INSERT INTO local_snapshots(actor_id,company_id,object_type,object_id,server_version,sealed_record,is_deleted)
       VALUES(?,?,?,?,?,?,0) ON CONFLICT(actor_id,company_id,object_type,object_id)
@@ -246,6 +289,7 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
       if(written.changes!==1)throw new Error('ANDROID_LOCAL_JOURNAL_NOT_DURABLE')
     }
   })
+  if(generation===storeGeneration)committedChunkIndex={conn,actor,header,hashes}
 }
 async function hydrateForActor(actor:string,conn:SqlitePort,firstEnrollment=false):Promise<void> {
   restoreDeviceLocalSnapshot(await readState(conn,actor,firstEnrollment))
@@ -561,6 +605,7 @@ export async function restoreNativeOfflineIdentity():Promise<{actorId:string;dis
 }
 /** Explicit signout disables silent offline login but never deletes financial records. */
 export function lockNativeOfflineIdentity():void {
+  committedChunkIndex=undefined
   localStorage.removeItem(HINT)
   active=null;identity=null;storeGeneration++
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
@@ -696,6 +741,61 @@ export function saveNativeStatementRelay(actor: string, value: unknown, qaLink?:
     restoreDeviceLocalSnapshot(snapshot)
   })
 }
+/** Unsaved receipt form inputs are a small, actor-scoped encrypted record.
+ * They never enter the ledger or any sync/outbox until an explicit Save. */
+export function readNativeSellerReceiptWorking(actor:string, organizationId:string, day:string) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day)
+    const rows=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const events=readDeviceLocalSnapshot().workspaceEvents
+    const remaining=rows.filter(row=>!receiptWorkingConfirmed(events,row,organizationId,day))
+    if(remaining.length!==rows.length){
+      try{await encryptedWrite(scope.db,actor,key,JSON.stringify(remaining))}catch{/* Authoritative acknowledgement still prevents replay. */}
+    }
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    return remaining
+  })
+}
+export function writeNativeSellerReceiptWorking(actor:string, organizationId:string, day:string, entry:ReceiptWorkingEntry, previous?:string) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day),next=validateReceiptWorking(entry)
+    const original=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const events=readDeviceLocalSnapshot().workspaceEvents
+    if(previous!==undefined&&!validReceiptOperationId(previous))throw new Error('SELLER_RECEIPT_WORKING_INVALID')
+    if(receiptWorkingConfirmed(events,next,organizationId,day))throw new Error('SELLER_RECEIPT_ALREADY_SAVED_REVIEW')
+    const current=original.find(row=>row.partyId===next.partyId)
+    if(current?.operationId===next.operationId){
+      if(JSON.stringify(current)!==JSON.stringify(next))throw new Error('SELLER_RECEIPT_WORKING_CHANGED')
+      return
+    }
+    const committed=Boolean(current&&receiptWorkingConfirmed(events,current,organizationId,day))
+    if((committed&&previous!==undefined)||(!committed&&(current?.operationId!==previous)))
+      throw new Error('SELLER_RECEIPT_WORKING_CHANGED')
+    const rows=original.filter(row=>row.partyId!==next.partyId&&!receiptWorkingConfirmed(events,row,organizationId,day))
+    if(rows.length>=1000)throw new Error('SELLER_RECEIPT_WORKING_CAPACITY')
+    rows.push(next)
+    await encryptedWrite(scope.db,actor,key,JSON.stringify(rows))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+  })
+}
+export function acknowledgeNativeSellerReceiptWorking(actor:string, organizationId:string, day:string, entry:ReceiptWorkingEntry) {
+  return ordered(async()=>{
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const key=receiptWorkingKey(organizationId,day),expected=validateReceiptWorking(entry)
+    const rows=parseReceiptWorking(await encryptedRead(scope.db,actor,key))
+    if(scope.generation!==storeGeneration)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    if(!receiptWorkingConfirmed(readDeviceLocalSnapshot().workspaceEvents,expected,organizationId,day))return
+    const remaining=rows.filter(row=>row.partyId!==expected.partyId||row.operationId!==expected.operationId)
+    if(remaining.length!==rows.length)await encryptedWrite(scope.db,actor,key,JSON.stringify(remaining))
+  })
+}
 export function readNativeSellerRecovery(actor: string, request: SellerRecoveryRequest) {
   return ordered(() => {
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
@@ -715,6 +815,17 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
     if (assertActive().actor !== actor) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
     return projection.lotteryProjection(workspace.result, scope, rich)
   })
+}
+
+function hasHardwareKey(hardware: {keyPresent: boolean; hardwareBacked: boolean}) {
+  return hardware.keyPresent && hardware.hardwareBacked
+}
+
+function withCleanupStatus(outcome: Record<string,unknown>, closeFailed: boolean, stillOwned: number, primaryOwnershipUnchanged: boolean) {
+  if (closeFailed || stillOwned !== 0 || !primaryOwnershipUnchanged) {
+    return {...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
+  }
+  return {...outcome,cleanup:'PASS'}
 }
 
 /** QA-only real native SQLCipher testing through the same shared connection manager.
@@ -737,7 +848,7 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
       guard(); trace.step('hardware')
       const hardware=await codec.hardwareStatus()
       trace.step('existing-secret')
-      if (!hardware.keyPresent || !hardware.hardwareBacked || !await bridge.hasKeystoreWrappedSecret()) {
+      if (!hasHardwareKey(hardware) || !await bridge.hasKeystoreWrappedSecret()) {
         return {status:'BLOCKED' as const,reason:'EXISTING_HARDWARE_KEYS_REQUIRED',trace:trace.snapshot()}
       }
       // Retire only previous known-owned QA handles in this ordered lane.
@@ -763,8 +874,7 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
     for(const name of openNames) { try { await bridge.close(name) } catch(error) { closeFailed=true;cleanupFailures.push({slot:name===names.source?'source':'restore',...nativeFailure(error,'cleanup')}) } }
     const stillOwned=Object.values(names).filter(name=>bridge.ownsConnection?.(name)).length
     const primaryOwnershipUnchanged=(bridge.ownsConnection?.(DATABASE)===true)===primaryOwnedBefore
-    if(closeFailed||stillOwned!==0||!primaryOwnershipUnchanged) outcome={...outcome,status:'FAIL',cleanup:'FAILED',cleanupReason:'QA_NATIVE_CLOSE_FAILED'}
-    else outcome={...outcome,cleanup:'PASS'}
+    outcome=withCleanupStatus(outcome,closeFailed,stillOwned,primaryOwnershipUnchanged)
     outcome={...outcome,cleanupFailures,ownership:{qaHandlesRemaining:stillOwned,primaryOwnershipUnchanged,scope:'BRIDGE_OWNERSHIP_NOT_GPU_OR_OS_LEAK_PROOF'}}
     return {...outcome,trace:trace.snapshot()}
   })

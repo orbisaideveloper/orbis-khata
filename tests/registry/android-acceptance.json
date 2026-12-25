@@ -18,7 +18,7 @@
     {
       "id": "KH-AND-001",
       "area": "Android Shell",
-      "flow": "Welcome or signed-out entry \u2192 Login \u2192 password show/hide",
+      "flow": "Welcome or signed-out entry → Login → password show/hide",
       "status": "verified_android_ci",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidUserJourneyTest.java",
       "writes": false,
@@ -27,7 +27,7 @@
     {
       "id": "KH-AND-002",
       "area": "Android Public Authentication UI",
-      "flow": "Sign-up form \u2192 Sign-in \u2192 Forgot password \u2192 Sign-in, without submitting",
+      "flow": "Sign-up form → Sign-in → Forgot password → Sign-in, without submitting",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -35,7 +35,7 @@
     {
       "id": "KH-AND-003",
       "area": "Android Language Navigation",
-      "flow": "Welcome English language switch \u2192 Login \u2192 back \u2192 restore Bengali",
+      "flow": "Welcome English language switch → Login → back → restore Bengali",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -43,7 +43,7 @@
     {
       "id": "KH-AND-004",
       "area": "Android First-run Onboarding",
-      "flow": "Legacy automatic tour stays hidden at Hindi Sign-in; with app window focused and IME hidden, one actual Android Back reaches Hindi Welcome without showing the tour",
+      "flow": "Legacy automatic tour stays hidden at Hindi Sign-in; with app window focused and IME hidden, one actual Android Back reaches Hindi Welcome without showing the tour; ActivityScenario enforces resumed lifecycle and closes each fixture; ordinary debug package must not initialize Play updates; failure-time window/crash/screenshot evidence captured on CI only.",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidPublicFlowsTest.java",
       "writes": false
@@ -51,19 +51,20 @@
     {
       "id": "KH-AND-SELLER-FINAL-001",
       "area": "Lottery seller final Save and delivery",
-      "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read.",
+      "flow": "Installed Android, isolated tenant: typing remains a working draft; one explicit Save posts real ledger and queued linked-party delivery; reconnect and exact retry preserve independent receipts and one effective corrected bill. Confirm same customer amount with withheld owner-only timestamps and no unlinked read. Negative recorded stock remains a warning, not a Save blocker; explicit Grid and Table saves and later Stockist correction reconcile without duplicate bills/receipts. On the unified ordinary device path each view has one Save immediately below its entry data and before Party Statement/Receipt; no additional receipt action. Measure intentional 11-party table Save on isolated fixture; each acknowledged row persists exactly once, one final workspace refresh, failed row retained, no repeat or account changes; actual physical latency separately recorded.",
       "status": "planned",
       "source": "src/lottery/service.test.ts",
       "browserEvidence": [
         "central-lottery-01",
-        "central-seller-statement-parity-01"
+        "central-seller-statement-parity-01",
+        "central-lottery-negative-stock-01"
       ],
       "writes": true
     },
     {
       "id": "KH-AND-PDF-001",
       "area": "Android Native Lottery PDF Viewer",
-      "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front",
+      "flow": "Open the isolated in-app PDF viewer; wait for the viewer to own the active window, then verify Share is present, Download is absent and no external viewer is in front; capture exact foreground failure diagnostics on disposable CI without relaxing title, Back, Share or Download assertions.",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/LotteryPdfRendererInstrumentedTest.java",
       "writes": false
@@ -195,7 +196,7 @@
     {
       "id": "KH-AND-LIVE-001",
       "area": "Android Live Reviewer Account",
-      "flow": "Real reviewer login \u2192 verified identity \u2192 ORBIS Automation Test company \u2192 synthetic Party/Item \u2192 INR 200 sale \u2192 INR 80 receipt \u2192 INR 120 receivable",
+      "flow": "Real reviewer login → verified identity → ORBIS Automation Test company → synthetic Party/Item → INR 200 sale → INR 80 receipt → INR 120 receivable",
       "status": "implemented_unverified",
       "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/AndroidAuthenticatedAcceptanceTest.java",
       "workflow": ".github/workflows/android-real-user.yml",
@@ -205,7 +206,7 @@
     {
       "id": "KH-AND-DAILY-001",
       "area": "Daily Ledger",
-      "flow": "Installed Android: approved white shell in Bengali, Hindi and English; hardware Back menu \u2192 page trail; signed-in Home; navigation in gesture/three-button modes, no Farming in the shared module menu, Business footer opens business without a Modules toolbar, combined Reports, compact and large fonts, TalkBack and keyboard; authorized fixture-only receipt/payment and unchanged old category links",
+      "flow": "Installed Android: approved white shell in Bengali, Hindi and English; hardware Back menu → page trail; signed-in Home; navigation in gesture/three-button modes, no Farming in the shared module menu, Business footer opens business without a Modules toolbar, combined Reports, compact and large fonts, TalkBack and keyboard; authorized fixture-only receipt/payment and unchanged old category links",
       "status": "planned",
       "browserEvidence": [
         "central-daily-shell-01",
@@ -302,7 +303,7 @@
     {
       "id": "KH-AND-LEGACY-SELLER-RECOVERY-01",
       "area": "Khata Test upgrade: legacy Seller working copy",
-      "flow": "Upgrade without uninstall. Offline compare the existing 19 December Seller bill against the phone ledger. Confirm only if identical, or explicitly archive the older working copy; the existing \u20b9500 receipt and recorded bill must remain. Review the 21 December failed working copy separately; do not auto-post it. Save a deliberate sample one time and reopen the app; connect only for the approved Test Seller statement delivery.",
+      "flow": "Upgrade without uninstall. Offline compare the existing 19 December Seller bill against the phone ledger. Confirm only if identical, or explicitly archive the older working copy; the existing ₹500 receipt and recorded bill must remain. Review the 21 December failed working copy separately; do not auto-post it. Save a deliberate sample one time and reopen the app; connect only for the approved Test Seller statement delivery.",
       "status": "blocked",
       "source": "src/lottery/seller-recovery-phone.test.ts",
       "browserEvidence": [
@@ -491,6 +492,85 @@
       ],
       "reason": "Executable in-app; physical signed execution pending.",
       "writes": false
+    },
+    {
+      "id": "KH-AND-SELLER-RECEIPT-RECOVERY-CP32",
+      "area": "Native Seller Save legacy and receipt working input",
+      "flow": "In-place upgrade synthetic legacy invoice with failed receipt, exact previous saved records auto acknowledged without replay; reopen before Save and after failed or uncertain Save; exact recovered bill and receipt only on deliberate Save, same operation identity and no duplicate. Inspect actual device SQLCipher working copy and ledger, no forced clear or uninstall.",
+      "status": "implemented_unverified",
+      "source": "src/lottery/native-receipt-ui.test.tsx",
+      "browserEvidence": [
+        "central-lottery-01",
+        "central-lottery-transactions-01"
+      ],
+      "reason": "Actual real runtime file-backed SQLite and software AES host proof plus mock native/UI tests; not SQLCipher/Keystore hardware or installed Play acceptance.",
+      "writes": true,
+      "hostEvidence": [
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "src/lottery/native-receipt-ui.test.tsx",
+        "src/native-local/runtime.test.ts"
+      ]
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-001",
+      "area": "Play update distribution boundary",
+      "flow": "Ordinary non-debuggable package eligible; debug ordinary and separate QA package excluded; actual debug launch does not initialize Play update manager.",
+      "status": "implemented_unverified",
+      "source": "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+      "writes": false,
+      "hostEvidence": [
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java"
+      ]
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-FAKE-01",
+      "area": "Play managed flexible update controller — synthetic provider",
+      "flow": "No update or immediate-only; flexible prompt/Later, same-process one-hour delay, confirmation/download, paused completion/resume, installation delay/complete, download failure, completion request failure and asynchronous install failure, and stale offer replaced by late failure. Android test-only FakeAppUpdateManager exercises real PlayUpdates UI; no real Play intent.",
+      "status": "implemented_unverified",
+      "source": "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+      "workflow": ".github/workflows/android.yml",
+      "hostEvidence": [
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java",
+        "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+        "tests/native/play-update-contract.test.ts"
+      ],
+      "reason": "SDK-free host Java policy and registry tests distinct; #324 exposed default BASE_APPLICATION selection for dialog-only assertions. Require observable actual application windows, exact visible text (including the rendered button layout after exact resource matching, #325), explicit dialog-root clicks/checks and stable cross-window absence. Emulator instrumentation requires actual CI run. Not Play server, signing or upgraded app evidence.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-LIVE-01",
+      "area": "Private Play-managed ordinary app in-place update",
+      "flow": "Eligible test account, lower ordinary Play-installed version and higher same Play-signed Internal/Closed version; use app prompt not Play Store manual Update, Later, Now, consent, download, Install, relaunch, test record and balance retention. Do not uninstall, clear, downgrade or use working customer data.",
+      "status": "blocked",
+      "source": "docs/PLAY_UPDATE_ACCEPTANCE.md",
+      "reason": "Needs separately authorized physical eligible tablet and compatible higher Play version; no production release. Fake and manual Play update evidence do not prove this journey.",
+      "writes": false
+    },
+    {
+      "id": "KH-AND-LOTTERY-OWNER-DAY-CP35",
+      "area": "Owner historical Seller and Stockist correction",
+      "flow": "Select historical date, full Grid read-only; edit and save exact existing bill/payment, zero payment audited cancellation, Back warning, checked later balances and stock, Customer View remains read-only and period unchanged; verify restart and SQLCipher, Bengali/Hindi/English fonts, portrait and landscape.",
+      "status": "implemented_unverified",
+      "source": "src/lottery/owner-day-correction.test.tsx",
+      "browserEvidence": [
+        "central-owner-day-correction-01",
+        "central-seller-statement-parity-01"
+      ],
+      "hostEvidence": [
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "tests/lottery/day-native.test.ts",
+        "src/lottery/day-correction.test.ts"
+      ],
+      "reason": "Synthetic browser and file-backed SQLite software AES; native hardware/installed Play and settlement-linked/legacy correction remain separate.",
+      "writes": true
+    },
+    {
+      "id": "KH-AND-DL-BIZ-MASTER-LIFECYCLE",
+      "area": "Daily Ledger Business stable master lifecycle",
+      "flow": "Rename and retire selected party/category/subcategory without changing IDs, existing cash/history; reopen, correction of retired original reference; encrypted backup and restore. Existing local tests and browser assertions are not physical Android proof.",
+      "status": "implemented_unverified",
+      "source": "tests/daily-ledger/repository.test.ts",
+      "writes": true
     }
   ]
 }

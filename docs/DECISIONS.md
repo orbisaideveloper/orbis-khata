@@ -469,3 +469,29 @@ Owner requests full-draw results to be obtained once on the server and reused fo
 
 ## 16 Dec 2026 IST — Visible modules and combined Daily Ledger reports
 Farming stays off all active module menus and launchers until separately enabled; retain its dormant identity and saved ordering for later. On the main Daily Ledger footer, Business opens only Simple Business Accounts and its period controls; transaction history remains a distinct destination. A combined report shows separate budget spending, party dues at the period end and business receipts/payments. It must not sum those concepts as if they were the same money or treat unavailable business records as zero. No writer, export, effective history, company scope or Sync v2 change.
+
+### 23 Dec 2026 IST — Lottery negative stock is reconciliation, not a save prohibition
+The owner reconfirmed that a valid Lottery seller bill can be recorded before the
+matching stockist purchase/return, including out-of-order and backdated days. A
+negative signed ticket balance must remain visible as a nonblocking reconciliation
+warning; it must not block the explicit seller save or fabricate stock movements.
+Keep validation of quantities, rates, returned tickets, ownership, receipt split,
+transaction atomicity, and duplicate/revision conflicts. Later actual stockist
+entries reconcile the same recorded balance. Seller and Stockist Grid retain
+deliberate single Save; typing, Enter, blur and draft recovery never post a
+financial entry for the ordinary app. Table Save affects only changed parties.
+No new autosave behavior or UI redesign is authorized by this clarification.
+
+### 24 Dec 2026 IST — One Seller Save directly under the current entry view
+Owner corrected an ambiguous Grid request: do not introduce a separate receipt
+Save or automatic posting. Grid has one Save row immediately under the Grid
+entry metrics; Table has one Save table immediately under the whole entry table.
+Show Party Statement/Receipt below that Save, outside the Grid card. Existing
+combined save remains atomic when both bill and receipt are intentionally entered,
+payment-only remains possible, and table Save commits changed parties only.
+The old unsupported-capability fallback keeps safe separate receipt handling;
+do not dispatch combined writes to an incompatible server.
+
+### CP31 — Seller Table Save readback efficiency (24 Dec 2026 IST)
+- Owner-authorized measured optimization: keep each changed party's financial write sequential and independently acknowledged; don't parallelize or combine transactions across parties. Grid retains its immediate refresh. Table performs a single full workspace refresh after the attempted batch, including partial failure or date interruption. No writes on typing/blur; no changes to receipts, posting identities, account isolation, recovery or Sync V2.
+- In a synthetic 11-seller UI fixture with 100ms per full read, the prior path took 1,685ms with 11 reads, versus 697ms and 670ms with one read. This is controlled host/UI timing, not physical Android or live network latency; structural read-count assertion, financial totals, partial-success/retry/no-duplicates and date cancellation are the durable gates.

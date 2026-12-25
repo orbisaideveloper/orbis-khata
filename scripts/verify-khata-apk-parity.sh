@@ -17,8 +17,25 @@ node scripts/oqe/product-parity.mjs "${KHATA_QA_MAIN_BASELINE:?Supply exact reco
 reportDir="${KHATA_QA_REPORT_DIR:-$(mktemp -d)}"
 mkdir -p "$reportDir"
 printf 'Play baseline: %s\nChange base: %s\nCandidate HEAD: %s\n' "$baseline" "$changeBase" "$(git rev-parse HEAD)"
+# Build actual configured ordinary assets without private QA environment or credentials.
+# This additional release-parity gate runs before any signed Test build.
+ordinaryDir="$(mktemp -d)"
+trap 'rm -rf -- "$ordinaryDir"' EXIT
+env -u VITE_KHATA_QA_CENTRE -u VITE_KHATA_QA_STATEMENT_URL -u VITE_KHATA_QA_CI_EVIDENCE \
+    -u VITE_KHATA_SELLER_AUTOPOST_TEST \
+    VITE_ORBIS_CUSTOMER_API_URL=https://admin.example.test \
+    VITE_KHATA_DATA_URL=https://data.example.test/khata \
+    node node_modules/vite/bin/vite.js build --outDir "$ordinaryDir" > "$reportDir/ordinary-bundle-build.log"
+node scripts/oqe/product-parity.mjs --ordinary-bundle "$ordinaryDir" > "$reportDir/ordinary-bundle.json"
 node scripts/oqe/run-local.mjs "$reportDir/local.json" "$changeBase"
-central=(e2e-central/seller-statement-parity.spec.ts e2e-central/lottery-results.spec.ts e2e-central/oqe-controls.spec.ts)
+# A populated old→new→old host source fixture supplements, never substitutes for signed Android upgrade.
+# run-local has already exercised the pinned Play source. Preserve any additional requested baseline.
+if [[ "$baseline" == 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb ]]; then
+  cp "$reportDir/local.json.upgrade.json" "$reportDir/host-populated-upgrade.log"
+else
+  node scripts/oqe/host-populated-upgrade.mjs "$baseline" > "$reportDir/host-populated-upgrade.log"
+fi
+central=(e2e-central/lottery.spec.ts e2e-central/seller-statement-parity.spec.ts e2e-central/lottery-results.spec.ts e2e-central/oqe-controls.spec.ts)
 ledger=(e2e-ledger/accounting.spec.ts)
 PLAYWRIGHT_JSON_OUTPUT_FILE="$reportDir/central.json" node_modules/.bin/playwright test --config playwright.central.config.ts --reporter=list,json "${central[@]}"
 node scripts/oqe/browser-receipt.mjs central "$reportDir/central.json" "${central[@]}" > "$reportDir/central-verified.json"

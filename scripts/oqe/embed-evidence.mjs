@@ -8,10 +8,10 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
 const sha=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}')
 const read=name=>JSON.parse(readFileSync(resolve(dir,name),'utf8'))
 const local=read('local.json')
-const requiredGates=['registry-self-test','feature-map','changed-code-mapping','control-inventory','registered-browser-discovery','unit-and-security-regressions','typecheck','isolated-http-security','isolated-sql-security','isolated-durable-rpc']
+const requiredGates=['registry-self-test','populated-host-upgrade','feature-map','changed-code-mapping','control-inventory','registered-browser-discovery','unit-and-security-regressions','typecheck','isolated-http-security','isolated-sql-security','isolated-durable-rpc']
 if(local.sha!==sha||local.tree!==tree||local.localGate!=='PASS'||!local.exactTreeUnchanged||local.results?.length!==requiredGates.length||requiredGates.some(id=>local.results.filter(x=>x.id===id&&x.verdict==='PASS').length!==1))throw Error('OQE_STALE_OR_FAILED_LOCAL_RECEIPT')
 const {scenarios}=JSON.parse(readFileSync(new URL('../web-e2e/acceptance.json',import.meta.url),'utf8'))
-const scopes={central:['e2e-central/seller-statement-parity.spec.ts','e2e-central/lottery-results.spec.ts','e2e-central/oqe-controls.spec.ts'],ledger:['e2e-ledger/accounting.spec.ts']}
+const scopes={central:['e2e-central/lottery.spec.ts','e2e-central/seller-statement-parity.spec.ts','e2e-central/lottery-results.spec.ts','e2e-central/oqe-controls.spec.ts'],ledger:['e2e-ledger/accounting.spec.ts']}
 const browser=[]
 for(const [suite,files] of Object.entries(scopes)){
  const required=scenarios.filter(row=>row.suite===suite&&files.includes(row.spec))

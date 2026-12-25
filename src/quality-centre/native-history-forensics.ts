@@ -3,6 +3,17 @@ import type { Entry } from '../daily-ledger/journal'
 type Disposition = 'EMPTY_RESERVATION' | 'VALID_PARTIAL_SOURCE' | 'SOURCE_COMPLETE_RESTORE_MISSING' | 'COMPLETE_CONTENT_VERIFIED' | 'DIVERGENT_OR_INVALID'
 const fixtureDay='2026-10-30'
 const fixtureNote='OQE synthetic only'
+function matchesCommand(command: Entry['command'], i: number, entries: readonly Entry[], amount: number) {
+  if(i===2||i===4){
+   if(command.kind!=='reversal'||command.originalId!==entries[i-1].command.id||Object.keys(command).length!==6)return false
+  }else{
+   if((command.kind!=='income'&&command.kind!=='expense')||command.wallet!=='cash'||command.amountMinor!==String(amount))return false
+   if(i===3)return command.correctionOf===entries[1].command.id && Object.keys(command).length===8
+   return command.correctionOf===undefined && Object.keys(command).length===7
+  }
+  return true
+}
+
 /** Independent CP22/23 history oracle: verify exact command sequence and double-entry
  * postings without calling the journal's posting/summarizing implementation.
  * A missing original execution receipt is never retroactively marked PASS.
@@ -17,12 +28,7 @@ export function fixturePrefix(seed:number, newestFirst:readonly Entry[]):boolean
  return entries.every(({command,postings},i)=>{
   if(command.version!==1||command.date!==fixtureDay||command.note!==fixtureNote||command.kind!==kinds[i]||postings.length!==2)return false
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(command.id))return false
-  if(i===2||i===4){
-   if(command.kind!=='reversal'||command.originalId!==entries[i-1].command.id||Object.keys(command).length!==6)return false
-  }else{
-   if((command.kind!=='income'&&command.kind!=='expense')||command.wallet!=='cash'||command.amountMinor!==String(amounts[i]))return false
-   if(i===3?command.correctionOf!==entries[1].command.id||Object.keys(command).length!==8:command.correctionOf!==undefined||Object.keys(command).length!==7)return false
-  }
+  if(!matchesCommand(command,i,entries,amounts[i]))return false
   const [debit,credit]=i===0?['cash','income']:['expense','cash']
   const sign=i===2||i===4?-1:1
   return postings[0].id===command.id+':0'&&postings[1].id===command.id+':1'&&postings[0].account===debit&&postings[1].account===credit&&

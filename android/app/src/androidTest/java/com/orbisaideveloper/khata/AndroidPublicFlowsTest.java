@@ -1,8 +1,7 @@
 package com.orbisaideveloper.khata;
 
 import android.app.Instrumentation;
-import android.content.Context;
-import android.content.Intent;
+import androidx.test.core.app.ActivityScenario;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import androidx.core.view.ViewCompat;
@@ -22,16 +21,27 @@ import static org.junit.Assert.*;
  */
 @RunWith(AndroidJUnit4.class)
 public class AndroidPublicFlowsTest {
+    private ActivityScenario<MainActivity> scenario;
     private MainActivity open() throws Exception {
-        Instrumentation inst=InstrumentationRegistry.getInstrumentation();
-        Context context=inst.getTargetContext();
-        MainActivity activity=(MainActivity)inst.startActivitySync(
-            new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        long deadline=SystemClock.elapsedRealtime()+75000;
-        while(activity.getBridge()==null && SystemClock.elapsedRealtime()<deadline)
-            Thread.sleep(250);
-        assertNotNull("Capacitor bridge not available",activity.getBridge());
-        return activity;
+        scenario = ActivityScenario.launch(MainActivity.class);
+        try {
+            AtomicReference<MainActivity> reference = new AtomicReference<>();
+            scenario.onActivity(reference::set);
+            MainActivity activity = reference.get();
+            assertNotNull("Resumed MainActivity not available", activity);
+            // adb-installed debug APK uses the ordinary package but must never initialize Play update UI.
+            java.lang.reflect.Field updates = MainActivity.class.getDeclaredField("playUpdates");
+            updates.setAccessible(true);
+            assertNull("Debug candidate must not initialize Play updates", updates.get(activity));
+            long deadline=SystemClock.elapsedRealtime()+75000;
+            while(activity.getBridge()==null && SystemClock.elapsedRealtime()<deadline)
+                Thread.sleep(250);
+            assertNotNull("Capacitor bridge not available",activity.getBridge());
+            return activity;
+        } catch (Exception | AssertionError failure) {
+            scenario.close();
+            throw failure;
+        }
     }
 
     private String js(MainActivity activity,String expression) throws Exception {
@@ -81,11 +91,12 @@ public class AndroidPublicFlowsTest {
             if ("ready".equals(state.get())) return;
             Thread.sleep(100);
         } while (SystemClock.elapsedRealtime() < deadline);
+        ForegroundFailureDiagnostics.capture("back");
         fail("Android Back target not ready: " + state.get());
     }
 
-    private void close(MainActivity activity) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(activity::finish);
+    private void close() {
+        scenario.close();
     }
 
     @Test(timeout=115000)
@@ -115,7 +126,7 @@ public class AndroidPublicFlowsTest {
                 +"if(!b)return false;b.click();return true})()"));
             until(activity,"(function(){return !!document.querySelector('input[name=password]')"
                 +"&& document.querySelector('form input[name=email]')?.type==='text'})()",5000);
-        }finally {close(activity);}
+        }finally {close();}
     }
 
     @Test(timeout=115000)
@@ -142,7 +153,7 @@ public class AndroidPublicFlowsTest {
                 +"Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'bn');"
                 +"s.dispatchEvent(new Event('change',{bubbles:true}));return true})()"));
             until(activity,"(function(){return document.documentElement.lang==='bn'})()",5000);
-        }finally {close(activity);}
+        }finally {close();}
     }
     @Test(timeout=115000)
     public void legacyOnboardingLeavesHindiLoginQuietAndAndroidBackReturnsToWelcome() throws Exception {
@@ -171,7 +182,7 @@ public class AndroidPublicFlowsTest {
             until(activity,"document.documentElement.lang==='hi'"
                 +"&&document.querySelector('main[data-view=welcome] select.lang')?.value==='hi'",5000);
             assertEquals("true",js(activity,"!document.querySelector('.orbis-tour-panel, [data-tour-highlight]')"));
-        }finally {close(activity);}
+        }finally {close();}
     }
 
 }

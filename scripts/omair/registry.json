@@ -24,7 +24,9 @@
         "central-daily-business-v1",
         "central-daily-business-v1-write",
         "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-shell-02",
+        "central-native-identity-hint-google-recovery-01",
+        "central-profile-read-recovery-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -248,6 +250,14 @@
             {
               "path": "e2e-central/account.spec.ts",
               "anchor": "tablet first open and Android re-entry"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "simulated Android identity hint failure offers reload and explicit login with guarded native Google chooser"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "profile reload recovers an unavailable read without changing central identity"
             }
           ]
         }
@@ -261,7 +271,8 @@
       "scenarioCandidates": [
         "google-account-01",
         "google-account-02",
-        "google-account-03"
+        "google-account-03",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -465,6 +476,14 @@
             {
               "path": "src/auth/customer-session.test.ts",
               "anchor": "does not restore a Google response that arrives after sign-out"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "simulated Android identity hint failure offers reload and explicit login with guarded native Google chooser"
+            },
+            {
+              "path": "e2e-google/account.spec.ts",
+              "anchor": "explicit account linking sends a bearer token and retains the signed-in identity"
             }
           ]
         }
@@ -492,7 +511,9 @@
         "central-daily-business-v1",
         "central-daily-business-v1-write",
         "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-shell-02",
+        "central-native-identity-hint-google-recovery-01",
+        "central-profile-read-recovery-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -712,6 +733,18 @@
             {
               "path": "e2e-central/account.spec.ts",
               "anchor": "recovery link is cleaned; verified password reset"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "recovery link is cleaned; verified password reset uses the same central API"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "simulated Android identity hint failure offers reload and explicit login with guarded native Google chooser"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "profile reload recovers an unavailable read without changing central identity"
             }
           ]
         }
@@ -740,7 +773,10 @@
         "central-daily-business-v1-write",
         "central-daily-shell-01",
         "central-daily-shell-02",
-        "central-overview-01"
+        "central-overview-01",
+        "central-demo-shell-01",
+        "central-lottery-module-customer-route-01",
+        "smoke-guest-locked-actions-back-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -947,6 +983,18 @@
             {
               "path": "src/ModulePicker.test.tsx",
               "anchor": "only offers the native Daily route through the module picker"
+            },
+            {
+              "path": "e2e-central/demo-shell.spec.ts",
+              "anchor": "isolated demo shell toggles help and production, protects reset and retains no external financial writes"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "signed-in Lottery module picker and header customer shortcut preserve existing actor"
+            },
+            {
+              "path": "e2e/smoke.spec.ts",
+              "anchor": "guest shell back controls and all accounting action chips remain read-only"
             }
           ]
         }
@@ -974,7 +1022,8 @@
         "central-daily-business-v1",
         "central-daily-business-v1-write",
         "central-daily-shell-01",
-        "central-daily-shell-02"
+        "central-daily-shell-02",
+        "central-demo-shell-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -1157,6 +1206,10 @@
             {
               "path": "src/onboarding.test.ts",
               "anchor": "ignores historical startup flags and never starts from ordinary navigation even when enabled"
+            },
+            {
+              "path": "e2e-central/demo-shell.spec.ts",
+              "anchor": "isolated demo shell toggles help and production, protects reset and retains no external financial writes"
             }
           ]
         }
@@ -1311,7 +1364,11 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "PARTIAL",
       "contractProfile": "KB",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-company-management-01",
+        "central-legacy-accounting-01",
+        "central-legacy-accounting-integrated-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -1553,6 +1610,18 @@
             {
               "path": "src/auth/CompanyGate.test.tsx",
               "anchor": "keeps unauthenticated preview separate from real books"
+            },
+            {
+              "path": "e2e-central/masters.spec.ts",
+              "anchor": "company management retries scoped creation and confirms retirement and restoration without ledger writes"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "legacy Accounting nested inventory and expenses preserve locks, reload parent and save settings once"
             }
           ]
         }
@@ -1564,7 +1633,11 @@
       "technicalStatus": "VERIFIED",
       "contractProfile": "KB",
       "scenarioCandidates": [
-        "central-masters-01"
+        "central-masters-01",
+        "central-legacy-accounting-01",
+        "central-demo-master-edit-01",
+        "central-owner-contact-rate-controls-01",
+        "central-party-ledger-print-share-recent-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -1811,6 +1884,22 @@
             {
               "path": "src/native-local/runtime.test.ts",
               "anchor": "rejects malformed native master changes without touching durable accounting"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters"
+            },
+            {
+              "path": "e2e-central/demo-master-edit.spec.ts",
+              "anchor": "demo flag legacy masters edit and cancel with identical IDs, balances, and scoped item ledger"
+            },
+            {
+              "path": "e2e-central/owner-misc-controls.spec.ts",
+              "anchor": "isolated owner contact selection and exact rates never dial or mutate real records"
+            },
+            {
+              "path": "e2e-central/owner-misc-controls.spec.ts",
+              "anchor": "isolated party ledger print share and recent bill read preserve exact scoped statement"
             }
           ]
         }
@@ -1823,7 +1912,8 @@
       "contractProfile": "KB",
       "scenarioCandidates": [
         "central-bill-advance-01",
-        "central-business-reports-01"
+        "central-business-reports-01",
+        "central-invoice-row-controls-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -2067,6 +2157,10 @@
             {
               "path": "src/accounting/invoice-save.test.ts",
               "anchor": "does not consume any number by opening, closing or reviewing, and advances only for saved bills"
+            },
+            {
+              "path": "e2e-central/bill-share.spec.ts",
+              "anchor": "invoice row controls preserve date warehouse payment account and exact newly selected party"
             }
           ]
         }
@@ -2332,7 +2426,9 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "PARTIAL",
       "contractProfile": "KB",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-legacy-accounting-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -2583,6 +2679,10 @@
             {
               "path": "src/accounting/server-gateway.test.ts",
               "anchor": "accepts a bounded reversal but refuses"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters"
             }
           ]
         }
@@ -2593,7 +2693,12 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "PARTIAL",
       "contractProfile": "KB",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-legacy-accounting-01",
+        "central-owner-contact-rate-controls-01",
+        "central-khata-correction-01",
+        "central-khata-expense-correction-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -2876,6 +2981,22 @@
             {
               "path": "src/native-local/runtime.test.ts",
               "anchor": "uses non-writing reads even if journal persistence is unavailable"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters"
+            },
+            {
+              "path": "e2e-central/owner-misc-controls.spec.ts",
+              "anchor": "isolated owner contact selection and exact rates never dial or mutate real records"
+            },
+            {
+              "path": "e2e-central/khata-correction.spec.ts",
+              "anchor": "posted Khata payment corrections and reversals require both confirmations and cannot close during save"
+            },
+            {
+              "path": "e2e-central/khata-expense-correction.spec.ts",
+              "anchor": "Khata expense correction and reversal preserve details and block dismissal while saving"
             }
           ]
         }
@@ -2889,7 +3010,10 @@
       "scenarioCandidates": [
         "central-optional-expenses-01",
         "central-optional-expenses-02",
-        "central-optional-expenses-03"
+        "central-optional-expenses-03",
+        "central-legacy-expense-invoice-01",
+        "central-expense-profile-standalone-01",
+        "central-legacy-accounting-integrated-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -3197,6 +3321,18 @@
             {
               "path": "src/expense-profiles/ExpenseProfiles.test.tsx",
               "anchor": "filters inline schedules by their actual category and only clears the caller selection after a confirmed deletion"
+            },
+            {
+              "path": "e2e-central/legacy-expense-invoice.spec.ts",
+              "anchor": "isolated expense invoice captures description category payment and exact print paper"
+            },
+            {
+              "path": "e2e-central/expense-profile-standalone.spec.ts",
+              "anchor": "standalone expense profile category changes protect in-use identity and never post cash before payment"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "legacy Accounting nested inventory and expenses preserve locks, reload parent and save settings once"
             }
           ]
         }
@@ -3210,7 +3346,10 @@
       "scenarioCandidates": [
         "central-stock-transfer-01",
         "central-stock-transfer-02",
-        "central-stock-transfer-03"
+        "central-stock-transfer-03",
+        "central-legacy-inventory-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -3482,6 +3621,18 @@
             {
               "path": "src/inventory/StockTable.test.tsx",
               "anchor": "separates known and unpriced closing stock, totals the visible records, and edits the selected valuation row"
+            },
+            {
+              "path": "e2e-central/legacy-inventory.spec.ts",
+              "anchor": "isolated legacy Inventory component reviews exact master transfer purchase and history with safe retry"
+            },
+            {
+              "path": "e2e-central/demo-master-edit.spec.ts",
+              "anchor": "demo flag legacy masters edit and cancel with identical IDs, balances, and scoped item ledger"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "legacy Accounting nested inventory and expenses preserve locks, reload parent and save settings once"
             }
           ]
         }
@@ -3496,7 +3647,9 @@
         "central-production-01",
         "central-profit-reconciliation-01",
         "central-profit-reconciliation-02",
-        "central-profit-reconciliation-03"
+        "central-profit-reconciliation-03",
+        "central-demo-shell-01",
+        "central-production-read-recovery-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -3756,6 +3909,14 @@
             {
               "path": "src/accounting/workspace.test.ts",
               "anchor": "bounds expense discounts, production setting and the fiscal reference date independently"
+            },
+            {
+              "path": "e2e-central/demo-shell.spec.ts",
+              "anchor": "isolated demo shell toggles help and production, protects reset and retains no external financial writes"
+            },
+            {
+              "path": "e2e-central/production.spec.ts",
+              "anchor": "production report retry restores exact stock choices without posting"
             }
           ]
         }
@@ -3768,7 +3929,11 @@
       "contractProfile": "KB",
       "scenarioCandidates": [
         "central-business-reports-01",
-        "central-bill-share-01"
+        "central-bill-share-01",
+        "central-legacy-accounting-01",
+        "central-demo-shell-01",
+        "central-dashboard-overview-read-recovery-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -4052,6 +4217,22 @@
             {
               "path": "src/accounting/overview-model.test.ts",
               "anchor": "uses the category ledger for unnamed paid expenses while keeping cash and bank movements separate"
+            },
+            {
+              "path": "e2e-central/legacy-accounting.spec.ts",
+              "anchor": "isolated legacy Accounting component locks reviewed entries and preserves scoped retry and filters"
+            },
+            {
+              "path": "e2e-central/demo-shell.spec.ts",
+              "anchor": "isolated demo shell toggles help and production, protects reset and retains no external financial writes"
+            },
+            {
+              "path": "e2e-central/overview.spec.ts",
+              "anchor": "signed-in dashboard and overview recover from failed scoped reads without writes"
+            },
+            {
+              "path": "e2e-central/demo-workspace-reports.spec.ts",
+              "anchor": "isolated legacy DemoWorkspace navigation and both report correction callbacks refresh original demo ledger"
             }
           ]
         }
@@ -4064,7 +4245,10 @@
       "contractProfile": "DOC",
       "scenarioCandidates": [
         "central-bill-share-01",
-        "ledger-accounting-04"
+        "ledger-accounting-04",
+        "central-legacy-expense-invoice-01",
+        "central-demo-shell-01",
+        "central-party-ledger-print-share-recent-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -4308,6 +4492,18 @@
             {
               "path": "e2e-central/bill-share.spec.ts",
               "anchor": "bill settings stay collapsed and export the selected Bengali invoice as a PDF"
+            },
+            {
+              "path": "e2e-central/legacy-expense-invoice.spec.ts",
+              "anchor": "isolated expense invoice captures description category payment and exact print paper"
+            },
+            {
+              "path": "e2e-central/demo-shell.spec.ts",
+              "anchor": "isolated demo shell toggles help and production, protects reset and retains no external financial writes"
+            },
+            {
+              "path": "e2e-central/owner-misc-controls.spec.ts",
+              "anchor": "isolated party ledger print share and recent bill read preserve exact scoped statement"
             }
           ]
         }
@@ -4343,7 +4539,8 @@
         "ledger-accounting-04",
         "ledger-accounting-05",
         "ledger-accounting-06",
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-daily-legacy-controls-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -4715,6 +4912,10 @@
             {
               "path": "src/daily-ledger/DailyLedgerShell.test.tsx",
               "anchor": "rejects a future month and keeps business cash in the main balance but outside Income across a custom period"
+            },
+            {
+              "path": "e2e-central/daily-legacy-controls.spec.ts",
+              "anchor": "isolated Daily Ledger category, Escape, refresh, report share and person history correction controls"
             }
           ]
         }
@@ -4734,7 +4935,11 @@
         "ledger-accounting-06",
         "ledger-accounting-07",
         "central-daily-today-statement-r3",
-        "central-daily-transaction-pagination"
+        "central-daily-transaction-pagination",
+        "ledger-preview-budget-recurring-correction-01",
+        "ledger-preview-loan-history-deletion-01",
+        "ledger-preview-unpaid-bill-correction-01",
+        "central-daily-legacy-controls-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -5026,6 +5231,22 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "replays household corrections and partial settlements identically across Web and recovered SQLite"
+            },
+            {
+              "path": "e2e-ledger/accounting.spec.ts",
+              "anchor": "isolated preview budget, monthly bill creation and correction protect cash and historical references"
+            },
+            {
+              "path": "e2e-ledger/accounting.spec.ts",
+              "anchor": "isolated preview related loan identity and date-locked deletion keep unchanged balances until confirmation"
+            },
+            {
+              "path": "e2e-ledger/accounting.spec.ts",
+              "anchor": "isolated preview unpaid bill reversal and corrected bill preserve the cash wallet"
+            },
+            {
+              "path": "e2e-central/daily-legacy-controls.spec.ts",
+              "anchor": "isolated Daily Ledger category, Escape, refresh, report share and person history correction controls"
             }
           ]
         }
@@ -5050,7 +5271,8 @@
         "central-daily-emi-r3",
         "central-daily-bill-edit-r3",
         "central-daily-bill-review-r3",
-        "central-daily-range-and-emi-reports"
+        "central-daily-range-and-emi-reports",
+        "ledger-preview-budget-recurring-correction-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -5354,6 +5576,10 @@
             {
               "path": "tests/daily-ledger/repository.test.ts",
               "anchor": "DAILY_CATEGORY_REMOVAL_STALE"
+            },
+            {
+              "path": "e2e-ledger/accounting.spec.ts",
+              "anchor": "isolated preview budget, monthly bill creation and correction protect cash and historical references"
             }
           ]
         }
@@ -5365,7 +5591,9 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "DL",
       "scenarioCandidates": [
-        "central-daily-party-statement-01"
+        "central-daily-party-statement-01",
+        "ledger-preview-loan-history-deletion-01",
+        "central-daily-legacy-controls-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -5641,6 +5869,14 @@
             {
               "path": "src/daily-ledger/HouseholdPanel.test.tsx",
               "anchor": "keeps cancelled bills separated from payable bills and exposes only the correct authorized action"
+            },
+            {
+              "path": "e2e-ledger/accounting.spec.ts",
+              "anchor": "isolated preview related loan identity and date-locked deletion keep unchanged balances until confirmation"
+            },
+            {
+              "path": "e2e-central/daily-legacy-controls.spec.ts",
+              "anchor": "isolated Daily Ledger category, Escape, refresh, report share and person history correction controls"
             }
           ]
         }
@@ -5651,7 +5887,9 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "VERIFIED",
       "contractProfile": "DL",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-daily-legacy-controls-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -5934,6 +6172,10 @@
             {
               "path": "src/daily-ledger/category-server.test.ts",
               "anchor": "binds the valid category tag to the same canonical financial operation and owner"
+            },
+            {
+              "path": "e2e-central/daily-legacy-controls.spec.ts",
+              "anchor": "isolated Daily Ledger category, Escape, refresh, report share and person history correction controls"
             }
           ]
         }
@@ -6317,7 +6559,7 @@
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             },
             {
               "path": "src/daily-ledger/journal.ts",
@@ -6574,7 +6816,7 @@
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             },
             {
               "path": "src/daily-ledger/journal.ts",
@@ -6823,7 +7065,7 @@
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             },
             {
               "path": "src/daily-ledger/journal.ts",
@@ -7072,11 +7314,11 @@
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             }
           ]
         },
@@ -7636,7 +7878,7 @@
             },
             {
               "path": "src/daily-ledger/business-accounts.ts",
-              "anchor": "import { isBusinessCommand, type BusinessCash, type BusinessCategory, type Command, type Entry } from './journal.ts'"
+              "anchor": "export function assertBusinessReferences"
             }
           ]
         },
@@ -8136,7 +8378,8 @@
       "technicalStatus": "PARTIAL",
       "contractProfile": "LOT",
       "scenarioCandidates": [
-        "central-lottery-01"
+        "central-lottery-01",
+        "central-owner-contact-rate-controls-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -8451,7 +8694,7 @@
           "refs": [
             {
               "path": "e2e-central/lottery.spec.ts",
-              "anchor": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload"
+              "anchor": "independent lottery creates masters and verifies scoped customer link lifecycle"
             },
             {
               "path": "src/lottery/PartyOpeningFields.test.tsx",
@@ -8488,6 +8731,10 @@
             {
               "path": "src/lottery/priority-balances.test.ts",
               "anchor": "keeps exact paise, as-of dates, splits, archived rows and stable ties"
+            },
+            {
+              "path": "e2e-central/owner-misc-controls.spec.ts",
+              "anchor": "isolated owner contact selection and exact rates never dial or mutate real records"
             }
           ]
         }
@@ -8754,7 +9001,7 @@
           "refs": [
             {
               "path": "e2e-central/lottery.spec.ts",
-              "anchor": "independent lottery creates masters, saves daily formulas, receives split payment and restores after reload"
+              "anchor": "lottery saves daily formulas, retries split receipt and restores after reload"
             },
             {
               "path": "src/lottery/commission-statement.test.ts",
@@ -9090,7 +9337,9 @@
       "auditStatus": "COMPLETE",
       "technicalStatus": "PARTIAL",
       "contractProfile": "LOT",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-seller-sync-details-01"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
@@ -9385,6 +9634,10 @@
             {
               "path": "src/lottery/seller-receipt-order.test.tsx",
               "anchor": "reopens a syncing seller draft after interrupted acknowledgement and replays its original operation without a payment"
+            },
+            {
+              "path": "e2e-central/seller-sync-details.spec.ts",
+              "anchor": "seller sync dialog scopes keep-local comparison and blocked review without automatic recovery"
             }
           ]
         }
@@ -11610,6 +11863,34 @@
             {
               "path": "src/native-local/runtime.test.ts",
               "anchor": "does not export an active native snapshot for a different backup owner"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "keeps an existing backup and asks for the old key only when previewing a legacy archive"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "confirms the first Drive account and links a generated key without showing it"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "cancels first-time Drive backup without linking a recovery key or uploading"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "links a verified legacy key without restoring rows and allows a new backup"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "opens and closes the recovered copy without restoring the active books"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "restores from a linked account on a clean device after preview and confirmation"
+            },
+            {
+              "path": "src/native-local/DriveBackupPanel.test.tsx",
+              "anchor": "indexes eligible rows per recovered company and keeps disclosure text and exact restore order"
             }
           ]
         }
@@ -11963,6 +12244,26 @@
             {
               "path": "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
               "anchor": "treats a cancelled share differently from a failed backup and makes no fictitious success claim"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+              "anchor": "expands and collapses the native backup disclosure without starting export or restore"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+              "anchor": "keeps the encrypted recovery code read-only and requires new acknowledgement after regeneration"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+              "anchor": "refuses restore before preview and explicit consent, and prevents stale file selection"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+              "anchor": "offers explicit confirmation after a preview and refreshes only after restore"
+            },
+            {
+              "path": "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+              "anchor": "cancels a selected restore without applying any archive"
             }
           ]
         }
@@ -12264,6 +12565,26 @@
             {
               "path": "src/sync/lottery-transfer.test.ts",
               "anchor": "bounds the decoder input even when the export stream delivers one oversized chunk"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.test.tsx",
+              "anchor": "keeps both actions disabled during Lottery import and distinguishes a connection failure from a later no-op"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.test.tsx",
+              "anchor": "shows both lists separately for the same ORBIS account"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.test.tsx",
+              "anchor": "reports the outcome when updating an existing company (%s)"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.test.tsx",
+              "anchor": "previews before importing and keeps the existing phone company visible"
+            },
+            {
+              "path": "src/native-local/CompanySyncPreview.test.tsx",
+              "anchor": "cancels a reviewed company before any native import and retains the existing phone list"
             }
           ]
         }
@@ -13227,23 +13548,34 @@
     {
       "id": "DL-BIZ-MASTER-LIFECYCLE",
       "auditStatus": "COMPLETE",
-      "technicalStatus": "MISSING",
+      "technicalStatus": "PARTIAL",
       "contractProfile": "UNKNOWN",
-      "scenarioCandidates": [],
+      "scenarioCandidates": [
+        "central-daily-business-v1-write",
+        "central-daily-business-master-lifecycle"
+      ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
-          "note": "Create/select is reachable via inline form; dedicated rename/retire is not present in the observed lifecycle and remains product gap, not covered by this source trace.",
+          "note": "Create/select and explicit rename/retire of selected active Business masters; separate confirmation, no financial post, retired history remains.",
           "refs": [
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
               "anchor": "function confirmInline()"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.tsx",
+              "anchor": "function renderMasterActions"
+            },
+            {
+              "path": "src/daily-ledger/business-copy.ts",
+              "anchor": "renameMaster"
             }
           ]
         },
         "functionsAndCommands": {
           "status": "mapped",
-          "note": "Business Party and category domains accept immutable create kinds; no dedicated rename/retire operation in audited route/model",
+          "note": "Stable target ID and prior revision chain; immutable zero-posting BusinessMasterChange event; no deletion or balance rewrite.",
           "refs": [
             {
               "path": "src/daily-ledger/BusinessEntryForm.tsx",
@@ -13260,6 +13592,14 @@
             {
               "path": "src/daily-ledger/server-service.ts",
               "anchor": "LedgerGrant"
+            },
+            {
+              "path": "src/daily-ledger/journal.ts",
+              "anchor": "normalizeMasterChange"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.ts",
+              "anchor": "projectBusinessMasters"
             }
           ]
         },
@@ -13446,8 +13786,8 @@
           ]
         },
         "tests": {
-          "status": "partial",
-          "note": "Current creation, selection and validation path is traced; tracked Business command types and confirmation handler implement creation, not stable-ID rename/retirement. Other budget catalog retirement is not Business master lifecycle. Business rename/retire implementation and executable acceptance are absent. Preserve this explicitly instead of assigning N/A or claiming the full lifecycle mapped.",
+          "status": "mapped",
+          "note": "Executable stable-ID rename, retire, stale/cross-owner admission, child-first retirement, no new cash, SQLite backup/reopen, capability negotiation, browser and PostgreSQL mapping added. Native physical and hosted proof separate.",
           "refs": [
             {
               "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
@@ -13460,6 +13800,26 @@
             {
               "path": "tests/daily-ledger/web-postgres.test.ts",
               "anchor": "posts one owner-scoped Business Accounts command, rolls back a bad edit and protects old readers"
+            },
+            {
+              "path": "src/daily-ledger/business-accounts.test.ts",
+              "anchor": "renames and retires stable masters without posting"
+            },
+            {
+              "path": "src/daily-ledger/BusinessEntryForm.test.tsx",
+              "anchor": "renames selected business masters by stable ID"
+            },
+            {
+              "path": "tests/daily-ledger/repository.test.ts",
+              "anchor": "persists stable Business master lifecycle through reopen"
+            },
+            {
+              "path": "src/daily-ledger/web-store.test.tsx",
+              "anchor": "negotiates Business master lifecycle"
+            },
+            {
+              "path": "e2e-central/account.spec.ts",
+              "anchor": "Daily Ledger Business stable master rename and retirement preserve the posted history"
             }
           ]
         }
@@ -13468,7 +13828,7 @@
     {
       "id": "PLAT-PLAY-UPDATE",
       "auditStatus": "BLOCKED",
-      "technicalStatus": "NOT TESTED",
+      "technicalStatus": "PARTIAL",
       "contractProfile": "UNKNOWN",
       "scenarioCandidates": [],
       "domains": {
@@ -13492,7 +13852,7 @@
         },
         "functionsAndCommands": {
           "status": "mapped",
-          "note": "Play Core flexible request, generation-bound response, listener disposal, in-process defer time and failure prompt",
+          "note": "Play Core flexible request, generation-bound response, listener disposal, in-process defer time; failure resets the install lock and allows next foreground retry.",
           "refs": [
             {
               "path": "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
@@ -13509,6 +13869,10 @@
             {
               "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
               "anchor": "showReady"
+            },
+            {
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
+              "anchor": "installFailed"
             }
           ]
         },
@@ -13541,15 +13905,15 @@
           "note": "One-hour deferral fields are in-memory; activity tracks generation. Do not infer durable deferral across process death.",
           "refs": [
             {
-              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
               "anchor": "REMINDER_DELAY_MS"
             },
             {
-              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
               "anchor": "offerAgainAt"
             },
             {
-              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
               "anchor": "installAgainAt"
             }
           ]
@@ -13573,7 +13937,7 @@
               "anchor": "AppUpdateType.FLEXIBLE"
             },
             {
-              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
               "anchor": "resumeGeneration"
             }
           ]
@@ -13597,8 +13961,8 @@
           "note": "Lifecycle generations reject stale callbacks. Store availability/signing is external Play policy, not a Khata data authorization rule.",
           "refs": [
             {
-              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdates.java",
-              "anchor": "generation != resumeGeneration"
+              "path": "android/app/src/main/java/com/orbisaideveloper/khata/PlayUpdatePolicy.java",
+              "anchor": "generation == resumeGeneration"
             },
             {
               "path": "android/app/src/main/java/com/orbisaideveloper/khata/MainActivity.java",
@@ -13634,9 +13998,34 @@
           "refs": []
         },
         "tests": {
-          "status": "missing",
-          "note": "Play Core 2.1.0 flexible source contract traced, including foreground generation guard, event listener, install result, error retry, in-memory one-hour prompt delays via elapsedRealtime. Source does not assert session-stable reminders across process death. Search found no Play managed journey in either tracked androidTest or JVM tests. Do not claim emulator candidate accepted a managed Play update. Executable managed update journey missing; requires approved physical Play installation and matching upgrade artifact/track, not tablet rebuild now.",
-          "refs": []
+          "status": "mapped",
+          "note": "Native Java policy and JUnit checks plus Android instrumentation with official test-only FakeAppUpdateManager map executable flexible update flow. Host execution is distinct from Android instrumentation; real eligible Play managed update and data retention remain BLOCKED pending device/private candidate and separate acceptance. Physical protocol recorded; never infer proof from emulator or manual Play Store Update.",
+          "refs": [
+            {
+              "path": "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
+              "anchor": "foregroundAndGenerationRejectStaleResults"
+            },
+            {
+              "path": "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyHostChecks.java",
+              "anchor": "failedStartOrInstallRecovers"
+            },
+            {
+              "path": "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+              "anchor": "offerLaterThenDownloadWhilePausedThenInstallLaterAndComplete"
+            },
+            {
+              "path": "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+              "anchor": "completeUpdateTaskFailureShowsRetryAndAllowsNextForegroundInstall"
+            },
+            {
+              "path": "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+              "anchor": "delayedInstallFailureShowsRetryAndLeavesNoInstallDialog"
+            },
+            {
+              "path": "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+              "anchor": "lateProviderFailureReplacesStaleOfferButNotAlreadyVisibleRetry"
+            }
+          ]
         }
       }
     },

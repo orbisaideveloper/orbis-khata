@@ -561,6 +561,14 @@ def android_verify_bundle():
     return digest
 
 
+def foreground_diagnostic_args(release, device, environ=None):
+    env = os.environ if environ is None else environ
+    if (not release and device and env.get('GITHUB_ACTIONS') == 'true'
+            and env.get('KHATA_ANDROID_CI_DIAGNOSTICS') == '1'):
+        return ['-Pandroid.testInstrumentationRunnerArguments.orbisCaptureForegroundDiagnostics=true']
+    return []
+
+
 def android_build(release=False, device=False):
     baseline()
     android_preflight()
@@ -582,6 +590,7 @@ def android_build(release=False, device=False):
              'bundleRelease' if release else 'assembleDebug']
     if device:
         tasks.append(':app:connectedDebugAndroidTest')
+        tasks.extend(foreground_diagnostic_args(release, device))
     steps = [(['npm', 'run', 'build'], ROOT), (['npx', '--no-install', 'cap', 'sync', 'android'], ROOT),
              (['./gradlew', '--no-daemon', *tasks], ROOT / 'android')]
     for args, cwd in steps:

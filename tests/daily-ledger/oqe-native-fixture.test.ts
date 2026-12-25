@@ -27,6 +27,8 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
   }
   try {
     const first=await exerciseLedgerQuality(open,codec,123,()=>{})
+    expect(first.backupChecks.map(row=>row.id)).toEqual(['code-roundtrip','verified-preview','foreign-denied','preview-no-write','invalid-file-no-write','invalid-key-no-write','cancel-no-write','restore-and-retry'])
+    expect(first.backupChecks.every(row=>row.expected===row.actual)).toBe(true)
     expect(first).toMatchObject({status:'PASS',scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',retainedRuns:1,verifiedPriorRuns:0})
     const second=await exerciseLedgerQuality(open,codec,124,()=>{})
     expect(second).toMatchObject({status:'PASS',retainedRuns:2,verifiedPriorRuns:1})

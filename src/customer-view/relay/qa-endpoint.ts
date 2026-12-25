@@ -9,6 +9,7 @@ type Options = {
 
 export function createQaStatementEndpoint({ verify, perform }: Options) {
   const handle = createKhataGateway({
+    scope: 'qa-statement-only',
     origins: ['https://localhost', 'http://localhost'],
     maximumConcurrent: 4,
     verify: (token, operation) => operation === 'customer-relay' ? verify(token) : Promise.resolve(null),

@@ -14,14 +14,20 @@
         "central-account-01",
         "central-account-02",
         "central-account-06",
-        "central-profile-optional-fields-01"
+        "central-profile-optional-fields-01",
+        "central-profile-read-recovery-01",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "negative": [
-        "central-account-03"
+        "central-account-03",
+        "central-profile-read-recovery-01",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "boundary": [
         "central-account-04",
-        "central-account-15"
+        "central-account-15",
+        "central-profile-read-recovery-01",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "status": "PARTIAL",
       "blocker": "Managed authentication and duplicate-account behavior remain separate."
@@ -36,11 +42,15 @@
       "ui": "Clear link token and return to the same account",
       "backend": "Reset request uses the current recovered session",
       "positive": [
-        "central-account-05"
+        "central-account-05",
+        "central-native-identity-hint-google-recovery-01"
       ],
-      "negative": [],
+      "negative": [
+        "central-native-identity-hint-google-recovery-01"
+      ],
       "boundary": [
-        "central-account-05"
+        "central-account-05",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "status": "PARTIAL",
       "blocker": "Managed email delivery, wrong tokens and expiry edges pending."
@@ -56,13 +66,16 @@
       "backend": "Correct current nonce and bearer on explicit link; verified email readback and no second-link control",
       "positive": [
         "google-account-01",
-        "google-account-03"
+        "google-account-03",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "negative": [
-        "google-account-02"
+        "google-account-02",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "boundary": [
-        "google-account-02"
+        "google-account-02",
+        "central-native-identity-hint-google-recovery-01"
       ],
       "status": "PARTIAL",
       "blocker": "Live provider controls and actual duplicate signup not exercised."
@@ -78,14 +91,20 @@
       "backend": "Only explicit existing user actions may write; tour progression is local and non-financial",
       "positive": [
         "central-account-07",
-        "central-account-12"
+        "central-account-12",
+        "central-demo-shell-01",
+        "smoke-guest-locked-actions-back-01"
       ],
       "negative": [
-        "central-account-12"
+        "central-account-12",
+        "central-demo-shell-01",
+        "smoke-guest-locked-actions-back-01"
       ],
       "boundary": [
         "central-account-07",
-        "central-account-12"
+        "central-account-12",
+        "central-demo-shell-01",
+        "smoke-guest-locked-actions-back-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical APK acceptance and real TalkBack/font scaling are separate; test mappings under tests/registry."
@@ -101,13 +120,16 @@
       "backend": "Guest does not authenticate or mutate data",
       "positive": [
         "smoke-smoke-01",
-        "smoke-smoke-02"
+        "smoke-smoke-02",
+        "central-demo-shell-01"
       ],
       "negative": [
-        "smoke-smoke-01"
+        "smoke-smoke-01",
+        "central-demo-shell-01"
       ],
       "boundary": [
-        "smoke-smoke-02"
+        "smoke-smoke-02",
+        "central-demo-shell-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical Android and full keyboard audit pending."
@@ -125,13 +147,25 @@
         "central-overview-01",
         "central-dashboard-details-01",
         "central-dashboard-details-02",
-        "central-dashboard-details-03"
+        "central-dashboard-details-03",
+        "central-demo-shell-01",
+        "central-dashboard-overview-read-recovery-01",
+        "central-party-ledger-print-share-recent-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "negative": [
-        "central-overview-01"
+        "central-overview-01",
+        "central-demo-shell-01",
+        "central-dashboard-overview-read-recovery-01",
+        "central-party-ledger-print-share-recent-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "boundary": [
-        "central-business-reports-01"
+        "central-business-reports-01",
+        "central-demo-shell-01",
+        "central-dashboard-overview-read-recovery-01",
+        "central-party-ledger-print-share-recent-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "status": "PARTIAL",
       "blocker": "Complete layout baseline and filter combinations pending."
@@ -147,13 +181,29 @@
       "backend": "Scoped mutation targets the selected master",
       "positive": [
         "central-masters-01",
-        "central-masters-item-removal-01"
+        "central-masters-item-removal-01",
+        "central-company-management-01",
+        "central-legacy-accounting-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-owner-contact-rate-controls-01"
       ],
       "negative": [
         "central-masters-01",
-        "central-masters-item-removal-01"
+        "central-masters-item-removal-01",
+        "central-company-management-01",
+        "central-legacy-accounting-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-owner-contact-rate-controls-01"
       ],
-      "boundary": [],
+      "boundary": [
+        "central-company-management-01",
+        "central-legacy-accounting-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-owner-contact-rate-controls-01"
+      ],
       "status": "PARTIAL",
       "blocker": "Cross-tenant master edits need real business backend acceptance."
     },
@@ -168,17 +218,29 @@
       "backend": "Credit profit does not increase cash until collected",
       "positive": [
         "central-bill-advance-01",
-        "central-business-reports-01"
+        "central-business-reports-01",
+        "central-legacy-accounting-01",
+        "central-invoice-row-controls-01",
+        "central-owner-contact-rate-controls-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "negative": [
-        "central-bill-advance-01"
+        "central-bill-advance-01",
+        "central-legacy-accounting-01",
+        "central-invoice-row-controls-01",
+        "central-owner-contact-rate-controls-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "boundary": [
         "central-khata-correction-01",
         "central-payment-recovery-01",
         "central-bill-advance-01",
         "DB-KHATA-02",
-        "DB-KHATA-03"
+        "DB-KHATA-03",
+        "central-legacy-accounting-01",
+        "central-invoice-row-controls-01",
+        "central-owner-contact-rate-controls-01",
+        "central-demo-workspace-report-corrections-01"
       ],
       "status": "PARTIAL",
       "blocker": "All receipt allocation, advance, correction and live gateway journeys remain incomplete."
@@ -199,20 +261,34 @@
         "central-optional-expenses-03",
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
-        "central-khata-expense-line-correction-01"
+        "central-khata-expense-line-correction-01",
+        "central-legacy-expense-invoice-01",
+        "central-expense-profile-standalone-01",
+        "central-legacy-accounting-integrated-01"
       ],
       "negative": [
         "central-scheduled-opening-01",
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
-        "central-khata-expense-line-correction-01"
+        "central-khata-expense-line-correction-01",
+        "central-optional-expenses-01",
+        "central-optional-expenses-02",
+        "central-optional-expenses-03",
+        "central-legacy-expense-invoice-01",
+        "central-expense-profile-standalone-01",
+        "central-legacy-accounting-integrated-01"
       ],
       "boundary": [
         "central-scheduled-opening-01",
         "central-khata-expense-correction-01",
         "central-expense-payment-recovery-01",
         "central-optional-expenses-01",
-        "central-khata-expense-line-correction-01"
+        "central-khata-expense-line-correction-01",
+        "central-optional-expenses-02",
+        "central-optional-expenses-03",
+        "central-legacy-expense-invoice-01",
+        "central-expense-profile-standalone-01",
+        "central-legacy-accounting-integrated-01"
       ],
       "status": "PARTIAL",
       "blocker": "Household separation and all expense schedules/corrections need further coverage."
@@ -251,11 +327,27 @@
       "positive": [
         "central-stock-transfer-01",
         "central-stock-transfer-02",
-        "central-stock-transfer-03"
+        "central-stock-transfer-03",
+        "central-legacy-inventory-01",
+        "central-demo-shell-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-production-read-recovery-01"
       ],
-      "negative": [],
+      "negative": [
+        "central-legacy-inventory-01",
+        "central-demo-shell-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-production-read-recovery-01"
+      ],
       "boundary": [
-        "central-bill-advance-01"
+        "central-bill-advance-01",
+        "central-legacy-inventory-01",
+        "central-demo-shell-01",
+        "central-demo-master-edit-01",
+        "central-legacy-accounting-integrated-01",
+        "central-production-read-recovery-01"
       ],
       "status": "PARTIAL",
       "blocker": "Real warehouse concurrency and inventory correction not observed through browser."
@@ -271,16 +363,39 @@
       "backend": "Use Lottery contracts for tested sale/payment flows",
       "positive": [
         "central-lottery-01",
+        "central-lottery-transactions-01",
         "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
         "central-lottery-results-01",
         "central-oqe-receipt-01",
-        "central-oqe-phone-recovery-01"
+        "central-oqe-phone-recovery-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01",
+        "central-lottery-opening-channels-01",
+        "central-lottery-history-pagination-01",
+        "central-seller-sync-details-01",
+        "central-owner-contact-rate-controls-01",
+        "central-lottery-module-customer-route-01"
       ],
       "negative": [
-        "central-lottery-results-01"
+        "central-lottery-results-01",
+        "central-lottery-history-pagination-01",
+        "central-seller-sync-details-01",
+        "central-owner-contact-rate-controls-01",
+        "central-lottery-module-customer-route-01"
       ],
       "boundary": [
-        "central-lottery-results-03"
+        "central-lottery-results-03",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01",
+        "central-lottery-history-pagination-01",
+        "central-seller-sync-details-01",
+        "central-owner-contact-rate-controls-01",
+        "central-lottery-module-customer-route-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical camera and document viewer, delayed live publication, and the prior accounting evidence gaps remain separately open."
@@ -307,7 +422,13 @@
         "central-daily-v23-owner-review",
         "central-daily-bill-edit-r3",
         "central-daily-household-removal-commit",
-        "DB-19"
+        "DB-19",
+        "ledger-preview-legacy-category-person-savings-01",
+        "ledger-preview-related-recharge-01",
+        "ledger-preview-budget-recurring-correction-01",
+        "ledger-preview-loan-history-deletion-01",
+        "ledger-preview-unpaid-bill-correction-01",
+        "central-daily-legacy-controls-01"
       ],
       "negative": [
         "ledger-accounting-08",
@@ -315,13 +436,23 @@
         "DB-08",
         "DB-10",
         "DB-18",
-        "DB-19"
+        "DB-19",
+        "ledger-preview-budget-recurring-correction-01",
+        "ledger-preview-loan-history-deletion-01",
+        "ledger-preview-unpaid-bill-correction-01",
+        "central-daily-legacy-controls-01"
       ],
       "boundary": [
         "ledger-accounting-07",
         "ledger-accounting-08",
         "DB-03",
-        "DB-19"
+        "DB-19",
+        "ledger-preview-legacy-category-person-savings-01",
+        "ledger-preview-related-recharge-01",
+        "ledger-preview-budget-recurring-correction-01",
+        "ledger-preview-loan-history-deletion-01",
+        "ledger-preview-unpaid-bill-correction-01",
+        "central-daily-legacy-controls-01"
       ],
       "status": "PARTIAL",
       "blocker": "Scoped synthetic month/day, bills, savings and dues now covered; broader category/device/provider acceptance remains separate."
@@ -338,13 +469,22 @@
       "positive": [
         "ledger-accounting-04",
         "ledger-accounting-05",
-        "central-bill-share-01"
+        "central-bill-share-01",
+        "central-legacy-expense-invoice-01",
+        "central-demo-shell-01",
+        "central-party-ledger-print-share-recent-01"
       ],
       "negative": [
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-legacy-expense-invoice-01",
+        "central-demo-shell-01",
+        "central-party-ledger-print-share-recent-01"
       ],
       "boundary": [
-        "ledger-accounting-07"
+        "ledger-accounting-07",
+        "central-legacy-expense-invoice-01",
+        "central-demo-shell-01",
+        "central-party-ledger-print-share-recent-01"
       ],
       "status": "PARTIAL",
       "blocker": "Installed viewing apps, physical share/print and full per-screen device PDF coverage remain unverified."
@@ -389,7 +529,8 @@
       "positive": [
         "central-daily-business-v1",
         "central-daily-business-v1-write",
-        "DB-13"
+        "DB-13",
+        "central-daily-business-master-lifecycle"
       ],
       "negative": [
         "DB-13"

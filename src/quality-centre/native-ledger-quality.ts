@@ -1,3 +1,4 @@
+import { recoveryKeyBytes } from '../sync/account-recovery'
 import { openDailyLedger } from '../daily-ledger/repository'
 import { summarize, type Command, type Entry } from '../daily-ledger/journal'
 import { sha256 } from '../daily-ledger/backup'
@@ -97,7 +98,7 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(before.length===5 && summarize(before,date).balance.cash===BigInt(income.amountMinor),'QA_NATIVE_DELETE_BALANCE')
   phase('rollback')
   const rollbackPort:SqlitePort={...source,run:async(sql,params)=>{
-    if(sql.startsWith('INSERT INTO personal_ledger_outbox_v1'))throw Error('QA_INJECTED_ROLLBACK')
+    if(sql.startsWith('INSERT INTO personal_ledger_outbox_v1'))throw new Error('QA_INJECTED_ROLLBACK')
     return source.run(sql,params)
   }}
   const faulted=await openDailyLedger(rollbackPort,codec,owner,guard)
@@ -118,9 +119,18 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(await digest(await reopened.list())===expected,'QA_NATIVE_REOPEN_CHANGED')
   phase('backup')
   const key=generateFinancialBackupKey()
+  const backupChecks:{id:string;expected:string;actual:string}[]=[]
+  function observe(id:string,want:string,actual:string){
+    check(want===actual,'QA_NATIVE_PREVIEW_MISMATCH')
+    backupChecks.push({id,expected:want,actual})
+  }
   try {
     const archive=await reopened.exportBackup(key)
-    await reopened.verifyBackup(archive,key)
+    const manifest=await reopened.verifyBackup(archive,key)
+    const decoded=recoveryKeyBytes(Array.from(key,n=>n.toString(16).padStart(2,'0')).join(''))
+    try {
+      observe('code-roundtrip','true',String(decoded.every((n,i)=>n===key[i])))
+    } finally { decoded.fill(0) }
     phase('restore')
     const target=await open('restore')
     const restored=await openDailyLedger(target,codec,owner,guard)
@@ -130,10 +140,29 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
     check((await unrelated.list()).length===0,'QA_NATIVE_FOREIGN_RESTORE')
     const preview=await restored.previewRestore(archive,key)
     check(preview.toRestore===5 && preview.newerLocalRows===0,'QA_NATIVE_PREVIEW_MISMATCH')
+    observe('verified-preview','5:true',preview.toRestore+':'+String(JSON.stringify(preview.manifest)===JSON.stringify(manifest)))
+    observe('foreign-denied','0',String((await unrelated.list()).length))
+    observe('preview-no-write','0',String((await restored.list()).length))
+    const damaged=archive.slice()
+    damaged[0]^=1
+    await rejects(()=>restored.restoreBackup(damaged,key),'FINANCIAL_BACKUP_ARCHIVE_INVALID')
+    observe('invalid-file-no-write','0',String((await restored.list()).length))
+    await rejects(()=>restored.restoreBackup(archive,key.slice(1)),'FINANCIAL_BACKUP_KEY_INVALID')
+    observe('invalid-key-no-write','0',String((await restored.list()).length))
+    let cancelled=false
+    const staged=await openDailyLedger(target,codec,owner,()=>{
+      guard()
+      if(cancelled)throw new Error('QA_CANCELLED')
+    })
+    await staged.previewRestore(archive,key)
+    cancelled=true
+    await rejects(()=>staged.restoreBackup(archive,key),'QA_CANCELLED')
+    observe('cancel-no-write','0',String((await restored.list()).length))
     const result=await restored.restoreBackup(archive,key)
     check(result.inserted===5 && await digest(await restored.list())===expected,'QA_NATIVE_RESTORE_CHANGED')
     const again=await restored.restoreBackup(archive,key)
     check(again.inserted===0 && again.alreadyPresent===5,'QA_NATIVE_RESTORE_DUPLICATE')
+    observe('restore-and-retry','5:0',result.inserted+':'+again.inserted)
     const destinationReopened=await openDailyLedger(await open('restore'),codec,owner,guard)
     check(await digest(await destinationReopened.list())===expected,'QA_NATIVE_RESTORED_REOPEN_CHANGED')
   } finally { key.fill(0) }
@@ -148,7 +177,10 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   check(receipt?.digest===expected,'QA_NATIVE_RECEIPT_READBACK')
   const persisted=await openDailyLedger(source,codec,owner,guard)
   check(await digest(await persisted.list())===expected,'QA_NATIVE_RECEIPT_READBACK')
-  return {status:quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID')?'FAIL' as const:quarantinedRuns?'INCOMPLETE' as const:'PASS' as const,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
+  let status: 'FAIL'|'INCOMPLETE'|'PASS'='PASS'
+  if(quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID'))status='FAIL'
+  else if(quarantinedRuns)status='INCOMPLETE'
+  return {status,backupChecks,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
       {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}

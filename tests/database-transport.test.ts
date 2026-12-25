@@ -1,5 +1,5 @@
 import {identicalParty} from '../src/demo/party-match'
-import {runLottery} from '../src/lottery/service'
+import { executeLotteryCommand } from '../supabase/functions/orbis-khata-data/lottery-command'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { transpileModule, ModuleKind } from 'typescript'
@@ -20,6 +20,7 @@ function edgeHarness(existingParties: {id:string;name:string;phone:string}[] = [
   const received: unknown[] = []
   let inTransaction=false;const admittedIdentities:unknown[]=[]
   let lotteryState:Record<string,Record<string,unknown>[]>={},lotteryVersion=0;const lotteryOperations=new Map<string,unknown>();
+  const lotteryActions:unknown[]=[]
   let handler: (request: Request) => Promise<Response> = async () => new Response(null, { status: 500 })
   const tx = Object.assign(async (parts: TemplateStringsArray, ...values: unknown[]) => {
     const query = parts.join('?')
@@ -28,13 +29,21 @@ function edgeHarness(existingParties: {id:string;name:string;phone:string}[] = [
     if(query.includes('select id,name,phone from public.khata_parties'))return existingParties
     if(query.includes('khata_report_revision_v1'))return [{version:'1'}]
     if (query.includes('::jsonb')) {
-      const payloads = values.slice(query.includes('khata_master_save_v2') ? 1 : 0).map(decodeJson)
       if(query.includes('khata_lottery_store_v2')){
-        const p=payloads[0] as Record<string,any>;
+        // The Edge explicitly passes JSON text and PostgreSQL parses it once.
+        expect(query).toContain('::text::jsonb')
+        expect(inTransaction).toBe(true)
+        expect(values).toHaveLength(1)
+        expect(typeof values[0]).toBe('string')
+        const p=JSON.parse(String(values[0])) as Record<string,any>;
+        expect(p).toBeTypeOf('object')
+        expect(['load','commit']).toContain(p.action)
+        lotteryActions.push(p.action);
         if(p.action==='load')return [{data:lotteryOperations.has(p.operationId)?{replay:true,result:lotteryOperations.get(p.operationId)}:{state:lotteryState,version:lotteryVersion}}];
         for(const change of p.changes){const rows=lotteryState[change.model]??=[];const index=rows.findIndex(row=>row.id===change.id);if(change.value===null){if(index>=0)rows.splice(index,1);}else if(index>=0)rows[index]=change.value;else rows.push(change.value);}
         lotteryVersion++;if(p.operationId)lotteryOperations.set(p.operationId,p.result);return [{data:p.result}];
       }
+      const payloads = values.slice(query.includes('khata_master_save_v2') ? 1 : 0).map(decodeJson)
       received.push(...payloads)
       if (!payloads.every(p => typeof p === 'object' && p !== null)) throw Object.assign(new Error('Invalid JSON shape'), { code: 'P0001' })
       return [{ data: id }]
@@ -46,7 +55,7 @@ function edgeHarness(existingParties: {id:string;name:string;phone:string}[] = [
   const compiled = transpileModule(source, { compilerOptions: { module: ModuleKind.CommonJS } }).outputText
   runInNewContext(compiled, {
     exports: {}, URL, crypto, console: { info() {}, warn() {} },
-    require: (name: string) => name.includes('/demo/party-match') ? {identicalParty} : name.includes('/lottery/service') ? {runLottery} : name.startsWith('npm:postgres') ? { __esModule: true, default: () => sql } : {
+    require: (name: string) => name.includes('/demo/party-match') ? {identicalParty} : name === './lottery-command.ts' ? {executeLotteryCommand} : name.startsWith('npm:postgres') ? { __esModule: true, default: () => sql } : {
       createKhataSessionVerifier: (options: Parameters<typeof createKhataSessionVerifier>[0]) =>
         createKhataSessionVerifier({ ...options, fetchImpl: async () => Response.json({
           version: 'orbis.customer.v1', customer: principal,
@@ -54,7 +63,7 @@ function edgeHarness(existingParties: {id:string;name:string;phone:string}[] = [
     },
     Deno: { env: { get: (name: string) => name === 'KHATA_DATABASE_URL' ? 'postgres://postgres@db.gqyaxsczlmvppxuoqbox.supabase.co/postgres' : '' }, serve: (value: typeof handler) => { handler = value } },
   })
-  return { received, admittedIdentities, request: (operation: string, input: unknown) => handler(new Request('https://example.test', { method: 'POST', headers: { authorization: 'Bearer test' }, body: JSON.stringify({ version: 'orbis.khata.data.v1', operation, input }) })) }
+  return { received, admittedIdentities, lotteryActions, request: (operation: string, input: unknown) => handler(new Request('https://example.test', { method: 'POST', headers: { authorization: 'Bearer test' }, body: JSON.stringify({ version: 'orbis.khata.data.v1', operation, input }) })) }
 }
 it('passes optional item fields and party details through the actual Edge entrypoint as JSON objects', async () => {
   const edge = edgeHarness()
@@ -87,6 +96,7 @@ it('runs independent lottery operations through the actual authenticated Edge en
  const first=await edge.request('lottery',input),body=await first.json();expect(first.status).toBe(200);expect(body.data.name).toBe('Lottery only');
  expect(await (await edge.request('lottery',input)).json()).toEqual(body);
  const list=await (await edge.request('lottery',{method:'listOrganizations',payload:{}})).json();expect(list.data).toHaveLength(1);expect(edge.received).toEqual([]);
+ expect(edge.lotteryActions).toEqual(['load','commit','load','load']);
  expect((await edge.request('lottery',{method:'arbitrarySql',payload:{query:'drop table'}})).status).toBe(400);
 });
 

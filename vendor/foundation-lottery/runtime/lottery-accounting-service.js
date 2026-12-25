@@ -387,7 +387,7 @@ function visibleAfterClearances(clearances, rows, scope) {
 
 import { createAccountingVoidService, wasVoided, voidedExpenseMonths } from "./accounting-transaction-voids.js";
 
-function createLotteryAccountingService({ prisma, now = () => new Date() }) {
+function createLotteryAccountingService({ prisma, now = () => new Date(), preserveCorrectionRates = false }) {
   if (!prisma) throw new Error("A Prisma client is required.");
   const accountingCorrectionService = createAccountingCorrectionService({ prisma });
   const accountingVoidService = createAccountingVoidService({ prisma });
@@ -473,7 +473,16 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     };
   }
 
-  function saleCalculation(party, organization, input) {
+  function saleCalculation(party, organization, input, storedDraft) {
+    // Only the atomic day command opts in. correctPostedSale copied these
+    // terms from the posted source, never from the replacement payload.
+    if (preserveCorrectionRates && storedDraft?.correctionOfSaleId) {
+      return calculateLotterySale({
+        ...input,
+        ticketRatePaise: storedDraft.ticketRatePaise,
+        tdsRateBps: storedDraft.tdsRateBps,
+      });
+    }
     const profile = partyProfileFromRow(party);
     return calculateLotterySale({
       ...input,
@@ -1868,6 +1877,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     const effectiveStock = effectiveStockistEntries(activeMovements,
       visibleAfterClearances(stockClearances,
         projectAccountingRows(dailyStock, stockCorrections, "STOCKIST_ENTRY", { includeVoided: true }), "STOCKIST"), []);
+    // Lottery accounting allows out-of-order purchases and sales; the shared summary flags negative closing stock.
     stockSummary([
       ...activeMovements.filter((row) => !isStockistMovement(row)).map((movement) => ({
         type: movement.movementType, quantity: movement.quantity,
@@ -1880,7 +1890,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
         type: movement.movementType,
         quantity: movement.quantity,
       })),
-    ]);
+    ], { allowNegative: true });
     await client.foundationLotteryStockMovement.createMany({
       data: movements.map((movement) => ({
         organizationId,
@@ -1929,12 +1939,12 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     return { context, calculated, reference, sale };
   }
 
-  async function calculateSellerEntry(client, context, input) {
+  async function calculateSellerEntry(client, context, input, storedDraft) {
     const [party, organization] = await Promise.all([
       ensureSellerParty(client, context.organizationId, context.partyId),
       ensureOrganization(client, context.organizationId),
     ]);
-    const calculated = saleCalculation(party, organization, input);
+    const calculated = saleCalculation(party, organization, input, storedDraft);
     assertPositiveDispatch(calculated);
     return calculated;
   }
@@ -2021,7 +2031,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
     });
     if (replay) return replay;
 
-    const calculated = await calculateSellerEntry(client, context, input);
+    const calculated = await calculateSellerEntry(client, context, input, existing);
     const currentVersion = Number(existing.syncVersion || 1);
     const expectedVersion = sync.expectedVersion ?? currentVersion;
     if (sync.operationId && expectedVersion !== currentVersion) {
@@ -2030,7 +2040,8 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
 
     const data = {
       ...saleData({
-        context,
+        context: preserveCorrectionRates && existing.correctionOfSaleId
+          ? { ...context, occurredAt: existing.occurredAt } : context,
         calculated,
         reference: existing.reference,
         status: "DRAFT",
@@ -2216,7 +2227,7 @@ function createLotteryAccountingService({ prisma, now = () => new Date() }) {
         draft.partyId,
       );
       const organization = await ensureOrganization(client, organizationId);
-      const calculated = saleCalculation(party, organization, draft);
+      const calculated = saleCalculation(party, organization, draft, draft);
       assertPositiveDispatch(calculated);
       const sale = await client.foundationLotterySale.update({
         where: { id: draft.id },

@@ -1,6 +1,18 @@
 import type { RelayPhase } from '../accounting/api'
 import { isAcceptedQaLink } from '../customer-view/relay/qa-binding'
 import { classifyQaLookupFailure, qaLookupHttpEvidence } from '../customer-view/useMasterPartyLink'
+function deliveryEvidence(revision: number, acknowledged: number) {
+  if (revision === 0) return 'NO_DELIVERY'
+  return revision === acknowledged ? 'ACK_OBSERVED_NOT_CONTENT_VERIFIED' : 'PENDING_NOT_VERIFIED'
+}
+
+function failureEvidence(error: unknown, aborted: boolean) {
+  const timeout = error instanceof Error && error.message === 'QA_LINK_READ_TIMEOUT'
+  if (timeout) return {status: aborted ? 'INCOMPLETE' : 'BLOCKED', reason: 'READ_TIMEOUT'}
+  if (aborted) return {status: 'INCOMPLETE', reason: 'CANCELLED'}
+  return {status: 'FAIL', reason: classifyQaLookupFailure(error)}
+}
+
 export async function inspectApprovedLink(actor:string|null, read:(actor:string,control:{signal:AbortSignal;phase:(phase:RelayPhase)=>void})=>Promise<unknown>, signal:AbortSignal, currentActor?:()=>string|null) {
   if(!actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'VERIFIED_TEST_SESSION_REQUIRED'}
   if(signal.aborted)return {id:'KH-AND-OQE-LINK-READ-01',status:'INCOMPLETE',reason:'CANCELLED'}
@@ -18,13 +30,15 @@ export async function inspectApprovedLink(actor:string|null, read:(actor:string,
     if(!Array.isArray(rows)||rows.length!==1||!isAcceptedQaLink(rows[0]))return {id:'KH-AND-OQE-LINK-READ-01',status:'FAIL',reason:'APPROVED_LINK_RESPONSE_INVALID',stages}
     const {outgoing,revision,acknowledged,resync}=rows[0]
     return {id:'KH-AND-OQE-LINK-READ-01',status:'PASS',scope:'APPROVED_LINK_DISCOVERY_ONLY',accepted:true,matchedLinks:1,outgoing,revision,acknowledged,resync,
-      delivery:revision===0?'NO_DELIVERY':revision===acknowledged?'ACK_OBSERVED_NOT_CONTENT_VERIFIED':'PENDING_NOT_VERIFIED',
+      delivery:deliveryEvidence(revision,acknowledged),
       durationMs:Math.round(performance.now()-started),stages}
   }catch(error){
-    return {id:'KH-AND-OQE-LINK-READ-01',status:signal.aborted?'INCOMPLETE':error instanceof Error&&error.message==='QA_LINK_READ_TIMEOUT'?'BLOCKED':'FAIL',
-      reason:error instanceof Error&&error.message==='QA_LINK_READ_TIMEOUT'?'READ_TIMEOUT':signal.aborted?'CANCELLED':classifyQaLookupFailure(error),
+    return {id:'KH-AND-OQE-LINK-READ-01',...failureEvidence(error,signal.aborted),
       http:qaLookupHttpEvidence(error),durationMs:Math.round(performance.now()-started),stages}
-  }finally{if(timer)clearTimeout(timer);if(listener)signal.removeEventListener('abort',listener)}
+  } finally {
+    if (timer) { clearTimeout(timer) }
+    if (listener) { signal.removeEventListener('abort',listener) }
+  }
 }
 export async function runApprovedLinkReadback(signal:AbortSignal){
   if(import.meta.env.VITE_KHATA_QA_CENTRE!=='true')return {id:'KH-AND-OQE-LINK-READ-01',status:'NOT_RUN',reason:'QA_BUILD_REQUIRED'}

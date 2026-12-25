@@ -172,3 +172,21 @@ it('keeps an unsaved stockist edit and tells the user to refresh on a server rev
  await act(async()=>{await vi.advanceTimersByTimeAsync(4000);});
  expect(save).toHaveBeenCalledOnce();
 });
+
+it('refreshes the Stockist Table exactly once after distinct serial save outcomes',async()=>{
+ const other={...party,id:'other',name:'Other stockist'};
+ const save=vi.fn().mockResolvedValueOnce({id:'entry'}).mockRejectedValueOnce(new Error('Second entry not confirmed'));
+ const refresh=vi.fn().mockResolvedValue(true);
+ render(<DailyStockistEntry organizationId="org" workspace={{...workspace,parties:[party,other]} as LotteryWorkspace} onSave={save} onRefreshAfterTable={refresh}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Table view'}));
+ fireEvent.change(screen.getByLabelText('Test stockist purchase',{exact:true}),{target:{value:'100'}});
+ fireEvent.change(screen.getByLabelText('Other stockist purchase',{exact:true}),{target:{value:'200'}});
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save table'}));});
+ expect(save).toHaveBeenNthCalledWith(1,expect.objectContaining({partyId:party.id,purchaseQuantity:'100'}),true);
+ expect(save).toHaveBeenNthCalledWith(2,expect.objectContaining({partyId:other.id,purchaseQuantity:'200'}),true);
+ expect(refresh).toHaveBeenCalledOnce();
+ expect(screen.getByRole('alert')).toHaveTextContent('Second entry not confirmed');
+ expect(screen.getByText('Saved',{exact:true})).toBeInTheDocument();
+ expect(screen.getByText('Not saved',{exact:true})).toBeInTheDocument();
+ expect(screen.getByLabelText('Other stockist purchase',{exact:true})).toHaveValue('200');
+});

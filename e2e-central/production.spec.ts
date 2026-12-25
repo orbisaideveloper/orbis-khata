@@ -2,7 +2,7 @@ import { emptyStatementRelay } from './statement-relay-fixture';
 import {test,expect,type Dialog,type Page} from '@playwright/test';
 import {defaultSettings, workspaceInput} from '../src/accounting/workspace-contract';
 import {accountingPolicyCopy} from '../src/accounting/policy/copy';
-async function setupProduction(page:Page,recovery=false){
+async function setupProduction(page:Page,recovery=false,readControl?:{fail:boolean;reads:number}){
  const company='22222222-2222-4222-8222-222222222222',warehouse='44444444-4444-4444-8444-444444444444',feed='55555555-5555-4555-8555-555555555555',milk='66666666-6666-4666-8666-666666666666',party='33333333-3333-4333-8333-333333333333';
  const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
  const receiving='44444444-4444-4444-8444-444444444445';
@@ -23,6 +23,7 @@ async function setupProduction(page:Page,recovery=false){
   if(operation==='party-balance')data='0';
   if(operation==='report')data={balances:{},ledger_balances:{},parties:[],entries:[],count:0,as_of:'2026-10-31'};
   if(operation==='expense-report')data={balances:{},categories:[],bills:[],entries:[],count:0};
+  if(operation==='inventory-report'&&readControl){readControl.reads++;if(readControl.fail)return route.fulfill({status:503,headers,json:{code:'OFFLINE'}})}
   if(operation==='inventory-report')data={items,warehouses:[{id:warehouse,name:'Main',code:'MAIN'},{id:receiving,name:'Milk room',code:'MILK'}],stocks:[],documents:docs,count:docs.length};
   if(operation==='retired-companies')data=[];
   if(operation==='workspace'){
@@ -245,3 +246,17 @@ test('production restores an uncertain dated entry and retries the same immutabl
  expect(attempts).toHaveLength(3);expect(docs).toHaveLength(1);
  expect(attempts[2]).toEqual(attempts[1]);
 });
+
+test('production report retry restores exact stock choices without posting',async({page})=>{
+ const control={fail:false,reads:0};const {feed,docs,attempts,saveCount}=await setupProduction(page,true,control)
+ await page.getByLabel('More options').click()
+ const menu=page.locator('.workspace-menu-panel')
+ await expect(menu.getByRole('button',{name:'Production',exact:true})).toBeVisible()
+ control.fail=true;await menu.getByRole('button',{name:'Production',exact:true}).click()
+ const alert=page.getByText('Report unavailable.',{exact:true})
+ await expect(alert).toBeVisible();await expect(page.locator('.production-page')).toHaveCount(0)
+ const before=control.reads;control.fail=false
+ await alert.locator('..').getByRole('button',{name:'Retry',exact:true}).click()
+ const production=page.locator('.production-page');await expect(production.getByRole('combobox',{name:'Item',exact:true}).locator('option[value="'+feed+'"]')).toBeAttached()
+ expect(control.reads).toBeGreaterThan(before);expect(docs).toEqual([]);expect(attempts).toEqual([]);expect(saveCount()).toBe(0)
+})

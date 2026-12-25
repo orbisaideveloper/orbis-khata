@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import QualityCentreEntry from './QualityCentreEntry'
+import QualityCentreEntry, {controlEvidence} from './QualityCentreEntry'
 
 const mock = vi.hoisted(() => ({ platform: vi.fn(), build: vi.fn(), run: vi.fn() }))
 vi.mock('@capacitor/core', () => ({
@@ -50,6 +50,10 @@ it('opens only the isolated native gate and exposes scoped expected and actual r
   await screen.findByRole('button', { name: 'Copy full report' })
   const report = JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
   expect(report.build).toMatchObject({ apiLevel: 35, packageId: 'com.orbisaideveloper.khata.tablettest' })
+  expect(report.nativeControls.controls).toHaveLength(30)
+  expect(new Set(report.nativeControls.controls.map((r:{control:string})=>r.control)).size).toBe(30)
+  expect(report.nativeControls.controls.filter((r:{status:string})=>r.status==='BLOCKED')).toHaveLength(20)
+  expect(report.nativeControls.repository.status).toBe('NOT_RUN')
   expect(report.limit).toContain('Not device')
   expect(report.history).toMatchObject({ currentSaved: true, retainedRuns: 1, previous: { status: 'NOT_RUN' } })
   expect(screen.getByText('Fixture checks passed. Real acceptance is pending.')).toBeVisible()
@@ -110,4 +114,31 @@ it('revalidates every retained run and refuses to overwrite an older damaged rec
   const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
   expect(report.result).toMatchObject({status:'FAIL',reason:'PREVIOUS_FIXTURE_CHANGED',previousSeed:1})
   expect(localStorage.getItem(historyKey)).toBe(original)
+})
+
+it('does not reserve a seed or begin fresh fixtures when cancelled at the empty-history handoff',async()=>{
+ const seedKey='orbis.khata.test-only.fixture-history.v1.last-attempt-seed'
+ render(<QualityCentreEntry language="en"/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Quality Centre'}))
+ fireEvent.click(screen.getByRole('button',{name:'Run all tests'}))
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ await screen.findByRole('button',{name:'Copy full report'})
+ expect(mock.run).not.toHaveBeenCalled()
+ expect(localStorage.getItem(seedKey)).toBeNull()
+ const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
+ expect(report.result).toMatchObject({status:'INCOMPLETE',reason:'CANCELLED'})
+})
+
+it('requires exact scoped backup evidence, cleanup and unique control references',()=>{
+ const plan=controlEvidence({})
+ const backupChecks=plan.repository.checks.map(({id,expected,relatedControl})=>{
+   expect(plan.controls.filter(row=>row.control.endsWith('#'+relatedControl))).toHaveLength(1)
+   return {id,expected,actual:expected}
+ })
+ const receipt={currentRun:'PASS',cleanup:'PASS',scope:'NATIVE_SQLCIPHER_ISOLATED_DAILY_LEDGER',backupChecks,status:'INCOMPLETE'}
+ expect(controlEvidence(receipt).repository.status).toBe('PASS')
+ expect(controlEvidence({...receipt,cleanup:'FAILED',status:'FAIL'}).repository.status).toBe('FAIL')
+ expect(controlEvidence({...receipt,scope:'HOST'}).repository.status).toBe('NOT_RUN')
+ expect(controlEvidence({...receipt,backupChecks:[...backupChecks,backupChecks[0]]}).repository.status).toBe('FAIL')
+ expect(controlEvidence({...receipt,backupChecks:backupChecks.slice(1)}).repository.status).toBe('FAIL')
 })

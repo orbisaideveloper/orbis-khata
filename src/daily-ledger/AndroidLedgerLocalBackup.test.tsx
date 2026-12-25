@@ -205,3 +205,18 @@ it('keeps the encrypted recovery code read-only and requires new acknowledgement
   expect(save).toBeDisabled()
   expect(native.exportNativeDailyLedgerBackup).not.toHaveBeenCalled()
 })
+
+it('expands and collapses the native backup disclosure without starting export or restore', () => {
+  render(<AndroidLedgerLocalBackup owner={owner} language="en" onRestored={vi.fn()} />)
+  const summary=screen.getByText('Encrypted phone backup and restore')
+  const details=summary.closest('details')!
+  expect(details).not.toHaveAttribute('open')
+  fireEvent.click(summary)
+  expect(details).toHaveAttribute('open')
+  expect(screen.getByRole('button',{name:'Generate secure code'})).toBeVisible()
+  fireEvent.click(summary)
+  expect(details).not.toHaveAttribute('open')
+  expect(native.exportNativeDailyLedgerBackup).not.toHaveBeenCalled()
+  expect(native.previewNativeDailyLedgerRestore).not.toHaveBeenCalled()
+  expect(native.restoreNativeDailyLedgerBackup).not.toHaveBeenCalled()
+})

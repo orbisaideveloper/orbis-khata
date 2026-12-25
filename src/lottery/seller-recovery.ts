@@ -56,6 +56,57 @@ function sameValues(sale: NonNullable<ReturnType<typeof serverRow>>, row: Accoun
     sale.commissionPaise === rupeesToPaise(row.commissionRupees);
 }
 
+function isMatchingUnpostedTarget(row:AccountingSellerWorkingRow,target:ReturnType<typeof serverRow>) {
+ if(!row.saleId)return !row.status&&(row.syncVersion??0)===0&&!target;
+ return row.status==='DRAFT'&&target?.status==='DRAFT'&&target.id===row.saleId&&target.syncVersion===row.syncVersion;
+}
+
+/** Explicit native Save may adopt an exact unposted legacy command. Retain its original
+ * working copy and outbox in an archive, then keep a current working row until posting succeeds.
+ * Never replay the old operation or infer a receipt from it. */
+export async function prepareLegacyPhoneSellerForSave(context: Pick<Context, 'scope' | 'store' | 'read' | 'active'>,
+  row: AccountingSellerWorkingRow, day: string) {
+  const {scope,store,read,active}=context;
+  if (scope.ownerKind !== 'PUBLIC_USER' || !store.getSellerSyncOperation || !store.resolveSellerRecovery || !active()) {
+    throw new Error('SELLER_LEGACY_RECOVERY_REQUIRED');
+  }
+  const operation=await store.getSellerSyncOperation(scope,day,row.partyId);
+  if (!operation) return;
+  const record=(await store.listSellerRows(scope)).find(item=>item.partyId===row.partyId && item.occurredAt===day);
+  if (!record || record.syncState==='SYNCING' || operation.status==='SYNCING' || row.replacesVoidId ||
+      row.status!==record.row.status || row.status!==operation.payload.status ||
+      (row.syncVersion??0)!==operation.expectedVersion ||
+      JSON.stringify(inputRow(row))!==JSON.stringify(inputRow(record.row)) ||
+      JSON.stringify(inputRow(row))!==JSON.stringify(inputRow(operation.payload))) {
+    throw new Error('SELLER_LEGACY_RECOVERY_REQUIRED');
+  }
+  const snapshot=await read();
+  if (!active() || snapshot.organization.id!==scope.organizationId || snapshot.organization.userLedgerStorage!=='CLOUD' ||
+      !isMatchingUnpostedTarget(row,serverRow(snapshot,record,false))) throw new Error('SELLER_LEGACY_RECOVERY_REQUIRED');
+  await store.resolveSellerRecovery(scope,record,operation,'restored');
+}
+
+/** On an Android workspace open, only a unique, exactly matching POSTED bill can
+ * retire a stale legacy working copy. A different/unposted bill remains visible.
+ * This is acknowledgement only, never a financial writer or receipt inference. */
+export async function acknowledgeExactNativeLegacySeller(context: Pick<Context,'scope'|'store'|'read'|'active'>,
+  record:AccountingSellerWorkingRecord, workspace:Pick<SellerRecoverySnapshot,'organization'|'draftSales'|'sales'>) {
+  const {scope,store,read,active}=context;
+  if(scope.ownerKind!=='PUBLIC_USER'||workspace.organization.id!==scope.organizationId||
+      workspace.organization.userLedgerStorage!=='CLOUD'||!['ERROR','PENDING'].includes(record.syncState)||
+      record.partyId!==record.row.partyId||!store.resolveSellerRecovery||!store.getSellerSyncOperation||!active())return false;
+  const candidate=serverRow(workspace,record);
+  if(candidate?.status!=='POSTED'||!sameValues(candidate,record.row))return false;
+  const operation=await store.getSellerSyncOperation(scope,record.occurredAt,record.partyId);
+  if(operation?.status==='SYNCING')return false;
+  const verified=await read();
+  if(!active()||verified.organization.id!==scope.organizationId||verified.organization.userLedgerStorage!=='CLOUD')return false;
+  const actual=serverRow(verified,record);
+  if(actual?.status!=='POSTED'||actual.id!==candidate.id||actual.syncVersion!==candidate.syncVersion||!sameValues(actual,record.row))return false;
+  await store.resolveSellerRecovery(scope,record,operation,'confirmed');
+  return true;
+}
+
 /** Only draft retry is allowed. Payments/posted accounting are never deleted or corrected here. */
 export async function recoverSellerEntry(context: Context, displayed: AccountingSellerWorkingRecord, mode: RecoveryMode, reviewed?: RecoverySale | null) {
   const { scope, store, active } = context;
@@ -72,7 +123,7 @@ export async function recoverSellerEntry(context: Context, displayed: Accounting
   // Android local-first: verify an existing local posting or archive the old working
   // operation with confirmation. This lane never replays an old cloud draft.
   if (phoneOnly && mode !== 'discard' &&
-      (mode !== 'retry' || !sale || sale.status !== 'POSTED' || !sameValues(sale, current.row))) {
+      (mode !== 'retry' || sale?.status !== 'POSTED' || !sameValues(sale, current.row))) {
     throw new Error('RECOVERY_PHONE_NOT_CONFIRMED');
   }
   if (mode === 'keep-local') await keepPhoneValues(context, current, operation, sale, reviewed);

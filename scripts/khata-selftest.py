@@ -92,6 +92,14 @@ with tempfile.TemporaryDirectory() as td:
     with patch.object(module.shutil, 'which', return_value='/bin/true'), patch.object(module.subprocess, 'run', return_value=SimpleNamespace(returncode=0)):
         assert module.share_report(p, 'r')
         assert not module.share_report(p, 'stale')
+# Synthetic CI device-only diagnostics do not grant access to owner devices or release builds.
+ci_diagnostics = {'GITHUB_ACTIONS': 'true', 'KHATA_ANDROID_CI_DIAGNOSTICS': '1'}
+assert module.foreground_diagnostic_args(False, True, ci_diagnostics) == [
+    '-Pandroid.testInstrumentationRunnerArguments.orbisCaptureForegroundDiagnostics=true']
+assert module.foreground_diagnostic_args(True, True, ci_diagnostics) == []
+assert module.foreground_diagnostic_args(False, False, ci_diagnostics) == []
+assert module.foreground_diagnostic_args(False, True, {'KHATA_ANDROID_CI_DIAGNOSTICS': '1'}) == []
+assert module.foreground_diagnostic_args(False, True, {'GITHUB_ACTIONS': 'true'}) == []
 # Release material must never survive a failed build or enter a report.
 import base64
 with patch.dict(os.environ, {'KHATA_UPLOAD_KEYSTORE_BASE64': base64.b64encode(b'private-test-key').decode()}, clear=True):

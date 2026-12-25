@@ -11,6 +11,28 @@ function gateway(accepted = true) {
   return { handle: createKhataGateway({admit:async()=>({allowed:true,retryAfter:0}), origins: ['https://khata.example.test'], verify, execute }), verify, execute }
 }
 describe('product-owned Khata gateway', () => {
+  it('rejects every valid private QA relay command before ordinary authentication, admission or database execution', async () => {
+    const scope = {module:'lottery',company:uuid,party:uuid,companyName:'Fixture',partyName:'Fixture'}
+    const commands = [{action:'list-scoped',id:uuid},{action:'pull-scoped',id:uuid,detailVersion:2},
+      {action:'ack-scoped',id:uuid,revision:1},{action:'resync-scoped',id:uuid},
+      {action:'publish-scoped',id:uuid,base:0,patch:{reset:true,scope,upsert:[],remove:[]}}]
+    const verify=vi.fn().mockResolvedValue(principal), admit=vi.fn().mockResolvedValue({allowed:true,retryAfter:0}),
+      execute=vi.fn().mockResolvedValue([])
+    const handle=createKhataGateway({origins:['https://khata.example.test'],verify,admit,execute})
+    for(const command of commands) {
+      const body=envelope('customer-relay',command)
+      expect(khataOperation(body)).toBeNull()
+      expect(khataOperation(body,'qa-statement-only')).not.toBeNull()
+      expect((await handle(request(body))).status).toBe(400)
+    }
+    expect(verify).not.toHaveBeenCalled()
+    expect(admit).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    const ordinary=envelope('customer-relay',{action:'list'})
+    expect(khataOperation(ordinary,'qa-statement-only')).toBeNull()
+    expect((await handle(request(ordinary))).status).toBe(200)
+    expect(execute).toHaveBeenCalledExactlyOnceWith(principal,{operation:'customer-relay',input:{action:'list'}})
+  })
   it('derives ownership from the verified central session', async () => {
     const { handle, execute } = gateway()
     expect((await handle(request())).status).toBe(200)

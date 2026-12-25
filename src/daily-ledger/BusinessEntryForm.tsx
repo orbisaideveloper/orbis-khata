@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { Store } from 'lucide-react'
 import { today } from '../accounting/model'
 import type { Language } from '../i18n'
-import { BusinessIntentRejected, businessPartyBalance, businessHistory } from './business-accounts'
+import { BusinessIntentRejected, businessPartyBalance, businessHistory, projectBusinessMasters, type MasterState } from './business-accounts'
 import { businessText } from './business-copy'
 import { displayAmount, label } from './copy'
-import { normalize, parseAmount, validDate, type BusinessCash, type BusinessCategory, type BusinessDirection, type BusinessParty, type Entry, type Command } from './journal'
+import { normalize, parseAmount, validDate, type BusinessCash, type BusinessMasterChange, type BusinessCategory, type BusinessDirection, type BusinessParty, type Entry, type Command } from './journal'
 import type { BusinessIntentRecovery } from './business-intent'
 import type { PartyCorrection } from './party-correction'
 import { shellText } from './shell-copy'
@@ -36,9 +36,9 @@ function BusinessBalance({label,amount,language}:Readonly<{label:string;amount?:
   return <output aria-label={label} data-tone={tone}>{amount===undefined?'—':displayAmount(amount,language).replace(/\.00$/u,'')}</output>
 }
 
-export function BusinessEntryForm({ draft, entries, language, onDirection, write, onDone, intents }: Readonly<{
+export function BusinessEntryForm({ draft, entries, language, onDirection, write, onDone, intents, masterLifecycle = false }: Readonly<{
   draft: BusinessDraft; entries: readonly Entry[]; language: Language;
-  onDirection: (direction: BusinessDirection) => void; write: Write; onDone: () => void; intents?: BusinessIntentRecovery
+  onDirection: (direction: BusinessDirection) => void; write: Write; onDone: () => void; intents?: BusinessIntentRecovery; masterLifecycle?: boolean
 }>) {
   const original = draft.original
   const day = today()
@@ -54,6 +54,8 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
   const [formDirection, setFormDirection] = useState(direction)
   const [name, setName] = useState('')
   const [detail, setDetail] = useState('')
+  const [masterEdit, setMasterEdit] = useState<{ target: MasterState; action: 'rename' | 'retire' }>()
+  const [masterName, setMasterName] = useState('')
   const { busy, error, setError, pending, execute, retry, loading, recovery, retryRead } =
     useBusinessSave(write, intents, onDone)
   // A direction change from either nav discards only direction-specific controls.
@@ -62,13 +64,18 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
     setCategoryId('')
     setSubcategoryId('')
     setInline(undefined)
+    setMasterEdit(undefined)
   }
   const b = (key: Parameters<typeof businessText>[1]) => businessText(language, key)
   const s = (key: Parameters<typeof shellText>[1]) => shellText(language, key)
-  const commands = entries.map(entry => entry.command)
-  const parties = commands.filter(row => row.kind === 'businessParty')
+  const masters = projectBusinessMasters(entries)
+  const parties = masters.filter((row): row is Extract<MasterState,{kind:'businessParty'}> => row.kind === 'businessParty' && (!row.retired || row.id === original?.partyId))
   const selected = parties.find(row => row.id === partyId)
-  const categories = commands.filter((row): row is BusinessCategory => row.kind === 'businessCategory' && row.direction === direction)
+  const categories = masters.filter((row): row is Extract<MasterState,{kind:'businessCategory'}> => row.kind === 'businessCategory' && row.direction === direction &&
+    (!row.retired || row.id === original?.categoryId || row.id === original?.subcategoryId))
+  const activeParty = selected && !selected.retired ? selected : undefined
+  const selectedCategory = categories.find(row => row.id === categoryId && !row.retired)
+  const selectedSubcategory = categories.find(row => row.id === subcategoryId && !row.retired)
   const balance = selected && validDate(date) && date <= day
     ? businessPartyBalance(businessHistory(entries), selected.id, date, original?.id) : undefined
   const options = parties.filter(row => (row.name + ' ' + (row.detail ?? '')).toLowerCase().includes(search.trim().toLowerCase())).slice(0, 20)
@@ -92,7 +99,7 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (loading || pending.current || inline) return
+    if (loading || pending.current || inline || masterEdit) return
     const fields = new FormData(event.currentTarget)
     if (!selected || !categoryId || !validDate(date) || date > day) { setError('invalid'); return }
     try {
@@ -106,12 +113,37 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
       void execute({ command, ...(original && { correction: cashCorrection(original, command) }), success: onDone })
     } catch { setError('invalid') }
   }
+  function beginMasterEdit(target: MasterState, action: 'rename' | 'retire') {
+    if (pending.current) return
+    setInline(undefined)
+    setMasterName(target.name)
+    setMasterEdit({ target, action })
+  }
+  function confirmMasterEdit() {
+    if (!masterEdit || pending.current) return
+    const { target, action } = masterEdit
+    const common = { version: 1 as const, id: crypto.randomUUID(), date: day, note: '',
+      kind: 'businessMasterChange' as const, targetId: target.id, previousId: target.revisionId }
+    const input: BusinessMasterChange = action === 'rename' ? { ...common, action, name: masterName } : { ...common, action }
+    try {
+      void execute({ command: normalize(input), success: () => {
+        if (action === 'retire') {
+          if (target.id === partyId) { setPartyId(''); setSearch(''); setSuggest(true) }
+          if (target.id === categoryId) { setCategoryId(''); setSubcategoryId('') }
+          if (target.id === subcategoryId) setSubcategoryId('')
+        }
+        setMasterEdit(undefined)
+      } })
+    } catch { setError('invalid') }
+  }
   function openInline(target: Inline) {
+    setMasterEdit(undefined)
     setName(target === 'party' ? search : '')
     setDetail('')
     setInline(target)
   }
   function chooseCategory(value: string, sub: boolean) {
+    setMasterEdit(undefined)
     if (value === 'add') { openInline(sub ? 'subcategory' : 'category'); return }
     if (sub) setSubcategoryId(value)
     else { setCategoryId(value); setSubcategoryId(''); setInline(undefined) }
@@ -135,11 +167,12 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
       <label className="dl-be-field">{s('businessDate')}<input type="date" required max={day} value={date}
         onChange={event => setDate(event.target.value)}/></label>
       <BusinessPartyField title={fieldTitle} find={b('findParty')} add={b('addParty')} expanded={suggest}
-        value={suggest ? search : partyName} options={options}
-        onType={value => { setPartyId(''); setSearch(value); setSuggest(true) }}
+        value={suggest ? search : partyName} options={options.filter(row => !row.retired)}
+        onType={value => { setMasterEdit(undefined);setPartyId(''); setSearch(value); setSuggest(true) }}
         onToggle={() => { setSearch(''); setSuggest(value => !value) }}
-        onSelect={id=>{ setPartyId(id); setSuggest(false); setInline(undefined) }} onAdd={()=>openInline('party')}/>
+        onSelect={id=>{ setMasterEdit(undefined);setPartyId(id); setSuggest(false); setInline(undefined) }} onAdd={()=>openInline('party')}/>
       {inline === 'party' && renderAdd()}
+      {renderMasterActions(activeParty)}
       <div className="dl-be-amount">
         <label className="dl-be-field">{s('businessAmount')} (₹)<input required inputMode="decimal"
           value={amount} onChange={event => setAmount(event.target.value)}/></label>
@@ -147,14 +180,16 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
           <BusinessBalance label={b('lastBalance')} amount={balance} language={language}/></div>
       </div>
       <BusinessCategoryField title={b('category')} value={categoryId} add={b('addCategory')}
-        placeholder={b('selectCategory')} options={categories.filter(row=>!row.parentId)} onChange={value=>chooseCategory(value,false)}/>
+        placeholder={b('selectCategory')} options={categories.filter(row=>!row.parentId && (!row.retired || row.id===categoryId))} onChange={value=>chooseCategory(value,false)}/>
       {inline === 'category' && renderAdd()}
+      {renderMasterActions(selectedCategory)}
       <BusinessCategoryField title={b('subcategory')} value={subcategoryId} add={b('addSubcategory')} disabled={!categoryId}
-        placeholder={b('selectSubcategory')} options={categories.filter(row=>row.parentId===categoryId)} onChange={value=>chooseCategory(value,true)}/>
+        placeholder={b('selectSubcategory')} options={categories.filter(row=>row.parentId===categoryId && (!row.retired || row.id===subcategoryId))} onChange={value=>chooseCategory(value,true)}/>
       {inline === 'subcategory' && renderAdd()}
+      {renderMasterActions(selectedSubcategory)}
       <label className="dl-be-field">{b('note')}<textarea name="note" placeholder={b('noteHint')} maxLength={240} defaultValue={original?.note}/></label>
       <label className="dl-be-field">{b('reference')}<input name="reference" placeholder={b('referenceHint')} maxLength={80} defaultValue={original?.reference}/></label>
-      <button className="dl-be-save" type="submit" disabled={Boolean(inline)}>{b(original ? 'saveChanges' : saveKey)}</button>
+      <button className="dl-be-save" type="submit" disabled={Boolean(inline || masterEdit)}>{b(original ? 'saveChanges' : saveKey)}</button>
     </fieldset>
     {error && <p role="alert">{b(error)}</p>}
     {recovery && <p>{recovery.command.date} · {s(recovery.command.direction)} · {displayAmount(BigInt(recovery.command.amountMinor), language)}</p>}
@@ -162,6 +197,26 @@ export function BusinessEntryForm({ draft, entries, language, onDirection, write
       disabled={loading || busy} onClick={error === 'intentStorage' ? retryRead : retry}>{b('retrySave')}</button>}
     {(busy || loading) && <output>{label(language, 'loading')}</output>}
   </form>
+
+  function renderMasterActions(target?: MasterState) {
+    if (!masterLifecycle || !target || original || inline) return null
+    const open = masterEdit?.target.id === target.id
+    return <div className="dl-be-inline">
+      {!open && <>
+        <button type="button" onClick={() => beginMasterEdit(target, 'rename')}>{b('renameMaster')} · {target.name}</button>
+        <button type="button" onClick={() => beginMasterEdit(target, 'retire')}>{b('retireMaster')} · {target.name}</button>
+      </>}
+      {open && <>
+        {masterEdit.action === 'rename'
+          ? <label className="dl-be-field">{b('masterName')}<input value={masterName} maxLength={80}
+            onChange={event => setMasterName(event.target.value)}/></label>
+          : <p>{b('retireMasterImpact')} · {target.name}</p>}
+        <button type="button" disabled={masterEdit.action === 'rename' && !masterName.trim()}
+          onClick={confirmMasterEdit}>{b(masterEdit.action === 'rename' ? 'saveChanges' : 'retireMaster')}</button>
+        <button type="button" onClick={() => setMasterEdit(undefined)}>{b('cancel')}</button>
+      </>}
+    </div>
+  }
 
   function renderAdd() {
     return <InlineBusinessFields title={createTitle} name={name} detail={detail}
@@ -190,7 +245,7 @@ function useBusinessSave(write: Write, intents: BusinessIntentRecovery | undefin
   const complete = useRef(onDone)
   useEffect(() => { complete.current = onDone }, [onDone])
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<'failed' | 'invalid' | 'duplicate' | 'intentStorage'>()
+  const [error, setError] = useState<'failed' | 'invalid' | 'duplicate' | 'intentStorage' | 'masterConflict' | 'masterChildren'>()
   const [loaded, setLoaded] = useState(!intents)
   const [attempt, setAttempt] = useState(0)
   const [recovery, setRecovery] = useState<Awaited<ReturnType<BusinessIntentRecovery['read']>>>()
@@ -246,9 +301,11 @@ function useBusinessSave(write: Write, intents: BusinessIntentRecovery | undefin
     }
     if ((!intents || intent.command.kind !== 'businessCash') && reason instanceof Error &&
         ['DAILY_BUSINESS_DUPLICATE', 'DAILY_REFERENCE_INVALID', 'DAILY_COMMAND_INVALID',
-          'DAILY_DATE_INVALID', 'DAILY_AMOUNT_INVALID'].includes(reason.message)) {
+          'DAILY_DATE_INVALID', 'DAILY_AMOUNT_INVALID', 'DAILY_BUSINESS_MASTER_CONFLICT', 'DAILY_BUSINESS_MASTER_CHILDREN'].includes(reason.message)) {
       pending.current = undefined
-      setError(reason.message === 'DAILY_BUSINESS_DUPLICATE' ? 'duplicate' : 'invalid')
+      if (reason.message === 'DAILY_BUSINESS_MASTER_CHILDREN') setError('masterChildren')
+      else if (reason.message === 'DAILY_BUSINESS_MASTER_CONFLICT') setError('masterConflict')
+      else setError(reason.message === 'DAILY_BUSINESS_DUPLICATE' ? 'duplicate' : 'invalid')
     } else setError('failed')
   }
 

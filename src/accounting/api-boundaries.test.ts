@@ -203,6 +203,25 @@ it('limits Android QA to the exact accepted outgoing Lottery statement, never a 
   }
 })
 
+it('ordinary Android ignores a configured QA URL and never adds a private scope action',async()=>{
+ const actor='11111111-1111-4111-8111-111111111111'
+ vi.stubEnv('VITE_KHATA_QA_CENTRE','false')
+ vi.stubEnv('VITE_KHATA_QA_STATEMENT_URL','https://private.example.test/orbis-khata-test-relay')
+ vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+ const getRelaySession=vi.fn().mockResolvedValue({data:{session:{user:{id:actor},access_token:'fixture'}}})
+ vi.doMock('../auth/client',()=>({authClient:{auth:{getRelaySession}}}))
+ vi.doMock('../native-local/route',()=>({androidLocalFirst:()=>true}))
+ const fetcher=vi.fn().mockResolvedValue(Response.json({data:[]}))
+ vi.stubGlobal('fetch',fetcher)
+ try {
+   const {requestStatementRelay}=await import('./api')
+   await expect(requestStatementRelay(actor,{action:'list'})).resolves.toEqual([])
+   expect(fetcher).toHaveBeenCalledTimes(1)
+   expect(String(fetcher.mock.calls[0][0])).toBe('https://data.example/khata/customer-relay')
+   expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body)).input).toEqual({action:'list'})
+ }finally{vi.doUnmock('../auth/client');vi.doUnmock('../native-local/route')}
+})
+
 it('retains only HTTP status for invalid relay JSON and rejects an oversized stream without accepting data',async()=>{
  const api=await import('./api')
  const malformed=api.createKhataDataClient({url:'https://fixture.invalid',token:async()=> 'fixture',fetchImpl:vi.fn().mockResolvedValue(new Response('<html>private value</html>',{status:503}))})
@@ -241,4 +260,32 @@ it('cancels a live relay transport and refuses late response data',async()=>{
  finish(Response.json({data:[]}))
  await expect(pending).rejects.toMatchObject({name:'AbortError'})
  expect(phase.mock.calls).toEqual([['request']])
+})
+
+it('binds ordinary Lottery dispatch to the initiated verified actor and token, with final synchronous guard',async()=>{
+ const actor='11111111-1111-4111-8111-111111111111',other='55555555-5555-4555-8555-555555555555';
+ vi.stubEnv('VITE_KHATA_DATA_URL','https://data.example/khata')
+ let current={customer:{orbisIdentityId:actor},accessToken:'actor-token'}
+ const getRelaySession=vi.fn().mockResolvedValue({data:{session:{user:{id:actor},access_token:'actor-token'}}})
+ vi.doMock('../auth/client',()=>({authClient:{auth:{getRelaySession},central:{snapshot:()=>current}}}))
+ vi.doMock('../native-local/route',()=>({androidLocalFirst:()=>false}))
+ const fetcher=vi.fn().mockResolvedValue(Response.json({data:{saved:true}}))
+ vi.stubGlobal('fetch',fetcher)
+ try{
+  const {requestOwnerBoundLottery}=await import('./api')
+  const command={method:'saveDailySellerWithReceipt',payload:{},operationId:'fixture'}
+  const guard=vi.fn()
+  await expect(requestOwnerBoundLottery(other,command,guard)).rejects.toThrow('AUTH_REQUIRED')
+  expect(fetcher).not.toHaveBeenCalled()
+  current={customer:{orbisIdentityId:other},accessToken:'other-token'}
+  await expect(requestOwnerBoundLottery(actor,command,guard)).rejects.toThrow('AUTH_REQUIRED')
+  expect(fetcher).not.toHaveBeenCalled()
+  current={customer:{orbisIdentityId:actor},accessToken:'actor-token'}
+  await expect(requestOwnerBoundLottery(actor,command,()=>{throw Error('SELLER_COMBINED_NOT_AVAILABLE')})).rejects.toThrow('SELLER_COMBINED_NOT_AVAILABLE')
+  expect(fetcher).not.toHaveBeenCalled()
+  await expect(requestOwnerBoundLottery(actor,command,guard)).resolves.toEqual({saved:true})
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher.mock.calls[0][1].headers.authorization).toBe('Bearer actor-token')
+  expect(JSON.parse(String(fetcher.mock.calls[0][1].body)).input).toEqual(command)
+ }finally{vi.doUnmock('../auth/client');vi.doUnmock('../native-local/route')}
 })

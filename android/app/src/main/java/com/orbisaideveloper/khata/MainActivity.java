@@ -3,6 +3,7 @@ package com.orbisaideveloper.khata;
 import com.getcapacitor.BridgeActivity;
 import com.google.android.play.core.install.model.ActivityResult;
 import android.os.Bundle;
+import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.view.View;
 import androidx.core.graphics.Insets;
@@ -24,7 +25,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OrbisDocumentOpen.class);
         registerPlugin(OrbisLotteryPdf.class);
         super.onCreate(savedInstanceState);
-        if ("com.orbisaideveloper.khata".equals(getPackageName())) {
+        if (PlayUpdatePolicy.eligible(getPackageName(),
+                (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)) {
             playUpdates = new PlayUpdates(this, registerForActivityResult(
                 new ActivityResultContracts.StartIntentSenderForResult(), result -> {
                     if (result.getResultCode() == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) {

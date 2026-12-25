@@ -23,6 +23,7 @@ const fixture = vi.hoisted(() => ({
   registerScope: vi.fn(),
   outbox: new Map<string, string>(),
   failManifest: vi.fn(),
+  chunkWrites:vi.fn(),
   state: undefined as unknown as DeviceLocalSnapshot,
 }))
 
@@ -46,7 +47,9 @@ vi.mock('../local-db/android-sqlcipher-runtime', () => ({ createAndroidSqlcipher
 vi.mock('../quality-centre/build-info',()=>({readQualityBuildInfo:fixture.qualityBuildInfo}))
 vi.mock('../local-db/native-cipher-gate', () => ({
   openVerifiedAndroidSqlcipher: async () => ({
-    all: async () => [],
+    all: async (sql:string,params:string[]) => sql.includes('FROM local_snapshots') && sql.includes('state-part-%')
+      ? [...fixture.rows.keys()].filter(key=>key.startsWith(params[0]+':state-part-')).map(key=>({object_id:key.split(':')[1]}))
+      : [],
     get: async (sql: string, params: string[]) => {
       if (sql.includes('count(*) AS total FROM personal_ledger_outbox_v1')) return { total: 0 }
       if (sql.includes('FROM local_outbox')) {
@@ -58,8 +61,14 @@ vi.mock('../local-db/native-cipher-gate', () => ({
     },
     run: async (sql: string, params: [string, string, string, string, string, Uint8Array]) => {
       if (sql.includes('INSERT INTO local_outbox')) return fixture.journal()
+      if(sql.includes('DELETE FROM local_snapshots')){
+        const prefix=params[0]+':state-part-'
+        if(sql.includes("LIKE 'state-part-%'")) for(const key of fixture.rows.keys()){if(key.startsWith(prefix))fixture.rows.delete(key)}
+        else fixture.rows.delete(params[0]+':'+params[3])
+      }
       if (sql.includes('INSERT INTO local_snapshots')) {
-        if (sql.includes('ON CONFLICT')) fixture.failManifest()
+        if(params[3].startsWith('state-part-'))fixture.chunkWrites(params[3])
+        if (sql.includes('ON CONFLICT') && !params[3].startsWith('state-part-')) fixture.failManifest()
         fixture.rows.set(`${params[0]}:${params[3]}`, params[5])
       }
       return { changes: 1 }
@@ -749,4 +758,77 @@ it('releases only its own primary handle on schema failure; next enrollment can 
   expect(fixture.closeConnection).toHaveBeenCalledExactlyOnceWith('orbis-khata-local-primary')
   await expect(runtime.enrollVerifiedCentralIdentity(actor,displayId)).resolves.toBeUndefined()
   expect(fixture.ensureSchema).toHaveBeenCalledTimes(2)
+})
+
+it('retains encrypted seller receipt input after restart and automatically hides an acknowledged operation',async()=>{
+ const organization='seller-org',partyId='seller-party',day='2026-12-24'
+ const operationId='11e11111-1111-4111-8111-111111111111'
+ const entry={partyId,operationId,draft:{amounts:{cashPaise:'12.34',bankPaise:'',pwtPaise:'',upiPaise:'',chequePaise:''},bankChannel:''}}
+ const runtime=await import('./runtime')
+ await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+ await runtime.writeNativeSellerReceiptWorking(actor,organization,day,entry)
+ expect(await runtime.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([entry])
+ expect(await runtime.readNativeSellerReceiptWorking(actor,'other-org',day)).toEqual([])
+ await expect(runtime.readNativeSellerReceiptWorking('other',organization,day)).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+ expect(fixture.journal).not.toHaveBeenCalled()
+ vi.resetModules();fixture.state=emptyDeviceLocalSnapshot()
+ const restarted=await import('./runtime')
+ await restarted.restoreNativeOfflineIdentity()
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([entry])
+ // A matching authoritative operation receipt represents an already confirmed local ledger write.
+ fixture.state.workspaceEvents['android-lottery:receipt:'+operationId]={payload:JSON.stringify({method:'recordPayment',payload:{organizationId:organization,partyId,occurredAt:day,totalAmountPaise:'1234',methodSplit:{cashPaise:'1234'}}}),result:{payment:{id:'confirmed-payment'}}}
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([])
+ await expect(restarted.writeNativeSellerReceiptWorking(actor,organization,day,entry)).rejects.toThrow('SELLER_RECEIPT_ALREADY_SAVED_REVIEW')
+ const next={...entry,operationId:'22e22222-2222-4222-8222-222222222222'}
+ await expect(restarted.writeNativeSellerReceiptWorking(actor,organization,day,next,operationId)).rejects.toThrow('SELLER_RECEIPT_WORKING_CHANGED')
+ await restarted.writeNativeSellerReceiptWorking(actor,organization,day,next)
+ expect(await restarted.readNativeSellerReceiptWorking(actor,organization,day)).toEqual([next])
+ expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('retains the preceding receipt input if a changed working draft cannot be durably written',async()=>{
+ const runtime=await import('./runtime')
+ await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+ const org='test-org',day='2026-12-24'
+ const entry={partyId:'seller',operationId:'11e11111-1111-4111-8111-111111111111',draft:{amounts:{cashPaise:'2',pwtPaise:'',bankPaise:'',upiPaise:'',chequePaise:''},bankChannel:''}}
+ await runtime.writeNativeSellerReceiptWorking(actor,org,day,entry)
+ const changed={...entry,operationId:'22e22222-2222-4222-8222-222222222222',draft:{...entry.draft,amounts:{...entry.draft.amounts,cashPaise:'5'}}}
+ fixture.failManifest.mockImplementationOnce(()=>{throw Error('synthetic write failure')})
+ await expect(runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,entry.operationId)).rejects.toThrow('synthetic write failure')
+ expect(await runtime.readNativeSellerReceiptWorking(actor,org,day)).toEqual([entry])
+ await expect(runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,'33e33333-3333-4333-8333-333333333333')).rejects.toThrow('SELLER_RECEIPT_WORKING_CHANGED')
+ await runtime.writeNativeSellerReceiptWorking(actor,org,day,changed,entry.operationId)
+ expect(await runtime.readNativeSellerReceiptWorking(actor,org,day)).toEqual([changed])
+ expect(fixture.journal).not.toHaveBeenCalled()
+})
+
+it('preserves unchanged encrypted chunks while writing only changed tail and restarts on the existing manifest',async()=>{
+  const runtime=await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  fixture.request.mockImplementationOnce(async()=>{
+    fixture.state.workspaceEvents['synthetic-history']={payload:'',result:{history:'x'.repeat(240_000)}}
+    return {ok:true}
+  })
+  await runtime.nativeLocalRequest('create',{company:'demo-company'})
+  const old=new Map(fixture.rows)
+  fixture.chunkWrites.mockClear()
+  fixture.request.mockImplementationOnce(async()=>{
+    fixture.state.workspaceEvents['synthetic-history']={payload:'',result:{history:'x'.repeat(240_000)+'y'}}
+    return {ok:true}
+  })
+  await runtime.nativeLocalRequest('create',{company:'demo-company'})
+  expect(fixture.chunkWrites.mock.calls.length).toBeLessThan([...old.keys()].filter(k=>k.includes(':state-part-')).length)
+  expect(fixture.rows.get(actor+':state-part-0')).toBe(old.get(actor+':state-part-0'))
+  vi.resetModules()
+  const restarted=await import('./runtime')
+  await restarted.restoreNativeOfflineIdentity()
+  expect(fixture.state.workspaceEvents['synthetic-history'].result).toEqual({history:'x'.repeat(240_000)+'y'})
+})
+it('rejects a missing previously committed chunk before acknowledging another save',async()=>{
+  const runtime=await import('./runtime')
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  fixture.rows.delete(actor+':state-part-0')
+  fixture.request.mockImplementationOnce(async()=>{fixture.state.companies.push(demoCompany);return {ok:true}})
+  await expect(runtime.nativeLocalRequest('create',{company:'demo-company'})).rejects.toThrow('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+  expect(runtime.nativeLocalActor()).toBeNull()
 })

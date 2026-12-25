@@ -285,3 +285,32 @@ it('R7 opens and collapses the party selector without committing or changing the
  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('23.50')
  expect(write).not.toHaveBeenCalled()
 })
+
+it('renames selected business masters by stable ID, cancels retirement and then removes only the new-entry option', async () => {
+  const write = vi.fn()
+  function Form() {
+    const [entries,setEntries] = useState(journal)
+    return <BusinessEntryForm language="en" draft={{direction:'receive'}} entries={entries} masterLifecycle
+      onDirection={()=>{}} onDone={()=>{}} write={async command=>{
+        write(command)
+        setEntries(prior=>[post(command),...prior])
+      }}/>
+  }
+  render(<Form/>)
+  submit('Shiba · East')
+  submit('Rename · Shiba')
+  fireEvent.change(screen.getByLabelText('New name'),{target:{value:'Shiba new'}})
+  expect(screen.getByRole('button',{name:'Save receipt'})).toBeDisabled()
+  submit('Save changes')
+  await waitFor(()=>expect(screen.getByLabelText('Received from')).toHaveValue('Shiba new · East'))
+  expect(screen.getByLabelText('Last Balance')).toHaveTextContent('₹6,000')
+  expect(write.mock.calls[0][0]).toMatchObject({kind:'businessMasterChange',targetId:party.id,previousId:party.id,action:'rename',name:'Shiba new'})
+  submit('Retire · Shiba new')
+  expect(screen.getByText(/keep existing accounts and history/u)).toBeVisible()
+  submit('Cancel')
+  expect(write).toHaveBeenCalledTimes(1)
+  submit('Retire · Shiba new')
+  submit('Retire')
+  await waitFor(()=>expect(screen.queryByRole('button',{name:'Shiba new · East'})).toBeNull())
+  expect(write.mock.calls[1][0]).toMatchObject({action:'retire',targetId:party.id,previousId:write.mock.calls[0][0].id})
+})

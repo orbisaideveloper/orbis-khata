@@ -10,7 +10,7 @@ import { createDailyLedgerDatabase } from '../../supabase/functions/orbis-khata-
 import { businessHistory, businessPartyBalance, projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { executeDailyLedgerWeb } from '../../src/daily-ledger/server-service'
 import { webLedgerStore } from '../../src/daily-ledger/web-store'
-import { summarizeDailyIncome, type Command, type Entry } from '../../src/daily-ledger/journal'
+import { post, summarizeDailyIncome, type Command, type Entry } from '../../src/daily-ledger/journal'
 import { explainWalletBalance } from '../../src/daily-ledger/shell-summary'
 import { checkHouseholdAdapterParity, checkRecoveredSqliteParity, type ParityWriter } from './adapter-parity'
 import type { Page } from '../../src/daily-ledger/web-contract'
@@ -92,13 +92,13 @@ function call(token: string, input: unknown, gateway = handler) {
   }))
 }
 
-function session(token: string, gateway = handler, removal=false) {
+function session(token: string, gateway = handler, removal=false, lifecycle=false) {
   return webLedgerStore(async <T>(input: unknown) => {
     const response = await call(token, input, gateway)
     const body = await response.json()
     if (!response.ok) throw new Error(body.code)
     return body.data as T
-  },removal)
+  },removal,lifecycle)
 }
 
 it.skipIf(!fixtureUrl)('persists and reopens across sessions, isolates owners, and handles concurrent retries without duplicating postings', async () => {
@@ -476,6 +476,24 @@ it.skipIf(!fixtureUrl)('posts one owner-scoped Business Accounts command, rolls 
   expect(stored).toEqual({count:'3',net:'-400'})
   expect((await call(actor, { action: 'list', openingBalances: true, after: '0' })).status).toBe(409)
   expect((await foreign.list()).some(item => item.command.id === person.id)).toBe(false)
+  const lifecycle = session(actor, handler, true, true)
+  await lifecycle.list()
+  expect(lifecycle.businessMasterLifecycle).toBe(true)
+  const rename = { ...header(), kind:'businessMasterChange', targetId:person.id, previousId:person.id, action:'rename', name:'Renamed fixture' } as const
+  const retire = { ...header(), kind:'businessMasterChange', targetId:person.id, previousId:rename.id, action:'retire' } as const
+  expect((await call('browser-other',{action:'save',command:rename})).status).toBe(422)
+  expect((await lifecycle.save(rename)).postings).toEqual([])
+  expect(await lifecycle.save(rename)).toEqual(post(rename))
+  await expect(lifecycle.save({...retire,previousId:person.id})).rejects.toThrow('DAILY_BUSINESS_MASTER_CONFLICT')
+  await lifecycle.save(retire)
+  await expect(lifecycle.save({...payment,id:crypto.randomUUID()})).rejects.toThrow('DAILY_REFERENCE_INVALID')
+  const latest = await lifecycle.list()
+  expect(projectBusinessRows(latest)[0]).toMatchObject({name:'Renamed fixture',minor:400n})
+  expect((await call(actor,{action:'list',after:'0',openingBalances:true,businessAccounts:true})).status).toBe(409)
+  const [metadata] = await admin!<{count:string;postings:string}[]>`
+    SELECT count(*)::text AS count, sum(posting_count)::text AS postings FROM orbis_daily_ledger.commands
+    WHERE owner_id = '018d0000-0000-7000-8000-000000000106'::uuid AND operation_id IN (${rename.id}::uuid,${retire.id}::uuid)`
+  expect(metadata).toEqual({count:'2',postings:'0'})
 })
 
 it.skipIf(!fixtureUrl)('settles conflicting concurrent payloads for one operation ID with exactly one persisted receipt', async () => {

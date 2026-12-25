@@ -1,50 +1,52 @@
 {
   "schema": 1,
-  "base": "67b13652d3fc71a862f69cdfacb595900cfb3452",
+  "base": "8aaced636e6b57039446985098a6d595f22e799a",
   "reviewedObjects": {
-    "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/web-e2e/change-evidence.json": "100644:f4c45e91d010c9f18de8955f1b5f6b254b7b1de4",
-    "src/lottery/LotterySyncDetails.test.tsx": "100644:7e5eb3d45bc7aee2df64c4d4318d0faf710bf509",
-    "src/lottery/LotterySyncDetails.tsx": "100644:4e8afb5e7d208a76398eb3e5e0ded924c06e9311"
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java": "100644:e957519287552a0f8ae200ed918337472b10b34e",
+    "docs/PLAY_UPDATE_ACCEPTANCE.md": "100644:d297987a1b4b14860c712f45cbd56f48f12903ae",
+    "docs/PROJECT_STATUS.md": "100644:7f55c14f2d15d19f8e49a87ad8086db86dfebe67",
+    "tests/native/play-update-contract.test.ts": "100644:68d47b50ad81248e361b88cc0cd9acf8ec5baf11",
+    "tests/registry/android-acceptance.json": "100644:15efa41de249e99a95ba5d23f93701c59e5ace6b",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
-      "paths": [
-        "docs/architecture/change-intent.json",
-        "scripts/web-e2e/change-evidence.json",
-        "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/LotterySyncDetails.tsx"
-      ],
       "features": [
-        "LOT-SELLER",
-        "OFFLINE-ANDROID"
+        "PLAT-PLAY-UPDATE"
       ],
       "controls": [],
       "views": [
-        "B03",
-        "B05"
+        "B05",
+        "B06",
+        "B08"
       ],
       "tests": [
-        "src/lottery/LotterySyncDetails.test.tsx",
-        "src/lottery/seller-recovery.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/lottery/seller-receipt-order.test.tsx"
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "tests/native/play-update-contract.test.ts"
       ],
       "evidence": [
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/web-e2e/acceptance.json"
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
+        "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Khata Quality #430 strict Sonar validation reported two S3358 findings in LotterySyncDetails.",
-      "intent": "Replace the two nested conditional expressions with explicit branches only.",
-      "behavior": "Preserve device, cloud and status fallbacks; safe negative stock, version conflict and generic reasons retain identical text.",
-      "contract": "No API, data model, accounting, UI copy, auth, or hosting changes.",
-      "persistence": "No changes to persistent storage, financial writes or retry logic.",
-      "verification": "Run mapped unit/critical regressions, verify browser register, lint, build, and exact OLAB preflight; GitHub reruns strict Sonar.",
-      "reviewNotes": "Statement parity is deliberately out of scope; no gate settings, translations, layout, or CSS changed.",
-      "scopeReason": "Owner requested fix and push for the failed quality check; existing release gates remain.",
-      "testReason": "Exercise device versus server pending labels and recognized conflict/generic reasons, including no automatic financial replay.",
+      "problem": "Run #325 found the offer title but missed mixed-case button labels. Run #110 used stale CP39 intent.",
+      "intent": "Bind exact resource text to a displayed dialog button and compare its rendered label across application windows.",
+      "behavior": "Instrumentation only. Play offer, deferral, retry and install behavior unchanged.",
+      "contract": "Retain exact dialog-root clicks and stable absence. Reject invisible, disabled or missing actions.",
+      "persistence": "No data, schema or backup changes.",
+      "verification": "Run policy and native contract tests, API compilation, populated rollback matrix and exact push preflight. API 35 emulator still required.",
+      "reviewNotes": "Android 15 accessibility uses transformed text. No failed-node dump available. Live Play remains separate.",
+      "scopeReason": "Android test, registry, host contract and evidence only. No web controls.",
+      "testReason": "The same six journeys retain actual PlayUpdates and Google fake manager.",
       "syncV2": "NONE",
-      "syncReason": "View-only refactor; Sync v2 remains inactive."
+      "syncReason": "No sync code touched.",
+      "paths": [
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json",
+        "tests/native/play-update-contract.test.ts",
+        "tests/registry/android-acceptance.json"
+      ]
     }
   ]
 }
