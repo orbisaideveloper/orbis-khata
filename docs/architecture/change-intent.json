@@ -1,51 +1,101 @@
 {
   "schema": 1,
-  "base": "8aaced636e6b57039446985098a6d595f22e799a",
+  "base": "1c7d5a5a4de1175153ec1d04e1ea840187e25b14",
   "reviewedObjects": {
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java": "100644:e957519287552a0f8ae200ed918337472b10b34e",
-    "docs/PLAY_UPDATE_ACCEPTANCE.md": "100644:d297987a1b4b14860c712f45cbd56f48f12903ae",
-    "docs/PROJECT_STATUS.md": "100644:7f55c14f2d15d19f8e49a87ad8086db86dfebe67",
-    "tests/native/play-update-contract.test.ts": "100644:68d47b50ad81248e361b88cc0cd9acf8ec5baf11",
-    "tests/registry/android-acceptance.json": "100644:15efa41de249e99a95ba5d23f93701c59e5ace6b",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION"
+    ".github/workflows/android-khata-single-link-test.yml": "100644:0a22ae82b984a7e6055f68c118dea106cc4c9a3f",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION",
+    "scripts/khata-test-signed-apk.sh": "100644:ed1fd96762b5095e2964d1707180f9a6daeba3ae",
+    "scripts/oqe/critical-regression.json": "100644:5ee8ac04032d30f2c7bec806b9f60e3cc15db1d7",
+    "scripts/oqe/embed-evidence.mjs": "100644:5b5bc8e52cb348b688fc026a0c28ac2ff95f3c34",
+    "scripts/web-e2e/change-evidence.json": "100644:19a47afb3ca04dfdf1e5470f452695f64b85be29",
+    "src/quality-centre/QualityCentreEntry.test.tsx": "100644:8ea14068844bec70fd6d95ae0bb6e0caee3f778a",
+    "src/quality-centre/QualityCentreEntry.tsx": "100644:cda5d67b6bd1519b8ff32dae5f7d8a153a46d348",
+    "src/quality-centre/external-evidence.test.ts": "100644:3aad54f4422612e3893d590ae405028dff704fd6",
+    "src/quality-centre/external-evidence.ts": "100644:40e50926af686b4a838f403f3217dfd9bce66c8d",
+    "src/quality-centre/native-ledger-quality.ts": "100644:f2fea9f6be851c8c8273495464e95aac4cf9f3b1",
+    "tests/daily-ledger/oqe-native-fixture.test.ts": "100644:43869ad31edc936e6f72439265c5538292a1f1a3"
   },
   "groups": [
     {
       "features": [
-        "PLAT-PLAY-UPDATE"
+        "BK-DAILY",
+        "BK-KHATA-LOT",
+        "TRANSFER-MANUAL"
       ],
-      "controls": [],
+      "controls": [
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#d83df57738010c9f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#e83abfc8756607a2",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#6f6382d10b16514f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#f2e64392a5af8944",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#64dbbe6e07f2365d",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#7a369f75ca46f68f",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#6f588ae8f41297e6",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#04d09fa054ed0223",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#4aa318f52fea8a2c",
+        "src/daily-ledger/AndroidLedgerLocalBackup.tsx#ade85738daa7c14a",
+        "src/native-local/DriveBackupPanel.tsx#eaf1888ca05f648f",
+        "src/native-local/DriveBackupPanel.tsx#fc27cde8754f12f1",
+        "src/native-local/DriveBackupPanel.tsx#23266bf282ae0d2c",
+        "src/native-local/DriveBackupPanel.tsx#50a5a3f5bc0b9f36",
+        "src/native-local/DriveBackupPanel.tsx#931af65c1b0d922f",
+        "src/native-local/DriveBackupPanel.tsx#659bb4d7da416939",
+        "src/native-local/DriveBackupPanel.tsx#3df93fa48d4450b8",
+        "src/native-local/DriveBackupPanel.tsx#2a4e5279df86ed12",
+        "src/native-local/DriveBackupPanel.tsx#f90c41dc21e880c4",
+        "src/native-local/DriveBackupPanel.tsx#f385998abe3b64c7",
+        "src/native-local/CompanySyncPreview.tsx#17887aff116baa43",
+        "src/native-local/CompanySyncPreview.tsx#b1dcc50d854c6a1b",
+        "src/native-local/CompanySyncPreview.tsx#b6e8e2bd5384da8e",
+        "src/native-local/CompanySyncPreview.tsx#d2c181ee641227aa",
+        "src/native-local/CompanySyncPreview.tsx#f277613277f98d8c",
+        "src/native-local/CompanySyncPreview.tsx#2d7af4b8b39cb34a",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#fcf98116f4dbb476",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#6e267b34f618e2f9",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#ce67a301383a6830",
+        "src/daily-ledger/AndroidLedgerDrive.tsx#aea788f8767b4192"
+      ],
       "views": [
         "B05",
         "B06",
         "B08"
       ],
       "tests": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
-        "tests/native/play-update-contract.test.ts"
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/external-evidence.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts",
+        "src/daily-ledger/AndroidLedgerDrive.test.tsx",
+        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
+        "src/native-local/CompanySyncPreview.test.tsx",
+        "src/native-local/DriveBackupPanel.test.tsx"
       ],
       "evidence": [
-        "docs/PLAY_UPDATE_ACCEPTANCE.md",
-        "docs/PROJECT_STATUS.md"
+        "tests/registry/native-ui-control-evidence.json",
+        "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Run #325 found the offer title but missed mixed-case button labels. Run #110 used stale CP39 intent.",
-      "intent": "Bind exact resource text to a displayed dialog button and compare its rendered label across application windows.",
-      "behavior": "Instrumentation only. Play offer, deferral, retry and install behavior unchanged.",
-      "contract": "Retain exact dialog-root clicks and stable absence. Reject invisible, disabled or missing actions.",
-      "persistence": "No data, schema or backup changes.",
-      "verification": "Run policy and native contract tests, API compilation, populated rollback matrix and exact push preflight. API 35 emulator still required.",
-      "reviewNotes": "Android 15 accessibility uses transformed text. No failed-node dump available. Live Play remains separate.",
-      "scopeReason": "Android test, registry, host contract and evidence only. No web controls.",
-      "testReason": "The same six journeys retain actual PlayUpdates and Google fake manager.",
+      "problem": "V11 lacks a per-control physical gap ledger and the new mandatory upgrade CI receipt.",
+      "intent": "Preserve V11 history and pin the approved Test signer upgrade.",
+      "behavior": "Verify eight isolated backup probes and report thirty physical controls separately.",
+      "contract": "No device verdict inferred from host evidence.",
+      "persistence": "Unchanged history v1, oracle v2 and SQLCipher schema.",
+      "verification": "Run All replay, scoped component tests, populated host matrix and package preflight.",
+      "reviewNotes": "V11 package upgrade and Keystore execution require device verification.",
+      "scopeReason": "Test package only, no ordinary feature changes.",
+      "testReason": "Host controls are separate from native repository receipts.",
       "syncV2": "NONE",
-      "syncReason": "No sync code touched.",
+      "syncReason": "No transfer or sync activation.",
       "paths": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
-        "docs/PLAY_UPDATE_ACCEPTANCE.md",
-        "docs/PROJECT_STATUS.md",
+        ".github/workflows/android-khata-single-link-test.yml",
         "docs/architecture/change-intent.json",
-        "tests/native/play-update-contract.test.ts",
-        "tests/registry/android-acceptance.json"
+        "scripts/khata-test-signed-apk.sh",
+        "scripts/oqe/critical-regression.json",
+        "scripts/oqe/embed-evidence.mjs",
+        "scripts/web-e2e/change-evidence.json",
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/QualityCentreEntry.tsx",
+        "src/quality-centre/external-evidence.test.ts",
+        "src/quality-centre/external-evidence.ts",
+        "src/quality-centre/native-ledger-quality.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
       ]
     }
   ]
