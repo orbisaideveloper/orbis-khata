@@ -37,13 +37,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "${{ github.event.before }}" = d3807f2c36fb71bce463bda935793b6a0dafb503
+          test "${{ github.event.before }}" = eced20a30017a37740df107c8bb23c669f4cb754
           test "$(git diff --name-only HEAD^ HEAD)" = docs/architecture/change-intent.json
           reviewed="$(git rev-parse HEAD~2)"
           base="$(git rev-parse HEAD~3)"
-          test "$base" = d3807f2c36fb71bce463bda935793b6a0dafb503
-          test "$(git rev-parse "${base}^{tree}")" = 2b714fc4b74812caf44545f528e0b6d89f01feaa
-          test "$(git rev-parse "${reviewed}^{tree}")" = aa9e3e606f5940fd8ac4f0ef759eeb5b87f485b5
+          test "$base" = eced20a30017a37740df107c8bb23c669f4cb754
+          test "$(git rev-parse "${base}^{tree}")" = 3b3066a8fd457c3fd6a5ba4db52c5b99eabcffca
+          test "$(git rev-parse "${reviewed}^{tree}")" = b53adc015ed7dd5c4a395221435d91de57904448
           test "$(git rev-parse "$reviewed^")" = "$base"
           git merge-base --is-ancestor 1c7d5a5a4de1175153ec1d04e1ea840187e25b14 "$reviewed"
           test "$(git diff --name-only "$reviewed" HEAD^)" = .github/workflows/android-khata-single-link-test.yml
@@ -85,7 +85,7 @@ jobs:
           export KHATA_QA_REPORT_DIR="$RUNNER_TEMP/khata-cp24-evidence"
           export KHATA_QA_FULL_COVERAGE=1
           export KHATA_FULL_COVERAGE_DISPOSABLE=1
-          bash scripts/verify-khata-apk-parity.sh 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb d3807f2c36fb71bce463bda935793b6a0dafb503
+          bash scripts/verify-khata-apk-parity.sh 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb eced20a30017a37740df107c8bb23c669f4cb754
       - name: Retrieve the previously verified signed Khata Test baseline
         uses: actions/download-artifact@v5
         with:
