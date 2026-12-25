@@ -9650,7 +9650,9 @@
       "contractProfile": "PUBLIC",
       "scenarioCandidates": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -9950,7 +9952,9 @@
       "contractProfile": "PUBLIC",
       "scenarioCandidates": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "domains": {
         "routesAndControls": {

@@ -23,11 +23,10 @@ async function resolveTicketCheck(input: TicketInput, signal: AbortSignal): Prom
   }
 }
 
-export function TicketSearch({ date, slot, language, onDrawChange, initialTicket, onDrawLock }: Readonly<{ date: string; slot: DrawSlot; language: Language; onDrawChange?: (ticket: TicketInput) => void; initialTicket?: TicketInput; onDrawLock?: () => void }>) {
+export function TicketSearch({ date, slot, language, onDrawChange, onDrawLock }: Readonly<{ date: string; slot: DrawSlot; language: Language; onDrawChange?: (ticket: TicketInput) => void; onDrawLock?: () => void }>) {
   const copy = (bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en)
-  const seed = initialTicket?.date === date && initialTicket.slot === slot ? initialTicket : undefined
-  const [series, setSeries] = useState(seed?.series ?? '')
-  const [number, setNumber] = useState(seed?.number ?? '')
+  const [series, setSeries] = useState('')
+  const [number, setNumber] = useState('')
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
   const messages = {
@@ -37,11 +36,11 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
     input: copy('৩০ দিনের মধ্যে সঠিক ড্র, সিরিজ ও পাঁচ অঙ্কের নম্বর দিন।', '30 दिनों के भीतर सही ड्रॉ, सीरीज़ और पाँच अंक दें।', 'Choose a draw within 30 days and enter a valid series and five-digit number.'),
 
   }
-  const [message, setMessage] = useState<keyof typeof messages | ''>(seed ? 'qrReady' : '')
+  const [message, setMessage] = useState<keyof typeof messages | ''>('')
   const [verdict, setVerdict] = useState<TicketOutcome | null>(null)
   const resultOpener = useRef<HTMLButtonElement>(null)
   const dismissVerdict = useCallback(() => setVerdict(null), [])
-  const [scanned, setScanned] = useState<TicketInput | null>(seed ?? null)
+  const [scanned, setScanned] = useState<TicketInput | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   const scanner = useRef<IScannerControls | null>(null)
   const generation = useRef(0)
@@ -77,9 +76,15 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
         control.stop(); scanGeneration.current++; setScanning(false)
         scanner.current = null
         setScanned(input)
-        if (ticket.date && ticket.slot) onDrawChange?.(input)
+        const fullQr = Boolean(ticket.date && ticket.slot)
+        if (fullQr) onDrawChange?.(input)
         setSeries(ticket.series); setNumber(ticket.number)
-        setMessage('qrReady')
+        // A full, validated QR identifies its own draw; use the exact parsed input,
+        // never the previous form/date state. Short QR still needs confirmation.
+        if (fullQr && (onDrawChange || (input.date === date && input.slot === slot))) {
+          setMessage('')
+          void verifyTicket(input)
+        } else setMessage('qrReady')
       })
       if (scan !== scanGeneration.current) controls.stop()
       else scanner.current = controls
@@ -89,15 +94,9 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
       setMessage('camera')
     }
   }
-  const submit = async (event: { preventDefault: () => void }) => {
-    event.preventDefault()
+  const verifyTicket = async (input: TicketInput) => {
     if (request.current) return
-    if (scanned && (scanned.date !== date || scanned.slot !== slot)) { setMessage('input'); return }
-    stopCamera(); invalidate()
     const current = generation.current
-    let input
-    try { input = parseTicket({ date, slot, series: series.trim().toUpperCase(), number: number.trim() }) }
-    catch { setMessage('input'); return }
     if (!navigator.onLine) { setVerdict({ ...input, status: 'offline', prize: null }); return }
     const controller = new AbortController()
     request.current = controller
@@ -107,6 +106,16 @@ export function TicketSearch({ date, slot, language, onDrawChange, initialTicket
       const result = await resolveTicketCheck(input, controller.signal)
       if (current === generation.current) setVerdict(result)
     } finally { window.clearTimeout(timer); if (current === generation.current) { request.current = null; setBusy(false) } }
+  }
+  const submit = async (event: { preventDefault: () => void }) => {
+    event.preventDefault()
+    if (request.current) return
+    if (scanned && (scanned.date !== date || scanned.slot !== slot)) { setMessage('input'); return }
+    stopCamera(); invalidate()
+    let input: TicketInput
+    try { input = parseTicket({ date, slot, series: series.trim().toUpperCase(), number: number.trim() }) }
+    catch { setMessage('input'); return }
+    await verifyTicket(input)
   }
   return <section className="ticket-search" aria-labelledby="ticket-search-title">
     <div className="results-section-heading"><h2 id="ticket-search-title">{copy('টিকিট যাচাই', 'टिकट जाँच', 'Check a ticket')}</h2><ScanLine size={20} aria-hidden="true"/></div>

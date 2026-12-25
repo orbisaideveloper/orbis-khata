@@ -1455,14 +1455,17 @@
     "src/lottery-results/TicketResultDialog.tsx#aa81853193815f85": [
       "central-lottery-results-01"
     ],
-    "src/lottery-results/LotteryResults.tsx#ce49ad575dcddb62": [
-      "central-lottery-results-01"
+    "src/lottery-results/LotteryResults.tsx#6d49f8b4ea9734a1": [
+      "central-lottery-results-01",
+      "central-lottery-qr-auto-01"
     ],
-    "src/lottery-results/LotteryResults.tsx#cba5c1b0c97005cb": [
-      "central-lottery-results-01"
+    "src/lottery-results/LotteryResults.tsx#bd9b0bf50d4c9899": [
+      "central-lottery-results-01",
+      "central-lottery-qr-auto-01"
     ],
-    "src/lottery-results/LotteryResults.tsx#4e50ca01e35bb794": [
-      "central-lottery-results-01"
+    "src/lottery-results/LotteryResults.tsx#5912bdec498cea36": [
+      "central-lottery-results-01",
+      "central-lottery-qr-auto-01"
     ],
     "src/accounting/InvoiceNumberField.tsx#d2cba88011a6d401": [
       "central-bill-share-01"

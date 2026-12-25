@@ -359,7 +359,7 @@
       "journey": "Masters, formulas, split payment and isolated results",
       "preconditions": "Synthetic lottery owner",
       "inputs": "Formula rows, fixture payment and PDF links",
-      "ui": "Exact-ticket manual/QR verdict uses a dismissible accessible dialog. Only validated publication changes the unpinned default draw. Native document intent is kept separate from ticket matching.",
+      "ui": "Exact full QR automatically verifies its own draw without manual submit; short QR and typed tickets require explicit confirmation. Dismissible accessible verdict dialog. Only validated publication changes unpinned default draw. Native document intent remains separate.",
       "backend": "Use Lottery contracts for tested sale/payment flows",
       "positive": [
         "central-lottery-01",
@@ -379,7 +379,8 @@
         "central-lottery-history-pagination-01",
         "central-seller-sync-details-01",
         "central-owner-contact-rate-controls-01",
-        "central-lottery-module-customer-route-01"
+        "central-lottery-module-customer-route-01",
+        "central-lottery-qr-auto-01"
       ],
       "negative": [
         "central-lottery-results-01",
@@ -395,7 +396,8 @@
         "central-lottery-history-pagination-01",
         "central-seller-sync-details-01",
         "central-owner-contact-rate-controls-01",
-        "central-lottery-module-customer-route-01"
+        "central-lottery-module-customer-route-01",
+        "central-lottery-qr-local-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical camera and document viewer, delayed live publication, and the prior accounting evidence gaps remain separately open."

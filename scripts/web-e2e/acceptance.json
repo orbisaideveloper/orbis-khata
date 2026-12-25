@@ -322,6 +322,22 @@
       "dependency": "Physical Android acquisition and focus are separate."
     },
     {
+      "id": "central-lottery-qr-auto-01",
+      "suite": "central",
+      "module": "lottery-results",
+      "file": "lottery-results.spec.ts",
+      "spec": "e2e-central/lottery-results.spec.ts",
+      "title": "a complete QR automatically checks the exact decoded draw and opens one result",
+      "preconditions": "Synthetic camera stream contains a complete low-contrast QR with printed date/time different from the selected draw; isolated mocked server verdict.",
+      "expected": "Automatically submits exactly one validated decoded request without pressing Check number; updates draw, releases camera, opens same-ticket result dialog; closing does not repeat.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Physical Android acquisition and focus are separate."
+    },
+    {
       "id": "central-lottery-results-02",
       "suite": "central",
       "module": "lottery",

@@ -13,3 +13,8 @@ test('ordinary artifact scan fails missing assets and detects private endpoint a
  assert.deepEqual(inspectOrdinaryBundle([{path:'private.js',contents:'orbis-khata-test-relay qualityCentreMetrics'}]),[
   {path:'private.js',marker:'orbis-khata-test-relay'},{path:'private.js',marker:'qualityCentreMetrics'}])
 })
+test('ordinary chunks exclude isolated controls, provider and accounting probes',()=>{
+ for(const marker of ['DETACHED_REACT_SYNTHETIC_PORTS','QA_CONTROL_ASSERTION','short input rejected']){
+  assert.deepEqual(inspectOrdinaryBundle([{path:'app.js',contents:marker}]),[{path:'app.js',marker}])
+ }
+})

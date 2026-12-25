@@ -1357,17 +1357,20 @@
       "blob": "54155b54e1385b90545403a20408455178fb70f9"
     },
     "src/lottery-results/LotteryResults.tsx": {
-      "blob": "0b561de9a662ceadff2c48207d3ff2fd2ede25f6",
-      "behavior": "Results gets approved R3 header and four real footer routes. Chosen draw, scanner, PDF, live source and prize presentation remain unchanged.",
+      "blob": "ec820956e2fc2125f1d62532eef9014079a29b6d",
+      "behavior": "Retain mounted TicketSearch across decoded draw selection so auto result is not lost; manual draw changes remount/reset and cancel stale checks. UI layout and existing PDF behavior remain unchanged.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-auto-01",
+        "central-lottery-qr-local-01"
       ],
       "tests": [
-        "src/lottery-results/LotteryResults.test.tsx"
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Read-only result verification UI; existing QR parser, gateway, accounting, data, backup and Sync v2 paths unchanged."
     },
     "src/lottery-results/ResultSheet.tsx": {
       "blob": "137f2650d470cab8af7cb595d3ccb28a6a577dfb",
@@ -2127,17 +2130,18 @@
       "blob": "ce1748568c4e84b859488f6636a5e90ca796aeb4"
     },
     "src/lottery-results/TicketSearch.tsx": {
-      "blob": "53da60b402e1ae00845f6cd01ec4502bc59c4d92",
-      "behavior": "Pass optional camera preferences to the existing scanner and keep valid local stop and separate result confirmation.",
+      "blob": "86d7786332ce2a3c0ddeb3cb7b14031c35312569",
+      "behavior": "Full QR triggers one shared verification from the validated exact ticket after stopping camera; incomplete QR and typed ticket require manual confirmation. Preserve request abort, exact input and result validation.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-qr-local-01"
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "tests": [
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
+      "syncReason": "Read-only result verification UI; existing QR parser, gateway, accounting, data, backup and Sync v2 paths unchanged."
     },
     "src/lottery-results/TicketResultDialog.tsx": {
       "behavior": "Localized result modal, label and exact draw/ticket; close and return focus. Prize tier is visually separate from the unchanged amount, without modifying exact draw identity, copy for unresolved outcomes or closing behavior.",

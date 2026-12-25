@@ -1,51 +1,113 @@
 {
   "schema": 1,
-  "base": "8aaced636e6b57039446985098a6d595f22e799a",
+  "base": "79c9e1756d2af5f3705930c6c10cce12894c0899",
   "reviewedObjects": {
-    "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java": "100644:e957519287552a0f8ae200ed918337472b10b34e",
-    "docs/PLAY_UPDATE_ACCEPTANCE.md": "100644:d297987a1b4b14860c712f45cbd56f48f12903ae",
-    "docs/PROJECT_STATUS.md": "100644:7f55c14f2d15d19f8e49a87ad8086db86dfebe67",
-    "tests/native/play-update-contract.test.ts": "100644:68d47b50ad81248e361b88cc0cd9acf8ec5baf11",
-    "tests/registry/android-acceptance.json": "100644:15efa41de249e99a95ba5d23f93701c59e5ace6b",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION"
+    "docs/PROJECT_STATUS.md": "100644:482e56c199d7d91aa9943222482ecb58827920a5",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION",
+    "e2e-central/lottery-results.spec.ts": "100644:512e911dbe9ea44e10cdb014a376379038361695",
+    "scripts/omair/registry.json": "100644:7b3ccca292eb0f190855f0f9d09c1fdc8693e4fa",
+    "scripts/oqe/critical-regression.json": "100644:4b3d74e345ab51bcf99671a2c1a3fa6ddea777d0",
+    "scripts/oqe/product-parity.mjs": "100644:337513e1d49437e37f1c55b7c521c9305513a75d",
+    "scripts/oqe/product-parity.test.mjs": "100644:e2dcd3e96b5437e0684d5d01224f3e1e16170f2e",
+    "scripts/web-e2e/acceptance.json": "100644:1ac1851fc731506c88281d7251d60dfa21330ff7",
+    "scripts/web-e2e/change-evidence.json": "100644:0c2ec21c2c98848e8da7b8fcc43fa9cbcb905f06",
+    "scripts/web-e2e/control-register.json": "100644:a23b38c392233bb0c1e8557522e39a3ad4bba7a3",
+    "scripts/web-e2e/controls.json": "100644:914a27d8fc9dc0d3dfb0f0a95831b6af333cdede",
+    "scripts/web-e2e/features.json": "100644:5d63bd16404ace2545b7c2e685fd8211a58aad86",
+    "src/lottery-results/LotteryResults.tsx": "100644:ec820956e2fc2125f1d62532eef9014079a29b6d",
+    "src/lottery-results/TicketSearch.test.tsx": "100644:c3552a32226ba1e06a022964b4cec31c16b1bfe8",
+    "src/lottery-results/TicketSearch.tsx": "100644:86d7786332ce2a3c0ddeb3cb7b14031c35312569"
   },
   "groups": [
     {
       "features": [
-        "PLAT-PLAY-UPDATE"
+        "LOT-RESULTS",
+        "LOT-TICKET"
+      ],
+      "controls": [
+        "src/lottery-results/LotteryResults.tsx#5912bdec498cea36",
+        "src/lottery-results/LotteryResults.tsx#6d49f8b4ea9734a1",
+        "src/lottery-results/LotteryResults.tsx#bd9b0bf50d4c9899"
+      ],
+      "views": [
+        "B03",
+        "B05",
+        "B08",
+        "B10"
+      ],
+      "tests": [
+        "src/lottery-results/TicketSearch.test.tsx",
+        "src/lottery-results/LotteryResults.test.tsx",
+        "central-lottery-qr-auto-01",
+        "central-lottery-qr-local-01",
+        "central-lottery-results-01",
+        "central-lottery-scanner-exit-01"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json"
+      ],
+      "problem": "Full QR identifies the draw and number but requires a second manual click. A drawer key change could also cancel the check during scan-driven draw selection.",
+      "intent": "Direct automatic verification only of valid complete printed QR, retaining manual typed and incomplete QR selection.",
+      "behavior": "Use shared validated input check, retain active request during scan-driven draw selection, cancel manual draw changes, camera stop unchanged.",
+      "contract": "Existing strict QR text parser, date and slot bounds, exact result response, server auth, rate limit and pending semantics unchanged. Duplicate frames ignored.",
+      "persistence": "No financial or storage write, backend, DB or backup change.",
+      "verification": "Execute unit regression, isolated desktop/mobile full and short QR camera scan with exact request and popup, manual cancel/late result tests and mapping/static build. Physical camera acceptance separate.",
+      "reviewNotes": "QR result lookup uses existing read-only route. No user/customer data or external API in fixture. Actual device remains separately pending.",
+      "scopeReason": "Two UI orchestration files plus changed tests, registry and architecture evidence only.",
+      "testReason": "Existing manual and short QR controls remain; add full scanner auto execution and duplicate/stale cancellation tests.",
+      "syncV2": "NONE",
+      "syncReason": "No sync, ledger, financial data or storage path touched.",
+      "paths": [
+        "docs/PROJECT_STATUS.md",
+        "docs/architecture/change-intent.json",
+        "e2e-central/lottery-results.spec.ts",
+        "scripts/omair/registry.json",
+        "scripts/web-e2e/acceptance.json",
+        "scripts/web-e2e/change-evidence.json",
+        "scripts/web-e2e/control-register.json",
+        "scripts/web-e2e/controls.json",
+        "scripts/web-e2e/features.json",
+        "src/lottery-results/LotteryResults.tsx",
+        "src/lottery-results/TicketSearch.test.tsx",
+        "src/lottery-results/TicketSearch.tsx"
+      ]
+    },
+    {
+      "features": [
+        "CI-REQUIRED-ENFORCEMENT",
+        "UI-CONTROL-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
-        "B05",
-        "B06",
-        "B08"
+        "B08",
+        "B09"
       ],
       "tests": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
-        "tests/native/play-update-contract.test.ts"
+        "scripts/oqe/product-parity.test.mjs",
+        "src/auth/SecuritySettings.test.tsx",
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/lottery-results/TicketSearch.test.tsx"
       ],
       "evidence": [
-        "docs/PLAY_UPDATE_ACCEPTANCE.md",
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Run #325 found the offer title but missed mixed-case button labels. Run #110 used stale CP39 intent.",
-      "intent": "Bind exact resource text to a displayed dialog button and compare its rendered label across application windows.",
-      "behavior": "Instrumentation only. Play offer, deferral, retry and install behavior unchanged.",
-      "contract": "Retain exact dialog-root clicks and stable absence. Reject invisible, disabled or missing actions.",
-      "persistence": "No data, schema or backup changes.",
-      "verification": "Run policy and native contract tests, API compilation, populated rollback matrix and exact push preflight. API 35 emulator still required.",
-      "reviewNotes": "Android 15 accessibility uses transformed text. No failed-node dump available. Live Play remains separate.",
-      "scopeReason": "Android test, registry, host contract and evidence only. No web controls.",
-      "testReason": "The same six journeys retain actual PlayUpdates and Google fake manager.",
+      "problem": "9 existing general product tests passed on signed V14 but were not mandatory in Main critical regression; strengthen QA asset isolation.",
+      "intent": "Promote only nine identical product tests and strengthened ordinary artifact marker guards; add direct QR regression. No Test-only harness or build/sign workflow.",
+      "behavior": "Add registry entries and marker assertions only; no production code changes from QA portion.",
+      "contract": "Retain all existing mandatory tests; ordinary artifact scan rejects isolated QA markers.",
+      "persistence": "No data or schema effect.",
+      "verification": "Run exact nine tests, QR regression, parity/registry self tests and ordinary artifact scan. Full hosted certification after owner approval only.",
+      "reviewNotes": "V14 isolated tests and prior receipts remain distinct; not physical Android certification.",
+      "scopeReason": "Only reviewed generic QA registry and parity guard paths.",
+      "testReason": "Add all nine existing same-source tests plus QR unit file, no removal. Marker guard unit checks three added isolated markers.",
       "syncV2": "NONE",
-      "syncReason": "No sync code touched.",
+      "syncReason": "QA infrastructure only.",
       "paths": [
-        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
-        "docs/PLAY_UPDATE_ACCEPTANCE.md",
-        "docs/PROJECT_STATUS.md",
-        "docs/architecture/change-intent.json",
-        "tests/native/play-update-contract.test.ts",
-        "tests/registry/android-acceptance.json"
+        "scripts/oqe/critical-regression.json",
+        "scripts/oqe/product-parity.mjs",
+        "scripts/oqe/product-parity.test.mjs"
       ]
     }
   ]
