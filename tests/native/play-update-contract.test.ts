@@ -36,6 +36,11 @@ describe('Play updater isolation and executable evidence wiring', () => {
     // A positive or negative popup check must not silently use BASE_APPLICATION.
     expect(fakeTest).toContain('FLAG_RETRIEVE_INTERACTIVE_WINDOWS')
     expect(fakeTest).toContain('automation.getWindows()')
+    expect(fakeTest).toContain('present && button ? renderedButtonText(text)')
+    expect(fakeTest).toContain('button.getLayout().getText().toString()')
+    expect(fakeTest).toContain('view instanceof Button')
+    expect(fakeTest).not.toMatch(/equalsIgnoreCase|toUpperCase|toLowerCase/u)
+    expect(fakeTest).toMatch(/void press\(int text\) \{\s*onView\(withText\(text\)\)\.inRoot\(isDialog\(\)\)\.check\(matches\(isDisplayed\(\)\)\)/u)
     expect(fakeTest).toContain('node.isVisibleToUser()')
     expect(fakeTest).toContain('expected.contentEquals(')
     expect(fakeTest).toContain('observedAt - absentSince >= ABSENCE_STABLE_MS')

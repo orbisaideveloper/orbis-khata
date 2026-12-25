@@ -3,6 +3,8 @@ package com.orbisaideveloper.khata;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.UiAutomation;
 import android.os.SystemClock;
+import android.widget.Button;
+import java.util.concurrent.atomic.AtomicReference;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.activity.result.ActivityResultLauncher;
@@ -83,12 +85,34 @@ public class PlayUpdatesInstrumentedTest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
+    // API 35 TextView exports mTransformed to accessibility. A Material
+    // button can expose UPDATE NOW while getText() still holds Update now.
+    // Bind the exact resource to the visible dialog first, then read its
+    // actual layout on the UI thread. Never guess casing or fold matches.
+    private String renderedButtonText(int text) {
+        AtomicReference<String> label = new AtomicReference<>();
+        onView(withText(text)).inRoot(isDialog()).check((view, missing) -> {
+            if (missing != null) throw missing;
+            assertTrue("Expected a dialog button", view instanceof Button);
+            Button button = (Button) view;
+            assertTrue("Expected enabled button", button.isEnabled());
+            assertNotNull("Expected laid out button", button.getLayout());
+            String rendered = button.getLayout().getText().toString();
+            assertFalse("Empty dialog button", rendered.isEmpty());
+            label.set(rendered);
+        });
+        return label.get();
+    }
+
     // Idle on the main looper does not mean an AlertDialog window is attached
     // and accessibility-visible. In run #324 Espresso chose BASE_APPLICATION
     // (the WebView), with no window focus, while checking dialog-only text.
     // Observe actual application windows before using Espresso's dialog root.
     private void awaitWindowText(int text, boolean present) {
-        String expected = InstrumentationRegistry.getInstrumentation()
+        boolean button = text == R.string.update_now || text == R.string.update_later
+                || text == R.string.update_install || text == android.R.string.ok;
+        String expected = present && button ? renderedButtonText(text)
+                : InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getString(text);
         String appPackage = InstrumentationRegistry.getInstrumentation()
                 .getTargetContext().getPackageName();
@@ -135,6 +159,7 @@ public class PlayUpdatesInstrumentedTest {
     }
 
     private void press(int text) {
+        onView(withText(text)).inRoot(isDialog()).check(matches(isDisplayed()));
         awaitWindowText(text, true);
         onView(withText(text)).inRoot(isDialog()).perform(click());
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();

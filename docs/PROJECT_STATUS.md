@@ -3033,3 +3033,11 @@ CI correction: exact historical Business lifecycle blob evidence and expanded ex
 
 ### CP40 (25 Dec 2026 IST)
 Android Candidate #324 on 1a413aa passed the populated migration gate and native host checks; five synthetic Play update instrumented dialog checks failed (default underlying BASE_APPLICATION root, no window focus), while source, Quality and Full Web passed. Correct the test window-observation contract: bounded exact visible application-window text, explicit Espresso dialog root, stable cross-window absence; no product code or accounting changes, all six scenarios retained. Actual emulator certification remains pending on corrected source.
+
+## CP41 candidate — Play dialog verification and architecture intent
+
+Run #325 passed the offer title but missed four button labels before the fake
+provider action. Verify the exact resource and rendered label separately.
+Source Recovery #110 retained CP39 intent for five CP40 changes. Bind this
+candidate to CP40 and PLAT-PLAY-UPDATE. No production or persistence change.
+Emulator and signed Play acceptance remain pending.

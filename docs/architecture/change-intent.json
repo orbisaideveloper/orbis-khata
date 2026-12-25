@@ -1,69 +1,51 @@
 {
   "schema": 1,
-  "base": "a66948b19ce9d091534a159ed06a933ea5238ddd",
+  "base": "8aaced636e6b57039446985098a6d595f22e799a",
   "reviewedObjects": {
-    "docs/CP39_CI_CORRECTION.md": "100644:33037adf53d28c14cd44e68fe9d6e00490f8e93c",
-    "docs/PROJECT_STATUS.md": "100644:628d4f0875b8c498bccdf256c30d4a30e01e1485",
-    "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "e2e-central/account.spec.ts": "100644:b114fca27aee6b4cf91c4f21c45d468e1d10343d",
-    "scripts/oqe/host-populated-upgrade.mjs": "100644:6b329b91d7bd7a760db4e14d292f3ae7f7046667",
-    "scripts/oqe/upgrade-matrix.mjs": "100644:a7d65e42413cd09e49c1e2ca6adaeda707caadf7",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:12652a8b6b2ac1b6e482d2921f03944b361c4bae",
-    "tests/lottery/host-populated-upgrade.test.ts": "100644:f71cf0f741c459a2e1e58a0db0c509f32a055a5e"
+    "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java": "100644:e957519287552a0f8ae200ed918337472b10b34e",
+    "docs/PLAY_UPDATE_ACCEPTANCE.md": "100644:d297987a1b4b14860c712f45cbd56f48f12903ae",
+    "docs/PROJECT_STATUS.md": "100644:7f55c14f2d15d19f8e49a87ad8086db86dfebe67",
+    "tests/native/play-update-contract.test.ts": "100644:68d47b50ad81248e361b88cc0cd9acf8ec5baf11",
+    "tests/registry/android-acceptance.json": "100644:15efa41de249e99a95ba5d23f93701c59e5ace6b",
+    "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "features": [
-        "DL-BIZ-MASTER-LIFECYCLE"
+        "PLAT-PLAY-UPDATE"
       ],
-      "controls": [
-        "src/daily-ledger/BusinessEntryForm.tsx#13494bb61a968509",
-        "src/daily-ledger/BusinessEntryForm.tsx#4505bb3f03608fea",
-        "src/daily-ledger/BusinessEntryForm.tsx#47a649077cc5d02a",
-        "src/daily-ledger/BusinessEntryForm.tsx#6845db0bc3d105b3",
-        "src/daily-ledger/BusinessEntryForm.tsx#71710b594c79f67c",
-        "src/daily-ledger/BusinessEntryForm.tsx#979402c8600b94f4",
-        "src/daily-ledger/BusinessEntryForm.tsx#d3e932b175f2aef4"
-      ],
+      "controls": [],
       "views": [
-        "B03",
         "B05",
+        "B06",
         "B08"
       ],
       "tests": [
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "tests/lottery/host-populated-upgrade.test.ts",
-        "e2e-central/account.spec.ts",
-        "tests/daily-ledger/repository.test.ts",
-        "src/daily-ledger/business-accounts.test.ts",
-        "src/daily-ledger/BusinessEntryForm.test.tsx",
-        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
-        "src/daily-ledger/web-store.test.tsx"
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "tests/native/play-update-contract.test.ts"
       ],
       "evidence": [
-        "docs/CP39_CI_CORRECTION.md",
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
         "docs/PROJECT_STATUS.md"
       ],
-      "problem": "CI historical persistence review lacks exact Business blobs; browser absence predicate races async commit.",
-      "intent": "Require exact transition and real historical/business lifecycle evidence; deterministic delayed receipt checks.",
-      "behavior": "Tests and quality gate only: existing product accounting unchanged.",
-      "contract": "Exact historical/current blobs, stricter receipt scope and actual persisted metadata count.",
-      "persistence": "Historical seeded journal readback and candidate isolated lifecycle save; no schema or runtime changes.",
-      "verification": "Execute upgrade matrix, negative guard tests, and both browser profiles with held receipt.",
-      "reviewNotes": "No gate bypass; previous provider/receipt/atomic correction and fixture gates retained.",
-      "scopeReason": "Fix both independently observed Main CI failures.",
-      "testReason": "Evidence for exact past failure and all existing historical journeys.",
+      "problem": "Run #325 found the offer title but missed mixed-case button labels. Run #110 used stale CP39 intent.",
+      "intent": "Bind exact resource text to a displayed dialog button and compare its rendered label across application windows.",
+      "behavior": "Instrumentation only. Play offer, deferral, retry and install behavior unchanged.",
+      "contract": "Retain exact dialog-root clicks and stable absence. Reject invisible, disabled or missing actions.",
+      "persistence": "No data, schema or backup changes.",
+      "verification": "Run policy and native contract tests, API compilation, populated rollback matrix and exact push preflight. API 35 emulator still required.",
+      "reviewNotes": "Android 15 accessibility uses transformed text. No failed-node dump available. Live Play remains separate.",
+      "scopeReason": "Android test, registry, host contract and evidence only. No web controls.",
+      "testReason": "The same six journeys retain actual PlayUpdates and Google fake manager.",
       "syncV2": "NONE",
-      "syncReason": "Test and verification metadata only.",
+      "syncReason": "No sync code touched.",
       "paths": [
-        "docs/architecture/change-intent.json",
-        "docs/CP39_CI_CORRECTION.md",
+        "android/app/src/androidTest/java/com/orbisaideveloper/khata/PlayUpdatesInstrumentedTest.java",
+        "docs/PLAY_UPDATE_ACCEPTANCE.md",
         "docs/PROJECT_STATUS.md",
-        "e2e-central/account.spec.ts",
-        "scripts/oqe/host-populated-upgrade.mjs",
-        "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "tests/lottery/host-populated-upgrade.test.ts"
+        "docs/architecture/change-intent.json",
+        "tests/native/play-update-contract.test.ts",
+        "tests/registry/android-acceptance.json"
       ]
     }
   ]

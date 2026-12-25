@@ -32,6 +32,12 @@ application's own Update Now / Later / Downloaded / Install journey.
    checked across all application windows and must remain stable for 300 ms;
    a missing/unobservable application window is not a passing absence check.
    This prevents false misses on the underlying WebView during dialog attachment.
+   Run #325 reached the offer title and timed out before clicking mixed-case
+   buttons. Android 15 TextView exposes transformed text to accessibility.
+   Check the exact resource in the visible dialog, read the enabled button’s
+   rendered layout on the UI thread and require that exact accessible label
+   before the resource-matched click. No case folding or longer timeout.
+   The failed report lacks a node dump. Confirm the diagnosis on API 35.
    Cases: no update / immediate-only, Later and one-hour deadline, Update Now
    and simulated consent/download, background completion/resume, install
    deferral/complete, download failure, completion task failure and delayed
