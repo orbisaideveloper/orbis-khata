@@ -50,6 +50,9 @@ it('opens only the isolated native gate and exposes scoped expected and actual r
   await screen.findByRole('button', { name: 'Copy full report' })
   const report = JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
   expect(report.build).toMatchObject({ apiLevel: 35, packageId: 'com.orbisaideveloper.khata.tablettest' })
+  expect(report.combinedCoverage.counts.total).toBe(226)
+  expect(report.combinedCoverage.byLevel.browser.notRun).toBe(143)
+  expect(report.combinedCoverage.byLevel.database.notRun).toBe(27)
   expect(report.nativeControls.controls).toHaveLength(30)
   expect(new Set(report.nativeControls.controls.map((r:{control:string})=>r.control)).size).toBe(30)
   expect(report.nativeControls.controls.filter((r:{status:string})=>r.status==='BLOCKED')).toHaveLength(20)
@@ -142,3 +145,28 @@ it('requires exact scoped backup evidence, cleanup and unique control references
  expect(controlEvidence({...receipt,backupChecks:[...backupChecks,backupChecks[0]]}).repository.status).toBe('FAIL')
  expect(controlEvidence({...receipt,backupChecks:backupChecks.slice(1)}).repository.status).toBe('FAIL')
 })
+
+it('keeps eight synthetic receipts and exports isolated evidence separately from native and release gates',async()=>{
+  vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+  vi.doMock('../native-local/runtime',()=>({nativeLocalActor:()=>null,runQualityNativeLedger:async()=>({status:'NOT_RUN'})}))
+  const records={book:{entries:[{},{}]},daily:Array(7).fill({})}
+  const results=[{id:'t',verdict:'PASS'}]
+  const key='orbis.khata.test-only.fixture-history.v1'
+  const runs=Array.from({length:8},(_,i)=>({seed:1668+i,build:'synthetic',records,expected:JSON.stringify(results)}))
+  localStorage.setItem(key,JSON.stringify({schema:1,runs}))
+  mock.run.mockResolvedValue({fixtureStatus:'PASS',records,results})
+  try{
+    render(<QualityCentreEntry language="en"/>)
+    fireEvent.click(await screen.findByRole('button',{name:'Quality Centre'}))
+    fireEvent.click(screen.getByRole('button',{name:'Run all tests'}))
+    await screen.findByRole('button',{name:'Export full report'},{timeout:15000})
+    const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
+    expect(report.history).toMatchObject({verifiedPriorRuns:8,retainedRuns:9})
+    expect(JSON.parse(localStorage.getItem(key)!).runs.slice(0,8)).toEqual(runs)
+    expect(report.isolatedControls).toMatchObject({status:'PASS',external:'NOT_RUN'})
+    expect(report.isolatedControls.rows).toHaveLength(30)
+    expect(report.isolatedControls.logical).toHaveLength(13)
+    expect(report.nativeControls.repository.status).toBe('NOT_RUN')
+    expect(report.qualityGates.releaseGate).toBe('FAIL')
+  }finally{vi.doUnmock('../native-local/runtime');vi.unstubAllEnvs()}
+},20000)

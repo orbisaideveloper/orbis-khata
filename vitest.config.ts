@@ -1,8 +1,9 @@
+import { isolatedControls } from './native-control-plugin.ts'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [isolatedControls(), react()],
   test: {
     environment: 'jsdom',
     // Limit parallel jsdom instances on Android/Termux.

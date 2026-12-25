@@ -28,7 +28,7 @@ function verifyParity(main,play) {
 }
 // A source flag inventory cannot prove tree-shaking. Verify actual ordinary web assets.
 const forbiddenOrdinaryMarkers=['orbis-khata-test-relay','qualityCentreBuildInfo','qualityCentreMetrics',
- 'orbis.khata.test-only.fixture-history.v1','Run all tests','QA_PACKAGE_REQUIRED']
+ 'orbis.khata.test-only.fixture-history.v1','Run all tests','QA_PACKAGE_REQUIRED','DETACHED_REACT_SYNTHETIC_PORTS','QA_CONTROL_ASSERTION','short input rejected']
 export function inspectOrdinaryBundle(files) {
  if(!files.length || files.some(f=>typeof f.contents!=='string'||!f.contents.length))throw Error('ORDINARY_BUNDLE_MISSING')
  return files.flatMap(({path,contents})=>forbiddenOrdinaryMarkers.filter(marker=>contents.includes(marker)).map(marker=>({path,marker})))

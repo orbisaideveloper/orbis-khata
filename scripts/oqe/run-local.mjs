@@ -38,7 +38,7 @@ let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.
     'src/native-local/seller-posted-customer-statement.test.ts','src/lottery/SellerRecoveryActions.test.tsx',
     'tests/daily-ledger/oqe-native-fixture.test.ts','tests/android/khata-test-signing-preflight.test.ts']
 const plan = [
-  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/upgrade-matrix.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs']],
+  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/full-coverage-receipt.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/upgrade-matrix.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs']],
   ['populated-host-upgrade',node,['scripts/oqe/upgrade-matrix.mjs',destination+'.upgrade.json']],
   ['feature-map',node,['scripts/web-e2e/check-register.mjs']],
   ['changed-code-mapping',node,['scripts/web-e2e/test-with-change.mjs',baseline]],
@@ -101,7 +101,7 @@ for (const [id,command,args] of plan) {
   }
   const result=spawnSync(command,id==='unit-and-security-regressions'?[...args,...tests]:args,{
     cwd:root,env:id==='changed-code-mapping'?{...env,KHATA_CHANGE_EVIDENCE_FILE:changeReceipt}:env,
-    encoding:'utf8',timeout: ['unit-and-security-regressions','typecheck','registered-browser-discovery'].includes(id)?600000:180000,maxBuffer:8*1024*1024})
+    encoding:'utf8',timeout: ['populated-host-upgrade','unit-and-security-regressions','typecheck','registered-browser-discovery'].includes(id)?600000:180000,maxBuffer:8*1024*1024})
   let verified=result.status===0&&!result.error
   if(id==='populated-host-upgrade'&&verified){
     try {verifyUpgrade(destination+'.upgrade.json',sha,tree)}

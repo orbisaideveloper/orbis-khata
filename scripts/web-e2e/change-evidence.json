@@ -545,14 +545,16 @@
       "reuse": "Existing QR reader tests assert selective retry and identity of the original full-frame error; compiled browser scenario verifies camera stops without triggering result lookup."
     },
     "vitest.config.ts": {
-      "blob": "898d2e5ddb0187eb3d5a54fa7d8d852b55c82382",
-      "behavior": "Measure coverage with Vitest’s official Istanbul provider and keep the existing reporting formats, scope, test inputs and thresholds unchanged.",
+      "blob": "569c4be5fd8fd67365509d13d45939e0c0edb719",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts.",
       "tests": [
         "src/native-local/runtime.test.ts",
         "tests/daily-ledger/repository.test.ts",
         "src/lottery-results/ResultSheet.test.tsx",
         "src/inventory/Inventory.test.tsx",
-        "src/auth/SecuritySettings.test.tsx"
+        "src/auth/SecuritySettings.test.tsx",
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor’s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
       "syncImpact": "NONE",
@@ -3280,8 +3282,8 @@
       "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "cda5d67b6bd1519b8ff32dae5f7d8a153a46d348",
-      "behavior": "Run all executable oracles; retain historical receipts; cancellation must abort the real fixture runner without recording a successful fixture receipt. Both browser scenarios cover the panel controls on promotion from Main. Report 30 exact physical control gaps separately from eight immutable repository assertions.",
+      "blob": "7dd0a7d6656ed9742506812bee7910fd01d6c1e4",
+      "behavior": "Run all executable oracles; retain historical receipts; cancellation must abort the real fixture runner without recording a successful fixture receipt. Both browser scenarios cover the panel controls on promotion from Main. Report 30 exact physical control gaps separately from eight immutable repository assertions. CP44: Export a separate combined coverage report aligned with exact browser/database receipts and device verdicts; never promote a host result to physical Android. Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts.",
       "scenarios": [
         "central-oqe-panel-01",
         "central-oqe-cancel-01"
@@ -3293,7 +3295,9 @@
         "src/daily-ledger/AndroidLedgerDrive.test.tsx",
         "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
         "src/native-local/CompanySyncPreview.test.tsx",
-        "src/native-local/DriveBackupPanel.test.tsx"
+        "src/native-local/DriveBackupPanel.test.tsx",
+        "src/quality-centre/combined-coverage.test.ts",
+        "src/quality-centre/control-runner.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
@@ -3596,13 +3600,14 @@
       "reuse": "Report model tests assert FAIL precedence, INCOMPLETE for blocked/not-run/incomplete, scoped pass and release denial."
     },
     "src/quality-centre/external-evidence.ts": {
-      "blob": "40e50926af686b4a838f403f3217dfd9bce66c8d",
-      "behavior": "Validate exact source and version independently from post-sign status Validate the eleven current CI receipts while preserving old versions.",
+      "blob": "2a3e76d3c397b72697a2d3f529ff566dc59fceb4",
+      "behavior": "Validate exact source and version independently from post-sign status Validate the eleven current CI receipts while preserving old versions. CP44: V13 requires every registered browser profile and all 27 isolated database cases, matching source and run; older receipt contracts unchanged.",
       "scenarios": [
         "central-oqe-panel-01"
       ],
       "tests": [
-        "src/quality-centre/external-evidence.test.ts"
+        "src/quality-centre/external-evidence.test.ts",
+        "src/quality-centre/combined-coverage.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
@@ -3855,6 +3860,104 @@
       "syncReason": "Native-only prompt/update handling; no financial state, data access, migration or Sync v2 operation.",
       "reuse": "Host Java checks execute real policy; Android JUnit shares the same assertions, instrumentation maps actual dialog controller with official fake, and the TS executable verifies factory/eligibility isolation and existing CI wiring. No live Play acceptance claimed.",
       "blob": "679926b05225a36866b0b3d2341e01c3ae4ddd42"
+    },
+    "src/quality-centre/combined-coverage.ts": {
+      "blob": "f8bb86f80109a1f4a822221cf0b4a94d00b5edbf",
+      "behavior": "Aggregate all 226 exact catalogue IDs; scope-separated browser, DB and Android receipts; missing or duplicate device evidence stays incomplete.",
+      "scenarios": [
+        "central-oqe-panel-01"
+      ],
+      "tests": [
+        "src/quality-centre/combined-coverage.test.ts",
+        "src/quality-centre/external-evidence.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "QA report aggregation only; no business or provider write."
+    },
+    "native-control-plugin.ts": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "2f1154a65336468520a544159f3dc4f8fdf6bbe2",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "src/quality-centre/android-logical.ts": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "e0ff65c79abb4c1092c5c586a50023e08f8beda4",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "src/quality-centre/control-modules.d.ts": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "15dc5f4084229a822d7bd823892847608ffcb787",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "src/quality-centre/control-provider.ts": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "48a93446b8b4618a26808a8228cd605297d07642",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "src/quality-centre/control-runner.tsx": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "46c97b4145323ede76c03855a3e8fb188f4cf681",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "vite.config.ts": {
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/control-runner.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
+      "blob": "61338b15a3a4d57a46ae174cac26dff8a881f911",
+      "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
     }
   }
 }

@@ -35,6 +35,13 @@ if [[ "$baseline" == 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb ]]; then
 else
   node scripts/oqe/host-populated-upgrade.mjs "$baseline" > "$reportDir/host-populated-upgrade.log"
 fi
+# The full lane includes every previously scoped browser case and all registered DB cases.
+# It is explicitly enabled for the next reviewed Test-only workflow, never normal product.
+if [[ "${KHATA_QA_FULL_COVERAGE:-}" == 1 ]]; then
+  bash scripts/oqe/run-full-web-db.sh "$reportDir"
+  echo 'Full browser/database evidence passed; physical Android remains separate.'
+  exit 0
+fi
 central=(e2e-central/lottery.spec.ts e2e-central/seller-statement-parity.spec.ts e2e-central/lottery-results.spec.ts e2e-central/oqe-controls.spec.ts)
 ledger=(e2e-ledger/accounting.spec.ts)
 PLAYWRIGHT_JSON_OUTPUT_FILE="$reportDir/central.json" node_modules/.bin/playwright test --config playwright.central.config.ts --reporter=list,json "${central[@]}"

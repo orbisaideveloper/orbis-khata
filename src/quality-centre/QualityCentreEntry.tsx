@@ -6,6 +6,7 @@ import { inLanguage } from '../localize'
 import { readQualityBuildInfo } from './build-info'
 import { startQualitySampling } from './metrics-sampler'
 import { readExternalEvidence } from './external-evidence'
+import { combinedCoverage } from './combined-coverage'
 import { acquireQualityRun, reportGates } from './report-model'
 import { runApprovedLinkReadback } from './link-readback'
 import { exportQualityReport } from './export-report'
@@ -170,6 +171,9 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       const advanced=await runAdvancedOracle(seed,controller.signal)
       let nativeLedger = await checkNative(seed)
       if (running.current !== controller) return
+      const isolatedControls=import.meta.env.VITE_KHATA_QA_CENTRE==='true'
+        ? await (await import('./control-runner')).runControlJourneys(controller.signal,seed) : undefined
+      if(running.current!==controller)return
       const diagnostics=await diagnosticReport()
       if(running.current!==controller)return
       const nativeCase='KH-AND-OQE-NATIVE-01'
@@ -192,10 +196,15 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         }
       }
       const history = recordHistory()
-      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
+      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,isolatedControls,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
+      const combined=combinedCoverage(external,result.coverage?.cases??[],isolatedControls?.logical)
       const qualityGates=reportGates(result.coverage?.mappingGate,[...result.results,...advanced],result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
-      setReport(JSON.stringify({ ...evidence, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates }, null, 2))
-      setSummary(result.fixtureStatus === 'PASS'
+      if(isolatedControls && isolatedControls.status!=='PASS'){
+        qualityGates.executionProblems.push('ISOLATED_CONTROLS_'+isolatedControls.status)
+        qualityGates.executionGate='FAIL'
+      }
+      setReport(JSON.stringify({ ...evidence, isolatedControls, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates, combinedCoverage:combined }, null, 2))
+      setSummary(result.fixtureStatus === 'PASS' && (!isolatedControls || isolatedControls.status==='PASS')
         ? l('নমুনা পরীক্ষা পাস। বাস্তব যাচাই বাকি।','नमूना जाँच पास। वास्तविक जाँच बाकी।','Fixture checks passed. Real acceptance is pending.')
         : l('নমুনা পরীক্ষা অসম্পূর্ণ বা ব্যর্থ। রিপোর্ট দেখুন।','नमूना जाँच अधूरी या असफल। रिपोर्ट देखें।','Fixture checks did not pass or were interrupted. See the report.'))
     } catch {
