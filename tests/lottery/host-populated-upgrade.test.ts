@@ -10,7 +10,8 @@ import type { SqlitePort } from '../../src/local-db/sqlite-repository'
 import type { LotteryWorkspace } from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes'
 import { generateFinancialBackupKey, inspectFinancialBackup } from '../../src/sync/financial-backup'
 import type { DeviceLocalSnapshot } from '../../src/demo/store'
-import { summarize } from '../../src/daily-ledger/journal'
+import { summarize, type Command } from '../../src/daily-ledger/journal'
+import { projectBusinessRows } from '../../src/daily-ledger/business-accounts'
 import { partyStatement } from '../../src/customer-view/statement'
 
 const fixture=vi.hoisted(()=>({connect:vi.fn()}))
@@ -76,13 +77,17 @@ it('preserves populated accounting, identity, exact receipt replay, isolation an
   const dailyPath=join(dir,'old.daily')
   const income={version:1,id:'22222222-2222-4222-8222-222222222222',date,note:'',kind:'income',wallet:'cash',amountMinor:'10001'} as const
   const transfer={version:1,id:'33333333-3333-4333-8333-333333333333',date,note:'',kind:'transfer',from:'cash',to:'bank',amountMinor:'2500'} as const
+  const party={version:1,id:'44444444-4444-4444-8444-444444444444',date,note:'',kind:'businessParty',name:'Historical party'} as const
+  const category={version:1,id:'55555555-5555-4555-8555-555555555555',date,note:'',kind:'businessCategory',direction:'receive',name:'Historical category'} as const
+  const collection={version:1,id:'66666666-6666-4666-8666-666666666666',date,note:'',kind:'businessCash',direction:'receive',partyId:party.id,categoryId:category.id,amountMinor:'9876'} as const
   const checkDaily=async()=>{
     const entries=await runtime.readNativeDailyLedger(actor)
-    expect(entries.map(row=>row.command.id)).toEqual([transfer.id,income.id])
-    expect(summarize(entries,date).balance).toEqual({cash:7501n,bank:2500n})
+    expect(entries.map(row=>row.command)).toEqual([collection,category,party,transfer,income])
+    expect(summarize(entries,date).balance).toEqual({cash:17377n,bank:2500n})
+    expect(projectBusinessRows(entries)).toMatchObject([{id:collection.id,name:party.name,category:category.name,minor:9876n}])
     for(const entry of entries)expect(entry.postings.reduce((sum,row)=>sum+BigInt(row.delta),0n)).toBe(0n)
-    expect(new Set(entries.flatMap(entry=>entry.postings.map(row=>row.id))).size).toBe(4)
-    expect(connection.db.prepare('SELECT COUNT(*) AS n FROM personal_ledger_journal_v1 WHERE owner=?').get(actor)).toEqual({n:2})
+    expect(new Set(entries.flatMap(entry=>entry.postings.map(row=>row.id))).size).toBe(6)
+    expect(connection.db.prepare('SELECT COUNT(*) AS n FROM personal_ledger_journal_v1 WHERE owner=?').get(actor)).toEqual({n:5})
   }
   const call=<T>(method:string,payload:Record<string,unknown>)=>runtime.nativeLocalRequest<T>('lottery',method==='getWorkspace'||method==='listOrganizations'?{method,payload}:writeCommand(method,payload))
   const readRows=async (facts:Pick<Facts,'organizationId'|'sellerId'>)=>rowFields((await runtime.readNativeStatementSource(actor,{module:'lottery',company:facts.organizationId,party:facts.sellerId,companyName:'Synthetic old book',partyName:'Synthetic seller'},true)).rows.filter(row=>row.kind!=='opening'))
@@ -123,6 +128,7 @@ it('preserves populated accounting, identity, exact receipt replay, isolation an
       writeFileSync(factsPath,JSON.stringify({organizationId,sellerId,stockistId,payment,rows,sellerStatement,stockistStatement} satisfies Facts),{mode:0o600})
       await runtime.saveNativeDailyLedger(actor,income)
       await runtime.saveNativeDailyLedger(actor,transfer)
+      for(const command of [party,category,collection])await runtime.saveNativeDailyLedger(actor,command)
       await checkDaily()
       const originalKey=generateFinancialBackupKey()
       writeFileSync(dailyPath,await runtime.exportNativeDailyLedgerBackup(actor,originalKey),{mode:0o600})
@@ -213,8 +219,8 @@ it('preserves populated accounting, identity, exact receipt replay, isolation an
     badDaily[badDaily.length-1]^=1
     await expect(runtime.restoreNativeDailyLedgerBackup(actor,badDaily,oldKey)).rejects.toThrow()
     expect(await runtime.readNativeDailyLedger(actor)).toEqual([])
-    expect(await runtime.restoreNativeDailyLedgerBackup(actor,daily,oldKey)).toEqual({inserted:2,alreadyPresent:0})
-    expect(await runtime.restoreNativeDailyLedgerBackup(actor,daily,oldKey)).toEqual({inserted:0,alreadyPresent:2})
+    expect(await runtime.restoreNativeDailyLedgerBackup(actor,daily,oldKey)).toEqual({inserted:5,alreadyPresent:0})
+    expect(await runtime.restoreNativeDailyLedgerBackup(actor,daily,oldKey)).toEqual({inserted:0,alreadyPresent:5})
     const corrupt=oldArchive.slice()
     corrupt[corrupt.length-1]^=1
     await expect(runtime.restoreNativeFinancialBackup(corrupt,actor,oldKey)).rejects.toThrow()
@@ -225,6 +231,33 @@ it('preserves populated accounting, identity, exact receipt replay, isolation an
     expect(await runtime.restoreNativeOfflineIdentity()).toEqual({actorId:actor,displayId:display})
     expect(await readRows(facts)).toEqual(facts.rows)
     await checkDaily()
+    // Forward-only lifecycle commands are exercised on the separate restored
+    // database, NOT the original rollback file. Older clients may not interpret
+    // new command kinds; the original historical journal remains intact.
+    if(phase==='self'||phase==='verify'){
+      const oldEntries=await runtime.readNativeDailyLedger(actor)
+      const metadata=[
+        {version:1,id:crypto.randomUUID(),date,note:'',kind:'businessMasterChange',targetId:party.id,previousId:party.id,action:'rename',name:'Updated party'},
+        {version:1,id:crypto.randomUUID(),date,note:'',kind:'businessMasterChange',targetId:category.id,previousId:category.id,action:'rename',name:'Updated category'},
+      ] as const
+      const retire=[
+        {version:1,id:crypto.randomUUID(),date,note:'',kind:'businessMasterChange',targetId:category.id,previousId:metadata[1].id,action:'retire'},
+        {version:1,id:crypto.randomUUID(),date,note:'',kind:'businessMasterChange',targetId:party.id,previousId:metadata[0].id,action:'retire'},
+      ] as const
+      for(const command of [...metadata,...retire]){
+        expect((await runtime.saveNativeDailyLedger(actor,command as Command)).postings).toEqual([])
+        expect(await runtime.saveNativeDailyLedger(actor,command as Command)).toMatchObject({command,postings:[]})
+      }
+      await expect(runtime.saveNativeDailyLedger(actor,{...collection,id:crypto.randomUUID()})).rejects.toThrow('DAILY_REFERENCE_INVALID')
+      await reopen()
+      expect(await runtime.restoreNativeOfflineIdentity()).toEqual({actorId:actor,displayId:display})
+      const latest=await runtime.readNativeDailyLedger(actor)
+      expect(latest).toHaveLength(9)
+      expect(latest.filter(entry=>oldEntries.some(old=>old.command.id===entry.command.id))).toEqual(oldEntries)
+      expect(summarize(latest,date).balance).toEqual({cash:17377n,bank:2500n})
+      expect(projectBusinessRows(latest)).toMatchObject([{id:collection.id,name:'Updated party',category:'Updated category',minor:9876n}])
+      expect(connection.db.prepare('PRAGMA integrity_check').get()).toEqual({integrity_check:'ok'})
+    }
     const restored=await call<LotteryWorkspace>('getWorkspace',{organizationId:facts.organizationId})
     expect(partyStatement(restored,facts.sellerId,date,date)).toEqual(facts.sellerStatement)
     expect(partyStatement(restored,facts.stockistId,date,date)).toEqual(facts.stockistStatement)

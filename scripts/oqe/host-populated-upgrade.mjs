@@ -34,7 +34,7 @@ try {
     phases.push(phase)
   }
   if(git('status','--porcelain')||git('rev-parse','HEAD^{tree}')!==tree)throw Error('HOST_UPGRADE_SOURCE_CHANGED')
-  console.log(JSON.stringify({status:'PASS',scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',baseline,baselineTree,candidate,tree,phases,isolatedSynthetic:true,rollbackSourceReadback:true,signedAndroid:'NOT_VERIFIED'}))
+  console.log(JSON.stringify({status:'PASS',scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',baseline,baselineTree,candidate,tree,phases,isolatedSynthetic:true,rollbackSourceReadback:true,businessLegacyReadback:true,businessLifecycleIsolatedRestore:true,signedAndroid:'NOT_VERIFIED'}))
 } finally{
   if(created)git('worktree','remove','--force',old)
   rmSync(dir,{recursive:true,force:true})

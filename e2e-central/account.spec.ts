@@ -1007,7 +1007,13 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
         {id:'da915555-3457-4cb6-b362-df8dbee4bf95',name:'Fixture produce',parentId:categoryId,revision:1,retired:false},
     ];
     let loseNextReceipt = false;
+    let holdNextMaster: Promise<void> | undefined;
     return { before, records, writes, personId, categories, categoryWrites,
+        holdNextMasterChange() {
+            let release!: () => void;
+            holdNextMaster = new Promise<void>(resolve => { release = resolve; });
+            return release;
+        },
         loseNextBusinessReceipt() { loseNextReceipt = true; },
         dropReceipt(input: Record<string, unknown>) {
             const next = input.action === 'savePartyCorrection' ? input.replacement : input.command;
@@ -1073,7 +1079,13 @@ function dailyFixture(businessAccounts=false, atomicBillCorrection=false, atomic
             return append(input.replacement as Command,true);
         }
         expect(input.action).toBe('save');
-        return append(input.command as Command);
+        const next = input.command as Command;
+        if (next.kind === 'businessMasterChange' && holdNextMaster) {
+            const held = holdNextMaster;
+            holdNextMaster = undefined;
+            return held.then(()=>append(next));
+        }
+        return append(next);
     }};
 }
 async function openDailyShell(page:Page,business=false,instant='2026-12-08T06:30:00Z',
@@ -3225,7 +3237,19 @@ test('Daily Ledger Business stable master rename and retirement preserve the pos
     await form.getByRole('button',{name:'Retire · Renamed party',exact:true}).click();
     await form.getByRole('button',{name:'Cancel',exact:true}).click();
     await form.getByRole('button',{name:'Retire · Renamed party',exact:true}).click();
-    await form.getByRole('button',{name:'Retire',exact:true}).click();
+    const release = daily.holdNextMasterChange();
+    // The option list is hidden while a party is selected, so absence of its
+    // button before the asynchronous write proves nothing. Await the exact
+    // committed receipt, then verify the acknowledged selection and open list.
+    try {
+        await form.getByRole('button',{name:'Retire',exact:true}).click();
+        await expect(form.getByRole('button',{name:'Save receipt',exact:true})).toBeDisabled();
+        await expect(form.getByLabel('Received from')).toHaveValue('Renamed party');
+        expect(daily.writes.filter(row=>row.kind==='businessMasterChange')).toHaveLength(3);
+    } finally { release(); }
+    await expect.poll(()=>daily.writes.filter(row=>row.kind==='businessMasterChange')).toHaveLength(4);
+    await expect(form.getByLabel('Received from')).toHaveValue('');
+    await expect(form.getByRole('button',{name:'Search by name',exact:true})).toHaveAttribute('aria-expanded','true');
     await expect(form.getByRole('button',{name:'Renamed party',exact:true})).toHaveCount(0);
     expect(daily.writes.filter(row=>row.kind==='businessCash')).toEqual([posted]);
     const metadata=daily.writes.filter(row=>row.kind==='businessMasterChange');

@@ -20,11 +20,11 @@ test('missing history cannot count as a tested legacy format',()=>{
 test('missing rollback, duplicate baseline, stale tree and inflated hardware claims fail closed',()=>{
   const rows=[play32,cp28,play28].map(baseline=>({baseline,baselineTree:tree(baseline),candidate:cp28,tree:tree(cp28),
     scope:'HOST_SQLITE_SOFTWARE_AES_SOURCE_UPGRADE',status:'PASS',phases:['seed','verify','rollback'],
-    rollbackSourceReadback:true,signedAndroid:'NOT_VERIFIED',isolatedSynthetic:true}))
+    rollbackSourceReadback:true,businessLegacyReadback:true,businessLifecycleIsolatedRestore:true,signedAndroid:'NOT_VERIFIED',isolatedSynthetic:true}))
   const check=data=>checkJourneys(data,cp28,rows[0].tree)
   check(rows)
   for(const delta of [{phases:['seed','verify']},{tree:'stale'},{status:'SKIP'},{signedAndroid:'PASS'},
-    {rollbackSourceReadback:false},{baselineTree:''},{candidate:'wrong'},{isolatedSynthetic:false}]){
+    {rollbackSourceReadback:false},{businessLegacyReadback:false},{businessLifecycleIsolatedRestore:false},{baselineTree:''},{candidate:'wrong'},{isolatedSynthetic:false}]){
     for(const target of rows)assert.throws(()=>check(rows.map(row=>row===target?{...row,...delta}:row)))
   }
   assert.throws(()=>check([]))
@@ -118,4 +118,16 @@ test('CP35 exact native transition requires receipt AND day-correction evidence,
  const working={...receipt,receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'}
  assert.throws(()=>checkNativeReview(working,rows,process.cwd()),/atomic day correction scope/)
  assert.throws(()=>checkNativeReview({...working,dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+})
+
+test('Business persistence transition is exact-blob only and needs dedicated receipt scope',()=>{
+ const path='src/daily-ledger/journal.ts',before='213bc23aab49be48aab7b1cc9c8f7964cb6ffb4a',after='ca1ee739b8f34bc21bc5091e194723631f1067d6'
+ const rows=[{path,before,after}]
+ assert.deepEqual(review([path],()=>[before,after]),rows)
+ assert.throws(()=>review([path],()=>[before,'0'.repeat(40)]),/Persistence change/)
+ assert.throws(()=>review([path],()=>['0'.repeat(40),after]),/Persistence change/)
+ assert.throws(()=>review(['src/daily-ledger/repository.ts'],()=>[before,after]),/Persistence change/)
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Business lifecycle evidence/)
+ assert.throws(()=>checkNativeReview({...receipt,businessLifecycleScope:'HOST_DAILY_LEDGER_BUSINESS_LIFECYCLE_LEGACY_READBACK'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
 })

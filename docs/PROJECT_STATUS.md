@@ -3027,3 +3027,6 @@ Reconciled three inherited stale static OMAIR control associations against authe
 
 ### CP38-W (25 Dec 2026 IST)
 Corrected ten genuine DEV-only HTML fixture entrypoint declarations and added executable registry linkage guard; Knip exit 0, no runtime or gate weakening. All 1044 control test links remain intact; physical Android acceptance and remote certification remain pending. No push.
+
+### CP39 (25 Dec 2026 IST)
+CI correction: exact historical Business lifecycle blob evidence and expanded existing populated upgrade fixture; deterministic delayed final metadata receipt browser assertion. See docs/CP39_CI_CORRECTION.md. No runtime change.
