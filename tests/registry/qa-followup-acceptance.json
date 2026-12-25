@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "baseline": {
+    "source": "85af5761a7e516ad6dafaa6666706945527e2dd2",
+    "code": 13,
+    "total": 226,
+    "pass": 183,
+    "fail": 0,
+    "blocked": 1,
+    "incomplete": 1,
+    "notRun": 41
+  },
+  "cases": [
+    {
+      "id": "KH-AND-001",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-002",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-003",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-004",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-SELLER-FINAL-001",
+      "route": "APPROVED_LINK_AND_LEDGER",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-PDF-001",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-005",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AUTH-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-COMP-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-MAST-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-BILL-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-LEDG-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-INV-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-PROD-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-LOT-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-EXP-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-REP-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-OFF-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-SYNC-001",
+      "route": "INTENTIONALLY_DISABLED_SYNC",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-BAK-001",
+      "route": "REAL_BACKUP_CONSENT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-UI-001",
+      "route": "REAL_DEVICE_UI_PERFORMANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-VIS-001",
+      "route": "REAL_DEVICE_UI_PERFORMANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-BROW-001",
+      "route": "CROSS_BROWSER_ENGINES",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-PERF-001",
+      "route": "REAL_DEVICE_UI_PERFORMANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-SEC-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LIVE-001",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-DAILY-001",
+      "route": "REAL_DEVICE_UI_PERFORMANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-DAILY-002",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LOT-002",
+      "route": "APPROVED_LINK_AND_LEDGER",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LOT-003",
+      "route": "REAL_DEVICE_UI_PERFORMANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LOT-004",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-DUAL-QA-001",
+      "route": "APPROVED_LINK_AND_LEDGER",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-FULL-QA-001",
+      "route": "APPROVED_LINK_AND_LEDGER",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-FIXTURE-HISTORY-01",
+      "route": "DESTRUCTIVE_HISTORY_ACCEPTANCE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LEGACY-SELLER-RECOVERY-01",
+      "route": "APPROVED_LINK_AND_LEDGER",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-OQE-NATIVE-01",
+      "route": "HISTORICAL_UNRECOVERABLE_RECEIPT",
+      "previous": "INCOMPLETE"
+    },
+    {
+      "id": "KH-AND-OQE-LINK-READ-01",
+      "route": "QA_SESSION_READBACK_LOCAL_FIX",
+      "previous": "BLOCKED"
+    },
+    {
+      "id": "KH-AND-SELLER-RECEIPT-RECOVERY-CP32",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-001",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-FAKE-01",
+      "route": "EXISTING_MAIN_ORDINARY_EMULATOR_RECEIPT",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-PLAY-UPDATE-LIVE-01",
+      "route": "ORDINARY_PLAY_DEVICE",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-LOTTERY-OWNER-DAY-CP35",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    },
+    {
+      "id": "KH-AND-DL-BIZ-MASTER-LIFECYCLE",
+      "route": "ISOLATED_AUTHENTICATED_ANDROID",
+      "previous": "NOT_RUN"
+    }
+  ]
+}

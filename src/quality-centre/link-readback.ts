@@ -1,3 +1,5 @@
+import type { Link } from '../customer-view/relay/model'
+import type { inspectLinkCache } from './link-cache-evidence'
 import type { RelayPhase } from '../accounting/api'
 import { isAcceptedQaLink } from '../customer-view/relay/qa-binding'
 import { classifyQaLookupFailure, qaLookupHttpEvidence } from '../customer-view/useMasterPartyLink'
@@ -13,24 +15,53 @@ function failureEvidence(error: unknown, aborted: boolean) {
   return {status: 'FAIL', reason: classifyQaLookupFailure(error)}
 }
 
-export async function inspectApprovedLink(actor:string|null, read:(actor:string,control:{signal:AbortSignal;phase:(phase:RelayPhase)=>void})=>Promise<unknown>, signal:AbortSignal, currentActor?:()=>string|null) {
+export async function inspectApprovedLink(actor:string|null, read:(actor:string,control:{signal:AbortSignal;phase:(phase:RelayPhase)=>void})=>Promise<unknown>, signal:AbortSignal, currentActor?:()=>string|null,readLocal?:(link:Link,signal:AbortSignal)=>ReturnType<typeof inspectLinkCache>) {
   if(!actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'VERIFIED_TEST_SESSION_REQUIRED'}
   if(signal.aborted)return {id:'KH-AND-OQE-LINK-READ-01',status:'INCOMPLETE',reason:'CANCELLED'}
   const started=performance.now()
   const owned = new AbortController()
   const stages:{phase:RelayPhase;elapsedMs:number}[]=[]
-  const phase=(value:RelayPhase)=>{if(!owned.signal.aborted&&stages.length<16)stages.push({phase:value,elapsedMs:Math.round(performance.now()-started)})}
   let timer:ReturnType<typeof setTimeout>|undefined
   let listener:(()=>void)|undefined
+  let rejectTimeout:((error:Error)=>void)|undefined
+  let deadlinePhase:'initial'|'session'|'relay'='initial'
+  // A cold central identity service can start after the original 20s total
+  // deadline. Give session restoration one bounded startup budget; keep the
+  // original 20s bound for actual relay reads. Neither phase retries or
+  // bypasses verification, and repeated phase notifications cannot extend it.
+  const arm=(ms:number)=>{
+    if(timer)clearTimeout(timer)
+    timer=setTimeout(()=>{rejectTimeout?.(new Error('QA_LINK_READ_TIMEOUT'));owned.abort()},ms)
+  }
+  const phase=(value:RelayPhase)=>{
+    if(owned.signal.aborted)return
+    if(stages.length<16)stages.push({phase:value,elapsedMs:Math.round(performance.now()-started)})
+    if(value==='session'&&deadlinePhase==='initial'){
+      deadlinePhase='session'
+      arm(Math.max(0,45000-(performance.now()-started)))
+    }else if(value==='session-ready'&&deadlinePhase==='session'){
+      deadlinePhase='relay'
+      arm(Math.min(20000,Math.max(0,65000-(performance.now()-started))))
+    }
+  }
   try{
-    const timeout=new Promise<never>((_,reject)=>{timer=setTimeout(()=>{reject(new Error('QA_LINK_READ_TIMEOUT'));owned.abort()},20000);listener=()=>{reject(new Error('QA_LINK_READ_CANCELLED'));owned.abort()};signal.addEventListener('abort',listener,{once:true})})
+    const timeout=new Promise<never>((_,reject)=>{rejectTimeout=reject;arm(20000);listener=()=>{reject(new Error('QA_LINK_READ_CANCELLED'));owned.abort()};signal.addEventListener('abort',listener,{once:true})})
     // Only discovery, no invoke/publish/pull/resync/ack and no raw IDs in the report.
     const rows=await Promise.race([read(actor,{signal:owned.signal,phase}),timeout])
     if(currentActor&&currentActor()!==actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'ACTOR_CHANGED',stages}
     if(!Array.isArray(rows)||rows.length!==1||!isAcceptedQaLink(rows[0]))return {id:'KH-AND-OQE-LINK-READ-01',status:'FAIL',reason:'APPROVED_LINK_RESPONSE_INVALID',stages}
+    let localEvidence:Awaited<ReturnType<typeof inspectLinkCache>>|undefined
+    if(readLocal){
+      // Only a bounded, read-only cache/source check after successful discovery.
+      // The raw approved link remains internal; report contains no identifiers.
+      arm(8000)
+      try{localEvidence=await Promise.race([readLocal(rows[0],owned.signal),timeout])}
+      catch{localEvidence={scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:signal.aborted?'INCOMPLETE':'BLOCKED',reason:signal.aborted?'CANCELLED':'LOCAL_READBACK_UNAVAILABLE'}}
+      if(currentActor&&currentActor()!==actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'ACTOR_CHANGED',stages}
+    }
     const {outgoing,revision,acknowledged,resync}=rows[0]
     return {id:'KH-AND-OQE-LINK-READ-01',status:'PASS',scope:'APPROVED_LINK_DISCOVERY_ONLY',accepted:true,matchedLinks:1,outgoing,revision,acknowledged,resync,
-      delivery:deliveryEvidence(revision,acknowledged),
+      delivery:deliveryEvidence(revision,acknowledged),...(localEvidence?{localEvidence}:{}),
       durationMs:Math.round(performance.now()-started),stages}
   }catch(error){
     return {id:'KH-AND-OQE-LINK-READ-01',...failureEvidence(error,signal.aborted),
@@ -44,7 +75,16 @@ export async function runApprovedLinkReadback(signal:AbortSignal){
   if(import.meta.env.VITE_KHATA_QA_CENTRE!=='true')return {id:'KH-AND-OQE-LINK-READ-01',status:'NOT_RUN',reason:'QA_BUILD_REQUIRED'}
   const {readQualityBuildInfo}=await import('./build-info')
   if(!await readQualityBuildInfo())return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'}
-  const {nativeLocalActor}=await import('../native-local/runtime')
+  const {nativeLocalActor,readNativeStatementSource}=await import('../native-local/runtime')
+  const {readRelayCache}=await import('../customer-view/relay/storage')
+  const {inspectLinkCache}=await import('./link-cache-evidence')
   const {requestStatementRelay}=await import('../accounting/api')
-  return inspectApprovedLink(nativeLocalActor(),(actor,control)=>requestStatementRelay(actor,{action:'list'},control),signal,nativeLocalActor)
+  const actor=nativeLocalActor()
+  return inspectApprovedLink(actor,(participant,control)=>requestStatementRelay(participant,{action:'list'},control),signal,nativeLocalActor,
+    async(link,owned)=>{
+      if(!actor||owned.aborted||nativeLocalActor()!==actor)return {scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:'BLOCKED',reason:'ACTOR_CHANGED'}
+      const cache=await readRelayCache(actor)
+      if(owned.aborted||nativeLocalActor()!==actor)return {scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:'INCOMPLETE',reason:'CANCELLED_OR_ACTOR_CHANGED'}
+      return inspectLinkCache(link,cache,(scope,rich)=>readNativeStatementSource(actor,scope,rich),owned)
+    })
 }

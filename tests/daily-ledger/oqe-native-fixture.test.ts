@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect,it } from 'vitest'
-import type { SqlitePort } from '../../src/local-db/sqlite-repository'
+import { ensureLocalSchema, type SqlitePort } from '../../src/local-db/sqlite-repository'
 import { exerciseLedgerQuality } from '../../src/quality-centre/native-ledger-quality'
 
 it('runs the actual repository on two isolated file-backed SQLite books and rejects altered retained history',async()=>{
@@ -14,12 +14,14 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     handles.get(slot)?.close()
     const sql=new DatabaseSync(join(dir,slot+'.db'),{enableForeignKeyConstraints:true})
     handles.set(slot,sql)
-    return {
+    const port:SqlitePort={
       async run(statement,params=[]){return {changes:Number(sql.prepare(statement).run(...params).changes)}},
       async get<T extends object>(statement:string,params:Parameters<SqlitePort['get']>[1]=[]){return sql.prepare(statement).get(...params) as T|undefined},
       async all<T extends object>(statement:string,params:Parameters<SqlitePort['all']>[1]=[]){return sql.prepare(statement).all(...params) as T[]},
       async transaction(action){sql.exec('BEGIN');try{const value=await action();sql.exec('COMMIT');return value}catch(error){sql.exec('ROLLBACK');throw error}},
     }
+    await ensureLocalSchema(port)
+    return port
   }
   const codec={
     async seal(plaintext:string,aad:string){return new TextEncoder().encode(JSON.stringify([aad,plaintext]))},
@@ -27,6 +29,7 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
   }
   try {
     const first=await exerciseLedgerQuality(open,codec,123,()=>{})
+    expect(first.repositoryFixtures).toMatchObject({status:"PASS",results:{khata:{checks:{closing:"12000"}},lottery:{checks:{sales:1,payments:1}},business:{checks:{restored:12,cash:"0"}}}})
     expect(first.backupChecks.map(row=>row.id)).toEqual(['code-roundtrip','verified-preview','foreign-denied','preview-no-write','invalid-file-no-write','invalid-key-no-write','cancel-no-write','restore-and-retry'])
     expect(first.backupChecks.every(row=>row.expected===row.actual)).toBe(true)
     expect(first).toMatchObject({status:'PASS',scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',retainedRuns:1,verifiedPriorRuns:0})
@@ -45,6 +48,19 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     const recovered=await exerciseLedgerQuality(open,codec,128,()=>{})
     expect(recovered).toMatchObject({status:'INCOMPLETE',currentRun:'PASS',quarantinedRuns:2,verifiedQuarantineContent:1})
     expect(recovered.quarantineEvidence).toContainEqual(expect.objectContaining({seed:127,disposition:'COMPLETE_CONTENT_VERIFIED',sourceRows:5,restoreRows:5,historicalExecution:'INCOMPLETE'}))
+    const damaged={
+      ...codec,
+      async unseal(value:Uint8Array,aad:string){
+        const body=await codec.unseal(value,aad)
+        return aad.includes(':qa-lottery:')?body+' ':body
+      },
+    }
+    const rejected=await exerciseLedgerQuality(open,damaged,129,()=>{})
+    expect(rejected).toMatchObject({status:'FAIL',currentRun:'FAIL',repositoryFixtures:{
+      scope:'SYNTHETIC_REPOSITORY_ONLY',authenticatedUi:'NOT_VERIFIED',status:'FAIL',failed:'lottery',
+      results:{khata:{status:'PASS'}},
+    }})
+    expect(rejected.repositoryFixtures.results).not.toHaveProperty('business')
     const restore=await open('restore')
     await restore.run('DELETE FROM personal_ledger_outbox_v1 WHERE owner=?',[first.owner])
     await restore.run('DELETE FROM personal_ledger_journal_v1 WHERE owner=?',[first.owner])

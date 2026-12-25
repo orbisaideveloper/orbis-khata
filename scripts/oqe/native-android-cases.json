@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "route": "ISOLATED_AUTHENTICATED_ANDROID",
+  "receipt": "nativeLedger.repositoryFixtures.results",
+  "required": "Separate approved authenticated Android evidence for each complete flow. Keep original V13 verdicts. Repository checks do not satisfy UI gates.",
+  "cases": [
+    {
+      "id": "KH-AND-005",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Per-module first launch, existing company or setup, any module, accessible Help replay switch, IME, font scaling and orientation"
+    },
+    {
+      "id": "KH-AUTH-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Reviewer test account sign-in, sign-out, recover and cold start"
+    },
+    {
+      "id": "KH-COMP-001",
+      "fixture": "khata: empty foreign company queue only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Create, switch, reopen and company isolation"
+    },
+    {
+      "id": "KH-MAST-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Party and Item create, edit, validation, delete confirmation"
+    },
+    {
+      "id": "KH-BILL-001",
+      "fixture": "khata: synthetic linked vouchers, queue retry and reconciliation only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Create unpaid sale, payment, edit and ledger reconciliation"
+    },
+    {
+      "id": "KH-LEDG-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Opening balance, dates, carry-forward, correction"
+    },
+    {
+      "id": "KH-INV-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Stock transfer, negative stock rejection, cost"
+    },
+    {
+      "id": "KH-PROD-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Toggle, input, output, stock and costing"
+    },
+    {
+      "id": "KH-LOT-001",
+      "fixture": "lottery: purchase, seller bill, split payment and workspace reopen",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Daily reserve, seller entries, payment, re-open; confirm owner day statement receipt rows, nonzero splits, no visible FY identifiers, and back/focus on device"
+    },
+    {
+      "id": "KH-EXP-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Create, edit, settle, monthly reporting"
+    },
+    {
+      "id": "KH-REP-001",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Daily/monthly and export checks"
+    },
+    {
+      "id": "KH-OFF-001",
+      "fixture": "nativeLedger: local save and connection reopen only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Airplane mode entry, app relaunch and recovery"
+    },
+    {
+      "id": "KH-SEC-001",
+      "fixture": "khata: foreign actor and company queue reads only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Tenant isolation, expired session and deep link checks"
+    },
+    {
+      "id": "KH-AND-LIVE-001",
+      "fixture": "khata: 20000 - 8000 = 12000 paise from fixture vouchers only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Real reviewer login → verified identity → ORBIS Automation Test company → synthetic Party/Item → INR 200 sale → INR 80 receipt → INR 120 receivable"
+    },
+    {
+      "id": "KH-AND-DAILY-002",
+      "fixture": "nativeLedger: receive, pay, reversal, restore. business: zero correction",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Installed debug or separately authorized signed build: receive and pay offline, open draft then system Back, language/font and physical IME, edit to zero, confirm deletion, restart, encrypted backup restore on isolated test-only profile."
+    },
+    {
+      "id": "KH-AND-LOT-004",
+      "fixture": "lottery: 2000 cash and 3000 bank, one payment on reopen only",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Physical Android portrait and landscape, compact and enlarged system fonts, accessible Total amount in English/Bengali/Hindi; Cash/Bank, PWD/total and Date/Receive align without clipping. In a synthetic account, check large rupee totals, a split payment and exact restored balance without duplicate posting."
+    },
+    {
+      "id": "KH-AND-SELLER-RECEIPT-RECOVERY-CP32",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "In-place upgrade synthetic legacy invoice with failed receipt, exact previous saved records auto acknowledged without replay; reopen before Save and after failed or uncertain Save; exact recovered bill and receipt only on deliberate Save, same operation identity and no duplicate. Inspect actual device SQLCipher working copy and ledger, no forced clear or uninstall."
+    },
+    {
+      "id": "KH-AND-LOTTERY-OWNER-DAY-CP35",
+      "fixture": null,
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Select historical date, full Grid read-only; edit and save exact existing bill/payment, zero payment audited cancellation, Back warning, checked later balances and stock, Customer View remains read-only and period unchanged; verify restart and SQLCipher, Bengali/Hindi/English fonts, portrait and landscape."
+    },
+    {
+      "id": "KH-AND-DL-BIZ-MASTER-LIFECYCLE",
+      "fixture": "business: three master revisions, retirements, correction, restore and retry",
+      "physicalStatus": "NOT_RUN",
+      "requiredFlow": "Rename and retire selected party/category/subcategory without changing IDs, existing cash/history; reopen, correction of retired original reference; encrypted backup and restore. Existing local tests and browser assertions are not physical Android proof."
+    }
+  ]
+}

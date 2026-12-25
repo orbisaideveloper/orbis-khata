@@ -1,3 +1,4 @@
+import { exerciseBooks } from './native-books'
 import { recoveryKeyBytes } from '../sync/account-recovery'
 import { openDailyLedger } from '../daily-ledger/repository'
 import { summarize, type Command, type Entry } from '../daily-ledger/journal'
@@ -180,7 +181,9 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   let status: 'FAIL'|'INCOMPLETE'|'PASS'='PASS'
   if(quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID'))status='FAIL'
   else if(quarantinedRuns)status='INCOMPLETE'
-  return {status,backupChecks,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
+  const books=await exerciseBooks(open,codec,guard)
+  if(books.status==='FAIL')status='FAIL'
+  return {status,repositoryFixtures:{schema:1,scope:'SYNTHETIC_REPOSITORY_ONLY',authenticatedUi:'NOT_VERIFIED',...books},backupChecks,currentRun:books.status, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
       {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}

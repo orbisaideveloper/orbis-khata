@@ -1,19 +1,18 @@
 {
   "schema": 1,
-  "base": "eced20a30017a37740df107c8bb23c669f4cb754",
+  "base": "85af5761a7e516ad6dafaa6666706945527e2dd2",
   "reviewedObjects": {
-    ".github/workflows/android-khata-single-link-test.yml": "100644:6bf07124ca8407c8d3bb9640d953a4923b3e797c",
-    "docs/CP44_ANDROID_EXECUTION.md": "100644:871ce2ea639f68b94ad4feadd801a4d9663af70d",
-    "scripts/oqe/run-full-web-db.sh": "100644:d3cf771f6d2e4b5072074df8a4bf13778ac4c474",
-    "scripts/oqe/verify-browser-locale.mjs": "100644:25b4884d6e4cf484e192bed69751379f5605af35",
+    "docs/CP45_ANDROID_REMAINING_ACCEPTANCE.md": "100644:b8aee11d45046908160adea0cf4e884492e9256a",
+    "scripts/web-e2e/change-evidence.json": "100644:af6b1d3b7d7f30c6ffc99d543705ca2517a72c45",
+    "src/quality-centre/link-readback.test.ts": "100644:5f6875ee039f4acaa5d94ca99d778eb66998f5b8",
+    "src/quality-centre/link-readback.ts": "100644:06546338511b8213ae6e15563538c2b8bc3536f8",
     "docs/architecture/change-intent.json": "SELF-DECLARATION"
   },
   "groups": [
     {
       "features": [
-        "KB-SALE",
-        "BK-KHATA-LOT",
-        "OFFLINE-ANDROID"
+        "OFFLINE-ANDROID",
+        "BK-KHATA-LOT"
       ],
       "controls": [],
       "views": [
@@ -22,32 +21,32 @@
         "B08"
       ],
       "tests": [
-        "scripts/oqe/verify-browser-locale.mjs",
-        "central-bill-share-01",
-        "central-customer-lottery-01",
-        "central-invoice-row-controls-01",
-        "scripts/oqe/full-coverage-receipt.test.mjs"
+        "src/quality-centre/link-readback.test.ts",
+        "src/auth/client.test.ts",
+        "src/auth/customer-session.test.ts",
+        "src/accounting/api-boundaries.test.ts",
+        "central-oqe-panel-01"
       ],
       "evidence": [
-        "docs/CP44_ANDROID_EXECUTION.md",
-        "scripts/oqe/run-full-web-db.sh"
+        "docs/CP45_ANDROID_REMAINING_ACCEPTANCE.md",
+        "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Sterile CI runner stripped UTF-8 locale; Bengali invoice and customer statement downloads were renamed download in both profiles.",
-      "intent": "Pin a deterministic UTF-8 character locale while preserving sterile test environment.",
-      "behavior": "Fail early on non-UTF-8 or actual filename/byte mismatch, run all existing registered full browser and DB assertions unchanged.",
-      "contract": "Test-only CI environment, same source and SHA evidence with no bypass; V13 and signed V12 baseline retained.",
+      "problem": "V13 session read timeout before relay request during Admin cold initialization.",
+      "intent": "QA-only bounded cold session and separate relay deadline; preserve scope and actor checks.",
+      "behavior": "Allow one 45s session phase, keep original 20s relay, absolute 65s; no retry or late network call.",
+      "contract": "Existing report, owner data, package scope and release gate remain unchanged.",
       "persistence": "Unchanged.",
-      "verification": "Reproduce exact POSIX filename issue; verify actual Chromium ASCII/Bengali/Hindi names and bytes, existing PDF browser scenarios and full registered CI remain mandatory.",
-      "reviewNotes": "Real Chromium local version 141; hosted locked version 153 will independently certify. No printed production credentials or data.",
-      "scopeReason": "No production UI or accounting code modification, just Test runner.",
-      "testReason": "Actual browser preflight directly covers bug; existing bill/customer PDF assertions must remain passing.",
+      "verification": "Reproduce delayed session and bounded timeout/cancel; existing session/security and panel tests; live device confirmation remains separate.",
+      "reviewNotes": "Prior ordinary emulator evidence referenced separately; V13 report counts unchanged.",
+      "scopeReason": "QA readback scope only.",
+      "testReason": "Deterministic cold startup and phase bounds with existing API guard tests.",
       "syncV2": "NONE",
-      "syncReason": "No sync or persistence changes.",
+      "syncReason": "No live write or Sync V2 activation.",
       "paths": [
-        ".github/workflows/android-khata-single-link-test.yml",
-        "docs/CP44_ANDROID_EXECUTION.md",
-        "scripts/oqe/run-full-web-db.sh",
-        "scripts/oqe/verify-browser-locale.mjs",
+        "docs/CP45_ANDROID_REMAINING_ACCEPTANCE.md",
+        "scripts/web-e2e/change-evidence.json",
+        "src/quality-centre/link-readback.test.ts",
+        "src/quality-centre/link-readback.ts",
         "docs/architecture/change-intent.json"
       ]
     }

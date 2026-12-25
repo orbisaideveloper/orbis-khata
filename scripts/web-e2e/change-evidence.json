@@ -556,7 +556,7 @@
         "src/quality-centre/control-runner.test.ts",
         "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
-      "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor’s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
+      "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor\u2019s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
       "syncImpact": "NONE",
       "syncReason": "Test-only instrumentation and evidence declaration; no application, transaction, database or synchronization changes."
     },
@@ -822,7 +822,7 @@
     },
     "src/native-local/auto-drive-backup.ts": {
       "blob": "6b147b5c0499a3603285bdd1892c1f124033f6f8",
-      "behavior": "Separate displayed preference from storage consent; don’t infer consent from historical receipts",
+      "behavior": "Separate displayed preference from storage consent; don\u2019t infer consent from historical receipts",
       "scenarios": [],
       "tests": [
         "src/native-local/auto-drive-backup.test.tsx",
@@ -2154,7 +2154,7 @@
       "blob": "d003245958d308167fcbd833a9a5f796d3a2e5d3"
     },
     "src/lottery-results/ticket-result-dialog.css": {
-      "behavior": "Responsive centered dialog and backdrop isolated from other dialogs. The subtle prize row uses the ticket number’s weight and size for the tier; the amount remains body-size but is semibold, and only the win heading is dark green, and narrow widths wrap without overflow.",
+      "behavior": "Responsive centered dialog and backdrop isolated from other dialogs. The subtle prize row uses the ticket number\u2019s weight and size for the tier; the amount remains body-size but is semibold, and only the win heading is dark green, and narrow widths wrap without overflow.",
       "scenarios": [
         "central-lottery-results-01"
       ],
@@ -2743,7 +2743,7 @@
     },
     "src/customer-view/recent-lottery-statement.css": {
       "blob": "d74e1b62febe49508a7dcb02eef968463d44fe11",
-      "behavior": "Fit Customer View’s five statement columns and exact one-line amounts within a narrow phone without changing ledger math, PDF, owner ledger, or day details.",
+      "behavior": "Fit Customer View\u2019s five statement columns and exact one-line amounts within a narrow phone without changing ledger math, PDF, owner ledger, or day details.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
@@ -3282,25 +3282,17 @@
       "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "7dd0a7d6656ed9742506812bee7910fd01d6c1e4",
-      "behavior": "Run all executable oracles; retain historical receipts; cancellation must abort the real fixture runner without recording a successful fixture receipt. Both browser scenarios cover the panel controls on promotion from Main. Report 30 exact physical control gaps separately from eight immutable repository assertions. CP44: Export a separate combined coverage report aligned with exact browser/database receipts and device verdicts; never promote a host result to physical Android. Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts.",
+      "blob": "6170cf00fc5cc714fa0bcb22797839cda4fa6011",
+      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
       "scenarios": [
         "central-oqe-panel-01",
         "central-oqe-cancel-01"
       ],
       "tests": [
-        "src/quality-centre/advanced-oracle.test.ts",
-        "src/quality-centre/fixture-history.test.ts",
-        "src/quality-centre/QualityCentreEntry.test.tsx",
-        "src/daily-ledger/AndroidLedgerDrive.test.tsx",
-        "src/daily-ledger/AndroidLedgerLocalBackup.test.tsx",
-        "src/native-local/CompanySyncPreview.test.tsx",
-        "src/native-local/DriveBackupPanel.test.tsx",
-        "src/quality-centre/combined-coverage.test.ts",
-        "src/quality-centre/control-runner.test.ts"
+        "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
     },
     "src/quality-centre/build-info.ts": {
       "blob": "659e2049ab89833cc36ee6aa4ee2676b55beccf5",
@@ -3529,8 +3521,21 @@
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
+    "src/quality-centre/native-books.ts": {
+      "blob": "72321b2082afa7e5becf4daf444e3ce3c758e77f",
+      "behavior": "QA only. Check sealed voucher retry and 12000 paise closing, split Lottery workspace readback, retired Daily masters and twelve-row restore. Altered Lottery digest stops subsequent work.",
+      "scenarios": [
+        "DB-OQE-DURABLE-01",
+        "central-oqe-panel-01"
+      ],
+      "tests": [
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
+    },
     "src/quality-centre/native-ledger-quality.ts": {
-      "blob": "f2fea9f6be851c8c8273495464e95aac4cf9f3b1",
+      "blob": "ebe25d0624479d1fbdea667defb4a05242e5c198",
       "behavior": "Read-only forensic checks of quarantined data in both QA files and authenticated backup proof, no historic digest changes. Verify archive metadata, denied and cancelled writes, and retry within isolated QA books.",
       "scenarios": [
         "DB-OQE-DURABLE-01",
@@ -3613,18 +3618,18 @@
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
     },
     "src/quality-centre/link-readback.ts": {
-      "blob": "e8b0768ef748a16777b073ade37e9c79d7a5fe27",
-      "behavior": "Twenty-second deadline unchanged; owned read is cancelled and fixed stages are recorded, no late dispatch.",
+      "blob": "eaf559189bf69cba9702190688c09f7198483a39",
+      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
       "scenarios": [
-        "central-oqe-panel-01"
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
       ],
       "tests": [
         "src/quality-centre/link-readback.test.ts",
-        "src/accounting/api-boundaries.test.ts"
+        "src/quality-centre/link-cache-evidence.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
-      "reuse": "Readback tests check abort, timeout, actor change, revision and ACK evidence without delivery certification."
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
     },
     "src/quality-centre/export-report.ts": {
       "blob": "96521f429aa1ff9b0bd783fe3d3400df53578751",
@@ -3958,6 +3963,46 @@
       "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
       "blob": "61338b15a3a4d57a46ae174cac26dff8a881f911",
       "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
+    },
+    "src/quality-centre/link-cache-evidence.ts": {
+      "blob": "5f5e98e084d363d73523c76133856cecafe665d7",
+      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/link-cache-evidence.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
+    },
+    "src/quality-centre/link-followup.ts": {
+      "blob": "5766e3ae6f2bea5060038093d52ef415fe2cc1af",
+      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/link-followup.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
+    },
+    "src/quality-centre/followup-evidence.ts": {
+      "blob": "3d04723924f3e042b7b6a042fbcb4215732b51da",
+      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
+      "scenarios": [
+        "central-oqe-panel-01",
+        "central-oqe-cancel-01"
+      ],
+      "tests": [
+        "src/quality-centre/followup-evidence.test.ts",
+        "src/quality-centre/QualityCentreEntry.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
     }
   }
 }

@@ -7,6 +7,7 @@ import { readQualityBuildInfo } from './build-info'
 import { startQualitySampling } from './metrics-sampler'
 import { readExternalEvidence } from './external-evidence'
 import { combinedCoverage } from './combined-coverage'
+import { followupAcceptance } from './followup-evidence'
 import { acquireQualityRun, reportGates } from './report-model'
 import { runApprovedLinkReadback } from './link-readback'
 import { exportQualityReport } from './export-report'
@@ -104,7 +105,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     setSummary('')
     setProgress('')
     const evidence = {
-      nativeControls:controlEvidence({}), id: crypto.randomUUID(), build, release: import.meta.env.VITE_KHATA_ANDROID_RELEASE || "Unverified local build",
+      followupPlan:followupAcceptance(), nativeControls:controlEvidence({}), id: crypto.randomUUID(), build, release: import.meta.env.VITE_KHATA_ANDROID_RELEASE || "Unverified local build",
       source: import.meta.env.VITE_KHATA_WEB_RELEASE,
       sourceSha:import.meta.env.VITE_KHATA_SOURCE_SHA,
       startedAtIST: startedAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }) + ' IST',
@@ -174,6 +175,9 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       const isolatedControls=import.meta.env.VITE_KHATA_QA_CENTRE==='true'
         ? await (await import('./control-runner')).runControlJourneys(controller.signal,seed) : undefined
       if(running.current!==controller)return
+      const linkedFixtures=import.meta.env.VITE_KHATA_QA_CENTRE==='true'
+        ? await (await import('./link-followup')).runLinkFollowup(seed,controller.signal):undefined
+      if(running.current!==controller)return
       const diagnostics=await diagnosticReport()
       if(running.current!==controller)return
       const nativeCase='KH-AND-OQE-NATIVE-01'
@@ -196,15 +200,19 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         }
       }
       const history = recordHistory()
-      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,isolatedControls,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
+      if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,isolatedControls,linkedFixtures,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
       const combined=combinedCoverage(external,result.coverage?.cases??[],isolatedControls?.logical)
       const qualityGates=reportGates(result.coverage?.mappingGate,[...result.results,...advanced],result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
       if(isolatedControls && isolatedControls.status!=='PASS'){
         qualityGates.executionProblems.push('ISOLATED_CONTROLS_'+isolatedControls.status)
         qualityGates.executionGate='FAIL'
       }
-      setReport(JSON.stringify({ ...evidence, isolatedControls, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates, combinedCoverage:combined }, null, 2))
-      setSummary(result.fixtureStatus === 'PASS' && (!isolatedControls || isolatedControls.status==='PASS')
+      if(linkedFixtures?.some(row=>row.status!=='PASS')){
+        qualityGates.executionProblems.push('ISOLATED_LINK_FIXTURE_INCOMPLETE_OR_FAILED')
+        qualityGates.executionGate='FAIL'
+      }
+      setReport(JSON.stringify({ ...evidence, isolatedControls, linkedFixtures, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates, combinedCoverage:combined,followupAcceptance:followupAcceptance(combined,linkedFixtures,nativeLedger) }, null, 2))
+      setSummary(result.fixtureStatus === 'PASS' && (!isolatedControls || isolatedControls.status==='PASS') && (!linkedFixtures || linkedFixtures.every(row=>row.status==='PASS'))
         ? l('নমুনা পরীক্ষা পাস। বাস্তব যাচাই বাকি।','नमूना जाँच पास। वास्तविक जाँच बाकी।','Fixture checks passed. Real acceptance is pending.')
         : l('নমুনা পরীক্ষা অসম্পূর্ণ বা ব্যর্থ। রিপোর্ট দেখুন।','नमूना जाँच अधूरी या असफल। रिपोर्ट देखें।','Fixture checks did not pass or were interrupted. See the report.'))
     } catch {

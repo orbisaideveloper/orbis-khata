@@ -51,6 +51,8 @@ it('opens only the isolated native gate and exposes scoped expected and actual r
   const report = JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
   expect(report.build).toMatchObject({ apiLevel: 35, packageId: 'com.orbisaideveloper.khata.tablettest' })
   expect(report.combinedCoverage.counts.total).toBe(226)
+  expect(report.followupAcceptance).toMatchObject({mappingValid:true,priorScoped:8,remainingBeforeCurrentRun:35})
+  expect(report.followupAcceptance.rows).toHaveLength(43)
   expect(report.combinedCoverage.byLevel.browser.notRun).toBe(143)
   expect(report.combinedCoverage.byLevel.database.notRun).toBe(27)
   expect(report.nativeControls.controls).toHaveLength(30)
@@ -166,6 +168,9 @@ it('keeps eight synthetic receipts and exports isolated evidence separately from
     expect(report.isolatedControls).toMatchObject({status:'PASS',external:'NOT_RUN'})
     expect(report.isolatedControls.rows).toHaveLength(30)
     expect(report.isolatedControls.logical).toHaveLength(13)
+    expect(report.linkedFixtures).toHaveLength(5)
+    expect(report.linkedFixtures.every((row:{status:string;physical:string})=>row.status==='PASS'&&row.physical==='NOT_RUN')).toBe(true)
+    expect(report.followupAcceptance.rows.filter((row:{linkFixture:unknown})=>row.linkFixture!==null)).toHaveLength(5)
     expect(report.nativeControls.repository.status).toBe('NOT_RUN')
     expect(report.qualityGates.releaseGate).toBe('FAIL')
   }finally{vi.doUnmock('../native-local/runtime');vi.unstubAllEnvs()}

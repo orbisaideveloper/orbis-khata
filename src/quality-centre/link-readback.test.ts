@@ -33,6 +33,8 @@ it('records only bounded phase timing and aborts the owned read on timeout',asyn
   let owned:AbortSignal|undefined
   const result=inspectApprovedLink('actor',(_actor,control)=>{owned=control.signal;control.phase('session');return new Promise(()=>{})},new AbortController().signal)
   await vi.advanceTimersByTimeAsync(20001)
+  expect(owned?.aborted).toBe(false)
+  await vi.advanceTimersByTimeAsync(25000)
   expect(owned?.aborted).toBe(true)
   expect(await result).toMatchObject({status:'BLOCKED',reason:'READ_TIMEOUT',stages:[{phase:'session',elapsedMs:0}]})
  }finally{vi.useRealTimers()}
@@ -42,4 +44,67 @@ it('does not certify a binding returned after the active native actor changes',a
  let actor:string|null='actor'
  const result=await inspectApprovedLink(actor,async()=>{actor=null;return [binding]},new AbortController().signal,()=>actor)
  expect(result).toMatchObject({status:'BLOCKED',reason:'ACTOR_CHANGED'})
+})
+
+it('allows a cold identity service to become ready after 20s, then verifies the same single read',async()=>{
+ vi.useFakeTimers()
+ try {
+  const read=vi.fn(async(_actor,control)=>{
+    control.phase('session')
+    await new Promise(resolve=>setTimeout(resolve,24000))
+    control.signal.throwIfAborted()
+    control.phase('session-ready')
+    control.phase('request')
+    await new Promise(resolve=>setTimeout(resolve,2000))
+    control.signal.throwIfAborted()
+    control.phase('validated')
+    return [binding]
+  })
+  const result=inspectApprovedLink('actor',read,new AbortController().signal)
+  await vi.advanceTimersByTimeAsync(26001)
+  expect(await result).toMatchObject({status:'PASS',matchedLinks:1,delivery:'NO_DELIVERY'})
+  expect(read).toHaveBeenCalledOnce()
+ }finally{vi.useRealTimers()}
+})
+
+it('never extends the 20s relay deadline on repeated phases',async()=>{
+ vi.useFakeTimers()
+ try {
+  let owned:AbortSignal|undefined
+  const read=vi.fn(async(_actor,control)=>{
+    owned=control.signal
+    control.phase('session')
+    await new Promise(resolve=>setTimeout(resolve,44000))
+    control.phase('session-ready')
+    await new Promise(resolve=>setTimeout(resolve,19000))
+    control.phase('session-ready')
+    return new Promise(()=>{})
+  })
+  const result=inspectApprovedLink('actor',read,new AbortController().signal)
+  await vi.advanceTimersByTimeAsync(63001)
+  expect(owned?.aborted).toBe(false)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(owned?.aborted).toBe(true)
+  expect(await result).toMatchObject({status:'BLOCKED',reason:'READ_TIMEOUT'})
+  expect(read).toHaveBeenCalledOnce()
+ }finally{vi.useRealTimers()}
+})
+
+it('reports the cache separately, bounds its delay and refuses to certify a changed actor',async()=>{
+ vi.useFakeTimers()
+ try{
+  const controller=new AbortController()
+  const readLocal=vi.fn((_link,_owned:AbortSignal)=>new Promise<never>(()=>{}))
+  const result=inspectApprovedLink('actor',async()=>[binding],controller.signal,()=> 'actor',readLocal)
+  await vi.advanceTimersByTimeAsync(8001)
+  expect(await result).toMatchObject({status:'PASS',delivery:'NO_DELIVERY',localEvidence:{status:'BLOCKED',reason:'LOCAL_READBACK_UNAVAILABLE'}})
+  expect(readLocal).toHaveBeenCalledOnce()
+  expect(readLocal.mock.calls[0][1].aborted).toBe(true)
+  let actor:string|null='actor'
+  const crossed=await inspectApprovedLink(actor,async()=>[binding],controller.signal,()=>actor,async()=>{
+   actor=null
+   return {scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:'PASS',reason:'example'}
+  })
+  expect(crossed).toMatchObject({status:'BLOCKED',reason:'ACTOR_CHANGED'})
+ }finally{vi.useRealTimers()}
 })
