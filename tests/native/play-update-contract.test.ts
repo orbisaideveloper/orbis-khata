@@ -33,6 +33,17 @@ describe('Play updater isolation and executable evidence wiring', () => {
     expect(mapped?.hostEvidence).toContain(base + 'test' + java + 'PlayUpdatePolicyHostChecks.java')
     expect(fakeTest).toContain('new FakeAppUpdateManager(activity)')
     expect(fakeTest.match(/@Test public void /gu)).toHaveLength(6)
+    // A positive or negative popup check must not silently use BASE_APPLICATION.
+    expect(fakeTest).toContain('FLAG_RETRIEVE_INTERACTIVE_WINDOWS')
+    expect(fakeTest).toContain('automation.getWindows()')
+    expect(fakeTest).toContain('node.isVisibleToUser()')
+    expect(fakeTest).toContain('expected.contentEquals(')
+    expect(fakeTest).toContain('observedAt - absentSince >= ABSENCE_STABLE_MS')
+    expect(fakeTest).toMatch(/void shown\(int text\) \{[\s\S]*?awaitWindowText\(text, true\);[\s\S]*?\.inRoot\(isDialog\(\)\)\.check/u)
+    expect(fakeTest).toMatch(/void press\(int text\) \{[\s\S]*?awaitWindowText\(text, true\);[\s\S]*?\.inRoot\(isDialog\(\)\)\.perform/u)
+    expect(fakeTest).toMatch(/void absent\(int text\) \{[\s\S]*?awaitWindowText\(text, false\);/u)
+    expect(fakeTest).not.toContain('doesNotExist()')
+
     expect(junit.match(/@Test public void /gu)).toHaveLength(5)
     for (const check of ['foregroundGeneration', 'downloadedDeferralAndInstallLock', 'failedStartOrInstallRecovers']) {
       expect(host).toContain('static void ' + check + '()')

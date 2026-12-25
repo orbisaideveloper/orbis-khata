@@ -1,5 +1,10 @@
 package com.orbisaideveloper.khata;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.UiAutomation;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContract;
@@ -17,7 +22,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -27,12 +32,22 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class PlayUpdatesInstrumentedTest {
     private static final int TEST_VERSION = 1000;
+    private static final long WINDOW_TIMEOUT_MS = 5_000;
+    private static final long ABSENCE_STABLE_MS = 300;
+    private static final long WINDOW_POLL_MS = 50;
+    private UiAutomation automation;
+    private int originalAccessibilityFlags;
     private long now = 20_000;
     private ActivityScenario<MainActivity> scenario;
     private FakeAppUpdateManager fake;
     private PlayUpdates updates;
 
     @Before public void open() {
+        automation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        AccessibilityServiceInfo info = automation.getServiceInfo();
+        originalAccessibilityFlags = info.flags;
+        info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        automation.setServiceInfo(info);
         scenario = ActivityScenario.launch(MainActivity.class);
         scenario.onActivity(activity -> {
             fake = new FakeAppUpdateManager(activity);
@@ -49,9 +64,17 @@ public class PlayUpdatesInstrumentedTest {
     }
 
     @After public void close() {
-        if (scenario != null) {
-            scenario.onActivity(activity -> { if (updates != null) updates.pause(); });
-            scenario.close();
+        try {
+            if (scenario != null) {
+                scenario.onActivity(activity -> { if (updates != null) updates.pause(); });
+                scenario.close();
+            }
+        } finally {
+            if (automation != null) {
+                AccessibilityServiceInfo info = automation.getServiceInfo();
+                info.flags = originalAccessibilityFlags;
+                automation.setServiceInfo(info);
+            }
         }
     }
 
@@ -60,16 +83,61 @@ public class PlayUpdatesInstrumentedTest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
+    // Idle on the main looper does not mean an AlertDialog window is attached
+    // and accessibility-visible. In run #324 Espresso chose BASE_APPLICATION
+    // (the WebView), with no window focus, while checking dialog-only text.
+    // Observe actual application windows before using Espresso's dialog root.
+    private void awaitWindowText(int text, boolean present) {
+        String expected = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getString(text);
+        String appPackage = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getPackageName();
+        long deadline = SystemClock.elapsedRealtime() + WINDOW_TIMEOUT_MS;
+        long absentSince = -1;
+        do {
+            boolean appWindowSeen = false;
+            boolean found = false;
+            for (AccessibilityWindowInfo window : automation.getWindows()) {
+                if (window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo root = window.getRoot();
+                if (root == null || !appPackage.contentEquals(
+                        root.getPackageName() == null ? "" : root.getPackageName())) continue;
+                appWindowSeen = true;
+                for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(expected)) {
+                    if (node.isVisibleToUser() && expected.contentEquals(
+                            node.getText() == null ? "" : node.getText())) {
+                        found = true;
+                    }
+                }
+            }
+            long observedAt = SystemClock.elapsedRealtime();
+            if (present && found) return;
+            if (!present && appWindowSeen && !found) {
+                if (absentSince < 0) absentSince = observedAt;
+                if (observedAt - absentSince >= ABSENCE_STABLE_MS) return;
+            } else {
+                absentSince = -1;
+            }
+            SystemClock.sleep(WINDOW_POLL_MS);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        fail("Expected " + (present ? "visible" : "absent")
+                + " dialog text across application windows: " + expected);
+    }
+
     private void shown(int text) {
-        onView(withText(text)).check(matches(isDisplayed()));
+        awaitWindowText(text, true);
+        onView(withText(text)).inRoot(isDialog()).check(matches(isDisplayed()));
     }
 
     private void absent(int text) {
-        onView(withText(text)).check(doesNotExist());
+        // Never assert absence against the underlying Activity alone.
+        awaitWindowText(text, false);
     }
 
     private void press(int text) {
-        onView(withText(text)).perform(click());
+        awaitWindowText(text, true);
+        onView(withText(text)).inRoot(isDialog()).perform(click());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
     private void reopen() {

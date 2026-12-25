@@ -3030,3 +3030,6 @@ Corrected ten genuine DEV-only HTML fixture entrypoint declarations and added ex
 
 ### CP39 (25 Dec 2026 IST)
 CI correction: exact historical Business lifecycle blob evidence and expanded existing populated upgrade fixture; deterministic delayed final metadata receipt browser assertion. See docs/CP39_CI_CORRECTION.md. No runtime change.
+
+### CP40 (25 Dec 2026 IST)
+Android Candidate #324 on 1a413aa passed the populated migration gate and native host checks; five synthetic Play update instrumented dialog checks failed (default underlying BASE_APPLICATION root, no window focus), while source, Quality and Full Web passed. Correct the test window-observation contract: bounded exact visible application-window text, explicit Espresso dialog root, stable cross-window absence; no product code or accounting changes, all six scenarios retained. Actual emulator certification remains pending on corrected source.

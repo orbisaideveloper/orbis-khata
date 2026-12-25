@@ -26,6 +26,12 @@ application's own Update Now / Later / Downloaded / Install journey.
    same checks. Existing `connectedDebugAndroidTest` discovers
    `PlayUpdatesInstrumentedTest` and exercises the real dialog controller with
    Google's `FakeAppUpdateManager` only inside Android test source.
+   The instrumented dialog assertions wait for the exact text in the actual
+   visible application window (bounded to five seconds), and use Espresso's
+   explicit dialog root for displayed-text checks and clicks. Absence is
+   checked across all application windows and must remain stable for 300 ms;
+   a missing/unobservable application window is not a passing absence check.
+   This prevents false misses on the underlying WebView during dialog attachment.
    Cases: no update / immediate-only, Later and one-hour deadline, Update Now
    and simulated consent/download, background completion/resume, install
    deferral/complete, download failure, completion task failure and delayed

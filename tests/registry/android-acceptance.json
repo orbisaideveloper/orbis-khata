@@ -534,7 +534,7 @@
         "android/app/src/test/java/com/orbisaideveloper/khata/PlayUpdatePolicyTest.java",
         "tests/native/play-update-contract.test.ts"
       ],
-      "reason": "SDK-free host Java policy and registry tests distinct; emulator instrumentation requires actual CI run. Not Play server, signing or upgraded app evidence.",
+      "reason": "SDK-free host Java policy and registry tests distinct; #324 exposed default BASE_APPLICATION selection for dialog-only assertions. Require observable actual application windows, exact visible text, explicit dialog-root clicks/checks and stable cross-window absence. Emulator instrumentation requires actual CI run. Not Play server, signing or upgraded app evidence.",
       "writes": false
     },
     {
