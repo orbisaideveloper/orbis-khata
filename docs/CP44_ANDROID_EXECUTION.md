@@ -104,3 +104,17 @@ After authorized signed Test upgrade use the same Run All and full JSON export. 
 | KH-AND-PLAY-UPDATE-LIVE-01 | Play | docs/PLAY_UPDATE_ACCEPTANCE.md |
 | KH-AND-LOTTERY-OWNER-DAY-CP35 | Tenant | src/lottery/owner-day-correction.test.tsx |
 | KH-AND-DL-BIZ-MASTER-LIFECYCLE | Device | src/quality-centre/android-logical.ts KH-AND-DL-BIZ-MASTER-LIFECYCLE · tests/daily-ledger/repository.test.ts |
+
+### R3 — UTF-8 test-runner isolation (25 Dec 2026 IST)
+GitHub Test run 51760871490 attempt 1 at eced20a30017a37740df107c8bb23c669f4cb754:
+all 11 local OQE checks and 934 tests passed; the central browser suite passed
+240/244 profiles. Bengali invoice and customer-statement PDF download names
+were reported as "download" instead of their .pdf names in both views.
+The new sterile environment used env -i without LANG/LC_ALL, selecting POSIX.
+A real Chromium minimal download reproduces this exact filename loss under
+POSIX; C.UTF-8 preserves the same original Bengali filename and ASCII name.
+Pin UTF-8 without inheriting secrets and check actual ASCII/Bengali/Hindi PDF
+names and bytes before running all registered browser/DB suites. Retain every
+existing assertion and gate. Product code, accounting, persistence, Sync v2,
+customer data and package version remain unchanged. Full certification and
+signed V13 still require an approved fresh CI attempt on corrected source.

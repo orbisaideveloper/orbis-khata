@@ -14,7 +14,12 @@ sha="$(git rev-parse HEAD)"; tree="$(git rev-parse 'HEAD^{tree}')"
 # Use only fixed disposable service identity and URLs; never inherit production connector env.
 browser="$reportdir/full-browser"; database="$reportdir/full-database"
 mkdir "$browser" "$database"
-common=(env -i "PATH=$PATH" "HOME=$HOME" "TMPDIR=${TMPDIR:-/tmp}" "CI=true" "GITHUB_SHA=$sha" "GITHUB_REPOSITORY=orbisaideveloper/orbis-khata" "GITHUB_RUN_ID=$GITHUB_RUN_ID" "GITHUB_EVENT_NAME=push" "GITHUB_REF_NAME=tablet-test/lottery-v2-relay-20261221")
+common=(env -i "PATH=$PATH" "HOME=$HOME" "TMPDIR=${TMPDIR:-/tmp}" LANG=C.UTF-8 LC_ALL=C.UTF-8 "CI=true" "GITHUB_SHA=$sha" "GITHUB_REPOSITORY=orbisaideveloper/orbis-khata" "GITHUB_RUN_ID=$GITHUB_RUN_ID" "GITHUB_EVENT_NAME=push" "GITHUB_REF_NAME=tablet-test/lottery-v2-relay-20261221")
+# env -i otherwise creates a POSIX character locale, which silently converts Bengali
+# and Hindi Chromium download names to "download". Prove the actual isolated browser
+# preserves UTF-8 filenames before investing in the full registered suite.
+[[ "$("${common[@]}" locale charmap)" = UTF-8 ]] || { echo 'UTF-8 locale required' >&2; exit 1; }
+"${common[@]}" node scripts/oqe/verify-browser-locale.mjs > "$browser/locale-preflight.json"
 for suite in central ledger smoke google; do
  cfg="playwright.$suite.config.ts"; [[ "$suite" != smoke ]] || cfg=playwright.config.ts
  "${common[@]}" "PLAYWRIGHT_JSON_OUTPUT_FILE=$browser/$suite.json" node_modules/.bin/playwright test --config "$cfg" --reporter=list,json
