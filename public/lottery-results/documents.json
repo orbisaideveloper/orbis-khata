@@ -140,6 +140,11 @@
       "date": "2026-12-24",
       "slot": "6pm",
       "officialSource": "sikkim-6pm"
+    },
+    {
+      "date": "2026-12-25",
+      "slot": "6pm",
+      "officialSource": "sikkim-6pm"
     }
   ]
 }
