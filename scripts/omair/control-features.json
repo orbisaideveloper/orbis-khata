@@ -532,9 +532,9 @@
 {"control":"src/lottery-results/TicketSearch.tsx#3d63380d8ff21375","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":121},
 {"control":"src/lottery-results/TicketResultDialog.tsx#d1f68b443596e130","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":50},
 {"control":"src/lottery-results/TicketResultDialog.tsx#aa81853193815f85","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":42},
-{"control":"src/lottery-results/LotteryResults.tsx#ce49ad575dcddb62","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":34},
-{"control":"src/lottery-results/LotteryResults.tsx#cba5c1b0c97005cb","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":36},
-{"control":"src/lottery-results/LotteryResults.tsx#4e50ca01e35bb794","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":34},
+{"control":"src/lottery-results/LotteryResults.tsx#6d49f8b4ea9734a1","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":40},
+{"control":"src/lottery-results/LotteryResults.tsx#bd9b0bf50d4c9899","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":42},
+{"control":"src/lottery-results/LotteryResults.tsx#5912bdec498cea36","features":["LOT-RESULTS","LOT-TICKET"],"sourceLine":40},
 {"control":"src/billing/BillShare.tsx#829e7e0e33a8414c","features":["KB-PRINT"],"sourceLine":54},
 {"control":"src/theme.tsx#c54669d20b71d78d","features":["ROOT-ROUTES"],"sourceLine":27},
 {"control":"src/daily-ledger/DailyLedger.tsx#05902e0f98b4b783","features":["DL-DUES"],"sourceLine":268},
@@ -676,5 +676,12 @@
 {"control":"src/auth/GoogleAccountButton.tsx#5c05d67ee103ae48","features":["AUTH-GOOGLE"],"sourceLine":102},
 {"control":"src/demo/DemoWorkspace.tsx#7d1645e2c5781562","features":["KB-REPORTS"],"sourceLine":180},
 {"control":"src/demo/DemoWorkspace.tsx#e863ce80e512c0a9","features":["KB-REPORTS"],"sourceLine":190},
-{"control":"src/production/Production.tsx#ea39744e46df2957","features":["KB-PRODUCTION"],"sourceLine":28}
+{"control":"src/production/Production.tsx#ea39744e46df2957","features":["KB-PRODUCTION"],"sourceLine":28},
+{"control":"src/WorkspaceCards.tsx#f052735bb970ff34","features":["ROOT-ROUTES"],"sourceLine":174},
+{"control":"src/WorkspaceCards.tsx#bcbc9f55d75890a8","features":["ROOT-ROUTES"],"sourceLine":176},
+{"control":"src/WorkspaceCards.tsx#db3382347408aedd","features":["ROOT-ROUTES"],"sourceLine":178},
+{"control":"src/WorkspaceCards.tsx#e40b32d56823d6e4","features":["ROOT-ROUTES"],"sourceLine":183},
+{"control":"src/WorkspaceCards.tsx#64b05a48ab9bf6f6","features":["ROOT-ROUTES"],"sourceLine":222},
+{"control":"src/WorkspaceCards.tsx#58406c3debebe407","features":["ROOT-ROUTES"],"sourceLine":225},
+{"control":"src/WorkspaceCards.tsx#7becceb5e32a00a0","features":["ROOT-ROUTES"],"sourceLine":229}
 ]}

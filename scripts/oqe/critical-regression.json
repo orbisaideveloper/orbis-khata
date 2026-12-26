@@ -1,6 +1,12 @@
 {
   "schema": 1,
   "tests": [
+    "src/App.boundaries.test.tsx",
+    "src/App.settings.test.tsx",
+    "src/App.test.tsx",
+    "src/HighlightTour.test.tsx",
+    "src/WorkspaceCards.test.tsx",
+    "src/WorkspaceGreeting.test.tsx",
     "src/WorkspaceMenu.test.tsx",
     "src/accounting/PartyLedger.test.tsx",
     "src/accounting/api-boundaries.test.ts",

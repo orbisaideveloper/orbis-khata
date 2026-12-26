@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory,reviewedPersistenceBlob,checkPersistenceDeclarations,checkNativeReview} from './upgrade-matrix.mjs'
+import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory,reviewedPersistenceBlob,checkPersistenceDeclarations,checkNativeReview,checkUiPreferenceReview} from './upgrade-matrix.mjs'
 const tree=sha=>execFileSync('git',['rev-parse',sha+'^{tree}'],{encoding:'utf8'}).trim()
 test('schema, codec, journal, identity and new storage paths demand evidence',()=>{
   for(const path of ['src/local-db/sqlite-schema.ts','src/native-local/runtime.ts','src/sync/financial-backup.ts',
@@ -130,4 +130,19 @@ test('Business persistence transition is exact-blob only and needs dedicated rec
  const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
  assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Business lifecycle evidence/)
  assert.throws(()=>checkNativeReview({...receipt,businessLifecycleScope:'HOST_DAILY_LEDGER_BUSINESS_LIFECYCLE_LEGACY_READBACK'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+})
+
+test('R8 UI-only preference declaration requires exact legacy/current blobs and executable compatibility evidence',()=>{
+ const path='src/WorkspaceCards.tsx'
+ const old=execFileSync('git',['show',cp28+':'+path],{encoding:'utf8'})
+ const now=readFileSync(path,'utf8')
+ const rows=checkPersistenceDeclarations([path],[],ref=>ref===cp28?old:now)
+ assert.deepEqual(rows,[{path,before:'7357841449177768027f4347c2507f3033c6fa74',after:'efad9381093dba8ace345943954e55b02e0f0fae'}])
+ assert.throws(()=>checkPersistenceDeclarations([path],[],ref=>ref===cp28?old:now+'\nlocalStorage.setItem("other","bad")'),/persistence declaration/)
+ assert.throws(()=>checkPersistenceDeclarations([path],[],ref=>ref===cp28?old+' ':now),/persistence declaration/)
+ assert.throws(()=>checkPersistenceDeclarations(['src/other.tsx'],[],()=>now),/persistence declaration/)
+ assert.throws(()=>checkUiPreferenceReview(null,rows,process.cwd()))
+ assert.throws(()=>checkUiPreferenceReview({transitions:rows,scope:'HOST_UI_OWNER_PREFERENCE_LEGACY_ROLLBACK',physicalAndroid:'NOT_VERIFIED',vitest:{success:true,testResults:[]}},rows,process.cwd()),/Missing\/failed owner preference/)
+ checkUiPreferenceReview(null,[],process.cwd())
+ assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('src/WorkspaceCards.test.tsx'))
 })

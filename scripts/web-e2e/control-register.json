@@ -146,9 +146,6 @@
     "src/profile/CommonAccountProfile.tsx#808ec3bc5e3a950d": [
       "central-profile-optional-fields-01"
     ],
-    "src/WorkspaceCards.tsx#7dac067c026a4d1a": [
-      "central-overview-01"
-    ],
     "src/accounting/AccountBreakdown.tsx#b272dca82f702da7": [
       "central-overview-01"
     ],
@@ -1757,11 +1754,6 @@
       "central-dashboard-details-03"
     ],
     "src/accounting/BusinessReports.tsx#4bb1b8ccbee675ba": [
-      "central-dashboard-details-01",
-      "central-dashboard-details-02",
-      "central-dashboard-details-03"
-    ],
-    "src/WorkspaceCards.tsx#f6b915df0401022f": [
       "central-dashboard-details-01",
       "central-dashboard-details-02",
       "central-dashboard-details-03"
@@ -3506,6 +3498,45 @@
     ],
     "src/profile/CommonAccountProfile.tsx#946d30e7ec5efddf": [
       "central-profile-read-recovery-01"
+    ],
+    "src/WorkspaceCards.tsx#58406c3debebe407": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#64b05a48ab9bf6f6": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#7becceb5e32a00a0": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#bcbc9f55d75890a8": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#db3382347408aedd": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#e40b32d56823d6e4": [
+      "central-workspace-r8-01"
+    ],
+    "src/WorkspaceCards.tsx#f052735bb970ff34": [
+      "central-workspace-r8-01",
+      "central-overview-01",
+      "central-dashboard-details-01",
+      "central-dashboard-details-02",
+      "central-dashboard-details-03",
+      "central-lottery-results-01",
+      "smoke-smoke-01",
+      "central-customer-statement-01",
+      "central-customer-statement-02",
+      "central-customer-statement-03",
+      "central-optional-expenses-01",
+      "central-optional-expenses-02",
+      "central-optional-expenses-03",
+      "central-profit-reconciliation-01",
+      "central-profit-reconciliation-02",
+      "central-profit-reconciliation-03",
+      "central-stock-transfer-01",
+      "central-stock-transfer-02",
+      "central-stock-transfer-03"
     ]
   }
 }

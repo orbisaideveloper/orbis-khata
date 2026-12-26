@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve,sep} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
+import {createHash} from 'node:crypto'
 import {vitestReceipt} from './runner-evidence.mjs'
 
 export const cp28='2a8da3d42221c56477e64fc6d10ece79b28ca11c'
@@ -94,12 +95,42 @@ export function review(changed, blobs=()=>[]) {
   assert.deepEqual(unreviewed,[],'Persistence change requires reviewed fixture or evidence: '+unreviewed.join(', '))
   return reviewed.sort((a,b)=>a.path.localeCompare(b.path,'en'))
 }
+// Approved R8 launcher preference: exact old/new UI component blobs only.
+// The existing owner-specific order array remains compatible with previous
+// versions. A new owner-specific optional favorite is not financial storage.
+// Still require the real legacy-order, owner isolation and rollback tests.
+const workspacePreferenceTransition=Object.freeze({
+  path:'src/WorkspaceCards.tsx', before:'7357841449177768027f4347c2507f3033c6fa74',
+  after:'efad9381093dba8ace345943954e55b02e0f0fae',
+})
+const workspacePreferenceTests=Object.freeze(['src/WorkspaceCards.test.tsx'])
+const workspacePreferenceScope='HOST_UI_OWNER_PREFERENCE_LEGACY_ROLLBACK'
+const sourceBlob=text=>{
+  const bytes=Buffer.from(text,'utf8')
+  return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
+}
+export function checkUiPreferenceReview(receipt,reviewed,root) {
+  if(!reviewed.length){assert.equal(receipt??null,null);return}
+  assert.deepEqual(receipt?.transitions,reviewed)
+  assert.equal(receipt?.scope,workspacePreferenceScope)
+  assert.equal(receipt?.physicalAndroid,'NOT_VERIFIED')
+  assert.ok(vitestReceipt(receipt?.vitest,workspacePreferenceTests,root),'Missing/failed owner preference compatibility evidence')
+}
 export function checkPersistenceDeclarations(declarations, reviewed, source) {
   const changed=declarations.filter(p=>p&&!/\.test\.[jt]sx?$/u.test(p))
   const bootstrap='src/local-db/android-sqlcipher-runtime.ts'
   const literal="db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false)"
   const patterns=/CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]/u
+  const uiReviewed=[]
   const unreviewed=changed.filter(path=>{
+    if(path===workspacePreferenceTransition.path) {
+      const before=sourceBlob(source(cp28,path)),after=sourceBlob(source('HEAD',path))
+      if(before===workspacePreferenceTransition.before&&after===workspacePreferenceTransition.after) {
+        uiReviewed.push({path,before,after})
+        return false
+      }
+      return true
+    }
     if(path!==bootstrap||!reviewed.some(row=>row.path===path&&reviewedPersistenceBlob(path,row.before,row.after))) return true
     const declarationsOf=text=>text.split('\n').filter(line=>patterns.test(line))
     const before=declarationsOf(source(cp28,path)),after=declarationsOf(source('HEAD',path))
@@ -108,6 +139,7 @@ export function checkPersistenceDeclarations(declarations, reviewed, source) {
     return before.length!==1||after.length!==1||!before[0].includes(literal)||!after[0].includes(literal)
   })
   assert.deepEqual(unreviewed,[],'New or changed persistence declaration needs evidence')
+  return uiReviewed
 }
 export function checkNativeReview(receipt, reviewed, root) {
   if(!reviewed.length){assert.equal(receipt,null);return}
@@ -157,7 +189,7 @@ export function history(){
   const declarations=git('diff','--no-renames','--name-only','-G',
     'CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]',
     cp28,tree,'--','src','vendor','android/app/src/main').split('\n')
-  checkPersistenceDeclarations(declarations,reviewed,(ref,path)=>git('show',(ref==='HEAD'?tree:ref)+':'+path))
+  const reviewedUiPreferenceTransitions=checkPersistenceDeclarations(declarations,reviewed,(ref,path)=>execFileSync('git',['show',(ref==='HEAD'?tree:ref)+':'+path],{encoding:'utf8'}))
   const commits=git('rev-list','--topo-order','--reverse',cp28).split('\n')
   const paths=commits.flatMap(c=>inventory.map(p=>c+':'+p))
   const output=execFileSync('git',['cat-file','--batch-check=%(objectname) %(objecttype)'],{
@@ -172,7 +204,7 @@ export function history(){
     ;(byPath[p][blob??'absent']??=[]).push(c)
   }
   const groups=groupHistory(rows)
-  return {...groups,byPath,play28:mapPlay28(groups.epochs),reviewedNativeTransitions:reviewed}
+  return {...groups,byPath,play28:mapPlay28(groups.epochs),reviewedNativeTransitions:reviewed,reviewedUiPreferenceTransitions}
 }
 
 async function load(source,dir,hasBackup){
@@ -285,6 +317,7 @@ export function verifyUpgrade(report,candidate,tree){
   const current=history()
   assert.deepEqual(receipt.mapping,current,'Incorrect history or missing coverage')
   checkNativeReview(receipt.nativeReview,current.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
+  checkUiPreferenceReview(receipt.uiPreferenceReview,current.reviewedUiPreferenceTransitions,git('rev-parse','--show-toplevel'))
 }
 async function run(report){
   assert.ok(report,'Supply a fresh external receipt path')
@@ -304,6 +337,16 @@ async function run(report){
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }
+  let uiPreferenceReview=null
+  if(mapping.reviewedUiPreferenceTransitions.length){
+    const dir=mkdtempSync(join(tmpdir(),'oqe-workspace-preference-'))
+    try {
+      const receipt=join(dir,'vitest.json')
+      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...workspacePreferenceTests],{stdio:'inherit'})
+      uiPreferenceReview={transitions:mapping.reviewedUiPreferenceTransitions,scope:workspacePreferenceScope,physicalAndroid:'NOT_VERIFIED',vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      checkUiPreferenceReview(uiPreferenceReview,mapping.reviewedUiPreferenceTransitions,git('rev-parse','--show-toplevel'))
+    }finally{rmSync(dir,{recursive:true,force:true})}
+  }
   const results=await adapters(mapping)
   const journeys=[]
   for(const baseline of [play32,cp28,play28]){
@@ -317,7 +360,7 @@ async function run(report){
   assert.equal(git('rev-parse','HEAD'),candidate)
   const summary={candidate,tree,anchor:cp28,status:'PASS',scope:'HOST_ONLY',results,journeys,
     pending}
-  writeFileSync(report,JSON.stringify({...summary,mapping,nativeReview},null,2)+'\n',{mode:0o600,flag:'wx'})
+  writeFileSync(report,JSON.stringify({...summary,mapping,nativeReview,uiPreferenceReview},null,2)+'\n',{mode:0o600,flag:'wx'})
   verifyUpgrade(report,candidate,tree)
   console.log(JSON.stringify(summary))
 }

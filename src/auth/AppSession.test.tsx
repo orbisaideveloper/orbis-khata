@@ -131,12 +131,12 @@ it('opens Web Daily Ledger for two Central accounts and discards the previous ac
   state.session = { user: { id: owner } }
   const view = render(<App />)
   english()
-  fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Daily Ledger/ }))
   expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeVisible()
   state.session = { user: { id: other } }
   view.rerender(<App />)
   expect(screen.queryByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Daily Ledger/ }))
   expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + other })).toBeVisible()
   state.session = null
   view.rerender(<App />)
@@ -152,7 +152,7 @@ it('discards a pending Daily Ledger when the owner signs out before it resolves'
   let release!: () => void
   state.pendingLedger = new Promise<void>(resolve => { release = resolve })
   try {
-    fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Daily Ledger/ }))
     await act(async () => { await vi.dynamicImportSettled() })
     signal.throwIfAborted()
     expect(screen.getByText(/Connecting/)).toBeVisible()
@@ -173,7 +173,7 @@ it('opens Help from a gated Daily Ledger and lists its real replay entry', async
   vi.stubEnv('VITE_KHATA_DAILY_LEDGER_WEB', 'enabled')
   state.session = { user: { id: owner } }
   render(<App />); english()
-  fireEvent.click(screen.getByRole('button', { name: /Daily accounts/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Daily Ledger/ }))
   expect(await screen.findByRole('heading', { name: 'Daily Ledger for ' + owner })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
   fireEvent.click(screen.getByRole('button', { name: /Help & Tutorials/ }))
@@ -215,10 +215,10 @@ it.each(['bn', 'hi', 'en'] as const)('persists %s through sign-in, workspace and
   render(<App />)
   expect(document.documentElement.lang).toBe(language)
   act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
-  fireEvent.click(screen.getByRole('button', { name: /দৈনিক হিসাব|दैनिक हिसाब|Daily accounts/ }))
+  fireEvent.click(screen.getByRole('button', { name: /দৈনিক হিসাব|दैनिक हिसाब|Daily Ledger/ }))
   expect(screen.queryByRole('complementary')).toBeNull()
   act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { khataView: 'workspace' } })))
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(translations[language].khata) }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(language === "hi" ? "खाता बही" : translations[language].khata) }))
   expect(screen.getByText('Books for ' + owner)).toBeVisible()
   expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   help()

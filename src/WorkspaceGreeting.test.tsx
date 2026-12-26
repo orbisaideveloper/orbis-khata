@@ -10,11 +10,11 @@ beforeEach(() => { read.mockReset(); read.mockResolvedValue(result()) })
 afterEach(cleanup)
 it.each([['en', 'Welcome,'], ['bn', 'স্বাগতম,'], ['hi', 'स्वागत है,']] as const)('greets the verified profile in %s', async (language, greeting) => {
   render(<WorkspaceGreeting userId="owner" language={language}/>);
-  expect(await screen.findByRole('heading', { name: new RegExp(greeting) })).toHaveTextContent('Ajay Saha')
+  expect(await screen.findByText('Ajay Saha')).toBeVisible(); expect(screen.getByText(greeting)).toBeVisible()
 })
 it('does not request a profile for guests', () => {
   render(<WorkspaceGreeting userId={null} language="en"/>);
-  expect(screen.getByRole('heading')).toHaveTextContent('Welcome!'); expect(read).not.toHaveBeenCalled()
+  expect(screen.getByText('Welcome, guest')).toBeVisible(); expect(read).not.toHaveBeenCalled()
 })
 it('keeps generic welcome when the profile fails or belongs to another identity', async () => {
   read.mockRejectedValueOnce(new Error('offline'))
@@ -23,7 +23,7 @@ it('keeps generic welcome when the profile fails or belongs to another identity'
   read.mockResolvedValueOnce(result('owner'))
   view.rerender(<WorkspaceGreeting userId="other" language="en"/>);
   await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
-  expect(screen.getByRole('heading')).not.toHaveTextContent('Ajay')
+  expect(screen.queryByText('Ajay Saha')).not.toBeInTheDocument()
 })
 it('removes the previous name immediately on identity change and aborts outstanding reads', async () => {
   const view = render(<WorkspaceGreeting userId="owner" language="en"/>);
@@ -41,6 +41,6 @@ it('times out a stalled profile lookup without removing the generic welcome', as
     render(<WorkspaceGreeting userId="owner" language="en"/>)
     await vi.advanceTimersByTimeAsync(10000)
     expect(read.mock.calls[0][2].aborted).toBe(true)
-    expect(screen.getByRole('heading')).toHaveTextContent('Welcome!')
+    expect(screen.getByText('Welcome')).toBeVisible()
   } finally { cleanup(); vi.useRealTimers() }
 })

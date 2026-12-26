@@ -5,6 +5,8 @@ import { OrbisLogo } from './brand/OrbisLogo';
 import { PrivacyLinks } from './privacy/PrivacyLinks';
 import { WorkspaceGreeting } from './WorkspaceGreeting';
 import { WorkspaceCards } from './WorkspaceCards';
+import { WorkspaceIcon } from './WorkspaceIcon';
+import { workspaceCopy } from './workspace-copy';
 import './design.css';
 import {shareCopy} from './customer-view/copy';
 import {Themes} from './theme';
@@ -383,13 +385,16 @@ function App() {
 
       {view === 'login' && renderLoginScene({ language, tutorial, account, navigate, bar: renderBar('welcome', 'exit', 'loginTag') })}
 
-      {view === 'workspace' && (signedIn || guestUiEnabled) && (<section className="scene light-scene active workspace-scene" aria-label={t('choose')}>
-          <header className="bar workspace-header"><div className="workspace-header-menu">{signedIn && menu()}</div>{renderBrand('workBrand')}{languagePicker(true)}</header>
-          <div className="workspace-title"><p className="orbis-account-id">{account.session?.user.user_metadata?.orbis_display_id}</p><span className="eyebrow l">{t('workBadge')}</span><WorkspaceGreeting key={sessionId??'guest'} userId={sessionId} language={language}/><p className="subtitle">{t('choose')}</p></div>
-          <div className="welcome-panel"><strong>{t('panel')}</strong>{tutorial && <p>{t('panelDesc')}</p>}</div>
-          <WorkspaceCards key={sessionId ?? 'guest'} owner={sessionId} language={language} onOpen={navigate} dailyWebEntry={dailyWebEntry}/>
-          {!signedIn && <button type="button" className="exit" onClick={backToWelcome}>{t('exit')}</button>}
-
+      {view === 'workspace' && (signedIn || guestUiEnabled) && (<section className="scene active workspace-scene workspace-r8" aria-label={t('choose')}>
+          <header className="workspace-header r8-header"><div className="workspace-header-menu">{signedIn && menu()}</div><div className="r8-brand"><b>ORBIS</b><span>{workspaceCopy(language).brand}</span></div>{languagePicker(true)}</header>
+          <div className="r8-main">
+            <div className="r8-hero"><div className="r8-identity"><WorkspaceGreeting key={sessionId??'guest'} userId={sessionId} language={language}/>
+              {signedIn && account.session?.user.user_metadata?.orbis_display_id && <span className="r8-account-id"><span>ORBIS ID</span><b>{account.session.user.user_metadata.orbis_display_id}</b></span>}
+            </div><div className="r8-hero-copy"><h1>{workspaceCopy(language).hero}</h1><p>{workspaceCopy(language).sub}</p></div><span className="r8-hero-symbol"><WorkspaceIcon name="khata"/></span></div>
+            <WorkspaceCards key={sessionId ?? 'guest'} owner={sessionId} language={language} onOpen={navigate} dailyWebEntry={dailyWebEntry}/>
+            <footer className="r8-footer"><WorkspaceIcon name="shield"/>{inLanguage(language,'প্রতিটি প্রতিষ্ঠানের হিসাব আলাদা থাকে','हर प्रतिष्ठान का हिसाब अलग रहता है','Each business keeps separate accounts')}</footer>
+            {!signedIn && <button type="button" className="exit" onClick={backToWelcome}>{t('exit')}</button>}
+          </div>
         </section>)}
 
       {view === 'results' && signedIn && <LotteryResults language={language} onBack={mainHome} onSelect={navigate} menuControl={menu()}/>}

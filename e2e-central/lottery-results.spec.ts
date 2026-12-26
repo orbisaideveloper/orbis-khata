@@ -44,7 +44,7 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   })
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ json: route.request().url().endsWith('/documents.json') ? documents : { schema: 1, results: [sample] } }))
   await page.goto('/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await expect(page.getByLabel('Draw date')).toHaveValue('2026-11-20')
   await expect(page.getByLabel('Draw time (IST)')).toHaveValue('1pm')
   await page.getByLabel('Draw date').fill('2026-11-20')
@@ -90,7 +90,7 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.context().setOffline(true)
   await page.getByRole('button', { name: 'Home', exact:true }).click()
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await expect(page.getByLabel('Draw date')).toHaveValue('2026-11-20')
   await page.getByLabel('Draw date').fill('2026-11-20')
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
@@ -241,7 +241,7 @@ test('Android bridge opens exact draw PDFs without a browser while keeping the s
   const seen: string[] = []
   page.on('popup', popup => {seen.push(popup.url())})
   await page.goto('/')
-  await page.getByRole('button', {name:/^Lottery results\s*Check/}).click()
+  await page.getByRole('button', {name:/^Lottery Results\s*Scan QR/}).click()
   await page.getByLabel('Draw date').fill(date)
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.getByRole('button',{ name:'Lottery Sambad PDF for this draw'}).click()
@@ -293,7 +293,7 @@ test('production Results footer stays above the system inset on tall and short s
   await page.route('https://data.example.test/**', route => route.fulfill({ headers, json: { data: null } }))
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ headers, json: { schema: 1, results: [], documents: [] } }))
   await page.goto('http://127.0.0.1:4188/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   const nav = page.getByRole('navigation', { name: 'Results navigation' })
   const shell = page.locator('.results-page')
   const scroll = page.locator('.results-scroll')
@@ -399,7 +399,7 @@ async function exerciseTicketCamera(page: Page, full: boolean) {
     return route.fulfill({ headers, json: { data: [] } })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await page.getByRole('button', { name: 'Scan QR' }).click()
   const scanner = page.getByRole('dialog', { name: 'Scan your ticket' })
   const trackState = () => page.evaluate(() => {
@@ -464,7 +464,7 @@ test('official web PDFs open only the selected draw with the right request', asy
   }
   // Use the compiled app so the document-feed fixture cannot intercept a Vite JSON module import.
  await page.goto('http://127.0.0.1:4188/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   const draw = page.getByLabel('Draw date')
   const time = page.getByLabel('Draw time (IST)')
   const sheet = page.getByRole('article', { name: 'Draw result PDFs' })
@@ -521,7 +521,7 @@ test('the live draw player accepts only current metadata and releases the embedd
  await page.context().route(fallback,r=>r.fulfill({contentType:'text/plain',body:'Verified external link fixture'}));
  // Exercise production mount and polling; development StrictMode replays effects on initial mount.
  await page.goto('http://127.0.0.1:4188/');
- await Promise.all([page.waitForResponse(live),page.getByRole('button',{name:/^Lottery results\s*Check/}).click()]);
+ await Promise.all([page.waitForResponse(live),page.getByRole('button',{name:/^Lottery Results\s*Scan QR/}).click()]);
  const watch=page.getByRole('button',{name:/Watch live draw/});
  await expect(watch).toBeDisabled();
  await expect(page.getByText('Live video is not confirmed yet.')).toBeVisible();
@@ -580,7 +580,7 @@ test('the scanner manual fallback and Escape release the camera without checking
  });
  await page.route('https://raw.githubusercontent.com/**',r=>r.fulfill({json:r.request().url().includes('/documents.json')?documents:{schema:1,results:[sample]}}));
  await page.goto('/');
- await page.getByRole('button',{name:/^Lottery results\s*Check/}).click();
+ await page.getByRole('button',{name:/^Lottery Results\s*Scan QR/}).click();
  await page.getByLabel('Draw date').fill('2026-11-20');
  await page.getByLabel('Draw time (IST)').selectOption('8pm');
  const series=page.getByRole('textbox',{name:'Ticket series'});

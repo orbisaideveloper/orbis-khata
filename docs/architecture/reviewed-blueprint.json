@@ -61,13 +61,17 @@
         "id": "B03-ROUTES",
         "title": "Application routes and feature traceability",
         "status": "source-observed",
-        "statement": "Root application routes and individual feature views live beside the JSX control inventory. Control occurrence counts, stable identities, and mapping status are different measures.",
+        "statement": "Root application routes and individual feature views live beside the JSX control inventory. Control occurrence counts, stable identities, and mapping status are different measures. Final R8 Workspace is a presentation-only shell with the existing auth and module dispatch, owner-scoped order and optional pinned-first UI preference; expandable guide, responsive equal groups and central profile identity. No financial writers or new API.",
         "refs": [
           "src/App.tsx",
           "src/ModulePicker.tsx",
           "scripts/web-e2e/controls.json",
           "scripts/omair/control-features.json",
-          "scripts/omair/registry.json"
+          "scripts/omair/registry.json",
+          "src/WorkspaceCards.tsx",
+          "src/WorkspaceGreeting.tsx",
+          "src/workspace-cards.css",
+          "src/workspace-copy.ts"
         ]
       }
     ],
@@ -204,7 +208,9 @@
           "scripts/omair/registry.json",
           ".github/workflows/quality.yml",
           ".github/workflows/full-web-e2e.yml",
-          ".github/workflows/android.yml"
+          ".github/workflows/android.yml",
+          "e2e-central/workspace-r8.spec.ts",
+          "src/WorkspaceCards.test.tsx"
         ]
       }
     ],

@@ -32,7 +32,7 @@ for(const language of ['en','bn','hi'] as const){
   }
   await route.fulfill({headers,json:{data:{party:link.party,source:link.organization,sourceRole:'Stockist',direction:'pay',from:input.from,to:input.to,opening:'1000',balance:String(3000n-BigInt(payment)),rows:[{id:'sale',date:'2026-10-31',reference:'SALE-FIXTURE',kind:'DRAFT',business:'2000',money:'0',quantity:'12',returned:'2',netQuantity:'10',rate:'200',commission:'0',tds:'0',balance:'3000'},{id:'payment',date:'2026-11-01',reference:'PAYMENT-FIXTURE',kind:'payment',business:'0',money:payment,balance:String(3000n-BigInt(payment)),split:{cashPaise:payment}}],total:2,next:null}}});
  });
- await page.goto('/');await page.getByRole('button',{name:new RegExp(t('title'))}).click();await page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))}).click();
+ await page.goto('/');await page.locator('[data-workspace-card="customer"] button.module').click();await page.locator('.lottery-customer-senders').getByRole('button',{name:new RegExp(t('open'))}).click();
  await expect(page.getByRole('table')).toBeVisible();await expect(page.getByLabel(t('from'),{exact:true})).toHaveValue('2026-10-04');
  await expect(page.getByRole('columnheader',{name:t('unsold')})).toBeVisible();await expect(page.getByText('SALE-FIXTURE',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

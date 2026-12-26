@@ -776,12 +776,13 @@
         "central-overview-01",
         "central-demo-shell-01",
         "central-lottery-module-customer-route-01",
-        "smoke-guest-locked-actions-back-01"
+        "smoke-guest-locked-actions-back-01",
+        "central-workspace-r8-01"
       ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
-          "note": "App navigation calls resolveKhataView; ModulePicker and WorkspaceCards supply module actions, settings are validated by the settings route registry.",
+          "note": "App navigation calls resolveKhataView; ModulePicker and WorkspaceCards supply module actions, settings are validated by the settings route registry. R8 groups two primary and three specialized routes, guide, favorite and Arrange-only controls; existing navigate/resolveKhataView is authoritative.",
           "refs": [
             {
               "path": "src/ModulePicker.tsx",
@@ -814,6 +815,18 @@
             {
               "path": "src/demo/design.css",
               "anchor": ".kh-bottom-nav button[aria-current=page]"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "function WorkspaceCard"
+            },
+            {
+              "path": "src/workspace-cards.css",
+              "anchor": "grid-auto-rows:1fr"
+            },
+            {
+              "path": "src/WorkspaceIcon.tsx",
+              "anchor": "WorkspaceIcon"
             }
           ]
         },
@@ -836,6 +849,14 @@
             {
               "path": "src/settings-routes.ts",
               "anchor": "SettingsView"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "canOpen"
+            },
+            {
+              "path": "src/WorkspaceGreeting.tsx",
+              "anchor": "requestAccountProfile"
             }
           ]
         },
@@ -851,7 +872,7 @@
         },
         "webStorage": {
           "status": "mapped",
-          "note": "Last location is stored by user as view/company projection, cleared at logout; this is not accounting storage.",
+          "note": "Last location is stored by user as view/company projection, cleared at logout; this is not accounting storage. Card order keeps existing per-owner key; optional pinned first card is a separate owner-local UI preference (not auto-launch).",
           "refs": [
             {
               "path": "src/workspace-location.ts",
@@ -860,6 +881,14 @@
             {
               "path": "src/workspace-location.ts",
               "anchor": "clearLocation"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "orbis.khata.workspace.favorite.v1:"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "orbis.khata.workspace.cards.v1:"
             }
           ]
         },
@@ -916,6 +945,10 @@
             {
               "path": "src/App.tsx",
               "anchor": "ModulePicker"
+            },
+            {
+              "path": "src/workspace-copy.ts",
+              "anchor": "workspaceCopy"
             }
           ]
         },
@@ -970,7 +1003,7 @@
             },
             {
               "path": "src/WorkspaceCards.test.tsx",
-              "anchor": "uses the existing default order, appends new cards and restores an owner-specific reordering"
+              "anchor": "groups the five canonical routes, preserves owner-specific order and opens the same modules"
             },
             {
               "path": "src/auth/AppSession.test.tsx",
@@ -995,6 +1028,10 @@
             {
               "path": "e2e/smoke.spec.ts",
               "anchor": "guest shell back controls and all accounting action chips remain read-only"
+            },
+            {
+              "path": "e2e-central/workspace-r8.spec.ts",
+              "anchor": "approved R8 workspace exact group geometry, guide, identity and favorite"
             }
           ]
         }

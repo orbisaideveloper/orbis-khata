@@ -2318,6 +2318,22 @@
       ],
       "evidence": "central.json",
       "dependency": "Actual scoped UI; synthetic account, demo or Android bridge where stated. Not real customer or physical device certification."
+    },
+    {
+      "id": "central-workspace-r8-01",
+      "suite": "central",
+      "module": "navigation",
+      "file": "workspace-r8.spec.ts",
+      "spec": "e2e-central/workspace-r8.spec.ts",
+      "title": "approved R8 workspace exact group geometry, guide, identity and favorite",
+      "preconditions": "Synthetic signed-in Central profile; mock data gateway records no financial write; widths split mobile and desktop",
+      "expected": "Owner identity and guide, 5 route cards, no Farming, 20 widths x 3 languages x 2 modes x 2 groups exact equal dimensions and no overflow; same group move up/down, persisted unique favorite, unpin, same language and route policy. Separate physical acceptance.",
+      "profiles": [
+        "central-mobile",
+        "central-desktop"
+      ],
+      "evidence": "central.json",
+      "dependency": "Hosted and physical Android acceptance separate"
     }
   ]
 }

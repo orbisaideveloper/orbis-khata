@@ -87,24 +87,27 @@
       "journey": "Language, account and module-specific guidance in the existing navigation",
       "preconditions": "Synthetic protocol fixture; fresh UI preference; existing access rules",
       "inputs": "Bengali, Hindi, English; switch, toolbar, keyboard and Android bridge Back",
-      "ui": "Independent guides; no overlay, obstruction or reserved space after exit; responsive screenshots and reduced motion",
+      "ui": "Independent guides; no overlay, obstruction or reserved space after exit; responsive screenshots and reduced motion Approved R8 workspace groups, owner profile/ID, expandable guide, equal responsive cards and owner-scoped optional first card; no change to route/auth gates.",
       "backend": "Only explicit existing user actions may write; tour progression is local and non-financial",
       "positive": [
         "central-account-07",
         "central-account-12",
         "central-demo-shell-01",
-        "smoke-guest-locked-actions-back-01"
+        "smoke-guest-locked-actions-back-01",
+        "central-workspace-r8-01"
       ],
       "negative": [
         "central-account-12",
         "central-demo-shell-01",
-        "smoke-guest-locked-actions-back-01"
+        "smoke-guest-locked-actions-back-01",
+        "central-workspace-r8-01"
       ],
       "boundary": [
         "central-account-07",
         "central-account-12",
         "central-demo-shell-01",
-        "smoke-guest-locked-actions-back-01"
+        "smoke-guest-locked-actions-back-01",
+        "central-workspace-r8-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical APK acceptance and real TalkBack/font scaling are separate; test mappings under tests/registry."
@@ -116,20 +119,23 @@
       "journey": "Guest module shell and stored language",
       "preconditions": "Development-only guest fixture",
       "inputs": "Bengali and English; reload",
-      "ui": "Show empty balances, disabled financial actions and return to welcome",
+      "ui": "Show empty balances, disabled financial actions and return to welcome Approved R8 workspace groups, owner profile/ID, expandable guide, equal responsive cards and owner-scoped optional first card; no change to route/auth gates.",
       "backend": "Guest does not authenticate or mutate data",
       "positive": [
         "smoke-smoke-01",
         "smoke-smoke-02",
-        "central-demo-shell-01"
+        "central-demo-shell-01",
+        "central-workspace-r8-01"
       ],
       "negative": [
         "smoke-smoke-01",
-        "central-demo-shell-01"
+        "central-demo-shell-01",
+        "central-workspace-r8-01"
       ],
       "boundary": [
         "smoke-smoke-02",
-        "central-demo-shell-01"
+        "central-demo-shell-01",
+        "central-workspace-r8-01"
       ],
       "status": "PARTIAL",
       "blocker": "Physical Android and full keyboard audit pending."
@@ -141,7 +147,7 @@
       "journey": "Due, cash and expense drill-down",
       "preconditions": "Mock company and existing entries",
       "inputs": "Customers with outstanding balance; cash and bank figures",
-      "ui": "Overview drill-down retains independent Ledger; the active Books dock has no filled tile or shadow, with a visible keyboard-focus indicator across viewport sizes.",
+      "ui": "Overview drill-down retains independent Ledger; the active Books dock has no filled tile or shadow, with a visible keyboard-focus indicator across viewport sizes. Approved R8 workspace groups, owner profile/ID, expandable guide, equal responsive cards and owner-scoped optional first card; no change to route/auth gates.",
       "backend": "Totals correspond to selected journal scope. A different page revision blocks the movement list until an identical-scope Retry succeeds.",
       "positive": [
         "central-overview-01",
@@ -151,21 +157,24 @@
         "central-demo-shell-01",
         "central-dashboard-overview-read-recovery-01",
         "central-party-ledger-print-share-recent-01",
-        "central-demo-workspace-report-corrections-01"
+        "central-demo-workspace-report-corrections-01",
+        "central-workspace-r8-01"
       ],
       "negative": [
         "central-overview-01",
         "central-demo-shell-01",
         "central-dashboard-overview-read-recovery-01",
         "central-party-ledger-print-share-recent-01",
-        "central-demo-workspace-report-corrections-01"
+        "central-demo-workspace-report-corrections-01",
+        "central-workspace-r8-01"
       ],
       "boundary": [
         "central-business-reports-01",
         "central-demo-shell-01",
         "central-dashboard-overview-read-recovery-01",
         "central-party-ledger-print-share-recent-01",
-        "central-demo-workspace-report-corrections-01"
+        "central-demo-workspace-report-corrections-01",
+        "central-workspace-r8-01"
       ],
       "status": "PARTIAL",
       "blocker": "Complete layout baseline and filter combinations pending."

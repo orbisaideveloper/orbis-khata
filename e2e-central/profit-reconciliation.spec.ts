@@ -1,7 +1,6 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
 import {booksLabels} from '../src/books-navigation';
 import {accountingPolicyCopy} from '../src/accounting/policy/copy';
-import {translations} from '../src/i18n';
 import {test,expect} from '@playwright/test';
 import {defaultSettings} from '../src/accounting/workspace-contract';
 import {inLanguage} from '../src/localize';
@@ -35,7 +34,7 @@ for(const language of ['bn','en','hi'] as const){
    if(operation==='retired-companies')data=[];
    expect(data,'Unexpected read '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
   });
-  await page.goto(process.env.KHATA_PROFIT_PREVIEW_URL??'/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();
+  await page.goto(process.env.KHATA_PROFIT_PREVIEW_URL??'/');await page.locator('[data-workspace-card="khata"] button.module').click();
   await page.getByRole('button',{name:new RegExp(l('দিনের হিসাব','दिन का हिसाब','Daily summary'))}).click();
   await page.getByRole('button',{name:l('এই মাস','इस महीने','This month'),exact:true}).click();
   const reports=page.locator('.business-reports');

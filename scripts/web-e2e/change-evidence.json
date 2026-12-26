@@ -587,8 +587,8 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
-      "blob": "114cb984b5b70ddb0978a71aaa7306e4f96ba7cf",
-      "behavior": "Compose approved Customer View R3 and Lottery inactive menu on same base, while routing Results footer to Home, Lottery, Customer View and Khata Boi.",
+      "blob": "415f244c0e4774528ec32549b4e6d79a01f86510",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",
@@ -599,16 +599,27 @@
         "central-lottery-money-period-01",
         "central-lottery-commission-ledger-01",
         "central-lottery-settings-01",
-        "central-lottery-archive-01"
+        "central-lottery-archive-01",
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
         "src/lottery/transport.test.ts",
         "src/App.settings.test.tsx",
-        "src/customer-view/CustomerView.test.tsx"
+        "src/customer-view/CustomerView.test.tsx",
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
@@ -2512,21 +2523,39 @@
       "syncReason": "Read-only Income presentation and CSV aggregation; journal writers, row identities, schema, transport, backups and Sync v2 are unchanged."
     },
     "src/WorkspaceCards.tsx": {
+      "blob": "efad9381093dba8ace345943954e55b02e0f0fae",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
       "scenarios": [
         "central-daily-r3-home-modules",
         "smoke-smoke-01",
         "central-dashboard-details-01",
         "central-dashboard-details-02",
-        "central-dashboard-details-03"
+        "central-dashboard-details-03",
+        "central-workspace-r8-01",
+        "central-overview-01",
+        "central-lottery-results-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03",
+        "central-optional-expenses-01",
+        "central-optional-expenses-02",
+        "central-optional-expenses-03",
+        "central-profit-reconciliation-01",
+        "central-profit-reconciliation-02",
+        "central-profit-reconciliation-03",
+        "central-stock-transfer-01",
+        "central-stock-transfer-02",
+        "central-stock-transfer-03"
       ],
       "tests": [
         "src/WorkspaceCards.test.tsx",
-        "src/App.test.tsx"
+        "src/App.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
-      "behavior": "Hide Farming from owner and guest Home only; preserve stored order, module and data.",
-      "blob": "7357841449177768027f4347c2507f3033c6fa74",
       "syncImpact": "NONE",
-      "syncReason": "No writer, schema, identity, backup, transport or Sync V2 change."
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/daily-ledger/HouseholdCardActions.tsx": {
       "behavior": " Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Localized rename and long press controls remain. Confirmations show affected count and fail closed when reviewed scope changes.",
@@ -3856,6 +3885,90 @@
       "syncReason": "Native-only prompt/update handling; no financial state, data access, migration or Sync v2 operation.",
       "reuse": "Host Java checks execute real policy; Android JUnit shares the same assertions, instrumentation maps actual dialog controller with official fake, and the TS executable verifies factory/eligibility isolation and existing CI wiring. No live Play acceptance claimed.",
       "blob": "679926b05225a36866b0b3d2341e01c3ae4ddd42"
+    },
+    "src/WorkspaceGreeting.tsx": {
+      "blob": "1834814b1b24e634a2fd2cf28ba43cc04232a84c",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/workspace-cards.css": {
+      "blob": "c4a5386cf7af4390efa37697fc1e6f42d4ac788c",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries. English Customer view retains canonical accessible label; display capitalization follows approved design.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/WorkspaceIcon.tsx": {
+      "blob": "aa9321a4be6b488070ec65dbffff02d51b09d7d5",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/workspace-copy.ts": {
+      "blob": "68cfc869921555b4401cbda1e36b751bfe354aac",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries. English Customer view retains canonical accessible label; display capitalization follows approved design.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     }
   }
 }
