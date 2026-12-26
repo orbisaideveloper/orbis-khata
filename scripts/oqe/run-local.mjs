@@ -1,4 +1,5 @@
 import { verifyUpgrade } from './upgrade-matrix.mjs'
+import {requiredLocalGates} from './local-gates.mjs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { randomInt } from 'node:crypto'
@@ -38,7 +39,8 @@ let tests = [...readdirSync(resolve(root,'src/quality-centre')).filter(name=>/\.
     'src/native-local/seller-posted-customer-statement.test.ts','src/lottery/SellerRecoveryActions.test.tsx',
     'tests/daily-ledger/oqe-native-fixture.test.ts','tests/android/khata-test-signing-preflight.test.ts']
 const plan = [
-  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/upgrade-matrix.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs']],
+  ['quality-static-preflight',node,['scripts/oqe/quality-static-preflight.mjs']],
+  ['registry-self-test',node,['--test','scripts/web-e2e/database-register.test.mjs','scripts/oqe/runner-evidence.test.mjs','scripts/oqe/browser-discovery.test.mjs','scripts/web-e2e/test-with-change.test.mjs','scripts/oqe/product-parity.test.mjs','scripts/oqe/regression-registry.test.mjs','scripts/oqe/regression-shards.test.mjs','scripts/oqe/native-provider-contract.test.mjs','scripts/oqe/dependency-compat.test.mjs','scripts/oqe/upgrade-matrix.test.mjs','scripts/oqe/ordinary-upgrade-preflight.test.mjs','scripts/oqe/workspace-read-evidence.test.mjs','scripts/oqe/quality-static-preflight.test.mjs','scripts/oqe/local-gates.test.mjs']],
   ['populated-host-upgrade',node,['scripts/oqe/upgrade-matrix.mjs',destination+'.upgrade.json']],
   ['feature-map',node,['scripts/web-e2e/check-register.mjs']],
   ['changed-code-mapping',node,['scripts/web-e2e/test-with-change.mjs',baseline]],
@@ -51,6 +53,7 @@ const plan = [
   ['isolated-sql-security',node,['scripts/verify-qa-private-sql.mjs']],
   ['isolated-durable-rpc',node,['scripts/oqe/durable-book.mjs',String(seed),destination+'.oqe-durable-book.json']],
 ]
+if(JSON.stringify(plan.map(([id])=>id))!==JSON.stringify(requiredLocalGates))throw Error('OQE_LOCAL_GATE_PLAN_DRIFT')
 // No hosted service credentials or database URLs are inherited.
 const env = Object.fromEntries(['PATH','HOME','TMPDIR','LANG','TZ'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
 const report = {schema:1,sha,tree,baseline,seed,startedAt:new Date().toISOString(),scope:'LOCAL_ONLY',

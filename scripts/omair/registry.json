@@ -14266,6 +14266,10 @@
             {
               "path": ".github/workflows/android.yml",
               "anchor": "package-lock.json"
+            },
+            {
+              "path": "scripts/android-real-user-preflight.py",
+              "anchor": "reviewer exact DOM identity guard"
             }
           ]
         },
@@ -14397,6 +14401,14 @@
             {
               "path": "scripts/web-e2e/test-with-change.test.mjs",
               "anchor": "docs-only changes pass and absence of a valid git base fails closed"
+            },
+            {
+              "path": "scripts/oqe/quality-static-preflight.test.mjs",
+              "anchor": "all early offline quality workflow commands have exact local equivalents"
+            },
+            {
+              "path": "scripts/oqe/local-gates.test.mjs",
+              "anchor": "exact OQE signing receipt requires both populated upgrade and CI static preflight"
             }
           ]
         }

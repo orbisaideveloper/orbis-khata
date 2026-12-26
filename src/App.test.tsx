@@ -67,6 +67,7 @@ describe('owner-approved final UI: Welcome → Login → Workspace → Khata Boi
     const titles = [...document.querySelectorAll('.module strong')].map((node) => node.textContent)
     expect(titles).toEqual(['খাতাবই', 'লটারি'])
     expect(screen.queryByText('DU')).not.toBeInTheDocument()
+    expect(document.querySelector('.orbis-account-id')).toBeNull()
     expect(screen.queryByText(/ডেমো সেশন/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ওয়েলকামে ফিরুন' })).toBeInTheDocument()
   })

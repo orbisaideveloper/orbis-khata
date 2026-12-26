@@ -389,7 +389,7 @@ function App() {
           <header className="workspace-header r8-header"><div className="workspace-header-menu">{signedIn && menu()}</div><div className="r8-brand"><b>ORBIS</b><span>{workspaceCopy(language).brand}</span></div>{languagePicker(true)}</header>
           <div className="r8-main">
             <div className="r8-hero"><div className="r8-identity"><WorkspaceGreeting key={sessionId??'guest'} userId={sessionId} language={language}/>
-              {signedIn && account.session?.user.user_metadata?.orbis_display_id && <span className="r8-account-id"><span>ORBIS ID</span><b>{account.session.user.user_metadata.orbis_display_id}</b></span>}
+              {signedIn && account.session?.user.user_metadata?.orbis_display_id && <span className="r8-account-id"><span>ORBIS ID</span><b className="orbis-account-id">{account.session.user.user_metadata.orbis_display_id}</b></span>}
             </div><div className="r8-hero-copy"><h1>{workspaceCopy(language).hero}</h1><p>{workspaceCopy(language).sub}</p></div><span className="r8-hero-symbol"><WorkspaceIcon name="khata"/></span></div>
             <WorkspaceCards key={sessionId ?? 'guest'} owner={sessionId} language={language} onOpen={navigate} dailyWebEntry={dailyWebEntry}/>
             <footer className="r8-footer"><WorkspaceIcon name="shield"/>{inLanguage(language,'প্রতিটি প্রতিষ্ঠানের হিসাব আলাদা থাকে','हर प्रतिष्ठान का हिसाब अलग रहता है','Each business keeps separate accounts')}</footer>

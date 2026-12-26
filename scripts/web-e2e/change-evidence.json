@@ -587,8 +587,8 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
-      "blob": "415f244c0e4774528ec32549b4e6d79a01f86510",
-      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
+      "blob": "c8c24c31136a2dd4c917d4783ee303c823c82507",
+      "behavior": "R8 same visual presentation, owner identity and all existing module routes; restore ID-only legacy Android reviewer DOM marker on the signed-in session display ID. No data behavior change.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",

@@ -28,6 +28,12 @@ test('approved R8 workspace exact group geometry, guide, identity and favorite',
   const scope=page.locator('.workspace-r8')
   await expect(scope.locator('.workspace-name')).toHaveText(longName)
   await expect(scope.locator('.r8-account-id')).toContainText(customer.displayId)
+  // The Android reviewer reads this exact ID-only marker using querySelector.
+  const reviewerId=scope.locator('.orbis-account-id')
+  await expect(reviewerId).toHaveCount(1)
+  await expect(reviewerId).toBeVisible()
+  await expect(reviewerId).toHaveText(customer.displayId,{useInnerText:true})
+  expect(await page.locator('main').evaluate(main=>main.querySelector('.orbis-account-id')?.textContent?.trim())).toBe(customer.displayId)
   await expect(scope.locator('[data-workspace-card]')).toHaveCount(5)
   await expect(scope.locator('[data-workspace-card=farm]')).toHaveCount(0)
   await expect(scope.locator('.r8-feature-guide')).not.toHaveAttribute('open','')
@@ -73,6 +79,7 @@ test('approved R8 workspace exact group geometry, guide, identity and favorite',
   profileName='শুভ ট্রেডার্স'
   await page.reload()
   await expect(scope.locator('.workspace-name')).toHaveText(profileName)
+  await expect(reviewerId).toHaveText(customer.displayId,{useInnerText:true})
   for(const [width,height,label] of (info.project.name==='central-mobile'?[[390,844,'phone']]:[[834,1194,'tablet'],[1920,1080,'wide'],[2560,1440,'ultrawide']]) as [number,number,string][]){
     await page.setViewportSize({width,height})
     await page.evaluate(()=>document.fonts.ready)

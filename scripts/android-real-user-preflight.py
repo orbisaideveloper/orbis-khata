@@ -39,7 +39,11 @@ payment=(root/'src/accounting/PaymentEntry.tsx').read_text()
 ledger=(root/'src/accounting/LedgerExplorer.tsx').read_text()
 invoice=(root/'src/demo/InvoicePage.tsx').read_text()
 source_checks = (
- ('reviewer display', 'className="orbis-account-id"' in app),
+ # The legacy class is an automation contract, not a styling requirement.
+ # Match the ID-only element and signed-in, session-bound display guard; a
+ # wrapper that also contains the ORBIS ID label cannot satisfy exact text.
+ ('reviewer display', 'signedIn && account.session?.user.user_metadata?.orbis_display_id && <span className="r8-account-id"><span>ORBIS ID</span><b className="orbis-account-id">{account.session.user.user_metadata.orbis_display_id}</b></span>' in app),
+ ('reviewer exact DOM identity guard', "querySelector('.orbis-account-id')?.textContent?.trim()" in java and "if(id===" in java and "WRONG_IDENTITY" in java),
  ('login inputs', 'name="email"' in account and 'name="password"' in account),
  ('workspace card', 'data-workspace-card={id}' in cards),
  ('company create action', 'setCreate(true)' in companies),
