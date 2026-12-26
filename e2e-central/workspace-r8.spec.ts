@@ -40,6 +40,24 @@ test('approved R8 workspace exact group geometry, guide, identity and favorite',
   await scope.locator('.r8-feature-guide summary').click()
   await expect(scope.locator('[data-guide-card=khata]')).toBeVisible()
   await expect(scope.locator('[data-guide-card=results]')).toContainText('QR')
+  // Measure the real resolved foreground/background pair, including CSS variables.
+  const guideContrast=await scope.locator('.r8-guide-mini, .r8-guide-icon').evaluateAll(elements=>{
+    const luminance=(color:string)=>{
+      const channels=color.match(/[0-9.]+/g)?.slice(0,3).map(Number)??[]
+      if(channels.length!==3)throw Error('Unmeasured solid color')
+      const linear=channels.map(channel=>channel/255).map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
+      return 0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2]
+    }
+    return elements.map(element=>{
+      const style=getComputedStyle(element)
+      const [a,b]=[luminance(style.color),luminance(style.backgroundColor)].sort((x,y)=>x-y)
+      return {name:element.closest('[data-guide-card]')?.getAttribute('data-guide-card')??'guide',ratio:(b+0.05)/(a+0.05)}
+    })
+  })
+  expect(guideContrast).toHaveLength(6)
+  for(const pair of guideContrast)expect(pair.ratio,pair.name).toBeGreaterThanOrEqual(4.5)
+  await info.attach('guide-contrast',{body:JSON.stringify(guideContrast),contentType:'application/json'})
+
   await scope.locator('.r8-feature-guide summary').click()
   const dimensions=info.project.name==='central-mobile'?widths.filter(w=>w<=730):widths.filter(w=>w>730)
   const measurements=[]

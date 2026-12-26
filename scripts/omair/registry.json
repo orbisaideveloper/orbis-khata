@@ -14409,6 +14409,10 @@
             {
               "path": "scripts/oqe/local-gates.test.mjs",
               "anchor": "exact OQE signing receipt requires both populated upgrade and CI static preflight"
+            },
+            {
+              "path": "scripts/oqe/workspace-contrast.test.mjs",
+              "anchor": "R8 solid guide and other explicit foreground/background pairs meet 4.5:1"
             }
           ]
         }

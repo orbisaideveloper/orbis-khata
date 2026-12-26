@@ -1,23 +1,17 @@
 {
   "schema": 1,
-  "base": "49780824d113744d2593cf683843ae6801b43cef",
+  "base": "0f250e0cefda3da594c6d55f9a5166c55f8c410a",
   "reviewedObjects": {
-    "docs/DECISIONS.md": "100644:57a5b17622faa35f8e5b0a5d02cc52ec6b5628ad",
-    "docs/PROJECT_STATUS.md": "100644:ecb906176ab9e31271bdc4fd71850d985aa4353c",
+    "docs/DECISIONS.md": "100644:b79902da657721871716129d7b5c1da170100c80",
+    "docs/PROJECT_STATUS.md": "100644:13449df0f04356f2939be1a037ead949de0b66ba",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "docs/architecture/reviewed-blueprint.json": "100644:7d2c5c5c63c9ff314b4dc2c3bb49df5a0436373c",
-    "e2e-central/workspace-r8.spec.ts": "100644:5556fddab212b17afb0bec1b09959fc55d81a529",
-    "scripts/android-real-user-preflight.py": "100644:df6ab0c8e5bae2f1f1e8b7c907b62603b3c1f622",
-    "scripts/omair/registry.json": "100644:b934711f21c1a3c3280cb95a3a821caf1d7138fd",
-    "scripts/oqe/embed-evidence.mjs": "100644:0943e63b190bc4cf588e0aa4339b909c15e1e655",
-    "scripts/oqe/local-gates.mjs": "100644:ff92698f59fd83d90b3f75791aa876101f1d3667",
-    "scripts/oqe/local-gates.test.mjs": "100644:fc8a6c93be5e99ccefa865d6c35eda363b489b9d",
-    "scripts/oqe/quality-static-preflight.mjs": "100644:d7124707fa735c15b07eaf3605d0c98b2e26992d",
-    "scripts/oqe/quality-static-preflight.test.mjs": "100644:1dc69beb6da0a8f99f6e31fd5757e195e664d24f",
-    "scripts/oqe/run-local.mjs": "100644:a82bb986fe0e2f67917a949dc6f587d382e57f0f",
-    "scripts/web-e2e/change-evidence.json": "100644:ee1a3f3a1f9de5ec4ba8a83939b84780a2799a8c",
-    "src/App.test.tsx": "100644:407cb8e8f309b500610aed49c9e93b12690ee161",
-    "src/App.tsx": "100644:c8c24c31136a2dd4c917d4783ee303c823c82507"
+    "docs/architecture/reviewed-blueprint.json": "100644:b839686657f573e9599685895cb5215d37ed1f11",
+    "e2e-central/workspace-r8.spec.ts": "100644:af6da5a273c707130c2ea218924e3bf73941d461",
+    "scripts/omair/registry.json": "100644:cb42ef36b9823d5309aed5b1ebc2ae46344972c1",
+    "scripts/oqe/run-local.mjs": "100644:57f812ef4880e73697f4814c5da2899d1ae2e5ab",
+    "scripts/oqe/workspace-contrast.test.mjs": "100644:2068b6afa126d3ea0e422e83de039ffd8ee4cf49",
+    "scripts/web-e2e/change-evidence.json": "100644:53d230711615060ced101799726e8c6cc4c17f2d",
+    "src/workspace-cards.css": "100644:2effc91088c083f5a6462bb4e8587b51ad20c252"
   },
   "groups": [
     {
@@ -29,51 +23,41 @@
       "views": [
         "B01",
         "B03",
-        "B05",
-        "B08",
-        "B09"
+        "B08"
       ],
       "tests": [
-        "src/App.test.tsx",
+        "scripts/oqe/workspace-contrast.test.mjs",
         "e2e-central/workspace-r8.spec.ts",
-        "scripts/oqe/quality-static-preflight.test.mjs",
-        "scripts/oqe/local-gates.test.mjs",
-        "src/auth/AppSession.test.tsx"
+        "src/WorkspaceCards.test.tsx"
       ],
       "evidence": [
-        "docs/DECISIONS.md",
         "docs/PROJECT_STATUS.md",
+        "docs/DECISIONS.md",
         "docs/architecture/reviewed-blueprint.json",
         "scripts/web-e2e/change-evidence.json"
       ],
-      "problem": "Quality #449 failed stale Android reviewer DOM marker; real Android runner also queried old selector, and local OQE missed early static command. Separate pre-sign required gate array already missed populated-host upgrade.",
-      "intent": "Restore ID-only signed-in reviewer marker under approved unchanged R8 visual layout and require exact local/CI early static preflight parity and shared receipt gate contract.",
-      "behavior": "The same session owner ID is visible; guest lacks marker; exact Java reviewer guard now reads only ID, not label. Local OQE runs all early offline workflow commands and rejects unreviewed drift.",
-      "contract": "No change to auth identity, actual user data, Java wrong-identity guard, required GitHub workflows. Local and signing evidence require identical exact list of passing gates.",
-      "persistence": "None, no storage or accounting change.",
-      "verification": "Reproduce failing Python script then corrected full preflight/mock runner; negative static workflow drift and stale/failed gate receipt; exact browser ID-only marker, signed-in and guest, layout and prior scope; complete critical OQE and feasible standalone GitHub quality commands.",
-      "reviewNotes": "No device or production login, secrets, database, Play release, or Sync V2. Prior hosted Web, Android and recovery passed. New local gate preserves existing ones; no hosted scan claimed locally.",
-      "scopeReason": "One DOM compatibility marker and quality tools/evidence only.",
-      "testReason": "Real Android preflight uses exact DOM text; browser exercises same selector; guard regression and shared receipt policy fail closed.",
+      "problem": "Strict Sonar Quality #450 had two css:S7924 issues on Daily and Lottery guide-mini contrast. Actual 4.0731 and 3.7596 below conservative 4.5:1.",
+      "intent": "Resolve only the two Sonar contrast issues, preserve approved card and guide layout/backgrounds, prevent recurrence locally.",
+      "behavior": "Guide-mini green/gold foreground darkened to 5.2809 and 5.1964; rest unchanged.",
+      "contract": "Same icons, user-visible text, route access and financial behavior.",
+      "persistence": "None; no changes to any records.",
+      "verification": "Baseline static contrast test fails both specific rules, fixed test passes; all explicit solid guide pairs and computed six guide icons >=4.5 on actual browser; 240 geometry, owner identity and navigation regressions. OQE includes contrast tests and existing 12 gates unchanged; CSS lint and build.",
+      "reviewNotes": "Previous #450 full hosted coverage 90.3, duplication zero, two strict open CSS issues only. All other workflows success. Hosted Sonar still required.",
+      "scopeReason": "Only CSS colors and test/architecture/quality metadata.",
+      "testReason": "Contrast rule reproduced on actual CSS plus browser resolved colors; no visual layout change.",
       "syncV2": "NONE",
-      "syncReason": "No data, transport, persistence or sync activation.",
+      "syncReason": "UI-only color correction.",
       "paths": [
         "docs/DECISIONS.md",
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
         "docs/architecture/reviewed-blueprint.json",
         "e2e-central/workspace-r8.spec.ts",
-        "scripts/android-real-user-preflight.py",
         "scripts/omair/registry.json",
-        "scripts/oqe/embed-evidence.mjs",
-        "scripts/oqe/local-gates.mjs",
-        "scripts/oqe/local-gates.test.mjs",
-        "scripts/oqe/quality-static-preflight.mjs",
-        "scripts/oqe/quality-static-preflight.test.mjs",
         "scripts/oqe/run-local.mjs",
+        "scripts/oqe/workspace-contrast.test.mjs",
         "scripts/web-e2e/change-evidence.json",
-        "src/App.test.tsx",
-        "src/App.tsx"
+        "src/workspace-cards.css"
       ]
     }
   ]

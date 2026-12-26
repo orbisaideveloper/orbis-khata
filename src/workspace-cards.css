@@ -68,8 +68,8 @@ main.phone[data-view="workspace"] {
 .workspace-r8 .r8-guide-row:last-child { border-bottom:0; }
 .workspace-r8 .r8-guide-mini { display:grid; place-items:center; flex:none; width:31px; height:31px; border-radius:8px; color:var(--r8-blue); background:#e7effd; }
 .workspace-r8 .r8-guide-mini svg { width:18px; height:18px; }
-.workspace-r8 .r8-guide-row[data-guide-card=daily] .r8-guide-mini { background:#e8f5ee; color:#13874c; }
-.workspace-r8 .r8-guide-row[data-guide-card=lottery] .r8-guide-mini { background:#fef7e6; color:#a47717; }
+.workspace-r8 .r8-guide-row[data-guide-card=daily] .r8-guide-mini { background:#e8f5ee; color:#10733f; }
+.workspace-r8 .r8-guide-row[data-guide-card=lottery] .r8-guide-mini { background:#fef7e6; color:#87620e; }
 .workspace-r8 .r8-guide-row[data-guide-card=results] .r8-guide-mini { background:#f0eafa; color:#764597; }
 .workspace-r8 .r8-guide-row strong { display:block; color:var(--r8-blue); font-size:13px; }
 .workspace-r8 .r8-guide-row small { display:block; color:var(--r8-muted); font-size:11px; line-height:1.65; overflow-wrap:anywhere; }

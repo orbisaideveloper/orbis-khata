@@ -3908,8 +3908,8 @@
       "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/workspace-cards.css": {
-      "blob": "c4a5386cf7af4390efa37697fc1e6f42d4ac788c",
-      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries. English Customer view retains canonical accessible label; display capitalization follows approved design.",
+      "blob": "2effc91088c083f5a6462bb4e8587b51ad20c252",
+      "behavior": "R8 same layout and routes; only daily/lottery guide icon foreground darkened to satisfy >=4.5:1 on unchanged pastel backgrounds; static and actual computed guide contrast checked, responsive geometry and owner/route regressions unchanged.",
       "scenarios": [
         "central-workspace-r8-01",
         "central-dashboard-details-01",

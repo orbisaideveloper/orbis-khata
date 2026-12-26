@@ -201,7 +201,7 @@
         "id": "B08-GATES",
         "title": "Existing mandatory checks and separate pilot",
         "status": "source-observed",
-        "statement": "Existing control registries and Test-with-Change remain authoritative. The isolated architecture pilot does not replace existing quality, browser, Android, or source recovery jobs. Local OQE executes and checks exact offline pre-Sonar workflow commands; reviewer DOM identity guard is retained in the R8 ID-only element. Signing evidence and local execution require the same exact fail-closed gate list, including populated upgrade.",
+        "statement": "Existing control registries and Test-with-Change remain authoritative. The isolated architecture pilot does not replace existing quality, browser, Android, or source recovery jobs. Local OQE executes and checks exact offline pre-Sonar workflow commands; reviewer DOM identity guard is retained in the R8 ID-only element. Signing evidence and local execution require the same exact fail-closed gate list, including populated upgrade. Local R8 guide contrast gate verifies explicit solid foreground/background pairs at 4.5:1; exact browser computed colors check inherited variables and layout.",
         "refs": [
           "scripts/web-e2e/test-with-change.mjs",
           "scripts/web-e2e/acceptance.json",
@@ -213,7 +213,8 @@
           "src/WorkspaceCards.test.tsx",
           "scripts/oqe/quality-static-preflight.mjs",
           "scripts/android-real-user-preflight.py",
-          "scripts/oqe/local-gates.mjs"
+          "scripts/oqe/local-gates.mjs",
+          "scripts/oqe/workspace-contrast.test.mjs"
         ]
       }
     ],
