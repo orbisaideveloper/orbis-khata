@@ -1,10 +1,67 @@
-import {expect,test} from '@playwright/test'
+import {expect,test,type Locator,type Page,type TestInfo} from '@playwright/test'
 import {emptyStatementRelay} from './statement-relay-fixture'
 
 const customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'}
 const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,content-type'}
 const widths=[320,321,360,375,390,393,480,600,730,731,767,768,834,1023,1024,1280,1365,1440,1920,2560]
 const longName='Shubho Traders and Supply Agency Private Limited — শুভ ট্রেডার্স অ্যান্ড সাপ্লাই এজেন্সি'
+
+async function checkGuide(scope:Locator, info:TestInfo, dailyAvailable:boolean) {
+  await expect(scope.locator('[data-workspace-card=daily] button.r8-open')).toHaveCount(dailyAvailable?1:0)
+  await expect(scope.locator('[data-workspace-card=daily] .planned.r8-open')).toHaveCount(dailyAvailable?0:1)
+  await expect(scope.locator('.r8-feature-guide')).not.toHaveAttribute('open','')
+  await scope.locator('.r8-feature-guide summary').click()
+  await expect(scope.locator('[data-guide-card=khata]')).toBeVisible()
+  await expect(scope.locator('[data-guide-card=results]')).toContainText('QR')
+  // Measure the real resolved foreground/background pair, including CSS variables.
+  const guideContrast=await scope.locator('.r8-guide-mini, .r8-guide-icon').evaluateAll(elements=>{
+    const luminance=(color:string)=>{
+      const channels=color.match(/[0-9.]+/g)?.slice(0,3).map(Number)??[]
+      if(channels.length!==3)throw Error('Unmeasured solid color')
+      const linear=channels.map(channel=>channel/255).map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
+      return 0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2]
+    }
+    return elements.map(element=>{
+      const style=getComputedStyle(element)
+      const [a,b]=[luminance(style.color),luminance(style.backgroundColor)].sort((x,y)=>x-y)
+      return {name:element.closest('[data-guide-card]')?.getAttribute('data-guide-card')??'guide',ratio:(b+0.05)/(a+0.05)}
+    })
+  })
+  const expectedNames=['guide','khata',...(dailyAvailable?['daily']:[]),'lottery','customer','results']
+  expect(guideContrast.map(pair=>pair.name)).toEqual(expectedNames)
+  for(const pair of guideContrast)expect(pair.ratio,pair.name).toBeGreaterThanOrEqual(4.5)
+  await info.attach(dailyAvailable?'guide-contrast-enabled':'guide-contrast-disabled',{body:JSON.stringify(guideContrast),contentType:'application/json'})
+
+  await expect(scope.locator('[data-guide-card=daily]')).toHaveCount(dailyAvailable?1:0)
+  await scope.locator('.r8-feature-guide summary').click()
+}
+
+async function checkGeometry(page:Page, scope:Locator, info:TestInfo, dailyAvailable:boolean) {
+  const dimensions=info.project.name==='central-mobile'?widths.filter(w=>w<=730):widths.filter(w=>w>730)
+  const measurements=[]
+  for(const width of dimensions){
+    await page.setViewportSize({width,height:900})
+    for(const language of ['bn','en','hi']){
+      await scope.locator('.r8-header select').selectOption(language)
+      await page.evaluate(()=>document.fonts.ready)
+      for(const arranging of [false,true]){
+        if((await scope.locator('.r8-arrange').getAttribute('aria-pressed'))!==String(arranging))await scope.locator('.r8-arrange').click()
+        for(const group of ['main','tools']){
+          const boxes=await scope.locator(`[data-workspace-group="${group}"] .workspace-card`).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}))
+          expect(boxes).toHaveLength(group==='main'?2:3)
+          expect(boxes.every(b=>b.w===boxes[0].w&&b.h===boxes[0].h),JSON.stringify({width,language,arranging,group,boxes})).toBe(true)
+          measurements.push({width,language,arranging,group,boxes})
+        }
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true); expect(await page.locator('main.phone').evaluate(element=>element.getBoundingClientRect().width)).toBe(width)
+        expect(await scope.locator('.r8-brand').evaluate(n=>n.getBoundingClientRect().right<=document.querySelector('.r8-header select')!.getBoundingClientRect().left)).toBe(true)
+      }
+    }
+  }
+  await info.attach(dailyAvailable?'workspace-geometry-enabled':'workspace-geometry-disabled',{body:JSON.stringify(measurements),contentType:'application/json'})
+  await expect(scope.locator('[data-workspace-card=daily] .r8-star')).toHaveCount(1)
+  if(dailyAvailable)await expect(scope.locator('[data-workspace-card=daily] .r8-star')).toBeEnabled()
+  else await expect(scope.locator('[data-workspace-card=daily] .r8-star')).toBeDisabled()
+}
 
 test('approved R8 workspace exact group geometry, guide, identity and favorite',async({page},info)=>{
   test.setTimeout(90000)
@@ -36,50 +93,18 @@ test('approved R8 workspace exact group geometry, guide, identity and favorite',
   expect(await page.locator('main').evaluate(main=>main.querySelector('.orbis-account-id')?.textContent?.trim())).toBe(customer.displayId)
   await expect(scope.locator('[data-workspace-card]')).toHaveCount(5)
   await expect(scope.locator('[data-workspace-card=farm]')).toHaveCount(0)
-  await expect(scope.locator('.r8-feature-guide')).not.toHaveAttribute('open','')
-  await scope.locator('.r8-feature-guide summary').click()
-  await expect(scope.locator('[data-guide-card=khata]')).toBeVisible()
-  await expect(scope.locator('[data-guide-card=results]')).toContainText('QR')
-  // Measure the real resolved foreground/background pair, including CSS variables.
-  const guideContrast=await scope.locator('.r8-guide-mini, .r8-guide-icon').evaluateAll(elements=>{
-    const luminance=(color:string)=>{
-      const channels=color.match(/[0-9.]+/g)?.slice(0,3).map(Number)??[]
-      if(channels.length!==3)throw Error('Unmeasured solid color')
-      const linear=channels.map(channel=>channel/255).map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4)
-      return 0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2]
-    }
-    return elements.map(element=>{
-      const style=getComputedStyle(element)
-      const [a,b]=[luminance(style.color),luminance(style.backgroundColor)].sort((x,y)=>x-y)
-      return {name:element.closest('[data-guide-card]')?.getAttribute('data-guide-card')??'guide',ratio:(b+0.05)/(a+0.05)}
-    })
-  })
-  expect(guideContrast).toHaveLength(6)
-  for(const pair of guideContrast)expect(pair.ratio,pair.name).toBeGreaterThanOrEqual(4.5)
-  await info.attach('guide-contrast',{body:JSON.stringify(guideContrast),contentType:'application/json'})
+  // Test exact disabled state first, not a relaxed expected count.
+  await checkGuide(scope,info,false)
+  await checkGeometry(page,scope,info,false)
+  // Verify actual enabled flag in an independent localhost origin using the
+  // real availability module, not a mock or production feature toggle.
+  await page.goto('http://127.0.0.1:4192')
+  await expect(scope.locator('.workspace-name')).toHaveText(longName)
+  await expect(reviewerId).toHaveText(customer.displayId,{useInnerText:true})
+  await expect(scope.locator('[data-workspace-card]')).toHaveCount(5)
+  await checkGuide(scope,info,true)
 
-  await scope.locator('.r8-feature-guide summary').click()
-  const dimensions=info.project.name==='central-mobile'?widths.filter(w=>w<=730):widths.filter(w=>w>730)
-  const measurements=[]
-  for(const width of dimensions){
-    await page.setViewportSize({width,height:900})
-    for(const language of ['bn','en','hi']){
-      await scope.locator('.r8-header select').selectOption(language)
-      await page.evaluate(()=>document.fonts.ready)
-      for(const arranging of [false,true]){
-        if((await scope.locator('.r8-arrange').getAttribute('aria-pressed'))!==String(arranging))await scope.locator('.r8-arrange').click()
-        for(const group of ['main','tools']){
-          const boxes=await scope.locator(`[data-workspace-group="${group}"] .workspace-card`).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}))
-          expect(boxes).toHaveLength(group==='main'?2:3)
-          expect(boxes.every(b=>b.w===boxes[0].w&&b.h===boxes[0].h),JSON.stringify({width,language,arranging,group,boxes})).toBe(true)
-          measurements.push({width,language,arranging,group,boxes})
-        }
-        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true); expect(await page.locator('main.phone').evaluate(element=>element.getBoundingClientRect().width)).toBe(width)
-        expect(await scope.locator('.r8-brand').evaluate(n=>n.getBoundingClientRect().right<=document.querySelector('.r8-header select')!.getBoundingClientRect().left)).toBe(true)
-      }
-    }
-  }
-  await info.attach('workspace-geometry',{body:JSON.stringify(measurements),contentType:'application/json'})
+  await checkGeometry(page,scope,info,true)
   await scope.locator('.r8-header select').selectOption('bn')
   await scope.locator('[data-workspace-card=customer] .workspace-card-controls button:last-child').click()
   await expect(scope.locator('[data-workspace-group=tools] .workspace-card').first()).toHaveAttribute('data-workspace-card','lottery')

@@ -3063,3 +3063,7 @@ Owner authorized corrective push after local checks. Exact root cause: old Andro
 
 ### CP52 — Quality #450 Sonar strict contrast correction (26 Dec 09:13 IST)
 Owner authorized one corrective push. Quality #450 passed all test and normal Sonar gate steps, but strict zero-issue check flagged css:S7924 at workspace-cards.css 71/72. Reproduced contrast 4.0731 and 3.7596; darken only Daily and Lottery guide-mini foreground colors to #10733f and #87620e, on identical backgrounds ratio 5.2809 and 5.1964. Add exact solid-pair WCAG regression to OQE registry and actual computed browser contrast across all six guide icons. No layout, display names, routing, accounting, DB/API, native, deployment, release or Sync V2 change.
+
+
+## 26 Dec 2026 IST — CP53 R8 browser fixture parity correction
+Main f9934c7efd7045514d492a8278987cd0c058f249: Quality #451 and Full Web #164 had the same two central mobile/desktop assertion failures: actual five guide icons with Daily Ledger web disabled, versus six hard-coded. Android #330 and Source Recovery #115 passed. Correct the test setup to explicitly exercise both genuine availability states on localhost, checking the exact icon names, unavailable/available card and >=4.5 contrast for every rendered icon in each state. Keep the existing geometry, identity, favorite and all other checks. No change to product source, accounting, security, flags, CI workflow triggers, deployment or Sync v2. Full GitHub certification remains required.

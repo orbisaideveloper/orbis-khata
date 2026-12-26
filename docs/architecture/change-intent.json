@@ -1,17 +1,13 @@
 {
   "schema": 1,
-  "base": "0f250e0cefda3da594c6d55f9a5166c55f8c410a",
+  "base": "f9934c7efd7045514d492a8278987cd0c058f249",
   "reviewedObjects": {
-    "docs/DECISIONS.md": "100644:b79902da657721871716129d7b5c1da170100c80",
-    "docs/PROJECT_STATUS.md": "100644:13449df0f04356f2939be1a037ead949de0b66ba",
+    "docs/PROJECT_STATUS.md": "100644:2eaa314322879c2271dd60ed138183bab59730e8",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "docs/architecture/reviewed-blueprint.json": "100644:b839686657f573e9599685895cb5215d37ed1f11",
-    "e2e-central/workspace-r8.spec.ts": "100644:af6da5a273c707130c2ea218924e3bf73941d461",
-    "scripts/omair/registry.json": "100644:cb42ef36b9823d5309aed5b1ebc2ae46344972c1",
-    "scripts/oqe/run-local.mjs": "100644:57f812ef4880e73697f4814c5da2899d1ae2e5ab",
-    "scripts/oqe/workspace-contrast.test.mjs": "100644:2068b6afa126d3ea0e422e83de039ffd8ee4cf49",
-    "scripts/web-e2e/change-evidence.json": "100644:53d230711615060ced101799726e8c6cc4c17f2d",
-    "src/workspace-cards.css": "100644:2effc91088c083f5a6462bb4e8587b51ad20c252"
+    "docs/architecture/reviewed-blueprint.json": "100644:f10260e9507c000336682f8e152b222d1caac9ba",
+    "e2e-central/workspace-r8.spec.ts": "100644:7f1262d0fdbb21f7b192456308fabbf3f8eb9a2e",
+    "playwright.central.config.ts": "100644:8e8d4e38693fb97bf312bed36aec7bac90412a6e",
+    "scripts/web-e2e/acceptance.json": "100644:7e8cbfefd12f5efdcd7783d575faae3a907e7d1f"
   },
   "groups": [
     {
@@ -26,38 +22,34 @@
         "B08"
       ],
       "tests": [
-        "scripts/oqe/workspace-contrast.test.mjs",
         "e2e-central/workspace-r8.spec.ts",
-        "src/WorkspaceCards.test.tsx"
+        "src/WorkspaceCards.test.tsx",
+        "src/daily-ledger/availability.test.ts",
+        "scripts/oqe/workspace-contrast.test.mjs"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md",
-        "docs/DECISIONS.md",
         "docs/architecture/reviewed-blueprint.json",
-        "scripts/web-e2e/change-evidence.json"
+        "scripts/web-e2e/acceptance.json"
       ],
-      "problem": "Strict Sonar Quality #450 had two css:S7924 issues on Daily and Lottery guide-mini contrast. Actual 4.0731 and 3.7596 below conservative 4.5:1.",
-      "intent": "Resolve only the two Sonar contrast issues, preserve approved card and guide layout/backgrounds, prevent recurrence locally.",
-      "behavior": "Guide-mini green/gold foreground darkened to 5.2809 and 5.1964; rest unchanged.",
-      "contract": "Same icons, user-visible text, route access and financial behavior.",
-      "persistence": "None; no changes to any records.",
-      "verification": "Baseline static contrast test fails both specific rules, fixed test passes; all explicit solid guide pairs and computed six guide icons >=4.5 on actual browser; 240 geometry, owner identity and navigation regressions. OQE includes contrast tests and existing 12 gates unchanged; CSS lint and build.",
-      "reviewNotes": "Previous #450 full hosted coverage 90.3, duplication zero, two strict open CSS issues only. All other workflows success. Hosted Sonar still required.",
-      "scopeReason": "Only CSS colors and test/architecture/quality metadata.",
-      "testReason": "Contrast rule reproduced on actual CSS plus browser resolved colors; no visual layout change.",
+      "problem": "Quality #451 and Full Web #164 both failed the same two profile assertions: expected six guide icons but actual five with Daily Ledger web disabled. Root cause is a hardcoded test count and unspecified local fixture flag, not a product regression.",
+      "intent": "Exercise the actual availability module under explicit disabled and enabled localhost fixture flags; verify exact named guide membership, unavailable and available cards, all resolved contrast >=4.5, and preserve existing responsive geometry and interactions.",
+      "behavior": "Test-only; correct distinction between planned and openable Daily Ledger, both exact icon sets and both geometry states independently checked.",
+      "contract": "Existing runtime availability, identity, financial and security rules remain byte-identical; only test server configuration and browser test/registry/blueprint evidence change.",
+      "persistence": "None; synthetic test accounts only.",
+      "verification": "Reproduce 6 vs 5 in old test on actual local disabled fixture; run corrected two-profile tests with both states, browser suite and registry/mapping checks; hosted certification remains required.",
+      "reviewNotes": "Previous #451/#164 failures reproduced locally; unrelated Android #330 and Source Recovery #115 passed. Existing static CSS contrast checks retained. No workflow trigger changes.",
+      "scopeReason": "Only browser test harness, scenario evidence and architecture documents. No product paths.",
+      "testReason": "Prevent ambient environment from causing false failure or masking Daily Ledger icon absence; reject wrong names, wrong availability and contrast regressions in each state.",
       "syncV2": "NONE",
-      "syncReason": "UI-only color correction.",
+      "syncReason": "No product code or persistence changes.",
       "paths": [
-        "docs/DECISIONS.md",
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
         "docs/architecture/reviewed-blueprint.json",
         "e2e-central/workspace-r8.spec.ts",
-        "scripts/omair/registry.json",
-        "scripts/oqe/run-local.mjs",
-        "scripts/oqe/workspace-contrast.test.mjs",
-        "scripts/web-e2e/change-evidence.json",
-        "src/workspace-cards.css"
+        "playwright.central.config.ts",
+        "scripts/web-e2e/acceptance.json"
       ]
     }
   ]

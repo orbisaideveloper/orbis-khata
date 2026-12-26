@@ -2326,8 +2326,8 @@
       "file": "workspace-r8.spec.ts",
       "spec": "e2e-central/workspace-r8.spec.ts",
       "title": "approved R8 workspace exact group geometry, guide, identity and favorite",
-      "preconditions": "Synthetic signed-in Central profile; mock data gateway records no financial write; widths split mobile and desktop",
-      "expected": "Owner identity and guide, 5 route cards, no Farming, 20 widths x 3 languages x 2 modes x 2 groups exact equal dimensions and no overflow; same group move up/down, persisted unique favorite, unpin, same language and route policy. Separate physical acceptance.",
+      "preconditions": "Synthetic signed-in Central profile; mock data gateway records no financial write; separate localhost Vite servers explicitly set Daily Ledger web disabled and enabled; widths split mobile and desktop",
+      "expected": "Owner identity, 5 route cards, no Farming; disabled Daily Ledger is planned and absent from the guide (exact five icon identities); enabled Daily Ledger is openable and present (exact six icon identities); all resolved pairs >=4.5:1 in both states; 20 widths x 3 languages x 2 modes x 2 groups x 2 availability states exact equal dimensions and no overflow; same group move up/down, persisted unique favorite, unpin, same language and route policy. Separate physical acceptance.",
       "profiles": [
         "central-mobile",
         "central-desktop"
