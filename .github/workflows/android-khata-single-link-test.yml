@@ -37,15 +37,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "${{ github.event.before }}" = 85af5761a7e516ad6dafaa6666706945527e2dd2
+          test "${{ github.event.before }}" = d88b45e5ffc48d1feae442fad2fbeebb95775def
           test "$(git diff --name-only HEAD^ HEAD)" = docs/architecture/change-intent.json
           reviewed="$(git rev-parse HEAD~2)"
           base="$(git rev-parse HEAD~3)"
-          test "$base" = 85af5761a7e516ad6dafaa6666706945527e2dd2
-          test "$(git rev-parse "${base}^{tree}")" = ec6f4f477f1c8d331237f49ca266e659f0743588
-          test "$(git rev-parse "${reviewed}^{tree}")" = cb6b738455afb182660fc773c75bf7a57bffd4fd
+          test "$base" = d88b45e5ffc48d1feae442fad2fbeebb95775def
+          test "$(git rev-parse "${base}^{tree}")" = 511ac6cf813a4a126f6a13ca918f93bf85a14adb
+          test "$(git rev-parse "${reviewed}^{tree}")" = 226ab9e597f7a1bcfa49ac0e0ab6e2e4fbe2ca82
           test "$(git rev-parse "$reviewed^")" = "$base"
-          git merge-base --is-ancestor 1c7d5a5a4de1175153ec1d04e1ea840187e25b14 "$reviewed"
+          test "$(git rev-parse "$reviewed^2")" = 1e4c20121d7d8180422272268254a27c6a1ccec8
+          git merge-base --is-ancestor e0addff7dd4de564204eeccd6f15693e9822f2f9 "$reviewed"
           test "$(git diff --name-only "$reviewed" HEAD^)" = .github/workflows/android-khata-single-link-test.yml
           tree="$(git rev-parse 'HEAD^{tree}')"
           printf 'KHATA_QA_APPROVED_TREE=%s\nKHATA_QA_RELAY_VERIFIED_TREE=%s\n' "$tree" "$tree" >> "$GITHUB_ENV"
@@ -81,29 +82,29 @@ jobs:
         run: bash scripts/install-ci-chromium.sh
       - name: Check pinned Play baseline, local ledgers and all registered browser/database cases
         run: |
-          export KHATA_QA_MAIN_BASELINE=1c7d5a5a4de1175153ec1d04e1ea840187e25b14
+          export KHATA_QA_MAIN_BASELINE=e0addff7dd4de564204eeccd6f15693e9822f2f9
           export KHATA_QA_REPORT_DIR="$RUNNER_TEMP/khata-cp24-evidence"
           export KHATA_QA_FULL_COVERAGE=1
           export KHATA_FULL_COVERAGE_DISPOSABLE=1
-          bash scripts/verify-khata-apk-parity.sh 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb 85af5761a7e516ad6dafaa6666706945527e2dd2
+          bash scripts/verify-khata-apk-parity.sh 3706ce849d6266d9ea8fd40ebe7b703cc5d710bb d88b45e5ffc48d1feae442fad2fbeebb95775def
       - name: Retrieve the previously verified signed Khata Test baseline
         uses: actions/download-artifact@v5
         with:
-          artifact-ids: 17841223074
+          artifact-ids: 17850786087
           merge-multiple: true
           github-token: ${{ github.token }}
-          run-id: 51765389666
+          run-id: 51787152989
           path: ${{ runner.temp }}/khata-upgrade-baseline
       - name: Verify the previous APK bytes and provision emulator support
         shell: bash
         run: |
           set -euo pipefail
-          baseline="$RUNNER_TEMP/khata-upgrade-baseline/Khata-Test-1.0.12-test.apk"
-          printf '%s  %s\n' f0aafb8a77a6de60a9e4f0e7ef57bc9ca38726c05587809018df9d4cbbc52450 "$baseline" | sha256sum -c -
+          baseline="$RUNNER_TEMP/khata-upgrade-baseline/Khata-Test-1.0.13-test.apk"
+          printf '%s  %s\n' bdfed4ffc6c95d79cec7be622db35e4379ad28a28017752dca25e04aebe37cc8 "$baseline" | sha256sum -c -
           signer="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$baseline")"
           test "$(grep -ic '^Signer #[0-9]\+ certificate SHA-256 digest:' <<< "$signer")" = 1
           grep -Fix 'Signer #1 certificate SHA-256 digest: f5ddd7ca1dcd3b92791dfd0b09dc8ca23017e2ccb733097e235f1f3d07fef662' <<< "$signer"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$baseline" | grep -F "package: name='com.orbisaideveloper.khata.tablettest' versionCode='13' versionName='1.0.12-test'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$baseline" | grep -F "package: name='com.orbisaideveloper.khata.tablettest' versionCode='14' versionName='1.0.13-test'"
           test -c /dev/kvm
           sudo chown "$(id -un)" /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
@@ -124,7 +125,7 @@ jobs:
           script: |
             adb shell svc wifi disable
             adb shell svc data disable
-            adb install "$RUNNER_TEMP/khata-upgrade-baseline/Khata-Test-1.0.12-test.apk"
+            adb install "$RUNNER_TEMP/khata-upgrade-baseline/Khata-Test-1.0.13-test.apk"
             adb shell am start -W -n com.orbisaideveloper.khata.tablettest/com.orbisaideveloper.khata.MainActivity | tr -d '\r' | grep -Fx 'Status: ok'
             adb shell pidof com.orbisaideveloper.khata.tablettest
             adb shell dumpsys package com.orbisaideveloper.khata.tablettest | tr -d '\r' > "$RUNNER_TEMP/khata-before.txt"
@@ -133,26 +134,26 @@ jobs:
             adb shell am start -W -n com.orbisaideveloper.khata.tablettest/com.orbisaideveloper.khata.MainActivity | tr -d '\r' | grep -Fx 'Status: ok'
             adb shell pidof com.orbisaideveloper.khata.tablettest
             adb shell dumpsys package com.orbisaideveloper.khata.tablettest | tr -d '\r' > "$RUNNER_TEMP/khata-after.txt"
-            grep -Eq 'versionCode=13([[:space:]]|$)' "$RUNNER_TEMP/khata-before.txt"
-            grep -Eq 'versionCode=14([[:space:]]|$)' "$RUNNER_TEMP/khata-after.txt"
+            grep -Eq 'versionCode=14([[:space:]]|$)' "$RUNNER_TEMP/khata-before.txt"
+            grep -Eq 'versionCode=15([[:space:]]|$)' "$RUNNER_TEMP/khata-after.txt"
             grep -E '^[[:space:]]+(firstInstallTime|dataDir)=' "$RUNNER_TEMP/khata-before.txt" > "$RUNNER_TEMP/khata-old-identity.txt"
             grep -E '^[[:space:]]+(firstInstallTime|dataDir)=' "$RUNNER_TEMP/khata-after.txt" > "$RUNNER_TEMP/khata-new-identity.txt"
             grep -q 'firstInstallTime=' "$RUNNER_TEMP/khata-old-identity.txt"
             grep -q 'dataDir=' "$RUNNER_TEMP/khata-old-identity.txt"
             diff -u "$RUNNER_TEMP/khata-old-identity.txt" "$RUNNER_TEMP/khata-new-identity.txt"
             mkdir -p "$RUNNER_TEMP/khata-cp24-evidence"
-            printf '%s\n' '{"packageUpgrade":"PASS","baselineVersionCode":13,"candidateVersionCode":14,"populatedDatabase":"BLOCKED_NO_SUPPORTED_AUTHENTICATED_V13_SEED","reason":"Baseline signed app is nondebuggable; no verified authorized authenticated emulator seed path exists. Empty emulator upgrade proves package retention only."}' > "$RUNNER_TEMP/khata-cp24-evidence/android-upgrade.json"
+            printf '%s\n' '{"packageUpgrade":"PASS","baselineVersionCode":14,"candidateVersionCode":15,"populatedDatabase":"BLOCKED_NO_SUPPORTED_AUTHENTICATED_V13_SEED","reason":"Baseline signed app is nondebuggable; no verified authorized authenticated emulator seed path exists. Empty emulator upgrade proves package retention only."}' > "$RUNNER_TEMP/khata-cp24-evidence/android-upgrade.json"
             echo 'Scoped Android PASS: same signed package upgraded offline and launched; populated accounting and live link NOT VERIFIED.'
       - name: Export installable APK and checksum
         run: |
           set -euo pipefail
           mkdir -p apk-delivery
           apk=android/app/build/outputs/apk/tabletTest/app-tabletTest.apk
-          cp "$apk" apk-delivery/Khata-Test-1.0.13-test.apk
+          cp "$apk" apk-delivery/Khata-Test-1.0.14-test.apk
           if unzip -Z1 "$apk" | grep -E '(^|/)(khata-single-link-qa[^/]*|qa-edge[^/]*)\.(sql|mjs)$'; then
             echo 'Unexpected server-only file in the APK'; exit 1
           fi
-          (cd apk-delivery && sha256sum Khata-Test-1.0.13-test.apk > SHA256SUMS)
+          (cd apk-delivery && sha256sum Khata-Test-1.0.14-test.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v5
         with:
           name: khata-test-signed-${{ github.sha }}
