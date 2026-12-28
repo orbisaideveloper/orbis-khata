@@ -9,6 +9,7 @@ import type { DeviceLocalSnapshot } from '../demo/store'
 import { readShadow, recordOperation, type ShadowScope } from './lottery-shadow'
 
 type Checkpoint = {
+  register?:()=>Promise<void>
   read:()=>Promise<{v2:DeviceLocalSnapshot;revision:number}>
   write:(v2:DeviceLocalSnapshot,revision:number)=>Promise<void>
 }
@@ -60,6 +61,7 @@ async function execute(scope:ShadowScope, checkpoint:Checkpoint, commands:readon
       answers.push({id,rejected:error.message})
       continue
     }
+    if(next===revision) await checkpoint.register?.()
     await recordOperation(scope,++next,id,request,result,store.takeChanges())
     events[key]={payload:request,result:structuredClone(result)}
     answers.push({id,result,replay:false})
@@ -86,5 +88,46 @@ export function isolatedTableWriter(scope:ShadowScope,checkpoint:Checkpoint) {
       scope.assertActive()
       return answers
     } finally { waiting-- }
+  }
+}
+
+// One explicit table per ordered native operation. Unrelated clicks never share a
+// transaction. Only a fixture owning the enrolled port can supply this boundary.
+export function checkpointTable(scope:Omit<ShadowScope,'assertActive'>,
+  boundary:typeof import('./runtime').withFixtureCheckpoint) {
+  let queued=0
+  return async (inputs:readonly LotteryInput[])=>{
+    if(queued>=10 || !inputs.length || inputs.length>50) throw Error('SHADOW_LIMIT')
+    const commands=structuredClone(inputs)
+    queued++
+    try {
+      return await boundary(scope.db,scope.actor,async(check,read,write)=>{
+        const current={...scope,assertActive:check}
+        const checkpoint:Checkpoint={
+          async read(){
+            const v2=await read()
+            const head=await readShadow(current,'meta','head')
+            const revision=Number(head?.version??0)
+            if(head){
+              const value=head.value as {revision:number;id:string}
+              if(!Number.isSafeInteger(revision)||revision<1||value?.revision!==revision) throw Error('SHADOW_HEAD')
+              const receipt=v2.workspaceEvents['android-lottery:receipt:'+value.id]
+              const record=await readShadow(current,'receipt',value.id)
+              if(!receipt||record?.version!==head.version||
+                JSON.stringify(record.value)!==JSON.stringify({request:receipt.payload,result:receipt.result}))
+                throw Error('SHADOW_BASELINE')
+            }
+            return {v2,revision}
+          },
+          async register(){
+            check()
+            await current.db.run("INSERT INTO local_companies(actor_id,company_id,created_at) VALUES(?,?,?) ON CONFLICT(actor_id,company_id) DO NOTHING",
+              [current.actor,current.company,new Date().toISOString()])
+          },
+          write,
+        }
+        return current.db.transaction(()=>execute(current,checkpoint,commands))
+      })
+    } finally {queued--}
   }
 }

@@ -50,10 +50,10 @@ const dayCorrectionScope='HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'
 // Only this complete fixture transition is supported. Never treat missing
 // historical Git objects, unknown paths or a failed lookup as a new file.
 const stagedBlobs=Object.freeze({
-  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','c8f916658f86006c29d6e36b74769ba944ff79c0']),
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','eb7cb0150b93202a7ec6f4e1e5188af9879a4a73']),
   'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
   'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
-  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','40dcff474789c7635ccedb199dcacfa4fdd3ee85']),
+  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848']),
 })
 const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/customer-view/relay/sync.test.ts'])
 const stagedScope='HOST_V2_STAGING_AND_ISOLATED_SHADOW'

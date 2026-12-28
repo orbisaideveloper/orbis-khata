@@ -1985,7 +1985,7 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "c8f916658f86006c29d6e36b74769ba944ff79c0",
+      "blob": "eb7cb0150b93202a7ec6f4e1e5188af9879a4a73",
       "behavior": "Serialize an isolated Lottery projection before returning durable success and preserve the uncertain-commit recovery path.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
@@ -4007,7 +4007,7 @@
       "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
     },
     "src/native-local/lottery-shadow-table.ts": {
-      "blob": "40dcff474789c7635ccedb199dcacfa4fdd3ee85",
+      "blob": "b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848",
       "behavior": "Bound explicit table transactions with exact result replay against an isolated v2 fixture and no live route.",
       "scenarios": [],
       "tests": [

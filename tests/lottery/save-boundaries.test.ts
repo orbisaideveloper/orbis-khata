@@ -58,3 +58,14 @@ it('guards the keyed record writer and per-command table loop against aggregate 
   expect(table.match(/checkpoint\.write\(/gu)).toHaveLength(1)
   expect(source('src/native-local/runtime.ts')).not.toContain('lottery-shadow')
 })
+
+it('keeps native checkpoint access fixture-only and all v2 digests mandatory',()=>{
+  const runtime=source('src/native-local/runtime.ts')
+  const fixture=runtime.slice(runtime.indexOf('export function withFixtureCheckpoint'))
+  expect(fixture).toContain("if (import.meta.env.MODE !== 'test') throw Error('FIXTURE_ONLY')")
+  expect(fixture).toContain('current.db!==fixture')
+  expect(fixture).toContain('current.generation!==expected.generation')
+  expect(runtime).toContain('digest:await sha256(encoded)')
+  expect(runtime).toContain('const hashes=await chunkHashes(parts)')
+  expect(source('src/native-local/lottery-shadow-table.ts')).toContain('current.db.transaction(()=>execute(')
+})
