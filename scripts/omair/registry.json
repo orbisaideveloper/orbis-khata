@@ -2577,7 +2577,7 @@
             },
             {
               "path": "src/demo/store.ts",
-              "anchor": "fiscalCounters,workspaceEvents,paymentLinks,retired"
+              "anchor": "fiscalCounters,workspaceEvents:events,paymentLinks,retired"
             }
           ]
         },
@@ -8801,6 +8801,10 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
               "anchor": "LotteryAccountingWorkspace"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingFields.tsx",
+              "anchor": "function EntryDateField"
             }
           ]
         },
@@ -9086,6 +9090,14 @@
             {
               "path": "src/lottery/lottery.css",
               "anchor": ".lottery-dashboard-periods{display:flex;flex-wrap:wrap"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingControls.tsx",
+              "anchor": "function Metric"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingHealth.tsx",
+              "anchor": "function AiPanel"
             }
           ]
         },
@@ -9112,6 +9124,30 @@
             {
               "path": "src/lottery/workspace-history.ts",
               "anchor": "historyPage"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts",
+              "anchor": "function periodBounds"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTypes.ts",
+              "anchor": "type LedgerBook"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTrade.ts",
+              "anchor": "function buildSaleLedgerBooks"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts",
+              "anchor": "function buildPaymentLedgerBooks"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerEvents.ts",
+              "anchor": "function partyLedgerTimeline"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerBooks.ts",
+              "anchor": "function buildLedgerBooks"
             }
           ]
         },
@@ -9419,6 +9455,10 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
               "anchor": "shouldRetryCloud && record.syncState"
+            },
+            {
+              "path": "src/demo/store.ts",
+              "anchor": "function prepareDeviceLottery"
             }
           ]
         },
@@ -9567,6 +9607,14 @@
             {
               "path": "src/lottery/service.ts",
               "anchor": "runLottery"
+            },
+            {
+              "path": "src/native-local/lottery-shadow-table.ts",
+              "anchor": "Fixture-only entry point, intentionally unreachable from app routes"
+            },
+            {
+              "path": "src/native-local/lottery-shadow.ts",
+              "anchor": "Isolated parity probe only"
             }
           ]
         },
@@ -9675,6 +9723,18 @@
             {
               "path": "e2e-central/seller-sync-details.spec.ts",
               "anchor": "seller sync dialog scopes keep-local comparison and blocked review without automatic recovery"
+            },
+            {
+              "path": "tests/lottery/native-recurring-sqlite.test.ts",
+              "anchor": "keeps staged changes invisible"
+            },
+            {
+              "path": "tests/lottery/shadow-table.test.ts",
+              "anchor": "one explicit table transaction"
+            },
+            {
+              "path": "tests/lottery/save-boundaries.test.ts",
+              "anchor": "guards the keyed record writer"
             }
           ]
         }
@@ -13442,7 +13502,7 @@
             },
             {
               "path": "src/demo/store.ts",
-              "anchor": "fiscalCounters,workspaceEvents,paymentLinks"
+              "anchor": "fiscalCounters,workspaceEvents:events,paymentLinks"
             }
           ]
         },
