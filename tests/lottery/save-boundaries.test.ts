@@ -69,3 +69,17 @@ it('keeps native checkpoint access fixture-only and all v2 digests mandatory',()
   expect(runtime).toContain('const hashes=await chunkHashes(parts)')
   expect(source('src/native-local/lottery-shadow-table.ts')).toContain('current.db.transaction(()=>execute(')
 })
+
+it('disallows v2 or workspace reload in the incremental lane and verifies the detector with a regression',()=>{
+  const session=source('src/lottery/record-session.ts')
+  const start=session.indexOf('async function execute(commands:')
+  const end=session.indexOf('async materialize()')
+  expect(start).toBeGreaterThan(0)
+  expect(end).toBeGreaterThan(start)
+  const lane=session.slice(start,end)+'}'
+  const prohibited=(text:string)=>forbiddenCalls(text.replaceAll(/structuredClone\((prior\.result|result|input)\)/gu,'undefined'))
+  expect(prohibited(lane)).toEqual([])
+  expect(prohibited(lane+';store.snapshot();api.getWorkspace();structuredClone(base)')).toEqual(['snapshot','getWorkspace','structuredClone'])
+  expect(lane.match(/await append\(deltas\)/gu)).toHaveLength(1)
+  expect(source('src/native-local/lottery-journal.ts')).not.toContain('local_outbox')
+})

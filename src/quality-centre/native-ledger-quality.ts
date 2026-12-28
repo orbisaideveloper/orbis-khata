@@ -151,8 +151,13 @@ export async function exerciseLedgerQuality(open: Open, codec: NativeRecordCodec
   let status: 'FAIL'|'INCOMPLETE'|'PASS'='PASS'
   if(quarantineEvidence.some(row=>row.disposition==='DIVERGENT_OR_INVALID'))status='FAIL'
   else if(quarantinedRuns)status='INCOMPLETE'
+  const additional=[]
+  if(import.meta.env.MODE==='lottery-qa' && import.meta.env.VITE_KHATA_QA_CENTRE==='true'){
+    const {exerciseLotteryQuality}=await import('./lottery-quality')
+    additional.push(await exerciseLotteryQuality(source,()=>open('source'),codec,guard))
+  }
   return {status,currentRun:'PASS' as const, scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',seed,owner,digest:expected,
     checks:[{id:'save-readback',expected:'2',actual:'2'},{id:'edit-reversal-delete',expected:income.amountMinor,actual:String(summarize(before,date).balance.cash)},
       {id:'close-reopen',expected,actual:expected},{id:'backup-restore-reopen',expected,actual:expected},
-      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected}],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}
+      {id:'retry-and-foreign-denial',expected:'REJECTED',actual:'REJECTED'},{id:'transaction-rollback-and-bounded-stress',expected:expected,actual:expected},...additional],verifiedPriorRuns:completed.length,quarantinedRuns,verifiedQuarantineContent,quarantineEvidence,retainedRuns:old.length+1}
 }

@@ -9609,6 +9609,22 @@
               "anchor": "runLottery"
             },
             {
+              "path": "src/native-local/lottery-journal.ts",
+              "anchor": "export async function openJournal"
+            },
+            {
+              "path": "src/lottery/record-session.ts",
+              "anchor": "export async function openRecordSession"
+            },
+            {
+              "path": "src/quality-centre/lottery-quality.ts",
+              "anchor": "export async function exerciseLotteryQuality"
+            },
+            {
+              "path": "src/quality-centre/native-ledger-quality.ts",
+              "anchor": "import.meta.env.MODE==='lottery-qa'"
+            },
+            {
               "path": "src/native-local/lottery-shadow-table.ts",
               "anchor": "Fixture-only entry point, intentionally unreachable from app routes"
             },

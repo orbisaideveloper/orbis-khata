@@ -3573,14 +3573,16 @@
       "syncReason": "No Sync v2 enablement, live DB or production mutation; safe native ownership and isolated fixtures/relay contract only."
     },
     "src/quality-centre/native-ledger-quality.ts": {
-      "blob": "2698520ed1ecd1b763bfc5808839de7db1d9c531",
-      "behavior": "Read-only forensic checks of quarantined data in both QA files and authenticated backup proof, no historic digest changes.",
+      "blob": "fab9b1c78d6f77c566ed181e1dc2fbf0244ac708",
+      "behavior": "Retain existing ledger gates and add an explicit lottery-qa mode with separate synthetic owners.",
       "scenarios": [
         "DB-OQE-DURABLE-01"
       ],
       "tests": [
         "tests/daily-ledger/oqe-native-fixture.test.ts",
-        "src/quality-centre/native-history-forensics.test.ts"
+        "src/quality-centre/native-history-forensics.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "tests/lottery/save-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
@@ -3988,8 +3990,8 @@
       "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/lottery/domain-store.ts": {
-      "blob": "5299209e6a925749006631697b122733f299beb8",
-      "behavior": "Drain keyed changes only at a successful command boundary in a private aggregate.",
+      "blob": "d7c1095b3ac9e242651d271b94046565b8546bef",
+      "behavior": "Preserve ordinary snapshot rollback and support nested undo only for a serialized private journal session.",
       "scenarios": [
         "DB-LOTTERY-SELLER-FINAL-01",
         "central-lottery-transactions-01"
@@ -4000,7 +4002,8 @@
         "tests/lottery/shadow-table.test.ts",
         "src/lottery/service.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
-        "src/customer-view/relay/sync.test.ts"
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
@@ -4316,6 +4319,66 @@
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
       "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "src/native-local/lottery-journal.ts": {
+      "blob": "de2b3ae07fb97c3cb491ce55d925a8ce345d138d",
+      "behavior": "Append scoped encrypted seller deltas and one chained head per explicit transaction. Refuse stale versions, gaps and mismatched actors.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/lottery/record-session.ts": {
+      "blob": "65d2e6591b03dbcef3dfadfc4151d51f99dd70e4",
+      "behavior": "Use domain rollback and exact receipts for up to 50 seller operations without re-encoding the historical checkpoint.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/quality-centre/lottery-quality.ts": {
+      "blob": "611948b9414200e47593ddfcbd3f26f5f5afe2ce",
+      "behavior": "Use the isolated QA SQLCipher port and native codec to verify batch, backup, statement balances and reopen.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
     }
   }
 }

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import {openRecordSession} from '../../src/lottery/record-session'
 import { expect, it, vi, afterEach } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto'
@@ -168,4 +169,150 @@ it('keeps independent domain rejections separate from the committed parties',asy
     expect((await f.checkpoint.read()).revision).toBe(2)
     expect(f.commits()).toBe(1)
   } finally {f.sql.close()}
+})
+
+async function incremental(){
+  const f=await setup()
+  const base=(await f.checkpoint.read()).v2
+  const lease={...f.scope,guard:f.scope.assertActive}
+  const open=()=>openRecordSession(lease,base,true)
+  const read=async (session:Awaited<ReturnType<typeof open>>)=>
+    (await runLottery((await session.materialize()).workspaceEvents[key].result,{method:'getWorkspace',payload:{organizationId:lease.company}},actor)).result
+  return {...f,base,lease,open,read}
+}
+
+it('writes a bounded ten-party delta and one head without serializing, hashing or cloning v2 on Save',async()=>{
+  const f=await incremental()
+  try {
+    f.base.entries=Array.from({length:1000},()=>({memo:'unrelated-v2-sentinel'})) as DeviceLocalSnapshot['entries']
+    const session=await f.open()
+    const before=f.commits()
+    const stringify=vi.spyOn(JSON,'stringify')
+    const clone=vi.spyOn(globalThis,'structuredClone')
+    const hash=vi.spyOn(crypto.subtle,'digest')
+    const seal=vi.spyOn(f.scope.codec,'seal')
+    const answers=await session.save(f.commands)
+    const events=[...stringify.mock.calls,...clone.mock.calls].map(([arg])=>arg)
+    const digests=hash.mock.calls.map(([,data])=>new TextDecoder().decode(data))
+    const packets=seal.mock.calls.length
+    vi.restoreAllMocks()
+    expect(events.some(v=>v&&typeof v==='object'&&('workspaceEvents' in v||'foundationAccountingOrganization' in v))).toBe(false)
+    expect(digests).toHaveLength(20)
+    expect(digests.filter(text=>text.includes('"previous":'))).toHaveLength(10)
+    expect(digests.every(text=>!text.includes('unrelated-v2-sentinel'))).toBe(true)
+    expect(packets).toBe(11)
+    expect(f.commits()).toBe(before+1)
+    const reopened=await f.open()
+    expect(await reopened.materialize()).toEqual(await session.materialize())
+    const commits=f.commits()
+    expect(await reopened.save(f.commands)).toEqual(answers.map(a=>({...a,replay:true})))
+    expect(f.commits()).toBe(commits)
+    expect((await f.read(reopened)).summary.methodBalances.cashPaise).toBe('2000')
+    await expect(session.save([{...f.commands[0],payload:f.commands[1].payload}])).rejects.toThrow('IDEMPOTENCY_CONFLICT')
+    await expect(session.materialize()).rejects.toThrow('REOPEN_REQUIRED')
+  }finally{vi.restoreAllMocks();f.sql.close()}
+})
+
+it('fails closed across disk failure, actor loss, stale heads, conflicting baselines and journal tamper',async()=>{
+  const f=await incremental()
+  try {
+    const session=await f.open()
+    const [a,b]=f.commands
+    f.diskFull(true)
+    const results=await Promise.allSettled([session.save([a]),session.save([b])])
+    expect(results.map(x=>x.status)).toEqual(['rejected','rejected'])
+    f.diskFull(false)
+    const retry=await f.open(),stale=await f.open()
+    expect((await f.read(retry)).sales).toHaveLength(0)
+    const invalid=command('finalizeDailySellerEntry',{organizationId:f.scope.company,partyId:'invalid'})
+    expect((await retry.save([a,invalid,b])).map(x=>x.rejected)).toEqual([undefined,'SELLER_FINAL_INVALID',undefined])
+    await expect(stale.save([b])).rejects.toThrow()
+    await expect(openRecordSession({...f.lease,codec:testCodec()},f.base)).rejects.toThrow()
+    await expect(openRecordSession(f.lease,{...f.base,retired:{bad:true}})).rejects.toThrow()
+    expect(f.sql.prepare('SELECT * FROM local_outbox').all()).toEqual([])
+    f.sql.exec("DELETE FROM local_snapshots WHERE object_type='lottery-delta-v1' AND server_version='1'")
+    await expect(f.open()).rejects.toThrow()
+    f.switchActor()
+    await expect(retry.save([a])).rejects.toThrow('ACTOR_CHANGED')
+  }finally{f.sql.close()}
+})
+
+it('isolates queued clicks and replays historical bill correction with a zero receipt exactly once',async()=>{
+  const f=await incremental()
+  try{
+    const session=await f.open()
+    const count=f.commits()
+    const pending=f.commands.map(c=>session.save([c]))
+    await Promise.all(pending)
+    expect(f.commits()).toBe(count+10)
+    const before=await f.read(session)
+    const sale=before.sales[0],payment=before.payments.find((p:{partyId:string})=>p.partyId===sale.partyId)
+    const id=crypto.randomUUID()
+    const change={method:'correctPartyDay',operationId:id,payload:{organizationId:f.scope.company,partyType:'SELLER',partyId:sale.partyId,
+      occurredAt:'2026-10-30',nativeDayOperationId:id,changes:[
+        {entityType:'SELLER_SALE',entityId:sale.id,expectedVersion:sale.syncVersion??1,expectedUpdatedAt:sale.updatedAt??sale.createdAt,
+          replacement:{dispatchQuantity:'10',morningReturnQuantity:'1',dayReturnQuantity:'0',eveningReturnQuantity:'0',commissionPaise:'0'}},
+        {entityType:'PAYMENT',entityId:payment.id,expectedVersion:0,expectedUpdatedAt:payment.updatedAt??payment.createdAt,
+          replacement:{totalAmountPaise:'0',methodSplit:{cashPaise:'0'}}},
+      ]}}
+    await session.save([change])
+    const fresh=await f.open()
+    expect((await fresh.save([change]))[0].replay).toBe(true)
+    expect(await fresh.materialize()).toEqual(await session.materialize())
+    const after=await f.read(fresh)
+    expect(after.summary.methodBalances.cashPaise).toBe('1800')
+    expect(after.summary.stock.closing).toBe('-99')
+    expect(after.sales).toHaveLength(10)
+  }finally{f.sql.close()}
+})
+
+it('keeps payment-only receipts distinct and projects the same read-only seller statement after reopen',async()=>{
+  const f=await incremental()
+  try{
+    const {lotteryProjection}=await import('../../src/customer-view/relay/source')
+    const session=await f.open()
+    const first=f.commands[0]
+    await session.save([first])
+    const sale=(await f.read(session)).sales[0]
+    const scope={module:'lottery' as const,company:f.scope.company,party:sale.partyId,companyName:'Isolated fixture',partyName:'Seller 0'}
+    const payment=()=>command('recordPayment',{organizationId:scope.company,partyId:scope.party,occurredAt:'2026-10-30',
+      direction:'RECEIPT',totalAmountPaise:'200',methodSplit:{cashPaise:'200'}})
+    const commands=[payment(),payment()]
+    await session.save(commands)
+    const before=lotteryProjection(await f.read(session),scope,true)
+    const reopened=await f.open()
+    const count=f.commits()
+    const pending=Array.from({length:50},()=>reopened.save(commands))
+    await expect(reopened.save(commands)).rejects.toThrow('QUEUE_FULL')
+    expect((await Promise.all(pending)).flat().every(x=>x.replay)).toBe(true)
+    expect(lotteryProjection(await f.read(reopened),scope,true)).toEqual(before)
+    expect(before.rows.filter(x=>x.kind!=='opening')).toHaveLength(4)
+    expect(f.commits()).toBe(count)
+    await expect(reopened.save(Array(51).fill(first))).rejects.toThrow()
+    await expect(reopened.save([command('recordPayment',{...commands[0].payload,organizationId:'foreign'})])).rejects.toThrow()
+    f.sql.exec("DELETE FROM local_snapshots WHERE object_type='lottery-delta-v1'")
+    await expect(openRecordSession(f.lease,f.base)).rejects.toThrow()
+  }finally{f.sql.close()}
+})
+
+it('rolls back nested create, update and deletion in the private undo store',async()=>{
+  const {createLotteryStore,decodeLottery}=await import('../../src/lottery/domain-store')
+  const f=await incremental()
+  try{
+    const store=createLotteryStore(decodeLottery(f.base.workspaceEvents[key].result),()=>new Date(),'undo')
+    const before=store.snapshot()
+    const party=before.foundationAccountingParty[0]
+    const where={id:party.id}
+    const table=store.client.foundationAccountingParty
+    await expect(store.client.$transaction(async()=>{
+      await table.update({where,data:{name:'Changed'}})
+      await store.client.$transaction(async()=>{
+        await table.delete({where})
+        await table.create({data:{...party,id:crypto.randomUUID()}})
+      })
+      throw Error('ABORT')
+    })).rejects.toThrow('ABORT')
+    expect(store.snapshot()).toEqual(before)
+    expect(store.takeChanges()).toEqual([])
+  }finally{f.sql.close()}
 })

@@ -147,11 +147,12 @@ test('R8 UI-only preference declaration requires exact legacy/current blobs and 
  assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('src/WorkspaceCards.test.tsx'))
 })
 
-test('staging pins all four blobs and requires additional host proof while retaining CP35 checks',()=>{
+test('staging pins all five blobs and requires additional host proof while retaining CP35 checks',()=>{
  const pairs={
   'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','2eba8723a00ffc638259b9120dafaa0700c74493']),
   'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
   'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
+  'src/native-local/lottery-journal.ts':Object.freeze(['ABSENT','de2b3ae07fb97c3cb491ce55d925a8ce345d138d']),
   'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848']),
  }
  const keys=Object.keys(pairs)
