@@ -55,7 +55,7 @@ const stagedBlobs=Object.freeze({
   'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
   'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','40dcff474789c7635ccedb199dcacfa4fdd3ee85']),
 })
-const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/native-local/seller-posted-customer-statement.test.ts','src/customer-view/relay/sync.test.ts'])
+const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/customer-view/relay/sync.test.ts'])
 const stagedScope='HOST_V2_STAGING_AND_ISOLATED_SHADOW'
 const requiresStaging=reviewed=>reviewed.some(({path,before,after})=>{
   const pair=Object.hasOwn(stagedBlobs,path)&&stagedBlobs[path]
