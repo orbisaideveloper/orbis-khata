@@ -911,6 +911,7 @@ export function withFixtureCheckpoint<T>(fixture:SqlitePort, actor:string, work:
     }
     let written=false
     let open=true
+    let outcome:{value:T}|{error:unknown}
     try {
       const answer=await work(check,async()=>{
         check()
@@ -923,23 +924,26 @@ export function withFixtureCheckpoint<T>(fixture:SqlitePort, actor:string, work:
         await persistState(joined,actor,state)
       })
       check()
-      return answer
-    } finally {
-      open=false
-      committedChunkIndex=undefined
-      if(written && expected.generation===storeGeneration) {
-        try {
-          const state=await readState(fixture,actor)
-          check()
-          restoreDeviceLocalSnapshot(state)
-        } catch {
-          if(expected.generation===storeGeneration){
-            active=null;identity=null;storeGeneration++
-            restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
-          }
-          throw Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+      outcome={value:answer}
+    } catch(error) {
+      outcome={error}
+    }
+    open=false
+    committedChunkIndex=undefined
+    if(written && expected.generation===storeGeneration) {
+      try {
+        const state=await readState(fixture,actor)
+        check()
+        restoreDeviceLocalSnapshot(state)
+      } catch {
+        if(expected.generation===storeGeneration){
+          active=null;identity=null;storeGeneration++
+          restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
         }
+        throw Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
       }
     }
+    if('error' in outcome) throw outcome.error
+    return outcome.value
   })
 }

@@ -1985,7 +1985,7 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "eb7cb0150b93202a7ec6f4e1e5188af9879a4a73",
+      "blob": "2eba8723a00ffc638259b9120dafaa0700c74493",
       "behavior": "Serialize an isolated Lottery projection before returning durable success and preserve the uncertain-commit recovery path.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
