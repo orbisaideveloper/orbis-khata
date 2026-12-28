@@ -48,20 +48,7 @@ export async function runLottery(
     ) {
       return saveOrganizationRules(store.client, input, owner);
     }
-    if (input.method === "recordPayment") return saveLotteryPayment(store.client, service, input.payload, owner);
-    if (input.method === "finalizeDailySellerEntry" && input.operationId) {
-      return finalizeSellerEntry(store.client, service, input.payload, { owner, operationId: input.operationId });
-    }
-    if (input.method === "saveDailySellerWithReceipt" && input.operationId) {
-      const { bill, receipt } = readCombinedSellerInput(input.payload);
-      const posted = await finalizeSellerEntry(store.client, service, bill, { owner, operationId: input.operationId });
-      const payment = await saveLotteryPayment(store.client, service, {
-        organizationId: bill.organizationId, partyId: bill.partyId, occurredAt: bill.occurredAt,
-        direction: "RECEIPT", bankChannel: receipt.bankChannel,
-        methodSplit: receipt.methodSplit, totalAmountPaise: receipt.totalAmountPaise,
-      }, owner);
-      return { ...posted, payment: payment.payment };
-    }
+    if (isSellerTableMethod(input.method)) return executeSellerCommand(store, service, input, owner);
     if (input.method === "updateDailySellerDraft") await checkSellerDraftIdentity(store.client, input.payload);
     // lotteryInput allow-lists method names; retain the original receiver and both
     // arguments (the copied JavaScript service also accepts caller context).
@@ -168,4 +155,33 @@ async function checkSellerDraftIdentity(client: ReturnType<typeof createLotteryS
     typeof payload.occurredAt === 'string' && accountingBusinessDate(saved.occurredAt) !== accountingBusinessDate(payload.occurredAt))) {
     throw Object.assign(new Error('SELLER_DRAFT_IDENTITY_MISMATCH'), {code:'SELLER_DRAFT_IDENTITY_MISMATCH'});
   }
+}
+
+export function isSellerTableMethod(method:string) {
+  return method==="recordPayment" || method==="finalizeDailySellerEntry" || method==="saveDailySellerWithReceipt";
+}
+
+// Shared by the ordinary command and the isolated table parity harness.
+// Transaction ownership stays with the caller.
+export async function executeSellerCommand(
+  store:ReturnType<typeof createLotteryStore>,
+  service:ReturnType<typeof createLotteryAccountingService>,
+  input:LotteryInput,
+  owner:string,
+) {
+  if (input.method === "recordPayment") return saveLotteryPayment(store.client, service, input.payload, owner);
+  if (input.method === "finalizeDailySellerEntry" && input.operationId) {
+    return finalizeSellerEntry(store.client, service, input.payload, { owner, operationId: input.operationId });
+  }
+  if (input.method === "saveDailySellerWithReceipt" && input.operationId) {
+    const { bill, receipt } = readCombinedSellerInput(input.payload);
+    const posted = await finalizeSellerEntry(store.client, service, bill, { owner, operationId: input.operationId });
+    const payment = await saveLotteryPayment(store.client, service, {
+      organizationId: bill.organizationId, partyId: bill.partyId, occurredAt: bill.occurredAt,
+      direction: "RECEIPT", bankChannel: receipt.bankChannel,
+      methodSplit: receipt.methodSplit, totalAmountPaise: receipt.totalAmountPaise,
+    }, owner);
+    return { ...posted, payment: payment.payment };
+  }
+  throw new Error("LOTTERY_INPUT_INVALID");
 }

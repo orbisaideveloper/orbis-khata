@@ -1,10 +1,11 @@
 // @vitest-environment node
+import {ensureLocalSchema} from '../../src/local-db/sqlite-repository'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect,it } from 'vitest'
-import { ensureLocalSchema, type SqlitePort } from '../../src/local-db/sqlite-repository'
+import { expect,it,vi } from 'vitest'
+import type { SqlitePort } from '../../src/local-db/sqlite-repository'
 import { exerciseLedgerQuality } from '../../src/quality-centre/native-ledger-quality'
 
 it('runs the actual repository on two isolated file-backed SQLite books and rejects altered retained history',async()=>{
@@ -28,13 +29,21 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     async unseal(value:Uint8Array,aad:string){const [scope,body]=JSON.parse(new TextDecoder().decode(value));if(scope!==aad)throw Error('WRONG_SCOPE');return body as string},
   }
   try {
+    vi.stubGlobal('sessionStorage',{})
+    vi.stubEnv('MODE','lottery-qa')
+    vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
     const first=await exerciseLedgerQuality(open,codec,123,()=>{})
     expect(first.repositoryFixtures).toMatchObject({status:"PASS",results:{khata:{checks:{closing:"12000"}},lottery:{checks:{sales:1,payments:1}},business:{checks:{restored:12,cash:"0"}}}})
     expect(first.backupChecks.map(row=>row.id)).toEqual(['code-roundtrip','verified-preview','foreign-denied','preview-no-write','invalid-file-no-write','invalid-key-no-write','cancel-no-write','restore-and-retry'])
     expect(first.backupChecks.every(row=>row.expected===row.actual)).toBe(true)
+    for(const n of [1,5,10,50])for(const mode of ['batch','burst']){
+      expect(first.checks).toContainEqual(expect.objectContaining({id:'lottery-delta-reopen-'+mode+'-'+n,actual:String(n)}))
+    }
+    vi.unstubAllEnvs()
     expect(first).toMatchObject({status:'PASS',scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',retainedRuns:1,verifiedPriorRuns:0})
     const second=await exerciseLedgerQuality(open,codec,124,()=>{})
     expect(second).toMatchObject({status:'PASS',retainedRuns:2,verifiedPriorRuns:1})
+    expect(second.checks.some(row=>row.id.startsWith('lottery-delta-reopen'))).toBe(false)
     expect(second.digest).not.toBe(first.digest)
     const source=await open('source')
     const partial=crypto.randomUUID()
@@ -65,7 +74,7 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     await restore.run('DELETE FROM personal_ledger_outbox_v1 WHERE owner=?',[first.owner])
     await restore.run('DELETE FROM personal_ledger_journal_v1 WHERE owner=?',[first.owner])
     await expect(exerciseLedgerQuality(open,codec,125,()=>{})).rejects.toThrow('QA_NATIVE_PREVIOUS_RESTORE_CHANGED')
-  } finally {for(const sql of handles.values())sql.close();rmSync(dir,{recursive:true,force:true})}
+  } finally {vi.unstubAllEnvs();vi.unstubAllGlobals();for(const sql of handles.values())sql.close();rmSync(dir,{recursive:true,force:true})}
 })
 
 // Separate pure oracle cases are in the quality-centre suite; this regression

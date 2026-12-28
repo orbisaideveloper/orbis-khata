@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {verifyReport} from '../web-e2e/evidence.mjs'
+import {verifyLocalGateReceipt} from './local-gates.mjs'
 import {auditBrowser,auditDatabase} from './full-coverage-receipt.mjs'
 const [dir,version]=process.argv.slice(2)
 if(!dir||!/^[1-9][0-9]*$/u.test(version??''))throw Error('OQE_EVIDENCE_ARGS')
@@ -9,8 +10,7 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
 const sha=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}')
 const read=name=>JSON.parse(readFileSync(resolve(dir,name),'utf8'))
 const local=read('local.json')
-const requiredGates=['registry-self-test','populated-host-upgrade','feature-map','changed-code-mapping','control-inventory','registered-browser-discovery','unit-and-security-regressions','typecheck','isolated-http-security','isolated-sql-security','isolated-durable-rpc']
-if(local.sha!==sha||local.tree!==tree||local.localGate!=='PASS'||!local.exactTreeUnchanged||local.results?.length!==requiredGates.length||requiredGates.some(id=>local.results.filter(x=>x.id===id&&x.verdict==='PASS').length!==1))throw Error('OQE_STALE_OR_FAILED_LOCAL_RECEIPT')
+if(!verifyLocalGateReceipt(local,sha,tree))throw Error('OQE_STALE_OR_FAILED_LOCAL_RECEIPT')
 if(Number(version)>=13){
  const full=read('full-web-db-receipt.json')
  const p=full.provenance

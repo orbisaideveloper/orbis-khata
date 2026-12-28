@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { BookOpen, CalendarDays, Clock3, House, ShieldAlert, Ticket, UserRound } from 'lucide-react'
 import type { ModuleTarget } from '../ModulePicker'
 import { OrbisTextMark } from '../brand/OrbisTextMark'
@@ -18,11 +18,14 @@ import { usesNativeLotteryPdf } from './native-pdf'
 export function LotteryResults({ language, onBack, onSelect, menuControl }: Readonly<{ language: Language; onBack: () => void; onSelect?: (module: ModuleTarget) => void; menuControl?: ReactNode }>) {
   const nativePdf = usesNativeLotteryPdf()
   const feed = useResultFeed(true, nativePdf, true)
-  const [selection, setSelection] = useState<PublishedDraw>()
-  const [scannedTicket, setScannedTicket] = useState<TicketInput>()
-  const selectScannedTicket = (ticket: TicketInput) => { setScannedTicket(ticket); setSelection({ date: ticket.date, slot: ticket.slot }) }
+  const [selection, setSelection] = useState<PublishedDraw & { searchKey: string }>()
+  const manualSelection = useRef(0)
   const published = feed.published ?? latestPublishedDraw(feed.results)
   const { date, slot } = selection ?? published ?? { date: '', slot: '1pm' as const }
+  const searchKey = selection?.searchKey ?? `draw:${date}:${slot}`
+  // A decoded full ticket changes the displayed draw without remounting its active check.
+  const selectScannedTicket = (ticket: TicketInput) => setSelection({ date: ticket.date, slot: ticket.slot, searchKey })
+  const selectManualDraw = (date: string, slot: DrawSlot) => setSelection({ date, slot, searchKey: `manual:${++manualSelection.current}` })
   const copy = (bn: string, hi: string, en: string) => inLanguage(language, bn, hi, en)
   const document = feed.documents.find(row => row.date === date && row.slot === slot)
   return <section className="scene light-scene active results-page" aria-labelledby="results-title">
@@ -34,9 +37,9 @@ export function LotteryResults({ language, onBack, onSelect, menuControl }: Read
     </header>
     <div className="results-scroll">
       <div className="results-brand"><img src={dearLogo} alt="Dear Lotteries" width="115" height="52"/><div><strong>{copy('ডিয়ার লটারি রেজাল্ট', 'डियर लॉटरी नतीजे', 'Dear Lottery Results')}</strong><span className="results-network" role="note">{feed.status === 'offline' ? copy('অফলাইন · PDF খুলতে ইন্টারনেট লাগতে পারে', 'ऑफ़लाइन · PDF के लिए इंटरनेट लग सकता है', 'Offline · PDFs may require internet') : copy('৩০ দিনের ফল · সিঙ্ক', '30 दिनों के नतीजे · सिंक', '30-day results · Sync')}</span></div></div>
-      <div className="results-controls"><label><CalendarDays size={18} aria-hidden="true"/><input aria-label={copy('ড্রয়ের তারিখ', 'ड्रॉ की तारीख', 'Draw date')} type="date" value={date} max={indiaDate()} onChange={event => { setScannedTicket(undefined); setSelection({ date: event.target.value, slot }) }}/></label><label><Clock3 size={18} aria-hidden="true"/><select aria-label={copy('ড্রয়ের সময় (ভারতীয় সময়)', 'ड्रॉ का समय (भारतीय समय)', 'Draw time (IST)')} value={slot} onChange={event => { setScannedTicket(undefined); setSelection({ date, slot: event.target.value as DrawSlot }) }}>{drawSlots.map(value => <option value={value} key={value}>{{ '1pm': '1 PM', '6pm': '6 PM', '8pm': '8 PM' }[value]}</option>)}</select></label></div>
+      <div className="results-controls"><label><CalendarDays size={18} aria-hidden="true"/><input aria-label={copy('ড্রয়ের তারিখ', 'ड्रॉ की तारीख', 'Draw date')} type="date" value={date} max={indiaDate()} onChange={event => selectManualDraw(event.target.value, slot)}/></label><label><Clock3 size={18} aria-hidden="true"/><select aria-label={copy('ড্রয়ের সময় (ভারতীয় সময়)', 'ड्रॉ का समय (भारतीय समय)', 'Draw time (IST)')} value={slot} onChange={event => selectManualDraw(date, event.target.value as DrawSlot)}>{drawSlots.map(value => <option value={value} key={value}>{{ '1pm': '1 PM', '6pm': '6 PM', '8pm': '8 PM' }[value]}</option>)}</select></label></div>
       {!date && <p className="ticket-message"><output>{copy('যাচাই করা ফল এখন পাওয়া যায়নি। তারিখ ও সময় বেছে নিন, অথবা পুরো QR স্ক্যান করুন।', 'अभी सत्यापित नतीजा उपलब्ध नहीं है। तारीख और समय चुनें, या पूरा QR स्कैन करें।', 'No verified draw is available yet. Choose a date and draw, or scan a full ticket QR.')}</output></p>}
-      <TicketSearch key={date + slot} onDrawLock={() => { if (date) setSelection(value => value ?? { date, slot }) }} date={date} slot={slot} language={language} onDrawChange={selectScannedTicket} initialTicket={scannedTicket}/>
+      <TicketSearch key={searchKey} onDrawLock={() => { if (date) setSelection(value => value ?? { date, slot, searchKey }) }} date={date} slot={slot} language={language} onDrawChange={selectScannedTicket}/>
       <LiveDraw language={language}/>
       {date && <ResultSheet key={'pdf:' + date + slot} document={document} date={date} slot={slot} language={language} nativePdf={nativePdf}/>}
       <p className="results-disclaimer" role="note"><ShieldAlert size={19} aria-hidden="true"/><span>{copy('ফল লটারি সংবাদের তথ্য অনুযায়ী দেখানো হচ্ছে। পুরস্কারের টাকা দেওয়া বা দাবি করার আগে মূল সরকারি গ্যাজেটের সঙ্গে মিলিয়ে নিন।', 'नतीजे लॉटरी संवाद की जानकारी पर आधारित हैं। इनाम देने या दावा करने से पहले मूल सरकारी गज़ट से मिलाएँ।', 'Results use Lottery Sambad data. Verify with the original official gazette before paying or claiming a prize.')}</span></p>

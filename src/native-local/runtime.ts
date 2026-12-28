@@ -33,7 +33,7 @@ import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
 import { failClosedIfMissingSnapshot } from './snapshot-policy'
 import {
-  deviceLottery, demoRequest, demoMasters, demoPreviousBalance, saveDemoParty, saveDemoItem,
+  deviceLottery, prepareDeviceLottery, demoRequest, demoMasters, demoPreviousBalance, saveDemoParty, saveDemoItem,
   deleteDemoParty, deleteDemoItem, saveDemoExpenseBill,
   readDeviceLocalSnapshot, checkImportedLedger, restoreDeviceLocalSnapshot, emptyDeviceLocalSnapshot, validateDeviceLocalSnapshot,
   type DeviceLocalSnapshot,
@@ -64,8 +64,8 @@ const actorPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 const idPattern = /^[A-Za-z0-9_-]{1,128}$/u
 const encoder = new TextEncoder()
 const MAX_CHUNK_CHARS = 60_000
-const sha256 = async (text: string): Promise<string> => {
-  const digest=await crypto.subtle.digest('SHA-256',encoder.encode(text))
+const sha256 = async (text: string | Uint8Array<ArrayBuffer>): Promise<string> => {
+  const digest=await crypto.subtle.digest('SHA-256',typeof text==='string'?encoder.encode(text):text)
   return Array.from(new Uint8Array(digest), x=>x.toString(16).padStart(2,'0')).join('')
 }
 const actorScope = (actor: string, kind: string) => `orbis:${LOCAL_SCOPE}:${actor}:${kind}`
@@ -211,8 +211,11 @@ async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):P
 }
 type JournalInput = { operation:string; input:unknown; companyId:string }
 async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapshot,journal?:JournalInput):Promise<void> {
-  const text=JSON.stringify(state)
-  const bytes=encoder.encode(text).byteLength
+  return persistSerializedState(conn,actor,JSON.stringify(state),journal)
+}
+async function persistSerializedState(conn:SqlitePort,actor:string,text:string,journal?:JournalInput):Promise<void> {
+  const encoded=encoder.encode(text)
+  const bytes=encoded.byteLength
   if (bytes>MAX_LOCAL_BYTES) throw new Error('ANDROID_LOCAL_STORAGE_CAPACITY_REACHED')
   const parts:string[]=[]
   for(let i=0;i<text.length;){
@@ -230,7 +233,7 @@ async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapsh
   const sealedParts=await Promise.all(changed.map(async ({part,index})=>({
     index, sealed:await codec.seal(part,actorScope(actor,`state-part-${index}`))
   })))
-  const header=JSON.stringify({kind:'orbis.local.state.v2',count:parts.length,bytes,digest:await sha256(text)})
+  const header=JSON.stringify({kind:'orbis.local.state.v2',count:parts.length,bytes,digest:await sha256(encoded)})
   const sealedHeader=await codec.seal(header,actorScope(actor,STATE))
   let sealedOperation:Uint8Array|undefined
   let eventJson=''
@@ -610,12 +613,12 @@ export function lockNativeOfflineIdentity():void {
   active=null;identity=null;storeGeneration++
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
 }
-async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, changed?:(output:T)=>boolean):Promise<T> {
+async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, stage?:(output:T)=>{serialize:()=>string;publish:()=>void}|null):Promise<T> {
   const expected=storeGeneration
   return ordered(async()=>{
     const sc=assertActive()
     if (expected!==sc.generation) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    const prior=readDeviceLocalSnapshot()
+    const prior=stage ? null : readDeviceLocalSnapshot()
     let attemptedCommit=false
     try {
       const output=await callback()
@@ -623,11 +626,18 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, chan
         restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
         throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
       }
-      if (changed && !changed(output)) return output
+      const pending=stage?.(output)
+      if (stage && !pending) return output
       // Never tell the screen that a finance mutation succeeded before its SQL commit.
       if(journal)await createLocalSqliteRepository(sc.db).registerScope(sc.actor,journal.companyId,new Date().toISOString())
       attemptedCommit=true
-      await persistState(sc.db,sc.actor,readDeviceLocalSnapshot(),journal)
+      if (pending) {
+        await persistSerializedState(sc.db,sc.actor,pending.serialize(),journal)
+        if (expected!==storeGeneration) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+        pending.publish()
+      } else {
+        await persistState(sc.db,sc.actor,readDeviceLocalSnapshot(),journal)
+      }
       return output
     } catch(error) {
       if(expected===storeGeneration){
@@ -643,7 +653,7 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, chan
           }
           throw new Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
         }
-        restoreDeviceLocalSnapshot(prior)
+        if(prior)restoreDeviceLocalSnapshot(prior)
       }
       throw error
     }
@@ -683,7 +693,7 @@ export async function nativeLocalRequest<T>(operation:string,input:unknown):Prom
     }
     // Same atomic boundary for explicit commands and recurring entries produced on open.
     // Unchanged workspace reads and exact replays do not rewrite the snapshot.
-    const output = await commit(() => deviceLottery(input, actor), undefined, value => value.changed)
+    const output = await commit(() => prepareDeviceLottery(input, actor), undefined, value => value.pending)
     return output.result as T
   }
   if (operation==='masters') {
@@ -877,5 +887,63 @@ export function runQualityNativeLedger(seed: number, signal: AbortSignal) {
     outcome=withCleanupStatus(outcome,closeFailed,stillOwned,primaryOwnershipUnchanged)
     outcome={...outcome,cleanupFailures,ownership:{qaHandlesRemaining:stillOwned,primaryOwnershipUnchanged,scope:'BRIDGE_OWNERSHIP_NOT_GPU_OR_OS_LEAK_PROOF'}}
     return {...outcome,trace:trace.snapshot()}
+  })
+}
+
+// Exercise the actual v2 reader/writer with an injected file-backed test port.
+// Never lend the enrolled connection or key to a caller. The outer transaction
+// owns COMMIT. A proposed chunk index must not escape on rollback.
+export function withFixtureCheckpoint<T>(fixture:SqlitePort, actor:string, work:(
+  check:()=>void, read:()=>Promise<DeviceLocalSnapshot>, write:(state:DeviceLocalSnapshot)=>Promise<void>
+)=>Promise<T>) {
+  if (import.meta.env.MODE !== 'test') throw Error('FIXTURE_ONLY')
+  const expected=assertActive()
+  const check=()=>{
+    const current=assertActive()
+    if(current.actor!==actor || current.db!==fixture || current.generation!==expected.generation)
+      throw Error('ANDROID_LOCAL_ACTOR_CHANGED')
+  }
+  return ordered(async()=>{
+    check()
+    const joined:SqlitePort={
+      run:fixture.run.bind(fixture), get:fixture.get.bind(fixture), all:fixture.all.bind(fixture),
+      transaction:async action=>{check();const answer=await action();check();return answer},
+    }
+    let written=false
+    let open=true
+    let outcome:{value:T}|{error:unknown}
+    try {
+      const answer=await work(check,async()=>{
+        check()
+        if(!open||written) throw Error('FIXTURE_READ_ORDER')
+        return readState(joined,actor)
+      },async state=>{
+        check()
+        if(!open||written) throw Error('FIXTURE_WRITE_ORDER')
+        written=true
+        await persistState(joined,actor,state)
+      })
+      check()
+      outcome={value:answer}
+    } catch(error) {
+      outcome={error}
+    }
+    open=false
+    committedChunkIndex=undefined
+    if(written && expected.generation===storeGeneration) {
+      try {
+        const state=await readState(fixture,actor)
+        check()
+        restoreDeviceLocalSnapshot(state)
+      } catch {
+        if(expected.generation===storeGeneration){
+          active=null;identity=null;storeGeneration++
+          restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+        }
+        throw Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+      }
+    }
+    if('error' in outcome) throw outcome.error
+    return outcome.value
   })
 }

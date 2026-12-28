@@ -146,21 +146,22 @@ it('shows the selected paper-ticket draw and sends exactly that date and slot', 
   expect(screen.getByText('No prize match in this draw')).toBeVisible()
 })
 
-it('selects a decoded paper-ticket draw, preserves its numbers and checks only after confirmation', async () => {
+it('automatically checks a full decoded paper-ticket draw exactly once without a button press', async () => {
   const onDrawChange = vi.fn()
-  const rendered = render(<TicketSearch date={ticket.date} slot="1pm" language="en" onDrawChange={onDrawChange}/> )
-  fireEvent.click(screen.getByRole('button', { name: 'Scan QR' }))
-  await waitFor(() => expect(qr.decode).toHaveBeenCalled())
-  await act(async () => {})
-  act(() => qr.decode.mock.calls[0][2]({ getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }, null, { stop: qr.stop }))
-  expect(onDrawChange).toHaveBeenCalledWith({ date: '2026-11-20', slot: '6pm', series: '94B', number: '00340' })
+  const expected = { date: ticket.date, slot: '6pm' as const, series: '94B', number: '00340' }
+  vi.mocked(checkTicket).mockResolvedValueOnce({ ...expected, status: 'pending', prize: null })
+  render(<TicketSearch date={ticket.date} slot="1pm" language="en" onDrawChange={onDrawChange}/> )
+  const callback = await openScanner()
+  act(() => {
+    const result = { getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }
+    callback(result, null, { stop: qr.stop })
+    callback(result, null, { stop: qr.stop })
+  })
+  expect(onDrawChange).toHaveBeenCalledExactlyOnceWith(expected)
   expect(screen.getByText(/2026-11-20 · 6PM IST · 94B 00340/)).toBeVisible()
-  expect(checkTicket).not.toHaveBeenCalled()
-  rendered.rerender(<TicketSearch date={ticket.date} slot="6pm" language="en" onDrawChange={onDrawChange}/> )
-  vi.mocked(checkTicket).mockResolvedValueOnce({ date: ticket.date, slot: '6pm', series: '94B', number: '00340', status: 'pending', prize: null })
-  fireEvent.click(screen.getByRole('button', { name: 'Check number' }))
-  await act(async () => {})
-  expect(vi.mocked(checkTicket).mock.calls[0][0]).toEqual({ date: ticket.date, slot: '6pm', series: '94B', number: '00340' })
+  expect(await screen.findByRole('dialog', { name: 'Awaiting draw publication' })).toHaveTextContent('94B 00340')
+  expect(checkTicket).toHaveBeenCalledExactlyOnceWith(expected, expect.any(AbortSignal))
+  expect(qr.stop).toHaveBeenCalled()
 })
 
 it('keeps scanning after an unrelated QR and rejects an out-of-window ticket', async () => {
@@ -174,18 +175,45 @@ it('keeps scanning after an unrelated QR and rejects an out-of-window ticket', a
   expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('')
 })
 
-it('updates the page draw and retains the decoded ticket through a draw remount', async () => {
+it('updates the selected draw without interrupting a full QR check and cancels it on a manual draw change', async () => {
+  let resolveResult: (result: Awaited<ReturnType<typeof checkTicket>>) => void = () => {}
+  const expected = { date: ticket.date, slot: '6pm' as const, series: '94B', number: '00340' }
+  vi.mocked(checkTicket).mockImplementationOnce(() => new Promise(resolve => { resolveResult = resolve }))
   render(<LotteryResults language="en" onBack={vi.fn()}/>)
-  fireEvent.click(screen.getByRole('button', { name: 'Scan QR' }))
-  await waitFor(() => expect(qr.decode).toHaveBeenCalled())
-  act(() => qr.decode.mock.calls[0][2]({ getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }, null, { stop: qr.stop }))
+  const callback = await openScanner()
+  act(() => callback({ getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }, null, { stop: qr.stop }))
   expect(screen.getByLabelText('Draw date')).toHaveValue('2026-11-20')
   expect(screen.getByLabelText('Draw time (IST)')).toHaveValue('6pm')
   expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('00340')
   expect(screen.getByRole('textbox', { name: 'Ticket series' })).toHaveValue('94B')
-  expect(checkTicket).not.toHaveBeenCalled()
+  expect(checkTicket).toHaveBeenCalledExactlyOnceWith(expected, expect.any(AbortSignal))
+  const signal = vi.mocked(checkTicket).mock.calls[0][1]
+  expect(signal.aborted).toBe(false)
   fireEvent.change(screen.getByLabelText('Draw time (IST)'), { target: { value: '8pm' } })
+  expect(signal.aborted).toBe(true)
   expect(screen.getByRole('textbox', { name: 'Ticket number' })).toHaveValue('')
+  await act(async () => { resolveResult({ ...expected, status: 'no_prize', prize: null }) })
+  expect(screen.queryByRole('dialog', { name: 'No prize match in this draw' })).not.toBeInTheDocument()
+})
+
+it('shows a full QR result automatically for the page-selected same draw', async () => {
+  vi.mocked(checkTicket).mockResolvedValueOnce({ ...ticket, status: 'no_prize', prize: null })
+  view()
+  const callback = await openScanner()
+  act(() => callback({ getText: () => 'NL DR DEAR 8PM 60 201126 TKT NO: 35B 00220' }, null, { stop: qr.stop }))
+  expect(await screen.findByRole('dialog', { name: 'No prize match in this draw' })).toHaveTextContent('35B 00220')
+  expect(checkTicket).toHaveBeenCalledExactlyOnceWith(ticket, expect.any(AbortSignal))
+})
+
+it('reports offline full QR as unconfirmed without a result request', async () => {
+  const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  try {
+    view()
+    const callback = await openScanner()
+    act(() => callback({ getText: () => 'NL DR DEAR 8PM 60 201126 TKT NO: 35B 00220' }, null, { stop: qr.stop }))
+    expect(await screen.findByRole('dialog', { name: 'You are offline' })).toHaveTextContent('This does not mean no prize.')
+    expect(checkTicket).not.toHaveBeenCalled()
+  } finally { offline.mockRestore() }
 })
 
 it('ignores late camera callbacks after closing and blocks an unapplied decoded draw', async () => {
@@ -276,7 +304,6 @@ it('checks a scanned exact historical draw once and shows its winning receipt in
     callback({ getText: () => 'SK DR EMPIRE 6PM 60 201126 TKT NO: 94B 00340' }, null, { stop: qr.stop })
     callback({ getText: () => '35B00220' }, null, { stop: qr.stop })
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Check number' }))
   const dialog = await screen.findByRole('dialog', { name: 'Prize match found' })
   expect(dialog).toHaveTextContent('2026-11-20 · 6PM IST')
   expect(dialog).toHaveTextContent('94B 00340')

@@ -15,8 +15,9 @@ export function readExternalEvidence(raw:unknown,fullSha:unknown,version:number|
   const x=JSON.parse(raw) as Receipt
   if(x.schema!==1||x.scope!=='PRE_SIGN_CI_EXACT_SOURCE'||x.sha!==fullSha||!hex(x.tree)||x.versionCode!==version||x.packageId!=='com.orbisaideveloper.khata.tablettest'||x.localGate!=='PASS')return fail
   const required=['registry-self-test','populated-host-upgrade','feature-map','changed-code-mapping','control-inventory','registered-browser-discovery','unit-and-security-regressions','typecheck','isolated-http-security','isolated-sql-security','isolated-durable-rpc']
+  if(x.versionCode>=15)required.unshift('quality-static-preflight')
   const count=x.versionCode>=12?required.length:10
-  if(!Array.isArray(x.localChecks)||x.localChecks.length!==count||x.localChecks.some(v=>!safe(v))||new Set(x.localChecks).size!==count||count===11&&required.some(id=>!x.localChecks.includes(id)))return fail
+  if(!Array.isArray(x.localChecks)||x.localChecks.length!==count||x.localChecks.some(v=>!safe(v))||new Set(x.localChecks).size!==count||count>=11&&required.some(id=>!x.localChecks.includes(id)))return fail
   if(!Array.isArray(x.browser)||!x.browser.length||x.browser.length>500||x.browser.some(b=>!safe(b.id)||!safe(b.profile)||!['PASS','NOT_APPLICABLE'].includes(b.status))||new Set(x.browser.map(b=>b.id+':'+b.profile)).size!==x.browser.length)return fail
   if(x.versionCode>=13){
    const expected=browserRegistry.scenarios.flatMap(row=>row.profiles.map(profile=>({id:row.id,profile,status:Object.hasOwn(row.notApplicable??{},profile)?'NOT_APPLICABLE':'PASS'})))

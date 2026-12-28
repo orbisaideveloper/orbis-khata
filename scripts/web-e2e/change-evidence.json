@@ -114,8 +114,8 @@
       "syncReason": "Existing scoped Lottery journal and customer relay; no Sync v2 or full-book synchronization."
     },
     "src/lottery/service.ts": {
-      "blob": "1d24ebcfaefb199f77a950464ef3d8f2a27beedb",
-      "behavior": "Use a single owner transaction for exact dated posted corrections. Keep original rate/TDS and posting time. Single-payment zero cancels via audited void. Refuse settlement links.",
+      "blob": "3fcbaa19f75a91f87e119a6c409933f76fee7de6",
+      "behavior": "Share the canonical combined bill, receipt-only and final command dispatcher with the isolated table proof.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -130,11 +130,15 @@
         "src/lottery/day-correction.test.ts",
         "tests/lottery/day-native.test.ts",
         "src/lottery/native-receipt-transport.test.ts",
-        "src/sync/lottery-transfer.test.ts"
+        "src/sync/lottery-transfer.test.ts",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/customer-view/relay/sync.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
-      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
     },
     "src/lottery-results/qr-contrast.ts": {
       "blob": "89359890d6860f6d274d3dfcf707eaaa970481df",
@@ -447,8 +451,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "dad070c7b778476288678240602a928b01ea8254",
-      "behavior": "Reuses original day Grid fields in the owner-only historical date editor, separately preserved existing payment records, explicit one Save, Back warning and safe versioned correction; only owner callback, customer recipient/PDF/period unchanged. CP33 Stockist Table coalesced refresh retained where applicable.",
+      "blob": "07d647cbed8ab0f4f344680ff8d9d75c9edaf22f",
+      "behavior": "Preserve existing dashboard and ledger output after extracting LotteryAccountingWorkspace.tsx responsibilities, including date ranges and selection.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -464,7 +468,11 @@
         "src/lottery/legacy-phone-save.test.tsx",
         "src/lottery/owner-day-correction.test.tsx",
         "src/customer-view/relay/LotteryRelayLedger.test.tsx",
-        "src/lottery/ledger-layout.test.tsx"
+        "src/lottery/ledger-layout.test.tsx",
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/dashboard-period.test.ts"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -481,9 +489,9 @@
         "central-lottery-negative-stock-01",
         "central-owner-day-correction-01"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Owner-only UI and existing native transactional records; no schema, transport activation, customer editing or real data.",
-      "reuse": "Actual synthetic browser selected date, read-only grid, exact payment/return update, later balance and stock, retry, tested original recipient dialog. Prior CP33 coalesced refresh and stockist regression retained."
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -556,7 +564,7 @@
         "src/quality-centre/control-runner.test.ts",
         "src/quality-centre/QualityCentreEntry.test.tsx"
       ],
-      "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor\u2019s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
+      "reuse": "The existing suites assert native recovery and original transaction identity, tenant-scoped category validation and corrections, and native PDF recovery and safe handoff. A deterministic delayed Inventory result also asserts a stale request cannot discard the newly rendered date-range data; held successful and rejected status reads cannot change the newly selected actor’s security settings. Complete coverage receipts separately verify deterministic nonnegative measurement.",
       "syncImpact": "NONE",
       "syncReason": "Test-only instrumentation and evidence declaration; no application, transaction, database or synchronization changes."
     },
@@ -589,8 +597,8 @@
       "syncReason": "This corrective delta adds test coverage and changes only existing presentation or equivalent control flow; no accounting, storage, Sync v2 contract or activation changes."
     },
     "src/App.tsx": {
-      "blob": "114cb984b5b70ddb0978a71aaa7306e4f96ba7cf",
-      "behavior": "Compose approved Customer View R3 and Lottery inactive menu on same base, while routing Results footer to Home, Lottery, Customer View and Khata Boi.",
+      "blob": "c8c24c31136a2dd4c917d4783ee303c823c82507",
+      "behavior": "R8 same visual presentation, owner identity and all existing module routes; restore ID-only legacy Android reviewer DOM marker on the signed-in session display ID. No data behavior change.",
       "scenarios": [
         "central-lottery-results-01",
         "central-lottery-01",
@@ -601,16 +609,27 @@
         "central-lottery-money-period-01",
         "central-lottery-commission-ledger-01",
         "central-lottery-settings-01",
-        "central-lottery-archive-01"
+        "central-lottery-archive-01",
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
       ],
       "tests": [
         "src/lottery-results/LotteryResults.test.tsx",
         "src/lottery/transport.test.ts",
         "src/App.settings.test.tsx",
-        "src/customer-view/CustomerView.test.tsx"
+        "src/customer-view/CustomerView.test.tsx",
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/profile/CommonAccountProfile.tsx": {
       "blob": "5024b26e8c0853759087990ba7ba9baf9da7b8f5",
@@ -822,7 +841,7 @@
     },
     "src/native-local/auto-drive-backup.ts": {
       "blob": "6b147b5c0499a3603285bdd1892c1f124033f6f8",
-      "behavior": "Separate displayed preference from storage consent; don\u2019t infer consent from historical receipts",
+      "behavior": "Separate displayed preference from storage consent; don’t infer consent from historical receipts",
       "scenarios": [],
       "tests": [
         "src/native-local/auto-drive-backup.test.tsx",
@@ -1359,17 +1378,20 @@
       "blob": "54155b54e1385b90545403a20408455178fb70f9"
     },
     "src/lottery-results/LotteryResults.tsx": {
-      "blob": "0b561de9a662ceadff2c48207d3ff2fd2ede25f6",
-      "behavior": "Results gets approved R3 header and four real footer routes. Chosen draw, scanner, PDF, live source and prize presentation remain unchanged.",
+      "blob": "ec820956e2fc2125f1d62532eef9014079a29b6d",
+      "behavior": "Retain mounted TicketSearch across decoded draw selection so auto result is not lost; manual draw changes remount/reset and cancel stale checks. UI layout and existing PDF behavior remain unchanged.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-auto-01",
+        "central-lottery-qr-local-01"
       ],
       "tests": [
-        "src/lottery-results/LotteryResults.test.tsx"
+        "src/lottery-results/LotteryResults.test.tsx",
+        "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Revision to local chrome, layout or navigation only. Preserve both held batches without new financial, identity, sync or production service changes."
+      "syncReason": "Read-only result verification UI; existing QR parser, gateway, accounting, data, backup and Sync v2 paths unchanged."
     },
     "src/lottery-results/ResultSheet.tsx": {
       "blob": "137f2650d470cab8af7cb595d3ccb28a6a577dfb",
@@ -1965,8 +1987,8 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "04a7dc0cc904f55e18bfa31238f969fe57761dde",
-      "behavior": "Use the extended local-only lottery validator before existing serialized device commit. Retain authenticated chunk reuse, existing manifest, atomic SQLCipher and legacy receipt recovery. Only local validator import changed for CP35.",
+      "blob": "2eba8723a00ffc638259b9120dafaa0700c74493",
+      "behavior": "Serialize an isolated Lottery projection before returning durable success and preserve the uncertain-commit recovery path.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
@@ -1980,7 +2002,11 @@
         "src/lottery/service.test.ts",
         "src/native-local/seller-posted-customer-statement.test.ts",
         "src/sync/lottery-transfer.test.ts",
-        "tests/lottery/host-native-receipt-working.test.ts"
+        "tests/lottery/host-native-receipt-working.test.ts",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/customer-view/relay/sync.test.ts"
       ],
       "scenarios": [
         "central-oqe-panel-01",
@@ -1989,9 +2015,9 @@
         "DB-LOTTERY-SELLER-FINAL-01",
         "central-owner-day-correction-01"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "Existing correction, void, audit and device receipt formats. Local validator only. Transfer validation covers the committed snapshot. No Sync V2 activation or schema change.",
-      "reuse": "Synthetic domain regressions verify original chain, money, stock, stale revisions and settlement rollback. Android client through SQLite verifies durable replay, failed commit rollback, transfer validation and statement wake. Existing scenarios cover related authority and statement behavior only."
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
     },
     "src/accounting/api.ts": {
       "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",
@@ -2013,9 +2039,9 @@
       "reuse": "Gateway boundary tests exercise malformed responses, cancellation, session generation and relay phase reporting."
     },
     "src/demo/store.ts": {
-      "blob": "a58dd1be7f5691712e3c1d2642d26514e5534ad9",
-      "reuse": "The unchanged store tests restore a historical fixture and assert exact ordered expense rows, partial settlements, reversed payments, ambiguous and missing references, date cutoffs, and cash, bank and payable balances. Existing snapshot and Lottery SQLite tests retain restore and persistence assertions.",
-      "behavior": "Preserve canonical Lottery workspace-open persistence and replay. Local expense read indexes first eligible originals, effective reversals, active settlements, and first-seen categories without changing the ordered journal, balances or result.",
+      "blob": "ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK.",
+      "behavior": "Use a private pending events map and keep the previous actor projection visible until SQL commits.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -2024,10 +2050,15 @@
       "tests": [
         "tests/lottery/native-recurring-sqlite.test.ts",
         "src/native-local/snapshot.test.ts",
-        "src/demo/store.test.ts"
+        "src/demo/store.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts"
       ],
-      "syncImpact": "COMPATIBLE",
-      "syncReason": "No new command, archive, receipt or sync protocol. Existing Lottery recurrence becomes durable in the current native writer; Sync v2 remains OFF."
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change."
     },
     "src/responsive-shell.css": {
       "behavior": "Scope selected fill/shadow to other tab surfaces; preserve focus.",
@@ -2129,17 +2160,18 @@
       "blob": "ce1748568c4e84b859488f6636a5e90ca796aeb4"
     },
     "src/lottery-results/TicketSearch.tsx": {
-      "blob": "53da60b402e1ae00845f6cd01ec4502bc59c4d92",
-      "behavior": "Pass optional camera preferences to the existing scanner and keep valid local stop and separate result confirmation.",
+      "blob": "86d7786332ce2a3c0ddeb3cb7b14031c35312569",
+      "behavior": "Full QR triggers one shared verification from the validated exact ticket after stopping camera; incomplete QR and typed ticket require manual confirmation. Preserve request abort, exact input and result validation.",
       "scenarios": [
         "central-lottery-results-01",
-        "central-lottery-qr-local-01"
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "tests": [
         "src/lottery-results/TicketSearch.test.tsx"
       ],
       "syncImpact": "NONE",
-      "syncReason": "Camera-only; no data write, backend, result lookup or Sync v2 change."
+      "syncReason": "Read-only result verification UI; existing QR parser, gateway, accounting, data, backup and Sync v2 paths unchanged."
     },
     "src/lottery-results/TicketResultDialog.tsx": {
       "behavior": "Localized result modal, label and exact draw/ticket; close and return focus. Prize tier is visually separate from the unchanged amount, without modifying exact draw identity, copy for unresolved outcomes or closing behavior.",
@@ -2154,7 +2186,7 @@
       "blob": "d003245958d308167fcbd833a9a5f796d3a2e5d3"
     },
     "src/lottery-results/ticket-result-dialog.css": {
-      "behavior": "Responsive centered dialog and backdrop isolated from other dialogs. The subtle prize row uses the ticket number\u2019s weight and size for the tier; the amount remains body-size but is semibold, and only the win heading is dark green, and narrow widths wrap without overflow.",
+      "behavior": "Responsive centered dialog and backdrop isolated from other dialogs. The subtle prize row uses the ticket number’s weight and size for the tier; the amount remains body-size but is semibold, and only the win heading is dark green, and narrow widths wrap without overflow.",
       "scenarios": [
         "central-lottery-results-01"
       ],
@@ -2510,21 +2542,39 @@
       "syncReason": "Read-only Income presentation and CSV aggregation; journal writers, row identities, schema, transport, backups and Sync v2 are unchanged."
     },
     "src/WorkspaceCards.tsx": {
+      "blob": "efad9381093dba8ace345943954e55b02e0f0fae",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
       "scenarios": [
         "central-daily-r3-home-modules",
         "smoke-smoke-01",
         "central-dashboard-details-01",
         "central-dashboard-details-02",
-        "central-dashboard-details-03"
+        "central-dashboard-details-03",
+        "central-workspace-r8-01",
+        "central-overview-01",
+        "central-lottery-results-01",
+        "central-customer-statement-01",
+        "central-customer-statement-02",
+        "central-customer-statement-03",
+        "central-optional-expenses-01",
+        "central-optional-expenses-02",
+        "central-optional-expenses-03",
+        "central-profit-reconciliation-01",
+        "central-profit-reconciliation-02",
+        "central-profit-reconciliation-03",
+        "central-stock-transfer-01",
+        "central-stock-transfer-02",
+        "central-stock-transfer-03"
       ],
       "tests": [
         "src/WorkspaceCards.test.tsx",
-        "src/App.test.tsx"
+        "src/App.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
       ],
-      "behavior": "Hide Farming from owner and guest Home only; preserve stored order, module and data.",
-      "blob": "7357841449177768027f4347c2507f3033c6fa74",
       "syncImpact": "NONE",
-      "syncReason": "No writer, schema, identity, backup, transport or Sync V2 change."
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
     },
     "src/daily-ledger/HouseholdCardActions.tsx": {
       "behavior": " Whole household budget card and localized long-press name controls. Category removal disabled for real stores; synthetic review applies a complete sample snapshot after confirmation, or nothing on failure. Localized rename and long press controls remain. Confirmations show affected count and fail closed when reviewed scope changes.",
@@ -2743,7 +2793,7 @@
     },
     "src/customer-view/recent-lottery-statement.css": {
       "blob": "d74e1b62febe49508a7dcb02eef968463d44fe11",
-      "behavior": "Fit Customer View\u2019s five statement columns and exact one-line amounts within a narrow phone without changing ledger math, PDF, owner ledger, or day details.",
+      "behavior": "Fit Customer View’s five statement columns and exact one-line amounts within a narrow phone without changing ledger math, PDF, owner ledger, or day details.",
       "tests": [
         "src/customer-view/relay/LotteryRelayLedger.test.tsx"
       ],
@@ -3535,7 +3585,7 @@
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
     },
     "src/quality-centre/native-ledger-quality.ts": {
-      "blob": "ebe25d0624479d1fbdea667defb4a05242e5c198",
+      "blob": "1b55e5d6192741d14d87125e95803d7ab215fcf5",
       "behavior": "Read-only forensic checks of quarantined data in both QA files and authenticated backup proof, no historic digest changes. Verify archive metadata, denied and cancelled writes, and retry within isolated QA books.",
       "scenarios": [
         "DB-OQE-DURABLE-01",
@@ -3543,7 +3593,9 @@
       ],
       "tests": [
         "tests/daily-ledger/oqe-native-fixture.test.ts",
-        "src/quality-centre/native-history-forensics.test.ts"
+        "src/quality-centre/native-history-forensics.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "tests/lottery/save-boundaries.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
@@ -3605,8 +3657,8 @@
       "reuse": "Report model tests assert FAIL precedence, INCOMPLETE for blocked/not-run/incomplete, scoped pass and release denial."
     },
     "src/quality-centre/external-evidence.ts": {
-      "blob": "2a3e76d3c397b72697a2d3f529ff566dc59fceb4",
-      "behavior": "Validate exact source and version independently from post-sign status Validate the eleven current CI receipts while preserving old versions. CP44: V13 requires every registered browser profile and all 27 isolated database cases, matching source and run; older receipt contracts unchanged.",
+      "blob": "fcc50680b5fb443f4342d670747fa5d61a998c27",
+      "behavior": "V15 requires the full twelve local gates and exact browser and database receipts. Keep earlier version checks.",
       "scenarios": [
         "central-oqe-panel-01"
       ],
@@ -3891,7 +3943,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Isolated synthetic provider and memory-only store. No network or Sync V2 activation.",
-      "blob": "2f1154a65336468520a544159f3dc4f8fdf6bbe2",
+      "blob": "0274df8d33bfb91392bd1a9be39f7fd7735ec278",
       "behavior": "Exercise source-pinned production controls and isolated synthetic accounting via signed Test Run All. Keep physical, repository and component results separate. Reject missing native identity and preserve prior receipts."
     },
     "src/quality-centre/android-logical.ts": {
@@ -4003,6 +4055,494 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
+    },
+    "src/WorkspaceGreeting.tsx": {
+      "blob": "1834814b1b24e634a2fd2cf28ba43cc04232a84c",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/workspace-cards.css": {
+      "blob": "2effc91088c083f5a6462bb4e8587b51ad20c252",
+      "behavior": "R8 same layout and routes; only daily/lottery guide icon foreground darkened to satisfy >=4.5:1 on unchanged pastel backgrounds; static and actual computed guide contrast checked, responsive geometry and owner/route regressions unchanged.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/WorkspaceIcon.tsx": {
+      "blob": "aa9321a4be6b488070ec65dbffff02d51b09d7d5",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/workspace-copy.ts": {
+      "blob": "68cfc869921555b4401cbda1e36b751bfe354aac",
+      "behavior": "Approved R8 presentation only: grouped equal cards, verified central profile/ORBIS ID, guide, optional pinned first card, adaptive widths and Arrange; preserve existing navigation, owner and capability boundaries. English Customer view retains canonical accessible label; display capitalization follows approved design.",
+      "scenarios": [
+        "central-workspace-r8-01",
+        "central-dashboard-details-01",
+        "central-dashboard-details-02",
+        "central-dashboard-details-03",
+        "smoke-smoke-01",
+        "central-overview-01"
+      ],
+      "tests": [
+        "src/WorkspaceCards.test.tsx",
+        "src/WorkspaceGreeting.test.tsx",
+        "src/App.test.tsx",
+        "src/App.boundaries.test.tsx",
+        "src/auth/AppSession.test.tsx"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Root workspace presentation-only and local owner-specific UI preference; no financial data, auth contract, API, schema, backup, customer relay or Sync v2 change."
+    },
+    "src/lottery/domain-store.ts": {
+      "blob": "d7c1095b3ac9e242651d271b94046565b8546bef",
+      "behavior": "Preserve ordinary snapshot rollback and support nested undo only for a serialized private journal session.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/native-local/lottery-shadow-table.ts": {
+      "blob": "b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848",
+      "behavior": "Bound explicit table transactions with exact result replay against an isolated v2 fixture and no live route.",
+      "scenarios": [],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/native-local/lottery-shadow.ts": {
+      "blob": "17544719ed3a7444cb8b81f1ad3721ecca3db1e7",
+      "behavior": "Exercise versioned, tenant-bound changes and tombstones with isolated local journal and operation receipts.",
+      "scenarios": [],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingControls.tsx": {
+      "blob": "ffe429b30d9526c6058dad6705f67a77a0e3f05d",
+      "behavior": "Preserve existing dashboard and ledger output after extracting AccountingControls.tsx responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingFields.tsx": {
+      "blob": "df4d5b4edbe399bb2abd038aee980e5e9049a6f0",
+      "behavior": "Preserve existing dashboard and ledger output after extracting AccountingFields.tsx responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingHealth.tsx": {
+      "blob": "4946eeb57324257a4232b38e3aed0c3cb28ab163",
+      "behavior": "Preserve existing dashboard and ledger output after extracting AccountingHealth.tsx responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerBooks.ts": {
+      "blob": "9c5dc84265c5e0856d20dea5b35603178d6a31f9",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerBooks.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerEvents.ts": {
+      "blob": "adafff7b0f198a9fef8c5dc54eb8f37b836ae80c",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerEvents.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts": {
+      "blob": "33223de4669aadfee50098470074a503084bc44e",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerMoney.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts": {
+      "blob": "c7674947b2b5bac1ec469c9c5f2aa75878ddbf88",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerPeriod.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTrade.ts": {
+      "blob": "f891e6db5bbd365e524766ce414f4731b6c5e82d",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerTrade.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTypes.ts": {
+      "blob": "70361aee95090c25214cf406b95af6e881fc8f33",
+      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerTypes.ts responsibilities, including date ranges and selection.",
+      "scenarios": [
+        "central-lottery-01",
+        "central-lottery-transactions-01",
+        "DB-PARTY-SHARING-01",
+        "central-seller-statement-parity-01",
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-review-01",
+        "central-lottery-layout-01",
+        "central-lottery-money-period-01",
+        "central-lottery-commission-ledger-01",
+        "central-lottery-settings-01",
+        "central-lottery-archive-01",
+        "central-lottery-negative-stock-01",
+        "central-owner-day-correction-01"
+      ],
+      "tests": [
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/ledger-layout.test.tsx",
+        "src/lottery/expense-opening-ui.test.tsx",
+        "tests/lottery/seller-sales-ledger-projection.test.ts",
+        "src/lottery/seller-single-save.test.tsx",
+        "src/lottery/dashboard-period.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+    },
+    "src/native-local/lottery-journal.ts": {
+      "blob": "de2b3ae07fb97c3cb491ce55d925a8ce345d138d",
+      "behavior": "Append scoped encrypted seller deltas and one chained head per explicit transaction. Refuse stale versions, gaps and mismatched actors.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/lottery/record-session.ts": {
+      "blob": "65d2e6591b03dbcef3dfadfc4151d51f99dd70e4",
+      "behavior": "Use domain rollback and exact receipts for up to 50 seller operations without re-encoding the historical checkpoint.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "src/quality-centre/lottery-quality.ts": {
+      "blob": "1260598f095253b703c541e59481c2643f095f0a",
+      "behavior": "Use the isolated QA SQLCipher port and native codec to verify batch, backup, statement balances and reopen.",
+      "scenarios": [
+        "DB-LOTTERY-SELLER-FINAL-01",
+        "central-lottery-transactions-01"
+      ],
+      "tests": [
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "tests/lottery/shadow-table.test.ts",
+        "src/lottery/service.test.ts",
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/customer-view/relay/sync.test.ts",
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
+      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+    },
+    "public/lottery-results/documents.json": {
+      "blob": "761ad8d4eab6d9eb07832497beef7b453c53de53",
+      "behavior": "Retain the official results index from the approved product baseline.",
+      "tests": [
+        "src/lottery-results/LotteryResults.test.tsx"
+      ],
+      "scenarios": [
+        "central-lottery-results-01"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Public result links only. No accounting or Sync v2 changes.",
+      "reuse": "The result list tests and existing central lottery results journey cover index display."
     }
   }
 }

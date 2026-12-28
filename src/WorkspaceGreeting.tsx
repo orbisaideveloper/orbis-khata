@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { authClient } from './auth/client'
 import { requestAccountProfile } from './profile/common-profile'
-import { translations, type Language } from './i18n'
+import { type Language } from './i18n'
+import { workspaceCopy } from './workspace-copy'
 
 /** Presentation only: names come from the signed-in identity's central profile. */
 export function WorkspaceGreeting({ userId, language }: Readonly<{ userId: string | null; language: Language }>) {
@@ -20,6 +21,6 @@ export function WorkspaceGreeting({ userId, language }: Readonly<{ userId: strin
     return () => { controller.abort(); clearTimeout(timeout) }
   }, [userId])
   const name = profile?.owner === userId ? profile.name : ''
-  const welcome = { bn: 'স্বাগতম', hi: 'स्वागत है', en: 'Welcome' }[language]
-  return <h1>{name ? <>{welcome}, <span className="workspace-name">{name}</span> <span aria-hidden="true">👋</span></> : translations[language].hi}</h1>
+  const copy = workspaceCopy(language)
+  return <p className="r8-identity-name"><small>{userId ? copy.hello : copy.guest}{name ? ',' : ''}</small>{name && <strong className="workspace-name">{name}</strong>}</p>
 }

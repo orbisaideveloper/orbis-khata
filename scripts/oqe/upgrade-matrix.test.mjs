@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
-import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory,reviewedPersistenceBlob,checkPersistenceDeclarations,checkNativeReview} from './upgrade-matrix.mjs'
+import {checkResults,verifyUpgrade,checkJourneys,cp28,play32,play28,mapPlay28,review,groupHistory,reviewedPersistenceBlob,checkPersistenceDeclarations,checkNativeReview,checkUiPreferenceReview} from './upgrade-matrix.mjs'
 const tree=sha=>execFileSync('git',['rev-parse',sha+'^{tree}'],{encoding:'utf8'}).trim()
 test('schema, codec, journal, identity and new storage paths demand evidence',()=>{
   for(const path of ['src/local-db/sqlite-schema.ts','src/native-local/runtime.ts','src/sync/financial-backup.ts',
@@ -130,4 +130,41 @@ test('Business persistence transition is exact-blob only and needs dedicated rec
  const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
  assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Business lifecycle evidence/)
  assert.throws(()=>checkNativeReview({...receipt,businessLifecycleScope:'HOST_DAILY_LEDGER_BUSINESS_LIFECYCLE_LEGACY_READBACK'},rows,process.cwd()),/Missing\/failed native ownership evidence/)
+})
+
+test('R8 UI-only preference declaration requires exact legacy/current blobs and executable compatibility evidence',()=>{
+ const path='src/WorkspaceCards.tsx'
+ const old=execFileSync('git',['show',cp28+':'+path],{encoding:'utf8'})
+ const now=readFileSync(path,'utf8')
+ const rows=checkPersistenceDeclarations([path],[],ref=>ref===cp28?old:now)
+ assert.deepEqual(rows,[{path,before:'7357841449177768027f4347c2507f3033c6fa74',after:'efad9381093dba8ace345943954e55b02e0f0fae'}])
+ assert.throws(()=>checkPersistenceDeclarations([path],[],ref=>ref===cp28?old:now+'\nlocalStorage.setItem("other","bad")'),/persistence declaration/)
+ assert.throws(()=>checkPersistenceDeclarations([path],[],ref=>ref===cp28?old+' ':now),/persistence declaration/)
+ assert.throws(()=>checkPersistenceDeclarations(['src/other.tsx'],[],()=>now),/persistence declaration/)
+ assert.throws(()=>checkUiPreferenceReview(null,rows,process.cwd()))
+ assert.throws(()=>checkUiPreferenceReview({transitions:rows,scope:'HOST_UI_OWNER_PREFERENCE_LEGACY_ROLLBACK',physicalAndroid:'NOT_VERIFIED',vitest:{success:true,testResults:[]}},rows,process.cwd()),/Missing\/failed owner preference/)
+ checkUiPreferenceReview(null,[],process.cwd())
+ assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('src/WorkspaceCards.test.tsx'))
+})
+
+test('staging pins all five blobs and requires additional host proof while retaining CP35 checks',()=>{
+ const pairs={
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','2eba8723a00ffc638259b9120dafaa0700c74493']),
+  'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
+  'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
+  'src/native-local/lottery-journal.ts':Object.freeze(['ABSENT','de2b3ae07fb97c3cb491ce55d925a8ce345d138d']),
+  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848']),
+ }
+ const keys=Object.keys(pairs)
+ const rows=review(keys,path=>pairs[path])
+ for(const path of keys){
+   assert.throws(()=>review([path],()=>[pairs[path][0],'0'.repeat(40)]),/Persistence change/)
+   assert.throws(()=>review([path],()=>['UNKNOWN',pairs[path][1]]),/Persistence change/)
+ }
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',
+   receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'}
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Missing staging evidence/)
+ const proof={...receipt,stagedScope:'HOST_V2_STAGING_AND_ISOLATED_SHADOW'}
+ assert.throws(()=>checkNativeReview({...proof,transitions:rows.slice(1)},rows.slice(1),process.cwd()),/Incomplete staging/)
+ assert.throws(()=>checkNativeReview(proof,rows,process.cwd()),/Missing\/failed native ownership/)
 })

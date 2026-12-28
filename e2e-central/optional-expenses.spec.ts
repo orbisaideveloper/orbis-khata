@@ -2,7 +2,6 @@ import { emptyStatementRelay } from './statement-relay-fixture';
 import {test,expect} from '@playwright/test';
 import {defaultSettings} from '../src/accounting/workspace-contract';
 import {emptyProfiles,profileCommand,runProfiles,type ProfileCommand} from '../src/expense-profiles/model';
-import {translations} from '../src/i18n';
 import {inLanguage} from '../src/localize';
 for(const language of ['en','bn','hi'] as const)test(`one-row optional expense schedule and real payments (${language})`,async({page})=>{
  const l=(bn:string,hi:string,en:string)=>inLanguage(language,bn,hi,en),day='2026-11-30',company={id:'22222222-2222-4222-8222-222222222222',name:'Schedule fixture'},customer={orbisIdentityId:'11111111-1111-7111-8111-111111111111',displayId:'ORB-U-23456789'};
@@ -29,7 +28,7 @@ for(const language of ['en','bn','hi'] as const)test(`one-row optional expense s
   }
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
- await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();
+ await page.goto('/');await page.locator('[data-workspace-card="khata"] button.module').click();
  async function openExpenses(){await page.getByLabel(l('আরও বিকল্প','अन्य विकल्प','More options')).click();await page.locator('.workspace-menu-panel').getByRole('button',{name:l('খরচ','खर्च','Expenses'),exact:true}).click();}
  await openExpenses();const expenses=page.getByRole('region',{name:l('ব্যবসার খরচ','व्यवसाय के खर्च','Business expenses'),exact:true});
  const category=expenses.getByLabel(l('ক্যাটাগরি','श्रेणी','Category'),{exact:true}),subcategory=expenses.getByLabel(l('সাব-ক্যাটাগরি','उप-श्रेणी','Subcategory'),{exact:true}),payee=expenses.getByLabel(l('কাকে দেওয়া / কার কাছে বাকি','किसे दिया / किसे देना है','Paid to / owed to'),{exact:true});

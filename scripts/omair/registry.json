@@ -776,12 +776,13 @@
         "central-overview-01",
         "central-demo-shell-01",
         "central-lottery-module-customer-route-01",
-        "smoke-guest-locked-actions-back-01"
+        "smoke-guest-locked-actions-back-01",
+        "central-workspace-r8-01"
       ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
-          "note": "App navigation calls resolveKhataView; ModulePicker and WorkspaceCards supply module actions, settings are validated by the settings route registry.",
+          "note": "App navigation calls resolveKhataView; ModulePicker and WorkspaceCards supply module actions, settings are validated by the settings route registry. R8 groups two primary and three specialized routes, guide, favorite and Arrange-only controls; existing navigate/resolveKhataView is authoritative.",
           "refs": [
             {
               "path": "src/ModulePicker.tsx",
@@ -814,6 +815,18 @@
             {
               "path": "src/demo/design.css",
               "anchor": ".kh-bottom-nav button[aria-current=page]"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "function WorkspaceCard"
+            },
+            {
+              "path": "src/workspace-cards.css",
+              "anchor": "grid-auto-rows:1fr"
+            },
+            {
+              "path": "src/WorkspaceIcon.tsx",
+              "anchor": "WorkspaceIcon"
             }
           ]
         },
@@ -836,6 +849,14 @@
             {
               "path": "src/settings-routes.ts",
               "anchor": "SettingsView"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "canOpen"
+            },
+            {
+              "path": "src/WorkspaceGreeting.tsx",
+              "anchor": "requestAccountProfile"
             }
           ]
         },
@@ -851,7 +872,7 @@
         },
         "webStorage": {
           "status": "mapped",
-          "note": "Last location is stored by user as view/company projection, cleared at logout; this is not accounting storage.",
+          "note": "Last location is stored by user as view/company projection, cleared at logout; this is not accounting storage. Card order keeps existing per-owner key; optional pinned first card is a separate owner-local UI preference (not auto-launch).",
           "refs": [
             {
               "path": "src/workspace-location.ts",
@@ -860,6 +881,14 @@
             {
               "path": "src/workspace-location.ts",
               "anchor": "clearLocation"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "orbis.khata.workspace.favorite.v1:"
+            },
+            {
+              "path": "src/WorkspaceCards.tsx",
+              "anchor": "orbis.khata.workspace.cards.v1:"
             }
           ]
         },
@@ -916,6 +945,10 @@
             {
               "path": "src/App.tsx",
               "anchor": "ModulePicker"
+            },
+            {
+              "path": "src/workspace-copy.ts",
+              "anchor": "workspaceCopy"
             }
           ]
         },
@@ -970,7 +1003,7 @@
             },
             {
               "path": "src/WorkspaceCards.test.tsx",
-              "anchor": "uses the existing default order, appends new cards and restores an owner-specific reordering"
+              "anchor": "groups the five canonical routes, preserves owner-specific order and opens the same modules"
             },
             {
               "path": "src/auth/AppSession.test.tsx",
@@ -995,6 +1028,10 @@
             {
               "path": "e2e/smoke.spec.ts",
               "anchor": "guest shell back controls and all accounting action chips remain read-only"
+            },
+            {
+              "path": "e2e-central/workspace-r8.spec.ts",
+              "anchor": "approved R8 workspace exact group geometry, guide, identity and favorite"
             }
           ]
         }
@@ -2540,7 +2577,7 @@
             },
             {
               "path": "src/demo/store.ts",
-              "anchor": "fiscalCounters,workspaceEvents,paymentLinks,retired"
+              "anchor": "fiscalCounters,workspaceEvents:events,paymentLinks,retired"
             }
           ]
         },
@@ -8764,6 +8801,10 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
               "anchor": "LotteryAccountingWorkspace"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingFields.tsx",
+              "anchor": "function EntryDateField"
             }
           ]
         },
@@ -9049,6 +9090,14 @@
             {
               "path": "src/lottery/lottery.css",
               "anchor": ".lottery-dashboard-periods{display:flex;flex-wrap:wrap"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingControls.tsx",
+              "anchor": "function Metric"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingHealth.tsx",
+              "anchor": "function AiPanel"
             }
           ]
         },
@@ -9075,6 +9124,30 @@
             {
               "path": "src/lottery/workspace-history.ts",
               "anchor": "historyPage"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts",
+              "anchor": "function periodBounds"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTypes.ts",
+              "anchor": "type LedgerBook"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTrade.ts",
+              "anchor": "function buildSaleLedgerBooks"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts",
+              "anchor": "function buildPaymentLedgerBooks"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerEvents.ts",
+              "anchor": "function partyLedgerTimeline"
+            },
+            {
+              "path": "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerBooks.ts",
+              "anchor": "function buildLedgerBooks"
             }
           ]
         },
@@ -9382,6 +9455,10 @@
             {
               "path": "vendor/foundation-lottery/src/admin/dashboard/sections/DailySellerEntry.tsx",
               "anchor": "shouldRetryCloud && record.syncState"
+            },
+            {
+              "path": "src/demo/store.ts",
+              "anchor": "function prepareDeviceLottery"
             }
           ]
         },
@@ -9530,6 +9607,38 @@
             {
               "path": "src/lottery/service.ts",
               "anchor": "runLottery"
+            },
+            {
+              "path": "src/native-local/lottery-journal.ts",
+              "anchor": "export async function openJournal"
+            },
+            {
+              "path": "src/lottery/record-session.ts",
+              "anchor": "export async function openRecordSession"
+            },
+            {
+              "path": "src/quality-centre/external-evidence.ts",
+              "anchor": "quality-static-preflight"
+            },
+            {
+              "path": "native-control-plugin.ts",
+              "anchor": "isolatedControls"
+            },
+            {
+              "path": "src/quality-centre/lottery-quality.ts",
+              "anchor": "export async function exerciseLotteryQuality"
+            },
+            {
+              "path": "src/quality-centre/native-ledger-quality.ts",
+              "anchor": "import.meta.env.MODE==='lottery-qa'"
+            },
+            {
+              "path": "src/native-local/lottery-shadow-table.ts",
+              "anchor": "Fixture-only entry point, intentionally unreachable from app routes"
+            },
+            {
+              "path": "src/native-local/lottery-shadow.ts",
+              "anchor": "Isolated parity probe only"
             }
           ]
         },
@@ -9638,6 +9747,18 @@
             {
               "path": "e2e-central/seller-sync-details.spec.ts",
               "anchor": "seller sync dialog scopes keep-local comparison and blocked review without automatic recovery"
+            },
+            {
+              "path": "tests/lottery/native-recurring-sqlite.test.ts",
+              "anchor": "keeps staged changes invisible"
+            },
+            {
+              "path": "tests/lottery/shadow-table.test.ts",
+              "anchor": "one explicit table transaction"
+            },
+            {
+              "path": "tests/lottery/save-boundaries.test.ts",
+              "anchor": "guards the keyed record writer"
             }
           ]
         }
@@ -9650,13 +9771,19 @@
       "contractProfile": "PUBLIC",
       "scenarioCandidates": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "domains": {
         "routesAndControls": {
           "status": "mapped",
           "note": "Public module entry invokes the result-specific action, not a financial workspace post.",
           "refs": [
+            {
+              "path": "public/lottery-results/documents.json",
+              "anchor": "officialUrl"
+            },
             {
               "path": "src/lottery-results/LotteryResults.tsx",
               "anchor": "LotteryResults"
@@ -9950,7 +10077,9 @@
       "contractProfile": "PUBLIC",
       "scenarioCandidates": [
         "central-lottery-results-01",
-        "central-lottery-results-02"
+        "central-lottery-results-02",
+        "central-lottery-qr-local-01",
+        "central-lottery-qr-auto-01"
       ],
       "domains": {
         "routesAndControls": {
@@ -13401,7 +13530,7 @@
             },
             {
               "path": "src/demo/store.ts",
-              "anchor": "fiscalCounters,workspaceEvents,paymentLinks"
+              "anchor": "fiscalCounters,workspaceEvents:events,paymentLinks"
             }
           ]
         },
@@ -14225,6 +14354,10 @@
             {
               "path": ".github/workflows/android.yml",
               "anchor": "package-lock.json"
+            },
+            {
+              "path": "scripts/android-real-user-preflight.py",
+              "anchor": "reviewer exact DOM identity guard"
             }
           ]
         },
@@ -14356,6 +14489,18 @@
             {
               "path": "scripts/web-e2e/test-with-change.test.mjs",
               "anchor": "docs-only changes pass and absence of a valid git base fails closed"
+            },
+            {
+              "path": "scripts/oqe/quality-static-preflight.test.mjs",
+              "anchor": "all early offline quality workflow commands have exact local equivalents"
+            },
+            {
+              "path": "scripts/oqe/local-gates.test.mjs",
+              "anchor": "exact OQE signing receipt requires both populated upgrade and CI static preflight"
+            },
+            {
+              "path": "scripts/oqe/workspace-contrast.test.mjs",
+              "anchor": "R8 solid guide and other explicit foreground/background pairs meet 4.5:1"
             }
           ]
         }
@@ -14970,7 +15115,7 @@
             },
             {
               "path": "vite.config.ts",
-              "anchor": "plugins: [react(), khataPwa()]"
+              "anchor": "plugins: [isolatedControls(), react(), khataPwa()]"
             },
             {
               "path": "pwa/build.ts",

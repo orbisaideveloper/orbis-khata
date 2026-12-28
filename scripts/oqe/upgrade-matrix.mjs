@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve,sep} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
+import {createHash} from 'node:crypto'
 import {vitestReceipt} from './runner-evidence.mjs'
 
 export const cp28='2a8da3d42221c56477e64fc6d10ece79b28ca11c'
@@ -46,7 +47,22 @@ const receiptWorkingScope='HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'
 const dayCorrectionTransition=Object.freeze({path:'src/native-local/runtime.ts',before:'c15f0725f88f0e5785a93d17416ad412a5de947f',after:'04a7dc0cc904f55e18bfa31238f969fe57761dde'})
 const dayCorrectionTests=Object.freeze(['tests/lottery/day-native.test.ts','src/lottery/day-correction.test.ts'])
 const dayCorrectionScope='HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'
-const requiresDayCorrection=reviewed=>reviewed.some(row=>row.path===dayCorrectionTransition.path&&row.before===dayCorrectionTransition.before&&row.after===dayCorrectionTransition.after)
+// Only this complete fixture transition is supported. Never treat missing
+// historical Git objects, unknown paths or a failed lookup as a new file.
+const stagedBlobs=Object.freeze({
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','2eba8723a00ffc638259b9120dafaa0700c74493']),
+  'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
+  'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
+  'src/native-local/lottery-journal.ts':Object.freeze(['ABSENT','de2b3ae07fb97c3cb491ce55d925a8ce345d138d']),
+  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848']),
+})
+const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/customer-view/relay/sync.test.ts'])
+const stagedScope='HOST_V2_STAGING_AND_ISOLATED_SHADOW'
+const requiresStaging=reviewed=>reviewed.some(({path,before,after})=>{
+  const pair=Object.hasOwn(stagedBlobs,path)&&stagedBlobs[path]
+  return pair && pair[0]===before && pair[1]===after
+})
+const requiresDayCorrection=reviewed=>requiresStaging(reviewed)||reviewed.some(row=>row.path===dayCorrectionTransition.path&&row.before===dayCorrectionTransition.before&&row.after===dayCorrectionTransition.after)
 const requiresReceiptWorking=reviewed=>requiresDayCorrection(reviewed)||reviewed.some(row=>row.path===receiptWorkingTransition.path&&row.before===receiptWorkingTransition.before&&row.after===receiptWorkingTransition.after)
 // CP37 Business lifecycle adds only append-only metadata commands; exact
 // historical/current blobs require real file-backed encrypted legacy readback,
@@ -75,7 +91,7 @@ const matchesBusiness=(path,before,after)=>{
   return Boolean(pair&&pair[0]===before&&pair[1]===after)
 }
 const requiresBusinessLifecycle=reviewed=>reviewed.some(({path,before,after})=>matchesBusiness(path,before,after))
-const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
+const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresStaging(reviewed)?stagedTests:[]),...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
   return Boolean(pair&&pair[0]===before&&pair[1]===after)||
@@ -94,12 +110,42 @@ export function review(changed, blobs=()=>[]) {
   assert.deepEqual(unreviewed,[],'Persistence change requires reviewed fixture or evidence: '+unreviewed.join(', '))
   return reviewed.sort((a,b)=>a.path.localeCompare(b.path,'en'))
 }
+// Approved R8 launcher preference: exact old/new UI component blobs only.
+// The existing owner-specific order array remains compatible with previous
+// versions. A new owner-specific optional favorite is not financial storage.
+// Still require the real legacy-order, owner isolation and rollback tests.
+const workspacePreferenceTransition=Object.freeze({
+  path:'src/WorkspaceCards.tsx', before:'7357841449177768027f4347c2507f3033c6fa74',
+  after:'efad9381093dba8ace345943954e55b02e0f0fae',
+})
+const workspacePreferenceTests=Object.freeze(['src/WorkspaceCards.test.tsx'])
+const workspacePreferenceScope='HOST_UI_OWNER_PREFERENCE_LEGACY_ROLLBACK'
+const sourceBlob=text=>{
+  const bytes=Buffer.from(text,'utf8')
+  return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
+}
+export function checkUiPreferenceReview(receipt,reviewed,root) {
+  if(!reviewed.length){assert.equal(receipt??null,null);return}
+  assert.deepEqual(receipt?.transitions,reviewed)
+  assert.equal(receipt?.scope,workspacePreferenceScope)
+  assert.equal(receipt?.physicalAndroid,'NOT_VERIFIED')
+  assert.ok(vitestReceipt(receipt?.vitest,workspacePreferenceTests,root),'Missing/failed owner preference compatibility evidence')
+}
 export function checkPersistenceDeclarations(declarations, reviewed, source) {
   const changed=declarations.filter(p=>p&&!/\.test\.[jt]sx?$/u.test(p))
   const bootstrap='src/local-db/android-sqlcipher-runtime.ts'
   const literal="db.execute('CREATE TABLE IF NOT EXISTS step3_cipher_bootstrap (k INTEGER PRIMARY KEY)', false)"
   const patterns=/CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]/u
+  const uiReviewed=[]
   const unreviewed=changed.filter(path=>{
+    if(path===workspacePreferenceTransition.path) {
+      const before=sourceBlob(source(cp28,path)),after=sourceBlob(source('HEAD',path))
+      if(before===workspacePreferenceTransition.before&&after===workspacePreferenceTransition.after) {
+        uiReviewed.push({path,before,after})
+        return false
+      }
+      return true
+    }
     if(path!==bootstrap||!reviewed.some(row=>row.path===path&&reviewedPersistenceBlob(path,row.before,row.after))) return true
     const declarationsOf=text=>text.split('\n').filter(line=>patterns.test(line))
     const before=declarationsOf(source(cp28,path)),after=declarationsOf(source('HEAD',path))
@@ -108,6 +154,7 @@ export function checkPersistenceDeclarations(declarations, reviewed, source) {
     return before.length!==1||after.length!==1||!before[0].includes(literal)||!after[0].includes(literal)
   })
   assert.deepEqual(unreviewed,[],'New or changed persistence declaration needs evidence')
+  return uiReviewed
 }
 export function checkNativeReview(receipt, reviewed, root) {
   if(!reviewed.length){assert.equal(receipt,null);return}
@@ -117,6 +164,12 @@ export function checkNativeReview(receipt, reviewed, root) {
   assert.equal(receipt?.providerContract,'PASS')
   if(requiresReceiptWorking(reviewed))assert.equal(receipt?.receiptWorkingScope,receiptWorkingScope,'Missing real file-backed receipt working scope')
   if(requiresDayCorrection(reviewed))assert.equal(receipt?.dayCorrectionScope,dayCorrectionScope,'Missing atomic day correction scope')
+  if(requiresStaging(reviewed)){
+    assert.equal(receipt?.stagedScope,stagedScope,'Missing staging evidence')
+    for(const path of Object.keys(stagedBlobs)){
+      assert.ok(requiresStaging(reviewed.filter(row=>row.path===path)),'Incomplete staging transition')
+    }
+  }
   if(requiresBusinessLifecycle(reviewed))assert.equal(receipt?.businessLifecycleScope,businessLifecycleScope,'Missing historical Business lifecycle evidence')
   assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
@@ -152,12 +205,16 @@ export function history(){
   assert.equal(git('rev-parse',cp28+'^{tree}'),'4106a97e1afdd3d28c1a93e7a83336b9236888a9')
   requireHistory(cp28,'HEAD')
   const tree=git('write-tree')
-  const blobs=path=>{try{return [git('rev-parse',cp28+':'+path),git('rev-parse',tree+':'+path)]}catch{return []}}
+  const blobs=path=>{
+    const before=git('ls-tree',cp28,'--',path)===''?'ABSENT':git('rev-parse',cp28+':'+path)
+    const after=git('ls-tree',tree,'--',path)===''?'ABSENT':git('rev-parse',tree+':'+path)
+    return [before,after]
+  }
   const reviewed=review(git('diff','--no-renames','--name-only',cp28,tree).split('\n'),blobs)
   const declarations=git('diff','--no-renames','--name-only','-G',
     'CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]',
     cp28,tree,'--','src','vendor','android/app/src/main').split('\n')
-  checkPersistenceDeclarations(declarations,reviewed,(ref,path)=>git('show',(ref==='HEAD'?tree:ref)+':'+path))
+  const reviewedUiPreferenceTransitions=checkPersistenceDeclarations(declarations,reviewed,(ref,path)=>execFileSync('git',['show',(ref==='HEAD'?tree:ref)+':'+path],{encoding:'utf8'}))
   const commits=git('rev-list','--topo-order','--reverse',cp28).split('\n')
   const paths=commits.flatMap(c=>inventory.map(p=>c+':'+p))
   const output=execFileSync('git',['cat-file','--batch-check=%(objectname) %(objecttype)'],{
@@ -172,7 +229,7 @@ export function history(){
     ;(byPath[p][blob??'absent']??=[]).push(c)
   }
   const groups=groupHistory(rows)
-  return {...groups,byPath,play28:mapPlay28(groups.epochs),reviewedNativeTransitions:reviewed}
+  return {...groups,byPath,play28:mapPlay28(groups.epochs),reviewedNativeTransitions:reviewed,reviewedUiPreferenceTransitions}
 }
 
 async function load(source,dir,hasBackup){
@@ -285,6 +342,7 @@ export function verifyUpgrade(report,candidate,tree){
   const current=history()
   assert.deepEqual(receipt.mapping,current,'Incorrect history or missing coverage')
   checkNativeReview(receipt.nativeReview,current.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
+  checkUiPreferenceReview(receipt.uiPreferenceReview,current.reviewedUiPreferenceTransitions,git('rev-parse','--show-toplevel'))
 }
 async function run(report){
   assert.ok(report,'Supply a fresh external receipt path')
@@ -300,8 +358,18 @@ async function run(report){
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
       execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresStaging(mapping.reviewedNativeTransitions)?{stagedScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
+    }finally{rmSync(dir,{recursive:true,force:true})}
+  }
+  let uiPreferenceReview=null
+  if(mapping.reviewedUiPreferenceTransitions.length){
+    const dir=mkdtempSync(join(tmpdir(),'oqe-workspace-preference-'))
+    try {
+      const receipt=join(dir,'vitest.json')
+      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...workspacePreferenceTests],{stdio:'inherit'})
+      uiPreferenceReview={transitions:mapping.reviewedUiPreferenceTransitions,scope:workspacePreferenceScope,physicalAndroid:'NOT_VERIFIED',vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      checkUiPreferenceReview(uiPreferenceReview,mapping.reviewedUiPreferenceTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }
   const results=await adapters(mapping)
@@ -317,7 +385,7 @@ async function run(report){
   assert.equal(git('rev-parse','HEAD'),candidate)
   const summary={candidate,tree,anchor:cp28,status:'PASS',scope:'HOST_ONLY',results,journeys,
     pending}
-  writeFileSync(report,JSON.stringify({...summary,mapping,nativeReview},null,2)+'\n',{mode:0o600,flag:'wx'})
+  writeFileSync(report,JSON.stringify({...summary,mapping,nativeReview,uiPreferenceReview},null,2)+'\n',{mode:0o600,flag:'wx'})
   verifyUpgrade(report,candidate,tree)
   console.log(JSON.stringify(summary))
 }

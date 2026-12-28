@@ -8,12 +8,12 @@ const fakeBrowser=()=>Object.fromEntries(['central','ledger','smoke','google'].m
 test('covers the complete unique catalogue, not only Run All fixtures',()=>{
  const p=createCoveragePlan()
  const a=[...p.browser,...p.database,...p.android]
- assert.equal(a.length,226); assert.equal(new Set(a.map(x=>x.id)).size,226)
+ assert.equal(a.length,228); assert.equal(new Set(a.map(x=>x.id)).size,228)
  assert.equal(p.nativeControls.length,30);assert.equal(new Set(p.nativeControls.map(x=>x.id)).size,30)
- assert.deepEqual([p.browser.length,p.database.length,p.android.length],[143,27,56])
+ assert.deepEqual([p.browser.length,p.database.length,p.android.length],[145,27,56])
 })
 test('browser profile missing, wrong or flaky does not count as a passed case',()=>{
- const raw=fakeBrowser();let r=auditBrowser(raw);assert.equal(r.errors.length,0);assert.equal(r.rows.filter(x=>x.status==='PASS').length,143)
+ const raw=fakeBrowser();let r=auditBrowser(raw);assert.equal(r.errors.length,0);assert.equal(r.rows.filter(x=>x.status==='PASS').length,145)
  raw.central.suites[0].specs[0].tests.pop();r=auditBrowser(raw);assert.ok(r.errors.length);assert.equal(r.rows[0].status,'INCOMPLETE')
  const bad=fakeBrowser();bad.central.suites[0].specs[0].tests[0].results.push({status:'passed'});assert.ok(auditBrowser(bad).errors.length)
 })

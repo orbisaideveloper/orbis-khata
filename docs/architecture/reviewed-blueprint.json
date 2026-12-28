@@ -61,13 +61,17 @@
         "id": "B03-ROUTES",
         "title": "Application routes and feature traceability",
         "status": "source-observed",
-        "statement": "Root application routes and individual feature views live beside the JSX control inventory. Control occurrence counts, stable identities, and mapping status are different measures.",
+        "statement": "Root application routes and individual feature views live beside the JSX control inventory. Control occurrence counts, stable identities, and mapping status are different measures. Final R8 Workspace is a presentation-only shell with the existing auth and module dispatch, owner-scoped order and optional pinned-first UI preference; expandable guide, responsive equal groups and central profile identity. No financial writers or new API.",
         "refs": [
           "src/App.tsx",
           "src/ModulePicker.tsx",
           "scripts/web-e2e/controls.json",
           "scripts/omair/control-features.json",
-          "scripts/omair/registry.json"
+          "scripts/omair/registry.json",
+          "src/WorkspaceCards.tsx",
+          "src/WorkspaceGreeting.tsx",
+          "src/workspace-cards.css",
+          "src/workspace-copy.ts"
         ]
       }
     ],
@@ -197,14 +201,21 @@
         "id": "B08-GATES",
         "title": "Existing mandatory checks and separate pilot",
         "status": "source-observed",
-        "statement": "Existing control registries and Test-with-Change remain authoritative. The isolated architecture pilot does not replace existing quality, browser, Android, or source recovery jobs.",
+        "statement": "Existing control registries and Test-with-Change remain authoritative. The isolated architecture pilot does not replace existing quality, browser, Android, or source recovery jobs. Local OQE executes and checks exact offline pre-Sonar workflow commands; reviewer DOM identity guard is retained in the R8 ID-only element. Signing evidence and local execution require the same exact fail-closed gate list, including populated upgrade. Local R8 guide contrast gate verifies explicit solid foreground/background pairs at 4.5:1; exact browser computed colors check inherited variables and layout on both explicitly disabled and enabled Daily Ledger web fixtures (five and six named icons respectively). Test-only servers exercise the real availability module; no product flag or permission is changed.",
         "refs": [
           "scripts/web-e2e/test-with-change.mjs",
           "scripts/web-e2e/acceptance.json",
           "scripts/omair/registry.json",
           ".github/workflows/quality.yml",
           ".github/workflows/full-web-e2e.yml",
-          ".github/workflows/android.yml"
+          ".github/workflows/android.yml",
+          "e2e-central/workspace-r8.spec.ts",
+          "src/WorkspaceCards.test.tsx",
+          "scripts/oqe/quality-static-preflight.mjs",
+          "scripts/android-real-user-preflight.py",
+          "scripts/oqe/local-gates.mjs",
+          "scripts/oqe/workspace-contrast.test.mjs",
+          "playwright.central.config.ts"
         ]
       }
     ],

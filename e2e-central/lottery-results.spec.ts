@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { BarcodeFormat, QRCodeWriter } from '@zxing/library'
 const sample = JSON.parse(readFileSync('src/lottery-results/sample-2026-11-20.json', 'utf8'))
@@ -44,7 +44,7 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   })
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ json: route.request().url().endsWith('/documents.json') ? documents : { schema: 1, results: [sample] } }))
   await page.goto('/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await expect(page.getByLabel('Draw date')).toHaveValue('2026-11-20')
   await expect(page.getByLabel('Draw time (IST)')).toHaveValue('1pm')
   await page.getByLabel('Draw date').fill('2026-11-20')
@@ -90,7 +90,7 @@ test('compact PDF links and ticket checks stay isolated from accounts', async ({
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.context().setOffline(true)
   await page.getByRole('button', { name: 'Home', exact:true }).click()
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await expect(page.getByLabel('Draw date')).toHaveValue('2026-11-20')
   await page.getByLabel('Draw date').fill('2026-11-20')
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
@@ -241,7 +241,7 @@ test('Android bridge opens exact draw PDFs without a browser while keeping the s
   const seen: string[] = []
   page.on('popup', popup => {seen.push(popup.url())})
   await page.goto('/')
-  await page.getByRole('button', {name:/^Lottery results\s*Check/}).click()
+  await page.getByRole('button', {name:/^Lottery Results\s*Scan QR/}).click()
   await page.getByLabel('Draw date').fill(date)
   await page.getByLabel('Draw time (IST)').selectOption('8pm')
   await page.getByRole('button',{ name:'Lottery Sambad PDF for this draw'}).click()
@@ -293,7 +293,7 @@ test('production Results footer stays above the system inset on tall and short s
   await page.route('https://data.example.test/**', route => route.fulfill({ headers, json: { data: null } }))
   await page.route('https://raw.githubusercontent.com/**', route => route.fulfill({ headers, json: { schema: 1, results: [], documents: [] } }))
   await page.goto('http://127.0.0.1:4188/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   const nav = page.getByRole('navigation', { name: 'Results navigation' })
   const shell = page.locator('.results-page')
   const scroll = page.locator('.results-scroll')
@@ -353,11 +353,12 @@ test('production Results footer stays above the system inset on tall and short s
 })
 
 
-test('a QR entering the camera frame fills the ticket without a result lookup', async ({ page }) => {
-  const qr = new QRCodeWriter().encode('36B 12345', BarcodeFormat.QR_CODE, 160, 160, new Map())
+async function exerciseTicketCamera(page: Page, full: boolean) {
+  const expected = { date: '2026-11-20', slot: '6pm', series: '36B', number: '12345' }
+  const qr = new QRCodeWriter().encode(full ? 'SK DR EMPIRE 6PM 60 201126 TKT NO: 36B 12345' : '36B 12345', BarcodeFormat.QR_CODE, 160, 160, new Map())
   const qrRows = Array.from({ length: 160 }, (_, y) =>
     Array.from({ length: 160 }, (_, x) => qr.get(x, y) ? '1' : '0').join(''))
-  let resultChecks = 0
+  const resultChecks: unknown[] = []
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,authorization' }
   await page.clock.setFixedTime(new Date('2026-11-21T04:00:00Z'))
   await page.addInitScript(qrRows => {
@@ -389,12 +390,16 @@ test('a QR entering the camera frame fills the ticket without a result lookup', 
   await page.route('https://data.example.test/**', route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
     if (new URL(route.request().url()).pathname.endsWith('/orbis-lottery-ticket') && route.request().method() === 'POST') {
-      if (route.request().postDataJSON()?.action !== 'document') resultChecks++
+      const body = route.request().postDataJSON()
+      if (body?.action !== 'document') {
+        resultChecks.push(body)
+        return route.fulfill({ headers, json: { ...expected, status: 'no_prize', prize: null } })
+      }
     }
     return route.fulfill({ headers, json: { data: [] } })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   await page.getByRole('button', { name: 'Scan QR' }).click()
   const scanner = page.getByRole('dialog', { name: 'Scan your ticket' })
   const trackState = () => page.evaluate(() => {
@@ -410,7 +415,25 @@ test('a QR entering the camera frame fills the ticket without a result lookup', 
   await expect(page.getByRole('textbox', { name: 'Ticket series' })).toHaveValue('36B')
   await expect(scanner).toHaveCount(0)
   await expect.poll(trackState).toBe('ended')
-  expect(resultChecks).toBe(0)
+  if (full) {
+    const result = page.getByRole('dialog', { name: 'No prize match in this draw' })
+    await expect(result).toBeVisible()
+    await expect(result).toContainText('36B 12345')
+    await expect(result).toContainText('2026-11-20 · 6PM IST')
+    await expect(page.getByLabel('Draw date')).toHaveValue(expected.date)
+    await expect(page.getByLabel('Draw time (IST)')).toHaveValue(expected.slot)
+    expect(resultChecks).toEqual([expected])
+    await result.getByRole('button', { name: 'Close' }).click()
+    expect(resultChecks).toHaveLength(1)
+  } else expect(resultChecks).toHaveLength(0)
+}
+
+test('a QR entering the camera frame fills the ticket without a result lookup', async ({ page }) => {
+  await exerciseTicketCamera(page, false)
+})
+
+test('a complete QR automatically checks the exact decoded draw and opens one result', async ({ page }) => {
+  await exerciseTicketCamera(page, true)
 })
 
 test('official web PDFs open only the selected draw with the right request', async ({ page }) => {
@@ -441,7 +464,7 @@ test('official web PDFs open only the selected draw with the right request', asy
   }
   // Use the compiled app so the document-feed fixture cannot intercept a Vite JSON module import.
  await page.goto('http://127.0.0.1:4188/')
-  await page.getByRole('button', { name: /^Lottery results\s*Check/ }).click()
+  await page.getByRole('button', { name: /^Lottery Results\s*Scan QR/ }).click()
   const draw = page.getByLabel('Draw date')
   const time = page.getByLabel('Draw time (IST)')
   const sheet = page.getByRole('article', { name: 'Draw result PDFs' })
@@ -498,7 +521,7 @@ test('the live draw player accepts only current metadata and releases the embedd
  await page.context().route(fallback,r=>r.fulfill({contentType:'text/plain',body:'Verified external link fixture'}));
  // Exercise production mount and polling; development StrictMode replays effects on initial mount.
  await page.goto('http://127.0.0.1:4188/');
- await Promise.all([page.waitForResponse(live),page.getByRole('button',{name:/^Lottery results\s*Check/}).click()]);
+ await Promise.all([page.waitForResponse(live),page.getByRole('button',{name:/^Lottery Results\s*Scan QR/}).click()]);
  const watch=page.getByRole('button',{name:/Watch live draw/});
  await expect(watch).toBeDisabled();
  await expect(page.getByText('Live video is not confirmed yet.')).toBeVisible();
@@ -557,7 +580,7 @@ test('the scanner manual fallback and Escape release the camera without checking
  });
  await page.route('https://raw.githubusercontent.com/**',r=>r.fulfill({json:r.request().url().includes('/documents.json')?documents:{schema:1,results:[sample]}}));
  await page.goto('/');
- await page.getByRole('button',{name:/^Lottery results\s*Check/}).click();
+ await page.getByRole('button',{name:/^Lottery Results\s*Scan QR/}).click();
  await page.getByLabel('Draw date').fill('2026-11-20');
  await page.getByLabel('Draw time (IST)').selectOption('8pm');
  const series=page.getByRole('textbox',{name:'Ticket series'});

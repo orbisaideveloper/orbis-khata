@@ -1,6 +1,5 @@
 import { emptyStatementRelay } from './statement-relay-fixture';
 import {test,expect} from '@playwright/test';
-import {translations} from '../src/i18n';
 import {inventoryCopy} from '../src/inventory/copy';
 import {booksLabels} from '../src/books-navigation';
 import {defaultSettings} from '../src/accounting/workspace-contract';
@@ -64,7 +63,7 @@ for(const language of ['en','bn','hi'] as const){
   expect(data,'Unexpected '+operation).toBeDefined();await route.fulfill({headers,json:{data}});
  });
  const menu=l('আরও বিকল্প','अन्य विकल्प','More options');
- await page.goto('/');await page.getByRole('button',{name:new RegExp(translations[language].khata)}).click();await page.getByLabel(menu).click();failScopedRead=true;await page.locator('.workspace-menu-panel').getByRole('button',{name:l('স্টক ট্রান্সফার','स्टॉक ट्रांसफर','Stock transfer'),exact:true}).click();
+ await page.goto('/');await page.locator('[data-workspace-card="khata"] button.module').click();await page.getByLabel(menu).click();failScopedRead=true;await page.locator('.workspace-menu-panel').getByRole('button',{name:l('স্টক ট্রান্সফার','स्टॉक ट्रांसफर','Stock transfer'),exact:true}).click();
  const stockPage=page.locator('.stock-workspace');
  const stockError=page.getByRole('alert').filter({hasText:l('সম্পূর্ণ স্টক পড়া যায়নি।','पूरा स्टॉक उपलब्ध नहीं।','Complete stock unavailable.')});
  await expect(stockError).toBeVisible();

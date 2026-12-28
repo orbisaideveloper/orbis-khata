@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { translations, type Language } from './i18n'
 import { inLanguage } from './localize'
-import { shareCopy } from './customer-view/copy'
+import { workspaceCopy, workspaceGuideCopy } from './workspace-copy'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import type { ModuleTarget } from './ModulePicker'
 import './workspace-cards.css'
 import { dailyLedgerEnabled } from './daily-ledger/availability'
@@ -29,35 +30,37 @@ function moveCard(order: CardId[], source: CardId, target: CardId) {
   return next
 }
 
-function moduleCard(id: CardId, language: Language, signedIn: boolean, dailyWebEntry: boolean) {
-  const t = translations[language]
-  switch (id) {
-    case 'khata': return { title: t.khata, description: t.khataDesc, icon: '📘', target: 'khata' as const }
-    case 'farm': return { title: t.farm, description: t.farmDesc, icon: '🌱' }
-    case 'customer': return { title: shareCopy(language, 'title'), description: inLanguage(language, 'লিঙ্ক করা হিসাব ও স্টেটমেন্ট', 'लिंक किए खाते और विवरण', 'Linked accounts and statements'), icon: <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="7" width="30" height="35" rx="6" fill="currentColor" opacity=".12"/><circle cx="24" cy="19" r="6" stroke="currentColor" strokeWidth="2.5"/><path d="M14 35c0-10 20-10 20 0M17 3h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>, target: 'customer' as const }
-    case 'lottery': return { title: t.lot, description: t.lotDesc, icon: '🎟️', target: signedIn ? 'lottery' as const : undefined }
-    case 'daily': return { title: inLanguage(language, 'দৈনিক হিসাব', 'दैनिक हिसाब', 'Daily accounts'), description: inLanguage(language, 'আয়–খরচ, পাওনা–দেনা ও মাসের বাজেট', 'आय–खर्च, लेना–देना और मासिक बजट', 'Income, expenses, dues and monthly budget'), icon: '📝', target: signedIn && (dailyLedgerEnabled() || dailyWebEntry) ? 'daily' as const : undefined }
-    case 'results': return { title: inLanguage(language, 'লটারি রেজাল্ট', 'लॉटरी नतीजे', 'Lottery results'), description: inLanguage(language, 'টিকিট স্ক্যান করে বা নম্বর দিয়ে ফল দেখুন', 'टिकट स्कैन करें या नंबर से नतीजे देखें', 'Check results by scanning a ticket or entering its number'), icon: '🔎', target: signedIn ? 'results' as const : undefined }
-  }
+type VisibleCard = Exclude<CardId, 'farm'>
+const isVisibleCard = (id: CardId): id is VisibleCard => id !== 'farm'
+const groupOf = (id: CardId) => id === 'khata' || id === 'daily' ? 'main' : 'tools'
+function canOpen(id: VisibleCard, signedIn: boolean, dailyWebEntry: boolean) {
+  return id === 'khata' || (signedIn && (id !== 'daily' || dailyLedgerEnabled() || dailyWebEntry))
 }
+function readFavorite(key: string): VisibleCard | undefined {
+  try {
+    const raw = localStorage.getItem(key)
+    return defaultOrder.includes(raw as CardId) && raw !== 'farm' ? raw as VisibleCard : undefined
+  } catch { return undefined }
+}
+
 
 function cardAt(node: HTMLElement, point: Point): CardId | undefined {
   const card = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>('[data-workspace-card]')
   return card && node.contains(card) ? card.dataset.workspaceCard as CardId : undefined
 }
 
-function useCardDrag(root: React.RefObject<HTMLDivElement | null>, onMove: (source: CardId, target: CardId) => void) {
+function useCardDrag(root: React.RefObject<HTMLDivElement | null>, enabled: boolean, onMove: (source: CardId, target: CardId) => void) {
   const [dragging, setDragging] = useState<CardId>()
   const [hover, setHover] = useState<CardId>()
   useEffect(() => {
     const node = root.current
-    if (!node) return
+    if (!node || !enabled) return
     let drag: Drag | undefined
     let suppressClickUntil = 0
     function begin(target: EventTarget | null, point: Point) {
       if (drag || !(target instanceof Element)) return
       const source = target.closest<HTMLElement>('[data-workspace-card]')?.dataset.workspaceCard as CardId | undefined
-      if (!source) return
+      if (!source || target.closest('.workspace-card-controls')) return
       setHover(source)
       drag = { source, start: point, point, active: false, timer: window.setTimeout(() => {
         if (!drag) return
@@ -143,38 +146,88 @@ function useCardDrag(root: React.RefObject<HTMLDivElement | null>, onMove: (sour
       node.removeEventListener('click', click, true)
       node.removeEventListener('contextmenu', menu)
     }
-  }, [root, onMove])
+  }, [root, enabled, onMove])
   return { dragging, hover }
 }
 
+type CardProps = Readonly<{
+  id: VisibleCard; ids: readonly VisibleCard[]; language: Language; active: boolean; arranging: boolean;
+  pinned: boolean; favorite?: VisibleCard; dragging?: CardId; hover?: CardId; titleId: string;
+  onOpen: (target: ModuleTarget) => void; onFavorite: (id: VisibleCard) => void;
+  onReorder: (source: CardId, target: CardId) => void;
+}>
+function WorkspaceCard({id, ids, language, active, arranging, pinned, favorite, dragging, hover, titleId, onOpen, onFavorite, onReorder}: CardProps) {
+  const c = workspaceCopy(language)
+  const t = translations[language]
+  const [title, description] = id === 'lottery' && !active ? [t.lot, c[id][1]] : c[id]
+  const index = ids.indexOf(id)
+  const move = (direction: number) => {
+    const target = ids[index + direction]
+    if (target) onReorder(id, target)
+  }
+  const contents = <><span className="r8-icon"><WorkspaceIcon name={id}/></span><span className="r8-copy">
+    {pinned && <span className="r8-feature-mark"><WorkspaceIcon name="star"/>{c.pinMark}</span>}
+    <strong id={titleId}>{title}</strong><small>{description}</small></span><span className="r8-arrow">
+    {active ? <><WorkspaceIcon name="arrow"/><span className="r8-sr-only">{t.open}</span></> : <span className="r8-badge">{id === 'lottery' ? c.soon : c.later}</span>}
+    </span></>
+  return <article className="workspace-card" data-workspace-card={id} data-dragging={dragging === id || undefined} data-drop={dragging && hover === id && dragging !== id || undefined}>
+    {active ? <button type="button" className="module r8-open" onClick={() => onOpen(id)}>{contents}</button> : <div className="module planned r8-open">{contents}</div>}
+    {arranging && <div className="workspace-card-controls">
+      <button type="button" className="r8-star" disabled={!active} aria-label={(favorite === id ? c.unfav : c.fav) + ' · ' + title}
+        aria-pressed={favorite === id} onClick={() => onFavorite(id)}><WorkspaceIcon name="star"/><span>{favorite === id ? c.unfav : c.fav}</span></button>
+      <button type="button" className="workspace-card-grip" aria-label={inLanguage(language, 'উপরে সরান', 'ऊपर ले जाएँ', 'Move up') + ' · ' + title} disabled={index <= 0} onClick={() => move(-1)}
+        aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" onKeyDown={event => {
+          const direction = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key]
+          if (direction) { event.preventDefault(); move(direction) }
+        }}><WorkspaceIcon name="up"/></button>
+      <button type="button" aria-label={inLanguage(language, 'নিচে সরান', 'नीचे ले जाएँ', 'Move down') + ' · ' + title} disabled={index >= ids.length - 1} onClick={() => move(1)}><WorkspaceIcon name="down"/></button>
+    </div>}
+  </article>
+}
 export function WorkspaceCards({ owner, language, onOpen, dailyWebEntry = false }: Readonly<{ owner: string | null; language: Language; onOpen: (target: ModuleTarget) => void; dailyWebEntry?: boolean }>) {
   const titleId = useId()
   const key = 'orbis.khata.workspace.cards.v1:' + (owner ?? 'guest')
+  const favoriteKey = 'orbis.khata.workspace.favorite.v1:' + (owner ?? 'guest')
   const [order, setOrder] = useState(() => readOrder(key))
+  const [favorite, setFavorite] = useState(() => readFavorite(favoriteKey))
+  const [arranging, setArranging] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  const reorder = useCallback((source: CardId, target: CardId) => setOrder(current => moveCard(current, source, target)), [])
-  const { dragging, hover } = useCardDrag(root, reorder)
+  const reorder = useCallback((source: CardId, target: CardId) => {
+    if (groupOf(source) === groupOf(target) && source !== favorite && target !== favorite) setOrder(current => moveCard(current, source, target))
+  }, [favorite])
+  const { dragging, hover } = useCardDrag(root, arranging, reorder)
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(order)) } catch { /* Keep the order for this session. */ }
   }, [key, order])
-  const visible = order.filter(id => id !== 'farm' && (owner || id === 'khata' || id === 'lottery'))
-  const t = translations[language]
-  return <div className="modules" ref={root}>
-    {visible.map((id, index) => {
-      const card = moduleCard(id, language, Boolean(owner), dailyWebEntry)
-      const plannedStatus = id === 'lottery' ? t.soon : t.later
-      const contents = <><span className={'ic ' + id} aria-hidden="true">{card.icon}</span><span className="copy"><strong id={titleId + id}>{card.title}</strong><small>{card.description}</small></span><span className="status">{card.target ? t.open : plannedStatus}</span></>
-      const target = card.target
-      return <div key={id} className="workspace-card" data-workspace-card={id} data-dragging={dragging === id || undefined} data-drop={dragging && hover === id && dragging !== id || undefined}>
-        {target ? <button type="button" className="module" onClick={() => onOpen(target)}>{contents}</button> : <div className="module planned">{contents}</div>}
-        <button type="button" className="workspace-card-grip" aria-label={inLanguage(language, 'কার্ড সাজান', 'कार्ड सजाएँ', 'Reorder card')} aria-describedby={titleId + id} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" onKeyDown={event => {
-          const direction = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key]
-          const destination = direction && visible[index + direction]
-          if (!destination) return
-          event.preventDefault()
-          reorder(id, destination)
-        }}>⠿</button>
-      </div>
-    })}
-  </div>
+  useEffect(() => {
+    try {
+      if (favorite) localStorage.setItem(favoriteKey, favorite)
+      else localStorage.removeItem(favoriteKey)
+    } catch { /* Keep the favorite for this session. */ }
+  }, [favorite, favoriteKey])
+  const visible = order.filter(isVisibleCard).filter(id => owner || id === 'khata' || id === 'lottery')
+  const active = (id: VisibleCard) => canOpen(id, Boolean(owner), dailyWebEntry)
+  const pin = favorite && visible.includes(favorite) && active(favorite) ? favorite : undefined
+  const chooseFavorite = (id: VisibleCard) => {
+    if (active(id)) setFavorite(current => current === id ? undefined : id)
+  }
+  const c = workspaceCopy(language)
+  const guide = workspaceGuideCopy(language)
+  const groups = [
+    {kind: 'pin', ids: pin ? [pin] : [], heading: c.pin, hint: ''},
+    {kind: 'main', ids: visible.filter(id => id !== pin && groupOf(id) === 'main'), heading: c.main, hint: c.mainHint},
+    {kind: 'tools', ids: visible.filter(id => id !== pin && groupOf(id) === 'tools'), heading: c.tools, hint: c.toolsHint},
+  ]
+  return <>
+    <details className="r8-feature-guide"><summary><span className="r8-guide-icon"><WorkspaceIcon name="khata"/></span><span className="r8-guide-copy"><strong>{guide.title}</strong><small>{guide.sub}</small></span><span className="r8-guide-expand"><WorkspaceIcon name="down"/></span></summary>
+      <div className="r8-guide-body">{(['khata','daily','lottery','customer','results'] as const).filter(id => visible.includes(id) && active(id)).map(id => <div key={id} className="r8-guide-row" data-guide-card={id}><span className="r8-guide-mini"><WorkspaceIcon name={id}/></span><span><strong>{guide[id][0]}</strong><small>{guide[id][1]}</small></span></div>)}</div>
+    </details>
+    <div className="r8-topline"><h2>{c.title}</h2><button className="r8-arrange" type="button" aria-pressed={arranging} onClick={() => setArranging(value => !value)}><WorkspaceIcon name="arrange"/>{arranging ? c.done : c.arrange}</button></div>
+    {arranging && <p className="r8-hint">{c.hint}</p>}
+    <div className="modules r8-modules" ref={root}>
+      {groups.filter(group => group.ids.length > 0).map(group => <section key={group.kind} className="r8-section" data-workspace-group={group.kind}><div className="r8-heading"><h3>{group.heading}</h3>{group.hint && <span>{group.hint}</span>}</div>
+        <div className="r8-cards">{group.ids.map(id => <WorkspaceCard key={id} id={id} ids={group.ids} language={language} active={active(id)} arranging={arranging} pinned={pin === id} favorite={favorite} dragging={dragging} hover={hover} titleId={titleId + id} onOpen={onOpen} onFavorite={chooseFavorite} onReorder={reorder}/>)}</div>
+      </section>)}
+    </div>
+  </>
 }
