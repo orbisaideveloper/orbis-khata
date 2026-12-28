@@ -829,9 +829,14 @@ export type DeviceLocalSnapshot = {
   deletedMasters?: DeletedMaster[]
 }
 export function readDeviceLocalSnapshot():DeviceLocalSnapshot {
-  return structuredClone({ version:1 as const,workspaceSettings,fiscalCounters,workspaceEvents,paymentLinks,retired,
+  return structuredClone(snapshotView(workspaceEvents))
+}
+// This borrowed view never leaves the module. Clone for external callers or
+// consume synchronously as immutable JSON inside the serialized native writer.
+function snapshotView(events:typeof workspaceEvents):DeviceLocalSnapshot {
+  return { version:1 as const,workspaceSettings,fiscalCounters,workspaceEvents:events,paymentLinks,retired,
     companies,parties,entries,expenses,expenseBillLines,documents,reversals:[...inventoryReversals],items,warehouses,
-    ...(deletedMasters.length ? { deletedMasters } : {}) })
+    ...(deletedMasters.length ? { deletedMasters } : {}) }
 }
 export function emptyDeviceLocalSnapshot():DeviceLocalSnapshot {
   return {version:1,workspaceSettings:{},fiscalCounters:{},workspaceEvents:{},paymentLinks:{},retired:{},
@@ -882,26 +887,32 @@ export function checkImportedLedger(snapshot: DeviceLocalSnapshot, company: stri
 
 /** The Android runtime serializes calls and saves this projection with its receipt. */
 export async function deviceLottery(input: LotteryInput, actor: string): Promise<{ result: unknown; changed: boolean }> {
-  const { runLottery } = await import('../lottery/service');
-  const stateKey = 'android-lottery:state';
-  const state = workspaceEvents[stateKey]?.result;
-  if (isLotteryRead(input.method)) {
-    const next = await runLottery(state, input, actor);
-    // Workspace opens may materialize the canonical recurring entries, just as on Web.
-    const changed = input.method === 'getWorkspace' && next.changes.length > 0;
-    if (changed) workspaceEvents[stateKey] = { payload: '', result: next.state };
-    return { result: next.result, changed };
-  }
+  const next = await prepareDeviceLottery(input, actor)
+  next.pending?.publish()
+  return {result:next.result, changed:Boolean(next.pending)}
+}
 
-  const receiptKey = 'android-lottery:receipt:' + input.operationId;
-  const payload = JSON.stringify(input);
-  const receipt = workspaceEvents[receiptKey];
+// runLottery owns its decoded aggregate. No live row is edited before the
+// writer confirms the v2 transaction. Replays and pure reads allocate no view.
+export async function prepareDeviceLottery(input: LotteryInput, actor: string) {
+  const { runLottery } = await import('../lottery/service')
+  const stateKey = 'android-lottery:state'
+  const read = isLotteryRead(input.method)
+  const receiptKey = 'android-lottery:receipt:' + input.operationId
+  const payload = read ? '' : JSON.stringify(input)
+  const receipt = read ? undefined : workspaceEvents[receiptKey]
   if (receipt) {
-    if (receipt.payload !== payload) throw Object.assign(new Error('IDEMPOTENCY_CONFLICT'), { reason: 'IDEMPOTENCY_CONFLICT' });
-    return { result: structuredClone(receipt.result), changed: false };
+    if (receipt.payload !== payload) throw Object.assign(new Error('IDEMPOTENCY_CONFLICT'), { reason: 'IDEMPOTENCY_CONFLICT' })
+    return {result:structuredClone(receipt.result),pending:null}
   }
-  const next = await runLottery(state, input, actor);
-  workspaceEvents[stateKey] = { payload: '', result: next.state };
-  workspaceEvents[receiptKey] = { payload, result: structuredClone(next.result) };
-  return { result: next.result, changed: true };
+  const next = await runLottery(workspaceEvents[stateKey]?.result, input, actor)
+  if (read && (input.method !== 'getWorkspace' || !next.changes.length)) {
+    return {result:next.result,pending:null}
+  }
+  const events:typeof workspaceEvents = {...workspaceEvents, [stateKey]:{payload:'',result:next.state}}
+  if (!read) events[receiptKey] = {payload,result:structuredClone(next.result)}
+  return {result:next.result,pending:{
+    serialize:()=>JSON.stringify(snapshotView(events)),
+    publish:()=>{workspaceEvents=events},
+  }}
 }

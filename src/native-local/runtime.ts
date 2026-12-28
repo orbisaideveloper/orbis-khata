@@ -33,7 +33,7 @@ import { lotteryStateKey, stageLotteryPull } from '../sync/lottery-transfer'
 import { queueNew } from '../sync/outbox-state'
 import { failClosedIfMissingSnapshot } from './snapshot-policy'
 import {
-  deviceLottery, demoRequest, demoMasters, demoPreviousBalance, saveDemoParty, saveDemoItem,
+  deviceLottery, prepareDeviceLottery, demoRequest, demoMasters, demoPreviousBalance, saveDemoParty, saveDemoItem,
   deleteDemoParty, deleteDemoItem, saveDemoExpenseBill,
   readDeviceLocalSnapshot, checkImportedLedger, restoreDeviceLocalSnapshot, emptyDeviceLocalSnapshot, validateDeviceLocalSnapshot,
   type DeviceLocalSnapshot,
@@ -211,7 +211,9 @@ async function readState(conn:SqlitePort,actor:string,allowInitialEmpty=false):P
 }
 type JournalInput = { operation:string; input:unknown; companyId:string }
 async function persistState(conn:SqlitePort,actor:string,state:DeviceLocalSnapshot,journal?:JournalInput):Promise<void> {
-  const text=JSON.stringify(state)
+  return persistSerializedState(conn,actor,JSON.stringify(state),journal)
+}
+async function persistSerializedState(conn:SqlitePort,actor:string,text:string,journal?:JournalInput):Promise<void> {
   const bytes=encoder.encode(text).byteLength
   if (bytes>MAX_LOCAL_BYTES) throw new Error('ANDROID_LOCAL_STORAGE_CAPACITY_REACHED')
   const parts:string[]=[]
@@ -610,12 +612,12 @@ export function lockNativeOfflineIdentity():void {
   active=null;identity=null;storeGeneration++
   restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
 }
-async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, changed?:(output:T)=>boolean):Promise<T> {
+async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, stage?:(output:T)=>{serialize:()=>string;publish:()=>void}|null):Promise<T> {
   const expected=storeGeneration
   return ordered(async()=>{
     const sc=assertActive()
     if (expected!==sc.generation) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
-    const prior=readDeviceLocalSnapshot()
+    const prior=stage ? null : readDeviceLocalSnapshot()
     let attemptedCommit=false
     try {
       const output=await callback()
@@ -623,11 +625,18 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, chan
         restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
         throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
       }
-      if (changed && !changed(output)) return output
+      const pending=stage?.(output)
+      if (stage && !pending) return output
       // Never tell the screen that a finance mutation succeeded before its SQL commit.
       if(journal)await createLocalSqliteRepository(sc.db).registerScope(sc.actor,journal.companyId,new Date().toISOString())
       attemptedCommit=true
-      await persistState(sc.db,sc.actor,readDeviceLocalSnapshot(),journal)
+      if (pending) {
+        await persistSerializedState(sc.db,sc.actor,pending.serialize(),journal)
+        if (expected!==storeGeneration) throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+        pending.publish()
+      } else {
+        await persistState(sc.db,sc.actor,readDeviceLocalSnapshot(),journal)
+      }
       return output
     } catch(error) {
       if(expected===storeGeneration){
@@ -643,7 +652,7 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, chan
           }
           throw new Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
         }
-        restoreDeviceLocalSnapshot(prior)
+        if(prior)restoreDeviceLocalSnapshot(prior)
       }
       throw error
     }
@@ -683,7 +692,7 @@ export async function nativeLocalRequest<T>(operation:string,input:unknown):Prom
     }
     // Same atomic boundary for explicit commands and recurring entries produced on open.
     // Unchanged workspace reads and exact replays do not rewrite the snapshot.
-    const output = await commit(() => deviceLottery(input, actor), undefined, value => value.changed)
+    const output = await commit(() => prepareDeviceLottery(input, actor), undefined, value => value.pending)
     return output.result as T
   }
   if (operation==='masters') {

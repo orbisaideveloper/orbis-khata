@@ -107,7 +107,10 @@ export function createLotteryStore(initial:LotteryState={},clock=()=>new Date())
  client.$transaction=async(action:(tx:Row)=>Promise<any>)=>{const previous=structuredClone(state),priorChanges=structuredClone(changes);try{return await action(client);}catch(error_){state=previous;changes=priorChanges;throw error_;}};
  // Original row-lock calls are satisfied by the enclosing SQL owner lock.
  client.$queryRawUnsafe=(query:string)=>defer(()=>{if(!/^SELECT "id" FROM "Foundation\w+" WHERE .* FOR UPDATE$/u.test(query)){throw new Error('LOTTERY_QUERY_DENIED');}return [];});
- return {client,snapshot:()=>structuredClone(state),changes:():LotteryChange[]=>encodeLottery([...changes.values()])};
+ const pending=():LotteryChange[]=>encodeLottery([...changes.values()]);
+ return {client,snapshot:()=>structuredClone(state),changes:pending,
+  takeChanges(){const batch=pending();changes.clear();return batch;},
+ };
 }
 
 function validateTransferField(value:unknown,field:Field):void {

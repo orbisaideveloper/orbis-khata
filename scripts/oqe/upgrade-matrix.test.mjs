@@ -146,3 +146,24 @@ test('R8 UI-only preference declaration requires exact legacy/current blobs and 
  checkUiPreferenceReview(null,[],process.cwd())
  assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('src/WorkspaceCards.test.tsx'))
 })
+
+test('staging pins all four blobs and requires additional host proof while retaining CP35 checks',()=>{
+ const pairs={
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','c8f916658f86006c29d6e36b74769ba944ff79c0']),
+  'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
+  'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
+  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','40dcff474789c7635ccedb199dcacfa4fdd3ee85']),
+ }
+ const keys=Object.keys(pairs)
+ const rows=review(keys,path=>pairs[path])
+ for(const path of keys){
+   assert.throws(()=>review([path],()=>[pairs[path][0],'0'.repeat(40)]),/Persistence change/)
+   assert.throws(()=>review([path],()=>['UNKNOWN',pairs[path][1]]),/Persistence change/)
+ }
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',
+   receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'}
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Missing staging evidence/)
+ const proof={...receipt,stagedScope:'HOST_V2_STAGING_AND_ISOLATED_SHADOW'}
+ assert.throws(()=>checkNativeReview({...proof,transitions:rows.slice(1)},rows.slice(1),process.cwd()),/Incomplete staging/)
+ assert.throws(()=>checkNativeReview(proof,rows,process.cwd()),/Missing\/failed native ownership/)
+})

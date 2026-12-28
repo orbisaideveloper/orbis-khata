@@ -47,7 +47,21 @@ const receiptWorkingScope='HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME'
 const dayCorrectionTransition=Object.freeze({path:'src/native-local/runtime.ts',before:'c15f0725f88f0e5785a93d17416ad412a5de947f',after:'04a7dc0cc904f55e18bfa31238f969fe57761dde'})
 const dayCorrectionTests=Object.freeze(['tests/lottery/day-native.test.ts','src/lottery/day-correction.test.ts'])
 const dayCorrectionScope='HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'
-const requiresDayCorrection=reviewed=>reviewed.some(row=>row.path===dayCorrectionTransition.path&&row.before===dayCorrectionTransition.before&&row.after===dayCorrectionTransition.after)
+// Only this complete fixture transition is supported. Never treat missing
+// historical Git objects, unknown paths or a failed lookup as a new file.
+const stagedBlobs=Object.freeze({
+  'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','c8f916658f86006c29d6e36b74769ba944ff79c0']),
+  'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
+  'src/native-local/lottery-shadow.ts':Object.freeze(['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7']),
+  'src/native-local/lottery-shadow-table.ts':Object.freeze(['ABSENT','40dcff474789c7635ccedb199dcacfa4fdd3ee85']),
+})
+const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/native-local/seller-posted-customer-statement.test.ts','src/customer-view/relay/sync.test.ts'])
+const stagedScope='HOST_V2_STAGING_AND_ISOLATED_SHADOW'
+const requiresStaging=reviewed=>reviewed.some(({path,before,after})=>{
+  const pair=Object.hasOwn(stagedBlobs,path)&&stagedBlobs[path]
+  return pair && pair[0]===before && pair[1]===after
+})
+const requiresDayCorrection=reviewed=>requiresStaging(reviewed)||reviewed.some(row=>row.path===dayCorrectionTransition.path&&row.before===dayCorrectionTransition.before&&row.after===dayCorrectionTransition.after)
 const requiresReceiptWorking=reviewed=>requiresDayCorrection(reviewed)||reviewed.some(row=>row.path===receiptWorkingTransition.path&&row.before===receiptWorkingTransition.before&&row.after===receiptWorkingTransition.after)
 // CP37 Business lifecycle adds only append-only metadata commands; exact
 // historical/current blobs require real file-backed encrypted legacy readback,
@@ -76,7 +90,7 @@ const matchesBusiness=(path,before,after)=>{
   return Boolean(pair&&pair[0]===before&&pair[1]===after)
 }
 const requiresBusinessLifecycle=reviewed=>reviewed.some(({path,before,after})=>matchesBusiness(path,before,after))
-const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
+const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresStaging(reviewed)?stagedTests:[]),...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
   return Boolean(pair&&pair[0]===before&&pair[1]===after)||
@@ -149,6 +163,12 @@ export function checkNativeReview(receipt, reviewed, root) {
   assert.equal(receipt?.providerContract,'PASS')
   if(requiresReceiptWorking(reviewed))assert.equal(receipt?.receiptWorkingScope,receiptWorkingScope,'Missing real file-backed receipt working scope')
   if(requiresDayCorrection(reviewed))assert.equal(receipt?.dayCorrectionScope,dayCorrectionScope,'Missing atomic day correction scope')
+  if(requiresStaging(reviewed)){
+    assert.equal(receipt?.stagedScope,stagedScope,'Missing staging evidence')
+    for(const path of Object.keys(stagedBlobs)){
+      assert.ok(requiresStaging(reviewed.filter(row=>row.path===path)),'Incomplete staging transition')
+    }
+  }
   if(requiresBusinessLifecycle(reviewed))assert.equal(receipt?.businessLifecycleScope,businessLifecycleScope,'Missing historical Business lifecycle evidence')
   assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
@@ -184,7 +204,11 @@ export function history(){
   assert.equal(git('rev-parse',cp28+'^{tree}'),'4106a97e1afdd3d28c1a93e7a83336b9236888a9')
   requireHistory(cp28,'HEAD')
   const tree=git('write-tree')
-  const blobs=path=>{try{return [git('rev-parse',cp28+':'+path),git('rev-parse',tree+':'+path)]}catch{return []}}
+  const blobs=path=>{
+    const before=git('ls-tree',cp28,'--',path)===''?'ABSENT':git('rev-parse',cp28+':'+path)
+    const after=git('ls-tree',tree,'--',path)===''?'ABSENT':git('rev-parse',tree+':'+path)
+    return [before,after]
+  }
   const reviewed=review(git('diff','--no-renames','--name-only',cp28,tree).split('\n'),blobs)
   const declarations=git('diff','--no-renames','--name-only','-G',
     'CREATE TABLE|ALTER TABLE|PRAGMA user_version|indexedDB[.]open|onupgradeneeded|financialBackupCodec[(]|localStorage[.]setItem|setVersion[(]',
@@ -333,7 +357,7 @@ async function run(report){
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
       execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresStaging(mapping.reviewedNativeTransitions)?{stagedScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }
