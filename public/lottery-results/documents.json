@@ -185,6 +185,11 @@
       "date": "2026-12-28",
       "slot": "1pm",
       "officialUrl": "https://nagalandlotteries.com/old_results/MN281226.PDF"
+    },
+    {
+      "date": "2026-12-28",
+      "slot": "6pm",
+      "officialSource": "sikkim-6pm"
     }
   ]
 }
