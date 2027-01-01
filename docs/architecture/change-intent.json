@@ -1,97 +1,49 @@
 {
   "schema": 1,
-  "base": "09f128ff37aaac300b392cf4d53f1b2f6d67cffd",
+  "base": "10ca72699fae5f7647da9b024050c34c3405b3f9",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:7fbe9060518da6eb7ebb5fa85e47e99e2a0c7044",
+    "docs/PROJECT_STATUS.md": "100644:5310a13b1c021f749612b0a7c324f57d7b0f3510",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/omair/registry.json": "100644:0a801734af0b3f4bd64fe1ef4fc7c5619024608e",
-    "scripts/oqe/critical-regression.json": "100644:b61e434e1ff66deb6eef5ca5ee40f14e5ac6f827",
-    "scripts/oqe/upgrade-matrix.mjs": "100644:28244fe1086c91beb5eb43134011a31988be4826",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:1682920a31f632a9c9948e0ecfa26ad6988a3403",
-    "scripts/web-e2e/change-evidence.json": "100644:10b940dbd15b542a3f0f11d65a36b862e65a7a82",
-    "src/demo/store.ts": "100644:ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413",
-    "src/native-local/runtime.ts": "100644:c255bbae1c8be077f266839bb28f656716f8fc53",
-    "tests/lottery/native-recurring-sqlite.test.ts": "100644:fb8f1ca9622eeefdb1f6b80c6ccfba13f6bd713a",
-    "tests/lottery/save-boundaries.test.ts": "100644:1c83a1302eecfafe21005f80b688681231471b94",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingControls.tsx": "100644:ffe429b30d9526c6058dad6705f67a77a0e3f05d",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingFields.tsx": "100644:df4d5b4edbe399bb2abd038aee980e5e9049a6f0",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingHealth.tsx": "100644:4946eeb57324257a4232b38e3aed0c3cb28ab163",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:83d29b7b0f8ce60568c4cd86bab6a9bb5e92c1e5",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerBooks.ts": "100644:9c5dc84265c5e0856d20dea5b35603178d6a31f9",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerEvents.ts": "100644:adafff7b0f198a9fef8c5dc54eb8f37b836ae80c",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts": "100644:9abc14bb7ca62d683b5cec807cf1aeef79269926",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts": "100644:c7674947b2b5bac1ec469c9c5f2aa75878ddbf88",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTrade.ts": "100644:f891e6db5bbd365e524766ce414f4731b6c5e82d",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTypes.ts": "100644:70361aee95090c25214cf406b95af6e881fc8f33"
+    "package-lock.json": "100644:25dbd199316a0e9c666a46eeb312249c859fe28d",
+    "package.json": "100644:fee53bc70c73f44f9aae054f3e3a26b62dbd9978"
   },
   "groups": [
     {
-      "features": [
-        "OFFLINE-ANDROID",
-        "BK-KHATA-LOT"
-      ],
-      "controls": [],
-      "views": [
-        "B05",
-        "B06",
-        "B08"
-      ],
-      "tests": [
-        "tests/lottery/native-recurring-sqlite.test.ts",
-        "tests/lottery/save-boundaries.test.ts",
-        "src/native-local/runtime.test.ts",
-        "src/lottery/ledger-layout.test.tsx",
-        "src/lottery/expense-opening-ui.test.tsx",
-        "tests/lottery/seller-sales-ledger-projection.test.ts",
-        "src/lottery/dashboard-period.test.ts",
-        "src/lottery/seller-single-save.test.tsx",
-        "src/customer-view/relay/sync.test.ts",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "central-lottery-01",
-        "central-lottery-transactions-01",
-        "central-seller-statement-parity-01",
-        "central-lottery-layout-01"
-      ],
-      "evidence": [
-        "docs/PROJECT_STATUS.md",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/oqe/critical-regression.json",
-        "scripts/omair/registry.json"
-      ],
-      "problem": "Repeated full-clone and double encode in ordinary native Save; large Lottery workspace difficult to maintain. V16 physically tested shared staging improvement and modular UI.",
-      "intent": "Promote only shared V16 staged v2 and exact extracted Workspace, excluding QA and experimental authority.",
-      "behavior": "Stage ledger mutation before durable write, exact replay and failed-write preservation; same old v2 format, no UI behavior or calculation change.",
-      "contract": "Existing v2 persisted records/digest/actor and normal API/ACK unchanged; only selected shared implementation and tests.",
-      "persistence": "Existing v2 authoritative, no schema or migration, exact reviewed paired blobs and mandatory native/old history tests.",
-      "verification": "Targeted native and UI/financial parity, rollback, history, mapping, ordinary bundle, exact host SQLite upgrade and cold OLAB; hosted CI owns full certification.",
-      "reviewNotes": "Owner approved Main-only selective promotion Jan 1 15:04 IST; no Test-only data or writer. Physical new baseline saved privately in Drive.",
-      "scopeReason": "12 shared product paths, exact V16 UI modules, ordinary staged writer stripped private test-only helpers. No Play or deployment.",
-      "testReason": "File-backed staging/replay/rollback and existing purchase, return, commission, stock, expense and ledger tests. Independent line/function budget and complete historical exact persistence gate.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "Existing v2 snapshot/encryption and all sync behavior unchanged; no new writer or Sync v2 activation.",
       "paths": [
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/omair/registry.json",
-        "scripts/oqe/critical-regression.json",
-        "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "scripts/web-e2e/change-evidence.json",
-        "src/demo/store.ts",
-        "src/native-local/runtime.ts",
-        "tests/lottery/native-recurring-sqlite.test.ts",
-        "tests/lottery/save-boundaries.test.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingControls.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingFields.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/AccountingHealth.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerBooks.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerEvents.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTrade.ts",
-        "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerTypes.ts"
-      ]
+        "package-lock.json",
+        "package.json"
+      ],
+      "features": [
+        "CI-REQUIRED-ENFORCEMENT"
+      ],
+      "controls": [],
+      "views": [
+        "B01",
+        "B10"
+      ],
+      "tests": [
+        "scripts/audit-advisory-gate.test.mjs"
+      ],
+      "evidence": [
+        "docs/PROJECT_STATUS.md",
+        "scripts/audit-advisory-gate.mjs",
+        "scripts/audit-advisory-gate.test.mjs",
+        "pwa/worker-check.mjs",
+        "package-lock.json"
+      ],
+      "problem": "Q453 failed the unchanged full npm advisory gate on six development advisories; production audit zero.",
+      "intent": "Pin fixed versions and the minimal compatible transitive development lockfile closure; keep gate and product unchanged.",
+      "behavior": "Only development tooling resolutions change; Capacitor CLI version and direct runtime dependencies unchanged.",
+      "contract": "Reproducible npm ci; audit still fails closed for all advisories; Android sync uses unchanged Capacitor CLI.",
+      "persistence": "No accounting, data, database, backup or migration changes.",
+      "verification": "Fresh locked install, npm ls, existing full and production advisory gate, policy unit tests, typecheck/PWA build, Capacitor sync, Knip/JSCPD and exact OLAB/TWC.",
+      "reviewNotes": "Owner explicitly approved security dependency correction and CI only, 1 Jan 16:06 IST. Independent Android launcher ANR remains separate. CI owns full certification.",
+      "scopeReason": "Dev-only override patch needed to remove advisory ranges; no test, workflow or source change.",
+      "testReason": "Existing advisory policy test and unchanged product tooling entry points verify this development-only correction.",
+      "syncV2": "NONE",
+      "syncReason": "No product runtime or persistence contract changes."
     }
   ]
 }
