@@ -1,49 +1,49 @@
 {
   "schema": 1,
-  "base": "10ca72699fae5f7647da9b024050c34c3405b3f9",
+  "base": "958bca0c4e8a240098bfd30b25b74133fb7b4897",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:5310a13b1c021f749612b0a7c324f57d7b0f3510",
+    "docs/PROJECT_STATUS.md": "100644:54ae23437270ac6cb15fdc3803e05f31d76b7ade",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "package-lock.json": "100644:25dbd199316a0e9c666a46eeb312249c859fe28d",
-    "package.json": "100644:fee53bc70c73f44f9aae054f3e3a26b62dbd9978"
+    "src/demo/DemoWorkspace.acceptance.test.tsx": "100644:edb5ee1ed3d6d33fd0bc5842dafd5a172288e4cd"
   },
   "groups": [
     {
       "paths": [
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "package-lock.json",
-        "package.json"
+        "src/demo/DemoWorkspace.acceptance.test.tsx"
       ],
       "features": [
+        "KB-REPORTS",
         "CI-REQUIRED-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
-        "B01",
+        "B05",
         "B10"
       ],
       "tests": [
-        "scripts/audit-advisory-gate.test.mjs"
+        "src/demo/DemoWorkspace.acceptance.test.tsx",
+        "src/demo/LiveWorkspace.test.tsx",
+        "src/accounting/date-range.test.ts"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md",
-        "scripts/audit-advisory-gate.mjs",
-        "scripts/audit-advisory-gate.test.mjs",
-        "pwa/worker-check.mjs",
-        "package-lock.json"
+        "src/demo/DemoWorkspace.acceptance.test.tsx",
+        "src/demo/DemoWorkspace.tsx",
+        "src/accounting/DateRange.tsx"
       ],
-      "problem": "Q453 failed the unchanged full npm advisory gate on six development advisories; production audit zero.",
-      "intent": "Pin fixed versions and the minimal compatible transitive development lockfile closure; keep gate and product unchanged.",
-      "behavior": "Only development tooling resolutions change; Capacitor CLI version and direct runtime dependencies unchanged.",
-      "contract": "Reproducible npm ci; audit still fails closed for all advisories; Android sync uses unchanged Capacitor CLI.",
-      "persistence": "No accounting, data, database, backup or migration changes.",
-      "verification": "Fresh locked install, npm ls, existing full and production advisory gate, policy unit tests, typecheck/PWA build, Capacitor sync, Knip/JSCPD and exact OLAB/TWC.",
-      "reviewNotes": "Owner explicitly approved security dependency correction and CI only, 1 Jan 16:06 IST. Independent Android launcher ANR remains separate. CI owns full certification.",
-      "scopeReason": "Dev-only override patch needed to remove advisory ranges; no test, workflow or source change.",
-      "testReason": "Existing advisory policy test and unchanged product tooling entry points verify this development-only correction.",
+      "problem": "Quality #454 one deterministic calendar fixture timeout on Jan 1: Today equals initial month-to-date and report failure mock never fires.",
+      "intent": "Make acceptance test date-independent; exercise a guaranteed different Yesterday preset on first and midmonth with exact dates.",
+      "behavior": "Test fixture only, preserving error, scoped Home, company and no mutation assertions with additional exact request assertion.",
+      "contract": "Existing date-range/report requests and product behavior unchanged; no timeout modifications.",
+      "persistence": "No data, schema, accounting, backup or migration changes.",
+      "verification": "Standalone reproduced original defect, corrected Jan1 and Jan15 tests, related live workspace and date-range unit tests, exact OLAB/TWC and typecheck. Full hosted Quality mandatory.",
+      "reviewNotes": "Owner approved only date test correction and CI at 16:27 IST 1 Jan. No other changes authorized.",
+      "scopeReason": "Only one acceptance test file and exact review documentation.",
+      "testReason": "New first/midmonth parameterized scenario and exact cross-year request; all old acceptance behaviors retained.",
       "syncV2": "NONE",
-      "syncReason": "No product runtime or persistence contract changes."
+      "syncReason": "Test fixture only; no persisted state or sync behavior changes."
     }
   ]
 }

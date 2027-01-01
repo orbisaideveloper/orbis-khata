@@ -11,11 +11,11 @@ const company='11111111-1111-4111-8111-111111111111'
 const party='22222222-2222-4222-8222-222222222222'
 const invoice='33333333-3333-4333-8333-333333333333'
 const name='Synthetic company'
-const day=today()
-const receipt={id:invoice,company,party_id:party,party_name:'Contract supplier',kind:'purchase',effective_date:day,amount_minor:'2450',debit_account:'inventory',credit_account:'payable',reversed:false,reference:'ACC-501',note:'Scoped report'}
-const bill={id:invoice,company,party,party_name:receipt.party_name,kind:'purchase',date:day,reference:receipt.reference,total:'2450',lines:[]}
-afterEach(()=>{cleanup();localStorage.clear();vi.restoreAllMocks()})
+afterEach(()=>{cleanup();localStorage.clear();vi.restoreAllMocks();vi.useRealTimers()})
 function fixture(start:BooksPage){
+ const day=today()
+ const receipt={id:invoice,company,party_id:party,party_name:'Contract supplier',kind:'purchase',effective_date:day,amount_minor:'2450',debit_account:'inventory',credit_account:'payable',reversed:false,reference:'ACC-501',note:'Scoped report'}
+ const bill={id:invoice,company,party,party_name:receipt.party_name,kind:'purchase',date:day,reference:receipt.reference,total:'2450',lines:[]}
  let failure=false, removed=false
  const request=vi.fn(async(op:string,input:Record<string,unknown>):Promise<unknown>=>{
   if(op==='companies')return [{id:company,name}]
@@ -37,16 +37,25 @@ function fixture(start:BooksPage){
   return <BookServicesContext.Provider value={services}><BooksNavigation.Provider value={{page,open}}><DemoWorkspace language="en"/></BooksNavigation.Provider></BookServicesContext.Provider>
  }
  render(<View/>)
- return {request,failNext:()=>{failure=true}}
+ return {request,receipt,failNext:()=>{failure=true}}
 }
 
-it('acceptance overview-specific error Home returns to the same scoped dashboard after a report read failure',async()=>{
+it.each([
+ ['2027-01-01T06:00:00Z','2026-12-31'],
+ ['2027-01-15T06:00:00Z','2027-01-14'],
+] as const)('acceptance overview-specific error Home returns to the same scoped dashboard after a report read failure (%s)',async(clock,previousDay)=>{
+ vi.setSystemTime(new Date(clock))
  const {request,failNext}=fixture('home')
  fireEvent.click(await screen.findByRole('button',{name:'Cash & Bank'}))
  await screen.findByRole('heading',{name:'Cash / Bank'})
+ // Yesterday always changes the initial month-to-date range, including its first day.
+ const priorCalls=request.mock.calls.length
  failNext()
- fireEvent.click(screen.getByRole('button',{name:'Today'}))
+ fireEvent.click(screen.getByRole('button',{name:'Yesterday'}))
  const error=await screen.findByRole('alert')
+ expect(request.mock.calls.slice(priorCalls)).toContainEqual(['report',{
+  company,from:previousDay,to:previousDay,offset:0,party:null,
+ }])
  expect(error).toHaveTextContent('Could not load balances')
  fireEvent.click(within(error).getByRole('button',{name:'Home'}))
  expect(await screen.findByRole('heading',{name:'At a glance'})).toBeVisible()
@@ -56,7 +65,7 @@ it('acceptance overview-specific error Home returns to the same scoped dashboard
 
 it.each(['reports','bills'] as const)('acceptance %s report correction refreshes the parent once and removes only the corrected voucher',async initial=>{
  vi.spyOn(window,'confirm').mockReturnValue(true)
- const {request}=fixture(initial)
+ const {request,receipt}=fixture(initial)
  const view=await screen.findByRole('region',{name:'Business reports'})
  if(initial==='reports')fireEvent.click(within(view).getByRole('button',{name:'Bill register'}))
  fireEvent.click(await within(view).findByRole('button',{name:receipt.reference}))
