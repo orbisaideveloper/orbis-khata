@@ -186,3 +186,24 @@ test('calendar fixture is bound to exact CP28/current blobs and mandatory real r
  const failed={...receipt,vitest:{...receipt.vitest,testResults:testResults.map(row=>row.name===path?{...row,assertionResults:[{status:'failed'}]}:row)}}
  assert.throws(()=>checkNativeReview(failed,rows,process.cwd()),/Missing\/failed native ownership evidence/)
 })
+
+test('staged Save recovery refactor keeps paired exact blobs and all historical evidence',()=>{
+ const runtime='src/native-local/runtime.ts',store='src/demo/store.ts'
+ const pairs={
+  [runtime]:['c15f0725f88f0e5785a93d17416ad412a5de947f','6238d0c8cce6d52213f771876344ca743f509a5f'],
+  [store]:['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413'],
+ }
+ assert.equal(execFileSync('git',['hash-object',runtime],{encoding:'utf8'}).trim(),pairs[runtime][1])
+ const reviewed=review([runtime,store],path=>pairs[path])
+ assert.equal(reviewed.length,2)
+ assert.throws(()=>review([runtime],path=>pairs[path]),/Incomplete ordinary staged/)
+ assert.throws(()=>review([runtime,store],path=>path===runtime?[pairs[runtime][0],'0'.repeat(40)]:pairs[path]),/Persistence change/)
+ const receipt={transitions:reviewed,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
+ assert.throws(()=>checkNativeReview(receipt,reviewed,process.cwd()),/Missing ordinary staged v2 scope/)
+ assert.throws(()=>checkNativeReview({...receipt,mainStagedScope:'HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY',receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'},reviewed,process.cwd()),/Missing\/failed native ownership evidence/)
+})
+
+test('native review prints failed test details while retaining the mandatory structured receipt',()=>{
+ const source=readFileSync('scripts/oqe/upgrade-matrix.mjs','utf8')
+ assert.match(source,/'--reporter=default','--reporter=json','--outputFile\.json='\+receipt,\.\.\.reviewTestsFor/)
+})

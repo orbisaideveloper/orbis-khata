@@ -191,6 +191,38 @@ describe('Android local accounting runtime', () => {
     expect(fixture.state.companies).toEqual([demoCompany])
   })
 
+  it('restores the pre-save in-memory snapshot and original error before any durable attempt', async () => {
+    const runtime = await import('./runtime')
+    await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+    const prior = new Map(fixture.rows)
+    const rejected = new Error('synthetic callback rejection')
+    fixture.request.mockImplementationOnce(async () => {
+      fixture.state.companies.push(demoCompany)
+      throw rejected
+    })
+    await expect(runtime.nativeLocalRequest('create',{company:'demo-company'})).rejects.toBe(rejected)
+    expect(fixture.state.companies).toEqual([])
+    expect(fixture.rows).toEqual(prior)
+    expect(fixture.journal).not.toHaveBeenCalled()
+    expect(runtime.nativeLocalActor()).toBe(actor)
+  })
+
+  it('never restores a previous actor snapshot if the owner signs out during a mutation', async () => {
+    const runtime = await import('./runtime')
+    await runtime.enrollVerifiedCentralIdentity(actor, displayId)
+    const prior = new Map(fixture.rows)
+    fixture.request.mockImplementationOnce(async () => {
+      runtime.lockNativeOfflineIdentity()
+      fixture.state.companies.push(demoCompany)
+      return { saved: true }
+    })
+    await expect(runtime.nativeLocalRequest('create',{company:'demo-company'})).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+    expect(runtime.nativeLocalActor()).toBeNull()
+    expect(fixture.state.companies).toEqual([])
+    expect(fixture.rows).toEqual(prior)
+    expect(fixture.journal).not.toHaveBeenCalled()
+  })
+
   it('fails closed when an enrolled snapshot loses a chunk', async () => {
     const runtime = await import('./runtime')
     await runtime.enrollVerifiedCentralIdentity(actor, displayId)

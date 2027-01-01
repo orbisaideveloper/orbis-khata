@@ -1981,8 +1981,8 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "c255bbae1c8be077f266839bb28f656716f8fc53",
-      "behavior": "Ordinary v2 staged commit; publish only after durable commit, reuse encoded bytes, preserve snapshot, rollback, replay and current schema. No QA checkpoint/journal authority.",
+      "blob": "6238d0c8cce6d52213f771876344ca743f509a5f",
+      "behavior": "Ordinary v2 staged commit; isolate error recovery without changing actor guards, durable publication, reuse of encoded bytes, snapshot, rollback, replay or schema. No QA checkpoint/journal authority.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
@@ -2010,7 +2010,7 @@
       ],
       "syncImpact": "COMPATIBLE",
       "syncReason": "Existing encrypted v2 format and Sync contracts unchanged; Sync v2 remains OFF.",
-      "reuse": "Existing ownership/receipt/reopen and file-backed staged save rollback + 10 queued saves; no Test-only ledger, no ordinary delta activation."
+      "reuse": "Ownership/receipt/reopen and file-backed staged rollback + 10 queued saves; new original-error and sign-out-before-save assertions; no Test-only ledger or ordinary delta activation."
     },
     "src/accounting/api.ts": {
       "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",

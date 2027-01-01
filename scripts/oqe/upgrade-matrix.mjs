@@ -54,7 +54,16 @@ const mainStagedBlobs=Object.freeze({
   'src/native-local/runtime.ts':Object.freeze(['c15f0725f88f0e5785a93d17416ad412a5de947f','c255bbae1c8be077f266839bb28f656716f8fc53']),
   'src/demo/store.ts':Object.freeze(['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413']),
 })
-const isMainStaged=({path,before,after})=>Object.hasOwn(mainStagedBlobs,path)&&mainStagedBlobs[path][0]===before&&mainStagedBlobs[path][1]===after
+// Q456: the exact staged runtime recovery refactor retains the same v2
+// store pair, mandatory provider/receipt/day tests and populated rollback.
+const mainStagedRecoveryRefactor=Object.freeze({
+  path:'src/native-local/runtime.ts',
+  before:'c15f0725f88f0e5785a93d17416ad412a5de947f',
+  after:'6238d0c8cce6d52213f771876344ca743f509a5f',
+})
+const isMainStaged=({path,before,after})=>
+  (Object.hasOwn(mainStagedBlobs,path)&&mainStagedBlobs[path][0]===before&&mainStagedBlobs[path][1]===after)||
+  (path===mainStagedRecoveryRefactor.path&&before===mainStagedRecoveryRefactor.before&&after===mainStagedRecoveryRefactor.after)
 const requiresMainStaging=reviewed=>reviewed.some(isMainStaged)
 const mainStagedTests=Object.freeze(['tests/lottery/native-recurring-sqlite.test.ts','src/demo/store.test.ts','src/native-local/snapshot.test.ts','src/customer-view/relay/sync.test.ts'])
 const mainStagedScope='HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY'
@@ -370,7 +379,7 @@ async function run(report){
     try {
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
-      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
+      execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=default','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
       nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresMainStaging(mapping.reviewedNativeTransitions)?{mainStagedScope}:{}),...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),...(requiresCalendarFixture(mapping.reviewedNativeTransitions)?{calendarFixtureScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}

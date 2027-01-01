@@ -1,11 +1,14 @@
 {
   "schema": 1,
-  "base": "34670e5cff32962194e7385b4805bf42107f26ed",
+  "base": "f5e38aa69213be0864f5dbd58f4bae049487716d",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:8896f2f3695b179b71588150e48db117ee46972b",
+    "docs/PROJECT_STATUS.md": "100644:072a158cdaad3e31f0d5218584ac065d44294e31",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/oqe/upgrade-matrix.mjs": "100644:a16724bf8f76f64fb428f59bf7bc591acdd40092",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:a1502b846c2af63b640ab8ba409d21ea7328d2ea"
+    "scripts/oqe/upgrade-matrix.mjs": "100644:fe07bbb834afb8762af14c8beb968e7407eb9033",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:57d78cc573af66267185e59fd13ba78c2c37f1bf",
+    "scripts/web-e2e/change-evidence.json": "100644:469a341497dc9a3ea27b63585825c201c08e134a",
+    "src/native-local/runtime.test.ts": "100644:46469b3688af9d3d1e06b93bff28b84c261a20e7",
+    "src/native-local/runtime.ts": "100644:6238d0c8cce6d52213f771876344ca743f509a5f"
   },
   "groups": [
     {
@@ -13,41 +16,50 @@
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
         "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs"
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "scripts/web-e2e/change-evidence.json",
+        "src/native-local/runtime.test.ts",
+        "src/native-local/runtime.ts"
       ],
       "features": [
-        "CI-REQUIRED-ENFORCEMENT",
-        "KB-REPORTS"
+        "OFFLINE-ANDROID",
+        "BK-KHATA-LOT",
+        "CI-REQUIRED-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
         "B05",
+        "B06",
+        "B08",
         "B10"
       ],
       "tests": [
         "scripts/oqe/upgrade-matrix.test.mjs",
-        "src/demo/DemoWorkspace.acceptance.test.tsx",
-        "src/demo/LiveWorkspace.test.tsx",
-        "src/accounting/date-range.test.ts",
-        "tests/lottery/host-populated-upgrade.test.ts"
+        "src/native-local/runtime.test.ts",
+        "tests/lottery/native-recurring-sqlite.test.ts",
+        "tests/lottery/save-boundaries.test.ts",
+        "src/lottery/service.test.ts",
+        "src/sync/lottery-transfer.test.ts",
+        "tests/lottery/host-populated-upgrade.test.ts",
+        "central-lottery-transactions-01"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md",
+        "scripts/web-e2e/change-evidence.json",
         "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "src/demo/DemoWorkspace.acceptance.test.tsx"
+        "scripts/oqe/upgrade-matrix.test.mjs"
       ],
-      "problem": "Q455 and Android #334 conservatively blocked the exact revised calendar TSX fixture as unmapped historical persistence evidence.",
-      "intent": "Review only CP28-to-corrected exact fixture blobs and require three calendar/workspace test receipt files in addition to all prior evidence.",
-      "behavior": "OQE exact fixture binding and mandatory receipt only; existing risk classifications, historical tests, and application behavior unchanged.",
-      "contract": "No arbitrary path/blob exemption; every previous native/provider, scope, legacy and rollback check remains required.",
-      "persistence": "No product source, accounting, data, schema, backup or migration changes.",
-      "verification": "Exact old/new Git objects, stale/reversed/unknown path, missing/failed receipt negative unit tests, full populated host upgrade/rollback and exact OLAB/TWC.",
-      "reviewNotes": "Owner approved only OQE test evidence and CI at 16:54 IST. No release or production change.",
-      "scopeReason": "Four paths: existing upgrade review, its regression tests, and two evidence docs.",
-      "testReason": "Exact acceptance-date and related workspace tests executed by the existing historical runner; assert missing/failed evidence is rejected.",
-      "syncV2": "NONE",
-      "syncReason": "No product runtime, persisted state or sync behavior changes."
+      "problem": "Q456 strict Sonar S3776 commit complexity 23/15; A335 native suite failed without named assertion in JSON-only logs though same exact local and Quality suite passed.",
+      "intent": "Extract existing commit recovery block verbatim semantics; show test failure names while retaining mandatory JSON receipt and exact historical staged pair.",
+      "behavior": "Preserve actor generation, pre-commit rollback, durable re-read/lock, staged publish, error and user accounting semantics. Diagnostics only print synthetic test details.",
+      "contract": "Same v2 encrypted chunks, journal, identity and Sync interfaces; no new writer or path exemption.",
+      "persistence": "No schema or migration change; old and new staged runtime exact hashes paired with exact store and all original historical receipts.",
+      "verification": "Local SonarJS equivalent 15 threshold, negative review unit tests, changed-area tests, typecheck/lint, full exact historical upgrade/rollback with Android-like environment, exact OLAB/TWC. Hosted CI authoritative.",
+      "reviewNotes": "Owner authorized both observed CI issues and one Main push 17:24. Original A335 failing assertion unavailable; no fabricated diagnosis.",
+      "scopeReason": "One ordinary runtime refactor, its two regression cases, mandatory exact evidence and diagnostic reporting in existing OQE runner.",
+      "testReason": "New original error/no write and sign-out-during-mutation tests plus existing failed write, replay, staged publish and populated rollback evidence retained.",
+      "syncV2": "COMPATIBLE",
+      "syncReason": "Unchanged v2 persisted format, mutation ordering and Sync contracts; Sync v2 remains OFF."
     }
   ]
 }

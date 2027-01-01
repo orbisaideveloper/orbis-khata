@@ -640,24 +640,26 @@ async function commit<T>(callback:()=>T | Promise<T>,journal?:JournalInput, stag
       }
       return output
     } catch(error) {
-      if(expected===storeGeneration){
-        if(attemptedCommit){
-          // A SQLite call can throw AFTER a durable commit. Re-read authoritative
-          // encrypted state; never roll back RAM blindly and overwrite the disk.
-          try {restoreDeviceLocalSnapshot(await readState(sc.db,sc.actor))}
-          catch {
-            // Preserve the on-disk bytes, block further accounting until a fresh
-            // credential-unlocked restart reconstructs an authoritative state.
-            active=null;identity=null;storeGeneration++
-            restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
-          }
-          throw new Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
-        }
-        if(prior)restoreDeviceLocalSnapshot(prior)
-      }
-      throw error
+      return recoverFailedCommit(sc,expected,attemptedCommit,prior,error)
     }
   })
+}
+async function recoverFailedCommit(sc:ReturnType<typeof assertActive>,expected:number,attemptedCommit:boolean,prior:DeviceLocalSnapshot|null,error:unknown):Promise<never> {
+  if(expected!==storeGeneration)throw error
+  if(attemptedCommit){
+    // A SQLite call can throw AFTER a durable commit. Re-read authoritative
+    // encrypted state; never roll back RAM blindly and overwrite the disk.
+    try {restoreDeviceLocalSnapshot(await readState(sc.db,sc.actor))}
+    catch {
+      // Preserve the on-disk bytes, block further accounting until a fresh
+      // credential-unlocked restart reconstructs an authoritative state.
+      active=null;identity=null;storeGeneration++
+      restoreDeviceLocalSnapshot(emptyDeviceLocalSnapshot())
+    }
+    throw new Error('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
+  }
+  if(prior)restoreDeviceLocalSnapshot(prior)
+  throw error
 }
 function localOperationCompany(operation:string,input:unknown):string {
   if(!input || typeof input!=='object' || Array.isArray(input))throw new Error('ANDROID_LOCAL_OPERATION_INPUT_INVALID')
