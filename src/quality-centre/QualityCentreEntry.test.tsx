@@ -133,7 +133,54 @@ it('does not reserve a seed or begin fresh fixtures when cancelled at the empty-
  expect(mock.run).not.toHaveBeenCalled()
  expect(localStorage.getItem(seedKey)).toBeNull()
  const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
- expect(report.result).toMatchObject({status:'INCOMPLETE',reason:'CANCELLED'})
+ expect(report.result).toMatchObject({status:'INCOMPLETE',reason:'CANCELLED',fixtureStatus:'CANCELLED'})
+ expect(report.history).toMatchObject({currentSaved:false,retainedRuns:0,verifiedPriorRuns:0,advancedVerifiedPriorRuns:0})
+ expect(report.releaseGate).toBe('FAIL')
+})
+
+it('cancellation during replay preserves the exact prior receipt and does not claim it was verified', async () => {
+ const historyKey='orbis.khata.test-only.fixture-history.v1'
+ const original=JSON.stringify({schema:1,runs:[{seed:1,build:'prior',records:{book:{entries:[{},{}]},daily:Array(7).fill({})},expected:'[]'}]})
+ localStorage.setItem(historyKey,original)
+ mock.run.mockImplementation(async signal=>{
+   if(!signal.aborted) await new Promise<void>(resolve=>signal.addEventListener('abort',()=>resolve(),{once:true}))
+   return {fixtureStatus:'CANCELLED',results:[]}
+ })
+ render(<QualityCentreEntry language="en"/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Quality Centre'}))
+ fireEvent.click(screen.getByRole('button',{name:'Run all tests'}))
+ expect(mock.run).toHaveBeenCalledTimes(1)
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ await screen.findByRole('button',{name:'Copy full report'})
+ const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
+ expect(report.result).toMatchObject({status:'INCOMPLETE',fixtureStatus:'CANCELLED'})
+ expect(report.history).toMatchObject({currentSaved:false,retainedRuns:1,verifiedPriorRuns:0,previous:{status:'NOT_RUN'}})
+ expect(report.releaseGate).toBe('FAIL')
+ expect(localStorage.getItem(historyKey)).toBe(original)
+ expect(localStorage.getItem(historyKey+'.last-attempt-seed')).toBeNull()
+})
+
+it('cancellation of new fixtures reports only the prior verified receipt and preserves it', async () => {
+ const historyKey='orbis.khata.test-only.fixture-history.v1'
+ const records={book:{entries:[{},{}]},daily:Array(7).fill({})}
+ const original=JSON.stringify({schema:1,runs:[{seed:1,build:'prior',records,expected:'[]'}]})
+ localStorage.setItem(historyKey,original)
+ mock.run.mockResolvedValueOnce({fixtureStatus:'PASS',results:[],records}).mockImplementationOnce(async signal=>{
+   if(!signal.aborted) await new Promise<void>(resolve=>signal.addEventListener('abort',()=>resolve(),{once:true}))
+   return {fixtureStatus:'CANCELLED',results:[],records}
+ })
+ render(<QualityCentreEntry language="en"/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Quality Centre'}))
+ fireEvent.click(screen.getByRole('button',{name:'Run all tests'}))
+ await vi.waitFor(()=>expect(mock.run).toHaveBeenCalledTimes(2))
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ await screen.findByRole('button',{name:'Copy full report'})
+ const report=JSON.parse((screen.getByLabelText('Diagnostic report') as HTMLTextAreaElement).value)
+ expect(report.result).toMatchObject({status:'INCOMPLETE',fixtureStatus:'CANCELLED'})
+ expect(report.history).toMatchObject({currentSaved:false,retainedRuns:1,verifiedPriorRuns:1,previous:{status:'PASS',seed:1}})
+ expect(report.releaseGate).toBe('FAIL')
+ expect(localStorage.getItem(historyKey)).toBe(original)
+ expect(localStorage.getItem(historyKey+'.last-attempt-seed')).toBe('2')
 })
 
 it('requires exact scoped backup evidence, cleanup and unique control references',()=>{

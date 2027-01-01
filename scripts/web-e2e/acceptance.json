@@ -1795,7 +1795,7 @@
       "spec": "e2e-central/oqe-controls.spec.ts",
       "title": "QA quality cancellation does not write a successful fixture receipt",
       "preconditions": "Actual browser component and actual fixture runner with controllable delay at its boundary.",
-      "expected": "Cancellation while busy cannot persist successful receipt; aborted result and preserved absence of successful history.",
+      "expected": "Cancellation while busy cannot persist successful receipt; aborted fixture status, history.currentSaved=false, truthful retained and verified counts, release gate FAIL and preserved absence of successful history.",
       "profiles": [
         "central-mobile",
         "central-desktop"

@@ -111,18 +111,30 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       startedAtIST: startedAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }) + ' IST',
       limit: 'Khata, Lottery and Daily Ledger synthetic fixtures; separate native isolated Daily Ledger evidence when supported. Not device-wide, real account, server sync, or release acceptance.',
     }
+    let retainedHistory: ReturnType<typeof readFixtureHistory> | null = null
+    let verifiedPriorRuns = 0
+    let verifiedAdvancedRuns = 0
+    const interruptedHistory = () => {
+      const last = retainedHistory?.at(-1)
+      return {
+        previous: last && verifiedPriorRuns === retainedHistory?.length
+          ? { status: 'PASS', build: last.build, seed: last.seed }
+          : { status: 'NOT_RUN', reason: last ? 'PREVIOUS_TEST_RUN_NOT_VERIFIED' : 'NO_VERIFIED_PREVIOUS_TEST_RUN' },
+        verifiedPriorRuns, advancedVerifiedPriorRuns: verifiedAdvancedRuns,
+        retainedRuns: retainedHistory?.length ?? null, currentSaved: false, storage: 'TEST_PACKAGE_WEBVIEW_ONLY',
+      }
+    }
     const external=readExternalEvidence(import.meta.env.VITE_KHATA_QA_CI_EVIDENCE,evidence.sourceSha,build.versionCode)
     const linkPromise=runApprovedLinkReadback(controller.signal).catch(()=>({id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'READBACK_UNAVAILABLE'}))
     const sampling=startQualitySampling()
     const budget=createQualityRunBudget((phase,reason)=>{
       controller.abort()
-      if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP',phase,deadline:reason},runTiming:budget.snapshot(),releaseGate:'FAIL'},null,2))
+      if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',fixtureStatus:'CANCELLED',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP',phase,deadline:reason},history:interruptedHistory(),runTiming:budget.snapshot(),releaseGate:'FAIL'},null,2))
         setProgress(l('নিরাপদে পরীক্ষা বন্ধ হচ্ছে…','जाँच सुरक्षित रूप से रुक रही है…','Stopping safely; waiting for native cleanup…'))}
     })
     controller.signal.addEventListener('abort',()=>budget.stop(),{once:true})
     const diagnosticReport=async()=>({external,link:await linkPromise,metrics:await sampling.finish(),runTiming:budget.snapshot()})
     async function verifyHistory(archive: ReturnType<typeof readFixtureHistory>) {
-      let advancedVerifiedPriorRuns=0
       for (const [index,prior] of archive.entries()) {
         controller.signal.throwIfAborted()
         budget.enter('history')
@@ -136,16 +148,17 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
           }
           return null
         }
-        if(prior.advancedExpected===undefined) continue
+        if(prior.advancedExpected===undefined){verifiedPriorRuns++;continue}
         const priorOracle=await runAdvancedOracle(prior.seed,controller.signal,prior.advancedVersion??1)
         controller.signal.throwIfAborted()
         if(priorOracle.some(row=>row.verdict!=='PASS')||stableOracle(priorOracle)!==prior.advancedExpected){
           if(running.current===controller)setReport(JSON.stringify({...evidence,result:{status:'FAIL',reason:'PREVIOUS_ADVANCED_ORACLE_CHANGED',previousBuild:prior.build,previousSeed:prior.seed,details:priorOracle},...await diagnosticReport(),releaseGate:'FAIL'},null,2))
           return null
         }
-        advancedVerifiedPriorRuns++
+        verifiedPriorRuns++
+        verifiedAdvancedRuns++
       }
-      return advancedVerifiedPriorRuns
+      return verifiedAdvancedRuns
     }
     async function checkNative(seed: number) {
       let nativeLedger: Record<string,unknown>={status:'NOT_RUN',reason:'NATIVE_QA_BUILD_REQUIRED'}
@@ -164,6 +177,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     try {
       budget.enter('history')
       const archive = readFixtureHistory(localStorage)
+      retainedHistory = archive
       const last = archive.at(-1)
       const advancedVerifiedPriorRuns = await verifyHistory(archive)
       if (advancedVerifiedPriorRuns === null || running.current !== controller) return
@@ -238,7 +252,10 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     } catch {
       if (running.current === controller) setReport(JSON.stringify({
         ...evidence, durationMs: Math.round(performance.now() - start),
-        result: { status: 'INCOMPLETE', reason: controller.signal.aborted ? 'CANCELLED' : 'TEST_HISTORY_OR_RUNNER_UNAVAILABLE' },
+        result: controller.signal.aborted
+          ? { status: 'INCOMPLETE', reason: 'CANCELLED', fixtureStatus: 'CANCELLED' }
+          : { status: 'INCOMPLETE', reason: 'TEST_HISTORY_OR_RUNNER_UNAVAILABLE' },
+        ...(controller.signal.aborted ? { history: interruptedHistory() } : {}),
         ...await diagnosticReport(),releaseGate:'FAIL',
       }, null, 2))
     } finally {

@@ -3334,8 +3334,8 @@
       "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "7da5bc35c92a623c29e417b08dd4904204f32773",
-      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
+      "blob": "c410f0f2143d7cfa804c6ed9a5c9518e4aba8ead",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable. Interrupted and timeout reports explicitly identify cancelled fixture status, unsaved receipt and verified history only.",
       "scenarios": [
         "central-oqe-panel-01",
         "central-oqe-cancel-01"
@@ -3347,7 +3347,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All.",
-      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior. Exact early, prior replay and current-fixture cancellation regression; existing mobile and desktop cancellation and history tests assert no receipt save and fail-closed release gate."
     },
     "src/quality-centre/build-info.ts": {
       "blob": "659e2049ab89833cc36ee6aa4ee2676b55beccf5",
