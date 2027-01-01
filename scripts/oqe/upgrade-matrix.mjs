@@ -58,7 +58,15 @@ const stagedBlobs=Object.freeze({
 })
 const stagedTests=Object.freeze(['tests/lottery/shadow-table.test.ts','tests/lottery/save-boundaries.test.ts','tests/lottery/native-recurring-sqlite.test.ts','src/customer-view/relay/sync.test.ts'])
 const stagedScope='HOST_V2_STAGING_AND_ISOLATED_SHADOW'
-const requiresStaging=reviewed=>reviewed.some(({path,before,after})=>{
+// V16 adds precisely one QA-only, digest-verified read to the previously
+// reviewed staging runtime. Require the complete five-blob staging group,
+// all historical receipts/journeys and executable guard/projection checks.
+const qaBaselineTransition=Object.freeze({path:'src/native-local/runtime.ts',before:stagedBlobs['src/native-local/runtime.ts'][0],after:'76787baa13afe8996ad299f91353701eb4006a98'})
+const qaBaselineScope='HOST_QA_READ_ONLY_BASELINE_AND_DELTA_COMPARISON'
+const qaBaselineTests=Object.freeze(['src/quality-centre/lottery-baseline.test.ts','src/quality-centre/link-readback.test.ts','src/quality-centre/report-model.test.ts'])
+const requiresQaBaseline=reviewed=>reviewed.some(({path,before,after})=>
+  path===qaBaselineTransition.path&&before===qaBaselineTransition.before&&after===qaBaselineTransition.after)
+const requiresStaging=reviewed=>requiresQaBaseline(reviewed)||reviewed.some(({path,before,after})=>{
   const pair=Object.hasOwn(stagedBlobs,path)&&stagedBlobs[path]
   return pair && pair[0]===before && pair[1]===after
 })
@@ -91,7 +99,7 @@ const matchesBusiness=(path,before,after)=>{
   return Boolean(pair&&pair[0]===before&&pair[1]===after)
 }
 const requiresBusinessLifecycle=reviewed=>reviewed.some(({path,before,after})=>matchesBusiness(path,before,after))
-const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresStaging(reviewed)?stagedTests:[]),...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
+const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresStaging(reviewed)?stagedTests:[]),...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[]),...(requiresQaBaseline(reviewed)?qaBaselineTests:[])]
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
   return Boolean(pair&&pair[0]===before&&pair[1]===after)||
@@ -171,6 +179,7 @@ export function checkNativeReview(receipt, reviewed, root) {
     }
   }
   if(requiresBusinessLifecycle(reviewed))assert.equal(receipt?.businessLifecycleScope,businessLifecycleScope,'Missing historical Business lifecycle evidence')
+  if(requiresQaBaseline(reviewed))assert.equal(receipt?.qaBaselineScope,qaBaselineScope,'Missing QA baseline read-only evidence')
   assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
 export function groupHistory(rows) {
@@ -358,7 +367,7 @@ async function run(report){
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
       execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresStaging(mapping.reviewedNativeTransitions)?{stagedScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresStaging(mapping.reviewedNativeTransitions)?{stagedScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),...(requiresQaBaseline(mapping.reviewedNativeTransitions)?{qaBaselineScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }

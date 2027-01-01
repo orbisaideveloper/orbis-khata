@@ -168,3 +168,26 @@ test('staging pins all five blobs and requires additional host proof while retai
  assert.throws(()=>checkNativeReview({...proof,transitions:rows.slice(1)},rows.slice(1),process.cwd()),/Incomplete staging/)
  assert.throws(()=>checkNativeReview(proof,rows,process.cwd()),/Missing\/failed native ownership/)
 })
+
+
+test('V16 read-only QA runtime pins exact blob, preserves all staging transitions and requires additional executable evidence',()=>{
+ const path='src/native-local/runtime.ts'
+ const before='c15f0725f88f0e5785a93d17416ad412a5de947f'
+ const after='76787baa13afe8996ad299f91353701eb4006a98'
+ const pairs={
+   [path]:[before,after],
+   'src/demo/store.ts':['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413'],
+   'src/native-local/lottery-shadow.ts':['ABSENT','17544719ed3a7444cb8b81f1ad3721ecca3db1e7'],
+   'src/native-local/lottery-journal.ts':['ABSENT','de2b3ae07fb97c3cb491ce55d925a8ce345d138d'],
+   'src/native-local/lottery-shadow-table.ts':['ABSENT','b06bc3dd45f9a5a532a4e5b7ed64903b29b5a848']
+ }
+ const rows=review(Object.keys(pairs),name=>pairs[name])
+ assert.equal(rows.length,5)
+ assert.throws(()=>review([path],()=>[before,'0'.repeat(40)]),/Persistence change/)
+ assert.throws(()=>review([path],()=>['UNKNOWN',after]),/Persistence change/)
+ const receipt={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION',stagedScope:'HOST_V2_STAGING_AND_ISOLATED_SHADOW'}
+ const incomplete=rows.filter(row=>row.path!== 'src/native-local/lottery-journal.ts')
+ assert.throws(()=>checkNativeReview({...receipt,transitions:incomplete},incomplete,process.cwd()),/Incomplete staging/)
+ assert.throws(()=>checkNativeReview(receipt,rows,process.cwd()),/Missing QA baseline read-only evidence/)
+ assert.throws(()=>checkNativeReview({...receipt,qaBaselineScope:'HOST_QA_READ_ONLY_BASELINE_AND_DELTA_COMPARISON'},rows,process.cwd()),/Missing\/failed native ownership/)
+})
