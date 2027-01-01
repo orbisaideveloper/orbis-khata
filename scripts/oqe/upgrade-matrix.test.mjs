@@ -163,3 +163,26 @@ test('Main staged v2 promotion requires both exact blobs and dedicated ordinary 
  assert.throws(()=>checkNativeReview({...receipt,mainStagedScope:'HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY'},reviewed,process.cwd()),/receipt working scope/)
  assert.throws(()=>checkNativeReview({...receipt,mainStagedScope:'HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY',receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'},reviewed,process.cwd()),/Missing\/failed native ownership evidence/)
 })
+
+test('calendar fixture is bound to exact CP28/current blobs and mandatory real receipt files',()=>{
+ const path='src/demo/DemoWorkspace.acceptance.test.tsx'
+ const before='f530574da3fb12c932279f638f44a2dcfcfee98d',after='edb5ee1ed3d6d33fd0bc5842dafd5a172288e4cd'
+ const rows=[{path,before,after}]
+ assert.equal(execFileSync('git',['rev-parse',cp28+':'+path],{encoding:'utf8'}).trim(),before)
+ assert.equal(execFileSync('git',['hash-object',path],{encoding:'utf8'}).trim(),after)
+ assert.deepEqual(review([path],()=>[before,after]),rows)
+ for(const blobs of [[before,'0'.repeat(40)],['0'.repeat(40),after],[after,before],[]]){
+  assert.throws(()=>review([path],()=>blobs),/Persistence change/)
+ }
+ assert.throws(()=>review(['src/demo/other.test.tsx'],()=>[before,after]),/Persistence change/)
+ const files=['src/local-db/android-sqlcipher-connection.test.ts','src/local-db/android-sqlcipher-runtime.test.ts','src/local-db/native-cipher-gate.test.ts','src/native-local/runtime.test.ts','src/native-local/seller-posted-customer-statement.test.ts','tests/daily-ledger/oqe-native-fixture.test.ts',path,'src/demo/LiveWorkspace.test.tsx','src/accounting/date-range.test.ts']
+ const testResults=files.map(name=>({name,assertionResults:[{status:'passed'}]}))
+ const base={transitions:rows,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults}}
+ assert.throws(()=>checkNativeReview(base,rows,process.cwd()),/exact calendar fixture scope/)
+ const receipt={...base,calendarFixtureScope:'HOST_CALENDAR_FIXTURE_EXACT_REPORT_TRANSITION'}
+ checkNativeReview(receipt,rows,process.cwd())
+ const missing={...receipt,vitest:{...receipt.vitest,testResults:testResults.filter(row=>row.name!==path)}}
+ assert.throws(()=>checkNativeReview(missing,rows,process.cwd()),/Missing\/failed native ownership evidence/)
+ const failed={...receipt,vitest:{...receipt.vitest,testResults:testResults.map(row=>row.name===path?{...row,assertionResults:[{status:'failed'}]}:row)}}
+ assert.throws(()=>checkNativeReview(failed,rows,process.cwd()),/Missing\/failed native ownership evidence/)
+})

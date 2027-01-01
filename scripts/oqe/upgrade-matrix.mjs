@@ -90,11 +90,31 @@ const matchesBusiness=(path,before,after)=>{
   return Boolean(pair&&pair[0]===before&&pair[1]===after)
 }
 const requiresBusinessLifecycle=reviewed=>reviewed.some(({path,before,after})=>matchesBusiness(path,before,after))
-const reviewTestsFor=reviewed=>[...nativeReviewTests,...(requiresMainStaging(reviewed)?mainStagedTests:[]),...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[])]
+// Q455: the conservative demo review protects this exact TSX fixture too.
+// Only the reviewed calendar-test pair is accepted, with real executable
+// fixture evidence in addition to every existing native/rollback requirement.
+const calendarFixtureTransition=Object.freeze({
+  path:'src/demo/DemoWorkspace.acceptance.test.tsx',
+  before:'f530574da3fb12c932279f638f44a2dcfcfee98d',
+  after:'edb5ee1ed3d6d33fd0bc5842dafd5a172288e4cd',
+})
+const calendarFixtureTests=Object.freeze(['src/demo/DemoWorkspace.acceptance.test.tsx','src/demo/LiveWorkspace.test.tsx','src/accounting/date-range.test.ts'])
+const calendarFixtureScope='HOST_CALENDAR_FIXTURE_EXACT_REPORT_TRANSITION'
+const matchesCalendarFixture=({path,before,after})=>
+  path===calendarFixtureTransition.path&&before===calendarFixtureTransition.before&&after===calendarFixtureTransition.after
+const requiresCalendarFixture=reviewed=>reviewed.some(matchesCalendarFixture)
+const reviewTestsFor=reviewed=>[
+  ...nativeReviewTests,
+  ...(requiresMainStaging(reviewed)?mainStagedTests:[]),
+  ...(requiresReceiptWorking(reviewed)?receiptWorkingTests:[]),
+  ...(requiresDayCorrection(reviewed)?dayCorrectionTests:[]),
+  ...(requiresBusinessLifecycle(reviewed)?businessLifecycleTests:[]),
+  ...(requiresCalendarFixture(reviewed)?calendarFixtureTests:[]),
+]
 export function reviewedPersistenceBlob(path, before, after) {
   const pair=Object.hasOwn(reviewedNativeBlobs,path)?reviewedNativeBlobs[path]:undefined
   return Boolean(pair&&pair[0]===before&&pair[1]===after)||
-    requiresReceiptWorking([{path,before,after}])||matchesBusiness(path,before,after)
+    requiresReceiptWorking([{path,before,after}])||matchesBusiness(path,before,after)||matchesCalendarFixture({path,before,after})
 }
 export function review(changed, blobs=()=>[]) {
   const risk=changed.filter(p=>!p.endsWith('.test.ts') && (
@@ -167,6 +187,7 @@ export function checkNativeReview(receipt, reviewed, root) {
   if(requiresReceiptWorking(reviewed))assert.equal(receipt?.receiptWorkingScope,receiptWorkingScope,'Missing real file-backed receipt working scope')
   if(requiresDayCorrection(reviewed))assert.equal(receipt?.dayCorrectionScope,dayCorrectionScope,'Missing atomic day correction scope')
   if(requiresBusinessLifecycle(reviewed))assert.equal(receipt?.businessLifecycleScope,businessLifecycleScope,'Missing historical Business lifecycle evidence')
+  if(requiresCalendarFixture(reviewed))assert.equal(receipt?.calendarFixtureScope,calendarFixtureScope,'Missing exact calendar fixture scope')
   assert.ok(vitestReceipt(receipt?.vitest,reviewTestsFor(reviewed),root),'Missing/failed native ownership evidence')
 }
 export function groupHistory(rows) {
@@ -350,7 +371,7 @@ async function run(report){
       const receipt=join(dir,'vitest.json')
       execFileSync(process.execPath,['--test','scripts/oqe/native-provider-contract.test.mjs'],{stdio:'inherit'})
       execFileSync(process.execPath,['node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--testTimeout=15000','--reporter=json','--outputFile.json='+receipt,...reviewTestsFor(mapping.reviewedNativeTransitions)],{stdio:'inherit'})
-      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresMainStaging(mapping.reviewedNativeTransitions)?{mainStagedScope}:{}),...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
+      nativeReview={transitions:mapping.reviewedNativeTransitions,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',...(requiresMainStaging(mapping.reviewedNativeTransitions)?{mainStagedScope}:{}),...(requiresReceiptWorking(mapping.reviewedNativeTransitions)?{receiptWorkingScope}:{}),...(requiresDayCorrection(mapping.reviewedNativeTransitions)?{dayCorrectionScope}:{}),...(requiresBusinessLifecycle(mapping.reviewedNativeTransitions)?{businessLifecycleScope}:{}),...(requiresCalendarFixture(mapping.reviewedNativeTransitions)?{calendarFixtureScope}:{}),vitest:JSON.parse(readFileSync(receipt,'utf8'))}
       checkNativeReview(nativeReview,mapping.reviewedNativeTransitions,git('rev-parse','--show-toplevel'))
     }finally{rmSync(dir,{recursive:true,force:true})}
   }

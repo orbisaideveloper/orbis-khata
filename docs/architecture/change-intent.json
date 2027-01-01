@@ -1,21 +1,23 @@
 {
   "schema": 1,
-  "base": "958bca0c4e8a240098bfd30b25b74133fb7b4897",
+  "base": "34670e5cff32962194e7385b4805bf42107f26ed",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:54ae23437270ac6cb15fdc3803e05f31d76b7ade",
+    "docs/PROJECT_STATUS.md": "100644:8896f2f3695b179b71588150e48db117ee46972b",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "src/demo/DemoWorkspace.acceptance.test.tsx": "100644:edb5ee1ed3d6d33fd0bc5842dafd5a172288e4cd"
+    "scripts/oqe/upgrade-matrix.mjs": "100644:a16724bf8f76f64fb428f59bf7bc591acdd40092",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:a1502b846c2af63b640ab8ba409d21ea7328d2ea"
   },
   "groups": [
     {
       "paths": [
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "src/demo/DemoWorkspace.acceptance.test.tsx"
+        "scripts/oqe/upgrade-matrix.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs"
       ],
       "features": [
-        "KB-REPORTS",
-        "CI-REQUIRED-ENFORCEMENT"
+        "CI-REQUIRED-ENFORCEMENT",
+        "KB-REPORTS"
       ],
       "controls": [],
       "views": [
@@ -23,27 +25,29 @@
         "B10"
       ],
       "tests": [
+        "scripts/oqe/upgrade-matrix.test.mjs",
         "src/demo/DemoWorkspace.acceptance.test.tsx",
         "src/demo/LiveWorkspace.test.tsx",
-        "src/accounting/date-range.test.ts"
+        "src/accounting/date-range.test.ts",
+        "tests/lottery/host-populated-upgrade.test.ts"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md",
-        "src/demo/DemoWorkspace.acceptance.test.tsx",
-        "src/demo/DemoWorkspace.tsx",
-        "src/accounting/DateRange.tsx"
+        "scripts/oqe/upgrade-matrix.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs",
+        "src/demo/DemoWorkspace.acceptance.test.tsx"
       ],
-      "problem": "Quality #454 one deterministic calendar fixture timeout on Jan 1: Today equals initial month-to-date and report failure mock never fires.",
-      "intent": "Make acceptance test date-independent; exercise a guaranteed different Yesterday preset on first and midmonth with exact dates.",
-      "behavior": "Test fixture only, preserving error, scoped Home, company and no mutation assertions with additional exact request assertion.",
-      "contract": "Existing date-range/report requests and product behavior unchanged; no timeout modifications.",
-      "persistence": "No data, schema, accounting, backup or migration changes.",
-      "verification": "Standalone reproduced original defect, corrected Jan1 and Jan15 tests, related live workspace and date-range unit tests, exact OLAB/TWC and typecheck. Full hosted Quality mandatory.",
-      "reviewNotes": "Owner approved only date test correction and CI at 16:27 IST 1 Jan. No other changes authorized.",
-      "scopeReason": "Only one acceptance test file and exact review documentation.",
-      "testReason": "New first/midmonth parameterized scenario and exact cross-year request; all old acceptance behaviors retained.",
+      "problem": "Q455 and Android #334 conservatively blocked the exact revised calendar TSX fixture as unmapped historical persistence evidence.",
+      "intent": "Review only CP28-to-corrected exact fixture blobs and require three calendar/workspace test receipt files in addition to all prior evidence.",
+      "behavior": "OQE exact fixture binding and mandatory receipt only; existing risk classifications, historical tests, and application behavior unchanged.",
+      "contract": "No arbitrary path/blob exemption; every previous native/provider, scope, legacy and rollback check remains required.",
+      "persistence": "No product source, accounting, data, schema, backup or migration changes.",
+      "verification": "Exact old/new Git objects, stale/reversed/unknown path, missing/failed receipt negative unit tests, full populated host upgrade/rollback and exact OLAB/TWC.",
+      "reviewNotes": "Owner approved only OQE test evidence and CI at 16:54 IST. No release or production change.",
+      "scopeReason": "Four paths: existing upgrade review, its regression tests, and two evidence docs.",
+      "testReason": "Exact acceptance-date and related workspace tests executed by the existing historical runner; assert missing/failed evidence is rejected.",
       "syncV2": "NONE",
-      "syncReason": "Test fixture only; no persisted state or sync behavior changes."
+      "syncReason": "No product runtime, persisted state or sync behavior changes."
     }
   ]
 }
