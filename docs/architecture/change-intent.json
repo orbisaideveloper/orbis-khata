@@ -2,8 +2,8 @@
   "schema": 1,
   "base": "6c0a9aa9c142b24557541a1867c53ba756de9127",
   "reviewedObjects": {
-    ".github/workflows/android-khata-single-link-test.yml": "100644:70f2c62dd4874f4bdabec62b3cdbd35ee18b4173",
-    "docs/PROJECT_STATUS.md": "100644:dc8f7f8454b174f23b49698b11471425a54cb27d",
+    ".github/workflows/android-khata-single-link-test.yml": "100644:ad3396469001efe9c6cd4696fe652a3cb82af340",
+    "docs/PROJECT_STATUS.md": "100644:3a8c17d3119e3b2289217010f89ad27b2d611390",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
     "scripts/khata-test-signed-apk.sh": "100644:4c2db146fb58a648fe5e655a5cbde1c197aadeaa",
     "scripts/omair/registry.json": "100644:f8b079c59362ddaf438bd4ccc348e73716e31baa",
@@ -25,7 +25,9 @@
     "src/quality-centre/report-model.ts": "100644:eabb938538fe2969081f519fadff0472adfcd064",
     "tests/daily-ledger/oqe-native-fixture.test.ts": "100644:ccb9246113258ec78d1714ea483d09afda3e906d",
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": "100644:83d29b7b0f8ce60568c4cd86bab6a9bb5e92c1e5",
-    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts": "100644:9abc14bb7ca62d683b5cec807cf1aeef79269926"
+    "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts": "100644:9abc14bb7ca62d683b5cec807cf1aeef79269926",
+    "scripts/oqe/upgrade-matrix.mjs": "100644:d4010624884a94d02efd19c3667d27d9645667af",
+    "scripts/oqe/upgrade-matrix.test.mjs": "100644:ad49c42cb7c9f6bff2013de23c9fd9249f77aae4"
   },
   "groups": [
     {
@@ -53,7 +55,8 @@
         "src/lottery/priority-balances.test.ts",
         "src/customer-view/statement.test.ts",
         "central-oqe-panel-01",
-        "central-oqe-cancel-01"
+        "central-oqe-cancel-01",
+        "scripts/oqe/upgrade-matrix.test.mjs"
       ],
       "evidence": [
         "docs/PROJECT_STATUS.md",
@@ -67,9 +70,9 @@
       "contract": "Existing authority remains v2; no rollout or data schema changes; one approved read-only outgoing test link only.",
       "persistence": "No primary writes; test journal remains isolated; no legacy data mutation.",
       "verification": "QA timer/guard/backward compatibility, synthetic financial projection and exact version/signature upgrade checks.",
-      "reviewNotes": "Local Test candidate, physical rerun and owner push authorization outstanding. Same private signer and exact V15 artifact baseline only.",
+      "reviewNotes": "V16 source and runtime unchanged after CI #15 evidence gate failure; exact current runtime allowed only with complete staging five-blob group, historical journeys and additional QA read-only checks. Physical acceptance pending.",
       "scopeReason": "Fix actual V15 report and compare proven test account while preserving ordinary source semantics.",
-      "testReason": "Mapped component, host SQL, integrity, runtime guard, synthetic financial and timer tests. Existing hosted browser/DB/signing gates unchanged.",
+      "testReason": "Mapped component, host SQL, integrity, runtime guard, synthetic financial and timer tests. Existing hosted browser/DB/signing gates unchanged. Corrected populated-host-upgrade exact reviewed runtime, negative evidence tests, and mandatory historic journey execution.",
       "syncV2": "NONE",
       "syncReason": "No Sync v2, real account write, new link, production deploy or provider change.",
       "paths": [
@@ -81,6 +84,8 @@
         "scripts/oqe/critical-regression.json",
         "scripts/oqe/product-parity.mjs",
         "scripts/oqe/product-parity.test.mjs",
+        "scripts/oqe/upgrade-matrix.mjs",
+        "scripts/oqe/upgrade-matrix.test.mjs",
         "scripts/web-e2e/change-evidence.json",
         "src/native-local/runtime.test.ts",
         "src/native-local/runtime.ts",
