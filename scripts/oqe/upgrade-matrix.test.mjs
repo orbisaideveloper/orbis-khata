@@ -146,3 +146,20 @@ test('R8 UI-only preference declaration requires exact legacy/current blobs and 
  checkUiPreferenceReview(null,[],process.cwd())
  assert.ok(JSON.parse(readFileSync('scripts/oqe/critical-regression.json')).tests.includes('src/WorkspaceCards.test.tsx'))
 })
+
+test('Main staged v2 promotion requires both exact blobs and dedicated ordinary evidence',()=>{
+ const runtime='src/native-local/runtime.ts',store='src/demo/store.ts'
+ const pairs={
+  [runtime]:['c15f0725f88f0e5785a93d17416ad412a5de947f','c255bbae1c8be077f266839bb28f656716f8fc53'],
+  [store]:['a58dd1be7f5691712e3c1d2642d26514e5534ad9','ea04ab7fb1c5a1c8aafe0fbc94386397fd1a9413'],
+ }
+ const reviewed=review([runtime,store],path=>pairs[path])
+ assert.equal(reviewed.length,2)
+ assert.throws(()=>review([runtime],path=>pairs[path]),/Incomplete ordinary staged/)
+ assert.throws(()=>review([store],path=>pairs[path]),/Incomplete ordinary staged/)
+ assert.throws(()=>review([runtime,store],path=>path===runtime?[pairs[runtime][0],'76787baa13afe8996ad299f91353701eb4006a98']:pairs[path]),/Persistence change/)
+ const receipt={transitions:reviewed,scope:'HOST_NATIVE_PROVIDER_CONTRACT_AND_MOCKED_OWNERSHIP',physicalAndroid:'NOT_VERIFIED',providerContract:'PASS',vitest:{success:true,testResults:[]}}
+ assert.throws(()=>checkNativeReview(receipt,reviewed,process.cwd()),/Missing ordinary staged v2 scope/)
+ assert.throws(()=>checkNativeReview({...receipt,mainStagedScope:'HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY'},reviewed,process.cwd()),/receipt working scope/)
+ assert.throws(()=>checkNativeReview({...receipt,mainStagedScope:'HOST_V2_STAGED_SAVE_AND_ROLLBACK_ONLY',receiptWorkingScope:'HOST_SQLITE_SOFTWARE_AES_REAL_NATIVE_RUNTIME',dayCorrectionScope:'HOST_SQLITE_SOFTWARE_AES_ATOMIC_OWNER_DAY_CORRECTION'},reviewed,process.cwd()),/Missing\/failed native ownership evidence/)
+})
