@@ -37,14 +37,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "${{ github.event.before }}" = 6c0a9aa9c142b24557541a1867c53ba756de9127
+          test "${{ github.event.before }}" = 780f1da87ece92c0eb3f15b266e533f99529fe6d
           test "$(git diff --name-only HEAD^ HEAD)" = docs/architecture/change-intent.json
           reviewed="$(git rev-parse HEAD~2)"
           base="$(git rev-parse HEAD~3)"
-          test "$base" = 6c0a9aa9c142b24557541a1867c53ba756de9127
-          test "$(git rev-parse "${base}^{tree}")" = e2283e4720f57dca462c8c969377234fd0cf355e
-          test "$reviewed" = 0c13ee7d78c827971d9e88caa30cd969bb185fff
-          test "$(git rev-parse "${reviewed}^{tree}")" = ec5de6699d8ead9cee27ba17e2d3178e418b771a
+          test "$base" = 780f1da87ece92c0eb3f15b266e533f99529fe6d
+          test "$(git rev-parse "${base}^{tree}")" = 38837185679ed81a42da6945fbfe242e0286dc50
+          test "$reviewed" = c98457936c930cbe2002769799a98f1deb3ccf73
+          test "$(git rev-parse "${reviewed}^{tree}")" = f7bb6034edb77c289cf95fcaba7e435e95dc8da7
           test "$(git rev-list --parents -n 1 "$reviewed")" = "$reviewed $base"
           git merge-base --is-ancestor e0addff7dd4de564204eeccd6f15693e9822f2f9 "$reviewed"
           test "$(git diff --name-only "$reviewed" HEAD^)" = .github/workflows/android-khata-single-link-test.yml
