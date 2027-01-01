@@ -11435,6 +11435,30 @@
             {
               "path": "android/app/src/main/java/com/orbisaideveloper/khata/OrbisKhataKeyBridge.java",
               "anchor": "OrbisKhataKeyBridge"
+            },
+            {
+              "path": "src/quality-centre/QualityCentreEntry.tsx",
+              "anchor": "createQualityRunBudget"
+            },
+            {
+              "path": "src/quality-centre/report-model.ts",
+              "anchor": "export function createQualityRunBudget"
+            },
+            {
+              "path": "src/quality-centre/link-readback.ts",
+              "anchor": "readBaseline"
+            },
+            {
+              "path": "src/quality-centre/lottery-baseline.ts",
+              "anchor": "verifyLotteryBaseline"
+            },
+            {
+              "path": "src/quality-centre/lottery-hash-reference.ts",
+              "anchor": "legacyHashReference"
+            },
+            {
+              "path": "src/quality-centre/lottery-quality.ts",
+              "anchor": "hashComparison"
             }
           ]
         },
@@ -11671,6 +11695,22 @@
             {
               "path": "src/native-local/runtime.test.ts",
               "anchor": "does not unlock offline books with %s"
+            },
+            {
+              "path": "src/quality-centre/QualityCentreEntry.test.tsx",
+              "anchor": "opens only the isolated native gate"
+            },
+            {
+              "path": "src/quality-centre/report-model.test.ts",
+              "anchor": "allows healthy twelve-history replay"
+            },
+            {
+              "path": "src/native-local/runtime.test.ts",
+              "anchor": "QA baseline reads only the approved outgoing test scope"
+            },
+            {
+              "path": "src/quality-centre/lottery-baseline.test.ts",
+              "anchor": "compares exact recorded aggregate"
             }
           ]
         }

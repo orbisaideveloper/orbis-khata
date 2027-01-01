@@ -451,8 +451,8 @@
       "blob": "668ee96ccbf214f480c8bd7b6477b3f9a83f9947"
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/LotteryAccountingWorkspace.tsx": {
-      "blob": "07d647cbed8ab0f4f344680ff8d9d75c9edaf22f",
-      "behavior": "Preserve existing dashboard and ledger output after extracting LotteryAccountingWorkspace.tsx responsibilities, including date ranges and selection.",
+      "blob": "83d29b7b0f8ce60568c4cd86bab6a9bb5e92c1e5",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "tests": [
         "src/lottery/seller-ledger.test.ts",
         "src/lottery/priority-balances.test.ts",
@@ -472,7 +472,8 @@
         "tests/lottery/save-boundaries.test.ts",
         "src/lottery/expense-opening-ui.test.tsx",
         "tests/lottery/seller-sales-ledger-projection.test.ts",
-        "src/lottery/dashboard-period.test.ts"
+        "src/lottery/dashboard-period.test.ts",
+        "src/quality-centre/lottery-baseline.test.ts"
       ],
       "scenarios": [
         "central-lottery-01",
@@ -491,7 +492,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
-      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "src/customer-view/relay/RelayStatement.tsx": {
       "blob": "9cc5fc4837ba7a645efd24ed200161bdb6d0b1bd",
@@ -1987,8 +1988,8 @@
       "syncReason": "Draft intent is local recovery metadata, not a writer/feed/sync record. Journal, historical operation IDs, contract and archive format are unchanged; Sync v2 stays OFF."
     },
     "src/native-local/runtime.ts": {
-      "blob": "2eba8723a00ffc638259b9120dafaa0700c74493",
-      "behavior": "Serialize an isolated Lottery projection before returning durable success and preserve the uncertain-commit recovery path.",
+      "blob": "76787baa13afe8996ad299f91353701eb4006a98",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "tests": [
         "src/local-db/android-sqlcipher-connection.test.ts",
         "src/native-local/runtime.test.ts",
@@ -2006,7 +2007,8 @@
         "tests/lottery/native-recurring-sqlite.test.ts",
         "tests/lottery/save-boundaries.test.ts",
         "tests/lottery/shadow-table.test.ts",
-        "src/customer-view/relay/sync.test.ts"
+        "src/customer-view/relay/sync.test.ts",
+        "src/quality-centre/lottery-baseline.test.ts"
       ],
       "scenarios": [
         "central-oqe-panel-01",
@@ -2017,7 +2019,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
-      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "src/accounting/api.ts": {
       "blob": "49ca9fa00cc9be0bee59b3633c5e412a197998f2",
@@ -3332,17 +3334,20 @@
       "reuse": "Legacy phone fixture exercises recovered Grid and Table without retyping, exact bill and receipt, duplicate retry rejection, no automatic posting; original recoveries and existing browser/database scenarios remain."
     },
     "src/quality-centre/QualityCentreEntry.tsx": {
-      "blob": "6170cf00fc5cc714fa0bcb22797839cda4fa6011",
-      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
+      "blob": "7da5bc35c92a623c29e417b08dd4904204f32773",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "scenarios": [
         "central-oqe-panel-01",
         "central-oqe-cancel-01"
       ],
       "tests": [
-        "src/quality-centre/QualityCentreEntry.test.tsx"
+        "src/quality-centre/QualityCentreEntry.test.tsx",
+        "src/quality-centre/report-model.test.ts",
+        "src/quality-centre/link-readback.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All.",
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "src/quality-centre/build-info.ts": {
       "blob": "659e2049ab89833cc36ee6aa4ee2676b55beccf5",
@@ -3644,8 +3649,8 @@
       "reuse": "Native diagnostics tests assert allowlisted codes, sanitization and explicit AbortError cancellation."
     },
     "src/quality-centre/report-model.ts": {
-      "blob": "25fd29c2fffcb1964090e0beea94c2dab4b0ec96",
-      "behavior": "Reject false PASS oracle receipts with missing or contradictory expected/actual checks or divergent catalogue verdict. CP25 keeps internal helpers private; existing diagnostics and report assertions remain unchanged.",
+      "blob": "eabb938538fe2969081f519fadff0472adfcd064",
+      "behavior": "Private QA Run All uses separately bounded history/fixture/advanced/native/control/link/report phases, one overall hard limit, phase timings, explicit timeout and abort cleanup; existing verdicts and scope retained.",
       "scenarios": [
         "central-oqe-panel-01"
       ],
@@ -3654,7 +3659,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "No Sync v2 activation, production schema or actual customer data. Existing shared product authorization and QA isolation preserved.",
-      "reuse": "Report model tests assert FAIL precedence, INCOMPLETE for blocked/not-run/incomplete, scoped pass and release denial."
+      "reuse": "Tests verify phase receipt, healthy sequence beyond 120s, stuck-phase and overall-limit abort, cancel/no reset, exact prior fixture history replay and release fail-closed."
     },
     "src/quality-centre/external-evidence.ts": {
       "blob": "fcc50680b5fb443f4342d670747fa5d61a998c27",
@@ -3670,18 +3675,20 @@
       "syncReason": "Only synthetic QA fixtures and pre-sign evidence. No active replication."
     },
     "src/quality-centre/link-readback.ts": {
-      "blob": "eaf559189bf69cba9702190688c09f7198483a39",
-      "behavior": "QA-only V14 report and bounded read-only link/cache or isolated synthetic relay evidence; preserves separate physical, historical and current verdicts.",
+      "blob": "94559e4a928c9c3d34a33541c4085ead85d80b44",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "scenarios": [
         "central-oqe-panel-01",
         "central-oqe-cancel-01"
       ],
       "tests": [
         "src/quality-centre/link-readback.test.ts",
-        "src/quality-centre/link-cache-evidence.test.ts"
+        "src/quality-centre/link-cache-evidence.test.ts",
+        "src/native-local/runtime.test.ts"
       ],
       "syncImpact": "NONE",
-      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All."
+      "syncReason": "No Sync v2, no primary data writes, no new link or live publication/ACK in Run All.",
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "src/quality-centre/export-report.ts": {
       "blob": "96521f429aa1ff9b0bd783fe3d3400df53578751",
@@ -4348,8 +4355,8 @@
       "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerMoney.ts": {
-      "blob": "33223de4669aadfee50098470074a503084bc44e",
-      "behavior": "Preserve existing dashboard and ledger output after extracting ledgerMoney.ts responsibilities, including date ranges and selection.",
+      "blob": "9abc14bb7ca62d683b5cec807cf1aeef79269926",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "scenarios": [
         "central-lottery-01",
         "central-lottery-transactions-01",
@@ -4372,11 +4379,12 @@
         "tests/lottery/seller-sales-ledger-projection.test.ts",
         "src/lottery/seller-single-save.test.tsx",
         "src/lottery/dashboard-period.test.ts",
-        "src/native-local/seller-posted-customer-statement.test.ts"
+        "src/native-local/seller-posted-customer-statement.test.ts",
+        "src/quality-centre/lottery-baseline.test.ts"
       ],
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
-      "reuse": "Existing layout cases assert dated amounts across IST midnight. Seller table cases assert one combined save, exact changed parties and no automatic posting."
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "vendor/foundation-lottery/src/admin/dashboard/sections/ledgerPeriod.ts": {
       "blob": "c7674947b2b5bac1ec469c9c5f2aa75878ddbf88",
@@ -4512,8 +4520,8 @@
       "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
     },
     "src/quality-centre/lottery-quality.ts": {
-      "blob": "1260598f095253b703c541e59481c2643f095f0a",
-      "behavior": "Use the isolated QA SQLCipher port and native codec to verify batch, backup, statement balances and reopen.",
+      "blob": "8808a49d33421554a309ddb10d361b4ac29ffb1e",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
       "scenarios": [
         "DB-LOTTERY-SELLER-FINAL-01",
         "central-lottery-transactions-01"
@@ -4529,7 +4537,7 @@
       ],
       "syncImpact": "NONE",
       "syncReason": "Local v2 projection remains authoritative. No sync protocol, cloud schema or activation change.",
-      "reuse": "SQLite restart checks compare exact receipts, archived balances and backup recovery. Relay cases require durable cache save before ACK."
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     },
     "public/lottery-results/documents.json": {
       "blob": "761ad8d4eab6d9eb07832497beef7b453c53de53",
@@ -4543,6 +4551,33 @@
       "syncImpact": "NONE",
       "syncReason": "Public result links only. No accounting or Sync v2 changes.",
       "reuse": "The result list tests and existing central lottery results journey cover index display."
+    },
+    "src/quality-centre/lottery-baseline.ts": {
+      "scenarios": [
+        "central-oqe-panel-01"
+      ],
+      "tests": [
+        "src/quality-centre/lottery-baseline.test.ts",
+        "src/native-local/runtime.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Private QA read-only or synthetic comparison, no Sync v2 activation, primary account writes or server changes.",
+      "blob": "17f2e09dd487c11d5176d0b634157b1bb705129a",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
+    },
+    "src/quality-centre/lottery-hash-reference.ts": {
+      "scenarios": [
+        "central-oqe-panel-01"
+      ],
+      "tests": [
+        "tests/daily-ledger/oqe-native-fixture.test.ts"
+      ],
+      "syncImpact": "NONE",
+      "syncReason": "Private QA read-only or synthetic comparison, no Sync v2 activation, primary account writes or server changes.",
+      "blob": "c9fab80fb2a983c9320c26baa141d6eeaca94784",
+      "behavior": "V16 private QA one-report known-account read-only comparison and old/full versus delta hash computation, preserving existing writer and accounting rules. Exact extraction of shared money totals where applicable.",
+      "reuse": "Mapped tests verify scope denial, zero writes, exact known aggregates, baseline fail-closed, synthetic financial and hash comparison, existing ledger/UI behavior."
     }
   }
 }

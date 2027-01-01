@@ -6,6 +6,14 @@ import {requireJournal,decodeSealed} from '../native-local/lottery-journal'
 import {createLocalSqliteRepository,type SqlitePort} from '../local-db/sqlite-repository'
 import {encryptFinancialBackup,generateFinancialBackupKey,inspectFinancialBackup} from '../sync/financial-backup'
 import {sha256} from '../daily-ledger/backup'
+import {legacyHashReference,committedDeltaHashReference} from './lottery-hash-reference'
+import type {LotteryWorkspace} from '../../vendor/foundation-lottery/src/admin/models/lotteryAccountingTypes'
+
+function financialProjection(workspace:LotteryWorkspace){
+ const sales=workspace.sales.map(s=>[s.partyId,s.occurredAt,s.status,s.dispatchQuantity,s.morningReturnQuantity,s.dayReturnQuantity,s.eveningReturnQuantity,s.netTickets,s.ticketRatePaise,s.grossSalesPaise,s.commissionPaise,s.tdsPaise,s.netPayablePaise,s.settledPaise,s.outstandingPaise]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
+ const payments=workspace.payments.map(p=>[p.partyId,p.occurredAt,p.direction,p.totalAmountPaise,p.settledPaise,p.availablePaise,Object.entries(p.methodSplit).sort()]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
+ return JSON.stringify({summary:workspace.summary,sales,payments})
+}
 
 const stateKey='android-lottery:state'
 const command=(method:string,payload:Record<string,unknown>)=>({method,payload,operationId:crypto.randomUUID()})
@@ -70,5 +78,12 @@ export async function exerciseLotteryQuality(db:SqlitePort,reopen:()=>Promise<Sq
   const workspace=(await runLottery(restored.workspaceEvents[stateKey].result,{method:'getWorkspace',payload:{organizationId:company}},actor)).result
   requireJournal(workspace.sales.length===count&&workspace.payments.length===count&&workspace.summary.stock.closing===String(-10*count)&&workspace.summary.methodBalances.cashPaise===String(200*count))
   guard()
-  return {id:'lottery-delta-reopen-'+mode+'-'+count,expected:String(count),ackMs,actual:String(replay.length),elapsedMs}
+  const legacy=await legacyHashReference(base,actor,commands,guard)
+  const legacyWorkspace=(await runLottery(legacy.snapshot.workspaceEvents[stateKey].result,{method:'getWorkspace',payload:{organizationId:company}},actor)).result
+  requireJournal(financialProjection(legacyWorkspace)===financialProjection(workspace))
+  const deltaHash=await committedDeltaHashReference({...lease,db:fresh},count)
+  guard()
+  return {id:'lottery-delta-reopen-'+mode+'-'+count,expected:String(count),ackMs,actual:String(replay.length),elapsedMs,
+    hashComparison:{legacy:legacy.metrics,incremental:deltaHash,financialParity:'PASS',limitation:'Hash computation comparison only, not a measured old durable Save; elapsedMs is the new durable isolated SQLCipher Save.'}}
+
 }

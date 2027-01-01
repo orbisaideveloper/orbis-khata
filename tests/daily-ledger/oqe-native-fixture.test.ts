@@ -37,8 +37,9 @@ it('runs the actual repository on two isolated file-backed SQLite books and reje
     expect(first.backupChecks.map(row=>row.id)).toEqual(['code-roundtrip','verified-preview','foreign-denied','preview-no-write','invalid-file-no-write','invalid-key-no-write','cancel-no-write','restore-and-retry'])
     expect(first.backupChecks.every(row=>row.expected===row.actual)).toBe(true)
     for(const n of [1,5,10,50])for(const mode of ['batch','burst']){
-      expect(first.checks).toContainEqual(expect.objectContaining({id:'lottery-delta-reopen-'+mode+'-'+n,actual:String(n)}))
+      expect(first.checks).toContainEqual(expect.objectContaining({id:'lottery-delta-reopen-'+mode+'-'+n,actual:String(n),hashComparison:expect.objectContaining({financialParity:'PASS',legacy:expect.objectContaining({scope:'V2_JSON_AND_HASH_COMPUTATION_ONLY'}),incremental:expect.objectContaining({scope:'COMMITTED_DELTA_HASH_COMPUTATION_ONLY',hashCalls:n})})}))
     }
+    console.info('HASH_COMPARISON_HOST',JSON.stringify(first.checks.filter(row=>row.id.startsWith('lottery-delta-reopen'))))
     vi.unstubAllEnvs()
     expect(first).toMatchObject({status:'PASS',scope:'ISOLATED_DAILY_LEDGER_REPOSITORY',retainedRuns:1,verifiedPriorRuns:0})
     const second=await exerciseLedgerQuality(open,codec,124,()=>{})

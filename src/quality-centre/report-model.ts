@@ -40,3 +40,33 @@ export function acquireQualityRun(){
  let released=false
  return ()=>{if(!released){released=true;active=false}}
 }
+
+// A whole-run 120s deadline cancelled healthy accumulated history and native
+// work on physical V15. Bound each check phase AND the complete run instead.
+const phaseLimits={history:45000,fixtures:120000,advanced:120000,native:240000,controls:120000,links:90000,report:30000} as const
+const overallLimitMs=600000
+type QualityPhase=keyof typeof phaseLimits
+type DeadlineReason='PHASE_LIMIT'|'OVERALL_LIMIT'
+type PhaseReceipt={phase:QualityPhase;elapsedMs:number;limitMs:number}
+export function createQualityRunBudget(onTimeout:(phase:QualityPhase,reason:DeadlineReason)=>void,now=()=>performance.now()){
+ const started=now(),completed:PhaseReceipt[]=[]
+ let current:{phase:QualityPhase;started:number;limitMs:number}|undefined
+ let timer:ReturnType<typeof setTimeout>|undefined
+ let timeout:{phase:QualityPhase;reason:DeadlineReason}|undefined
+ let stopped=false
+ const receipt=()=>current&&({phase:current.phase,elapsedMs:Math.max(0,Math.round(now()-current.started)),limitMs:current.limitMs})
+ function finishPhase(){
+  clearTimeout(timer);timer=undefined
+  const item=receipt();if(item)completed.push(item)
+  current=undefined
+ }
+ function enter(phase:QualityPhase){
+  if(stopped||timeout)return
+  finishPhase()
+  const remaining=Math.max(0,overallLimitMs-(now()-started)),limitMs=phaseLimits[phase]
+  current={phase,started:now(),limitMs}
+  const reason=remaining<=limitMs?'OVERALL_LIMIT':'PHASE_LIMIT'
+  timer=setTimeout(()=>{timeout={phase,reason};onTimeout(phase,reason)},Math.min(remaining,limitMs))
+ }
+ return {enter,stop(){stopped=true;finishPhase()},snapshot(){const active=receipt();return {overallLimitMs,elapsedMs:Math.max(0,Math.round(now()-started)),phases:active?[...completed,active]:[...completed],timeout:timeout??null}}}
+}

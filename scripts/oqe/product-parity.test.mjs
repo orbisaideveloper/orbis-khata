@@ -14,7 +14,7 @@ test('ordinary artifact scan fails missing assets and detects private endpoint a
   {path:'private.js',marker:'orbis-khata-test-relay'},{path:'private.js',marker:'qualityCentreMetrics'}])
 })
 test('ordinary chunks exclude isolated controls, provider and accounting probes',()=>{
- for(const marker of ['DETACHED_REACT_SYNTHETIC_PORTS','QA_CONTROL_ASSERTION','short input rejected']){
+ for(const marker of ['DETACHED_REACT_SYNTHETIC_PORTS','QA_CONTROL_ASSERTION','short input rejected','APPROVED_TEST_ACCOUNT_READ_ONLY','V2_JSON_AND_HASH_COMPUTATION_ONLY','COMMITTED_DELTA_HASH_COMPUTATION_ONLY']){
   assert.deepEqual(inspectOrdinaryBundle([{path:'app.js',contents:marker}]),[{path:'app.js',marker}])
  }
 })

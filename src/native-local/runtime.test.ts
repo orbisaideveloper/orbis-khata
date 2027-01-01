@@ -832,3 +832,27 @@ it('rejects a missing previously committed chunk before acknowledging another sa
   await expect(runtime.nativeLocalRequest('create',{company:'demo-company'})).rejects.toThrow('ANDROID_LOCAL_SAVE_UNCERTAIN_REVIEW_LEDGER')
   expect(runtime.nativeLocalActor()).toBeNull()
 })
+
+it('QA baseline reads only the approved outgoing test scope and never writes primary chunks or outbox',async()=>{
+ const runtime=await import('./runtime'),{runLottery}=await import('../lottery/service')
+ const signal=new AbortController()
+ try{
+  vi.stubEnv('VITE_KHATA_QA_CENTRE','false')
+  expect(await runtime.readNativeQaLotteryBaseline(actor,null,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_BUILD_REQUIRED'})
+  vi.stubEnv('VITE_KHATA_QA_CENTRE','true')
+  fixture.qualityBuildInfo.mockResolvedValue(null)
+  expect(await runtime.readNativeQaLotteryBaseline(actor,null,signal.signal)).toMatchObject({status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'})
+  fixture.qualityBuildInfo.mockResolvedValue({packageId:'com.orbisaideveloper.khata.tablettest',apiLevel:35})
+  await runtime.enrollVerifiedCentralIdentity(actor,displayId)
+  const org=await runLottery({}, {method:'createOrganization',operationId:crypto.randomUUID(),payload:{name:'Test Lottery Account'}},actor)
+  const seller=await runLottery(org.state,{method:'createParty',operationId:crypto.randomUUID(),payload:{organizationId:org.result.id,name:'Test Seller',partyType:'SELLER',ticketRatePaise:'100'}},actor)
+  await runtime.syncNativeLottery(actor,{actor,version:1,state:seller.state})
+  const link={module:'lottery',company:org.result.id,party:seller.result.id,companyName:'Test Lottery Account',partyName:'Test Seller',id:'33333333-3333-4333-8333-333333333333',recipient:'ORB-U-23456789',status:'accepted',outgoing:true,revision:1,acknowledged:0,resync:false}
+  const before=structuredClone([...fixture.rows]),outbox=structuredClone([...fixture.outbox]),journal=fixture.journal.mock.calls.length
+  expect(await runtime.readNativeQaLotteryBaseline(actor,{...link,outgoing:false},signal.signal)).toMatchObject({status:'BLOCKED',reason:'APPROVED_BASELINE_SCOPE_REQUIRED'})
+  await expect(runtime.readNativeQaLotteryBaseline('foreign',link,signal.signal)).rejects.toThrow('ANDROID_LOCAL_ACTOR_CHANGED')
+  const outcome=await runtime.readNativeQaLotteryBaseline(actor,link,signal.signal)
+  expect(outcome).toMatchObject({scope:'APPROVED_TEST_ACCOUNT_READ_ONLY',status:'FAIL'}) // deliberately different known amounts
+  expect([...fixture.rows]).toEqual(before);expect([...fixture.outbox]).toEqual(outbox);expect(fixture.journal.mock.calls.length).toBe(journal)
+ }finally{vi.unstubAllEnvs()}
+})

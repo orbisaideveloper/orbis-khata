@@ -60,6 +60,8 @@ it('opens only the isolated native gate and exposes scoped expected and actual r
   expect(report.nativeControls.controls.filter((r:{status:string})=>r.status==='BLOCKED')).toHaveLength(20)
   expect(report.nativeControls.repository.status).toBe('NOT_RUN')
   expect(report.limit).toContain('Not device')
+  expect(report.runTiming.timeout).toBeNull()
+  expect(report.runTiming.phases.map((x:{phase:string})=>x.phase)).toEqual(['history','fixtures','advanced','native','controls','links','report'])
   expect(report.history).toMatchObject({ currentSaved: true, retainedRuns: 1, previous: { status: 'NOT_RUN' } })
   expect(screen.getByText('Fixture checks passed. Real acceptance is pending.')).toBeVisible()
   expect(report.result.results[0].checks[0]).toEqual({ expected: '1', actual: '1' })

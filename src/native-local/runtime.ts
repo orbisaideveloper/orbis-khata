@@ -827,6 +827,30 @@ export function readNativeStatementSource(actor: string, scope: import('../custo
   })
 }
 
+// Private QA read only, using the persisted, digest-verified snapshot and the
+// single accepted outgoing test scope. Do not call a product write operation.
+export async function readNativeQaLotteryBaseline(actor:string,link:unknown,signal:AbortSignal){
+  if(import.meta.env.VITE_KHATA_QA_CENTRE!=='true')return {status:'BLOCKED',reason:'QA_BUILD_REQUIRED'}
+  const {readQualityBuildInfo}=await import('../quality-centre/build-info')
+  if(!await readQualityBuildInfo())return {status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'}
+  const {approvedBaselineLink,verifyLotteryBaseline}=await import('../quality-centre/lottery-baseline')
+  if(!approvedBaselineLink(link))return {status:'BLOCKED',reason:'APPROVED_BASELINE_SCOPE_REQUIRED'}
+  return ordered(async()=>{
+    signal.throwIfAborted()
+    const scope=assertActive()
+    if(scope.actor!==actor)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    const snapshot=await readState(scope.db,actor)
+    signal.throwIfAborted()
+    const state=snapshot.workspaceEvents['android-lottery:state']?.result
+    if(!state)return {status:'BLOCKED',reason:'LOCAL_LOTTERY_BASELINE_UNAVAILABLE'}
+    const {runLottery}=await import('../lottery/service')
+    const projected=await runLottery(state,{method:'getWorkspace',payload:{organizationId:link.company,view:'compact-v1'}},actor)
+    signal.throwIfAborted();const current=assertActive()
+    if(current.actor!==actor||current.generation!==scope.generation||current.db!==scope.db)throw new Error('ANDROID_LOCAL_ACTOR_CHANGED')
+    return verifyLotteryBaseline(projected.result,link)
+  })
+}
+
 function hasHardwareKey(hardware: {keyPresent: boolean; hardwareBacked: boolean}) {
   return hardware.keyPresent && hardware.hardwareBacked
 }

@@ -38,6 +38,7 @@ import { BankFolder } from "../../../../../../src/lottery/BankFolder";
 import { type LedgerTransactionContext, LedgerTransactionDetail } from "./LedgerTransactionDetail";
 import { OwnerLotteryStatement } from '../../../../../../src/lottery/OwnerLotteryStatement';
 import { buildLedgerBooks } from "./ledgerBooks";
+import { moneyMethodBalances } from "./ledgerMoney";
 import { OwnerDayCorrection } from '../../../../../../src/lottery/OwnerDayCorrection';
 import { useMasterPartyLink } from '../../../../../../src/customer-view/useMasterPartyLink';
 import { partyOpeningForm, openingPayload, LotteryContact, PartyOpeningFields } from '../../../../../../src/lottery/PartyOpeningFields';
@@ -208,28 +209,6 @@ function displayDate(value: string) {
   });
 }
 
-function moneyMethodBalances(workspace: LotteryWorkspace, through?: string) {
-  const result: Record<MoneyMethod, bigint> = {
-    cashPaise: 0n,
-    bankPaise: 0n,
-    upiPaise: 0n,
-    chequePaise: 0n,
-    pwtPaise: 0n,
-  };
-  for (const payment of workspace.payments) {
-    if (through && !throughDate(payment.occurredAt, through)) continue;
-    const sign = payment.direction === "RECEIPT" ? 1n : -1n;
-    for (const [method] of PARTY_PAYMENT_METHODS) {
-      result[method] += sign * BigInt(payment.methodSplit[method] || "0");
-    }
-  }
-  for (const payment of workspace.expensePayments) {
-    if (through && !throughDate(payment.occurredAt, through)) continue;
-    result.cashPaise -= BigInt(payment.cashPaise);
-    result.bankPaise -= BigInt(payment.bankPaise);
-  }
-  return result;
-}
 
 function partyPaymentTotal(
   workspace: LotteryWorkspace,

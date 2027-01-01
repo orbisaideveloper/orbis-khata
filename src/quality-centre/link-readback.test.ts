@@ -108,3 +108,13 @@ it('reports the cache separately, bounds its delay and refuses to certify a chan
   expect(crossed).toMatchObject({status:'BLOCKED',reason:'ACTOR_CHANGED'})
  }finally{vi.useRealTimers()}
 })
+
+it('reads the independent baseline only after one accepted link and never confuses discovery with baseline or delivery',async()=>{
+ const baseline=vi.fn().mockResolvedValue({status:'FAIL',reason:'MISMATCH'})
+ const cache=vi.fn().mockResolvedValue({scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:'BLOCKED',reason:'SERVER_DELIVERY_UNCONFIRMED'})
+ const result=await inspectApprovedLink('actor',async()=>[{...binding,revision:1,acknowledged:0,resync:false}],new AbortController().signal,()=> 'actor',cache,baseline)
+ expect(result).toMatchObject({status:'PASS',delivery:'PENDING_NOT_VERIFIED',accountBaseline:{status:'FAIL'}})
+ expect(baseline).toHaveBeenCalledOnce();expect(cache).toHaveBeenCalledOnce()
+ const denied=await inspectApprovedLink('actor',async()=>[binding,binding],new AbortController().signal,()=> 'actor',cache,baseline)
+ expect(denied.status).toBe('FAIL');expect(baseline).toHaveBeenCalledOnce()
+})

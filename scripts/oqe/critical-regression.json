@@ -85,6 +85,7 @@
     "src/quality-centre/link-cache-evidence.test.ts",
     "src/quality-centre/link-followup.test.ts",
     "src/quality-centre/link-readback.test.ts",
+    "src/quality-centre/lottery-baseline.test.ts",
     "src/quality-centre/lottery-synthetic.test.ts",
     "src/quality-centre/metrics-sampler.test.ts",
     "src/quality-centre/native-diagnostics.test.ts",

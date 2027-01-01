@@ -15,7 +15,7 @@ function failureEvidence(error: unknown, aborted: boolean) {
   return {status: 'FAIL', reason: classifyQaLookupFailure(error)}
 }
 
-export async function inspectApprovedLink(actor:string|null, read:(actor:string,control:{signal:AbortSignal;phase:(phase:RelayPhase)=>void})=>Promise<unknown>, signal:AbortSignal, currentActor?:()=>string|null,readLocal?:(link:Link,signal:AbortSignal)=>ReturnType<typeof inspectLinkCache>) {
+export async function inspectApprovedLink(actor:string|null, read:(actor:string,control:{signal:AbortSignal;phase:(phase:RelayPhase)=>void})=>Promise<unknown>, signal:AbortSignal, currentActor?:()=>string|null,readLocal?:(link:Link,signal:AbortSignal)=>ReturnType<typeof inspectLinkCache>,readBaseline?:(link:Link,signal:AbortSignal)=>Promise<Record<string,unknown>>) {
   if(!actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'VERIFIED_TEST_SESSION_REQUIRED'}
   if(signal.aborted)return {id:'KH-AND-OQE-LINK-READ-01',status:'INCOMPLETE',reason:'CANCELLED'}
   const started=performance.now()
@@ -50,8 +50,15 @@ export async function inspectApprovedLink(actor:string|null, read:(actor:string,
     const rows=await Promise.race([read(actor,{signal:owned.signal,phase}),timeout])
     if(currentActor&&currentActor()!==actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'ACTOR_CHANGED',stages}
     if(!Array.isArray(rows)||rows.length!==1||!isAcceptedQaLink(rows[0]))return {id:'KH-AND-OQE-LINK-READ-01',status:'FAIL',reason:'APPROVED_LINK_RESPONSE_INVALID',stages}
+    let accountBaseline:Record<string,unknown>|undefined
+    if(readBaseline){
+      arm(20000)
+      try{accountBaseline=await Promise.race([readBaseline(rows[0],owned.signal),timeout])}
+      catch{accountBaseline={status:signal.aborted?'INCOMPLETE':'BLOCKED',reason:'BASELINE_READ_UNAVAILABLE'}}
+      if(currentActor&&currentActor()!==actor)return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'ACTOR_CHANGED',stages}
+    }
     let localEvidence:Awaited<ReturnType<typeof inspectLinkCache>>|undefined
-    if(readLocal){
+    if(readLocal&&!owned.signal.aborted){
       // Only a bounded, read-only cache/source check after successful discovery.
       // The raw approved link remains internal; report contains no identifiers.
       arm(8000)
@@ -61,7 +68,7 @@ export async function inspectApprovedLink(actor:string|null, read:(actor:string,
     }
     const {outgoing,revision,acknowledged,resync}=rows[0]
     return {id:'KH-AND-OQE-LINK-READ-01',status:'PASS',scope:'APPROVED_LINK_DISCOVERY_ONLY',accepted:true,matchedLinks:1,outgoing,revision,acknowledged,resync,
-      delivery:deliveryEvidence(revision,acknowledged),...(localEvidence?{localEvidence}:{}),
+      delivery:deliveryEvidence(revision,acknowledged),...(localEvidence?{localEvidence}:{}),...(accountBaseline?{accountBaseline}:{}),
       durationMs:Math.round(performance.now()-started),stages}
   }catch(error){
     return {id:'KH-AND-OQE-LINK-READ-01',...failureEvidence(error,signal.aborted),
@@ -75,7 +82,7 @@ export async function runApprovedLinkReadback(signal:AbortSignal){
   if(import.meta.env.VITE_KHATA_QA_CENTRE!=='true')return {id:'KH-AND-OQE-LINK-READ-01',status:'NOT_RUN',reason:'QA_BUILD_REQUIRED'}
   const {readQualityBuildInfo}=await import('./build-info')
   if(!await readQualityBuildInfo())return {id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'QA_PACKAGE_REQUIRED'}
-  const {nativeLocalActor,readNativeStatementSource}=await import('../native-local/runtime')
+  const {nativeLocalActor,readNativeStatementSource,readNativeQaLotteryBaseline}=await import('../native-local/runtime')
   const {readRelayCache}=await import('../customer-view/relay/storage')
   const {inspectLinkCache}=await import('./link-cache-evidence')
   const {requestStatementRelay}=await import('../accounting/api')
@@ -86,5 +93,5 @@ export async function runApprovedLinkReadback(signal:AbortSignal){
       const cache=await readRelayCache(actor)
       if(owned.aborted||nativeLocalActor()!==actor)return {scope:'READ_ONLY_SINGLE_ACTOR_CACHE_AND_SERVER_REVISION',status:'INCOMPLETE',reason:'CANCELLED_OR_ACTOR_CHANGED'}
       return inspectLinkCache(link,cache,(scope,rich)=>readNativeStatementSource(actor,scope,rich),owned)
-    })
+    },async(link,owned)=>actor?readNativeQaLotteryBaseline(actor,link,owned):{status:'BLOCKED',reason:'VERIFIED_TEST_SESSION_REQUIRED'})
 }

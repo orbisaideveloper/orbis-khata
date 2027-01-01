@@ -1,9 +1,32 @@
 import { type LotteryWorkspace } from "../../models/lotteryAccountingTypes";
-import { type LedgerBook, type LedgerBookType, inDateRange, simpleDerivedBook, sumBigInt, type LedgerTxn, type MoneyMethod, PARTY_PAYMENT_METHODS } from "./ledgerTypes";
+import { type LedgerBook, type LedgerBookType, inDateRange, throughDate, simpleDerivedBook, sumBigInt, type LedgerTxn, type MoneyMethod, PARTY_PAYMENT_METHODS } from "./ledgerTypes";
 import { expenseProfileLabel } from "../../../../../../src/lottery/priority-balances";
 import { formatPaise } from "../../models/lotteryAccountingMoney";
 import { splitText } from "./ledgerEvents";
 
+
+export function moneyMethodBalances(workspace: LotteryWorkspace, through?: string) {
+  const result: Record<MoneyMethod, bigint> = {
+    cashPaise: 0n,
+    bankPaise: 0n,
+    upiPaise: 0n,
+    chequePaise: 0n,
+    pwtPaise: 0n,
+  };
+  for (const payment of workspace.payments) {
+    if (through && !throughDate(payment.occurredAt, through)) continue;
+    const sign = payment.direction === "RECEIPT" ? 1n : -1n;
+    for (const [method] of PARTY_PAYMENT_METHODS) {
+      result[method] += sign * BigInt(payment.methodSplit[method] || "0");
+    }
+  }
+  for (const payment of workspace.expensePayments) {
+    if (through && !throughDate(payment.occurredAt, through)) continue;
+    result.cashPaise -= BigInt(payment.cashPaise);
+    result.bankPaise -= BigInt(payment.bankPaise);
+  }
+  return result;
+}
 
 export function buildPaymentLedgerBooks(
   workspace: LotteryWorkspace,

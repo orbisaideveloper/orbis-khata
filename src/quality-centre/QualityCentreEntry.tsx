@@ -8,7 +8,7 @@ import { startQualitySampling } from './metrics-sampler'
 import { readExternalEvidence } from './external-evidence'
 import { combinedCoverage } from './combined-coverage'
 import { followupAcceptance } from './followup-evidence'
-import { acquireQualityRun, reportGates } from './report-model'
+import { acquireQualityRun, createQualityRunBudget, reportGates } from './report-model'
 import { runApprovedLinkReadback } from './link-readback'
 import { exportQualityReport } from './export-report'
 import { runKhataFullSynthetic } from './khata-full-synthetic'
@@ -114,10 +114,19 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
     const external=readExternalEvidence(import.meta.env.VITE_KHATA_QA_CI_EVIDENCE,evidence.sourceSha,build.versionCode)
     const linkPromise=runApprovedLinkReadback(controller.signal).catch(()=>({id:'KH-AND-OQE-LINK-READ-01',status:'BLOCKED',reason:'READBACK_UNAVAILABLE'}))
     const sampling=startQualitySampling()
-    const diagnosticReport=async()=>({external,link:await linkPromise,metrics:await sampling.finish()})
+    const budget=createQualityRunBudget((phase,reason)=>{
+      controller.abort()
+      if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP',phase,deadline:reason},runTiming:budget.snapshot(),releaseGate:'FAIL'},null,2))
+        setProgress(l('নিরাপদে পরীক্ষা বন্ধ হচ্ছে…','जाँच सुरक्षित रूप से रुक रही है…','Stopping safely; waiting for native cleanup…'))}
+    })
+    controller.signal.addEventListener('abort',()=>budget.stop(),{once:true})
+    const diagnosticReport=async()=>({external,link:await linkPromise,metrics:await sampling.finish(),runTiming:budget.snapshot()})
     async function verifyHistory(archive: ReturnType<typeof readFixtureHistory>) {
       let advancedVerifiedPriorRuns=0
-      for (const prior of archive) {
+      for (const [index,prior] of archive.entries()) {
+        controller.signal.throwIfAborted()
+        budget.enter('history')
+        if(running.current===controller)setProgress(l('পুরোনো পরীক্ষা ','पुरानी जाँच ','Previous checks ')+(index+1)+'/'+archive.length)
         const replay = await runKhataFullSynthetic(controller.signal, undefined, prior.seed, prior.records)
         controller.signal.throwIfAborted()
         if (replay.fixtureStatus !== 'PASS' || JSON.stringify(replay.results) !== prior.expected) {
@@ -152,32 +161,35 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       }
       return nativeLedger
     }
-    const deadline=setTimeout(()=>{
-      controller.abort()
-      if(running.current===controller){setReport(JSON.stringify({...evidence,result:{status:'INCOMPLETE',reason:'TIMEOUT_WAITING_FOR_SAFE_CLEANUP'},releaseGate:'FAIL'},null,2))
-        setProgress(l('নিরাপদে পরীক্ষা বন্ধ হচ্ছে…','जाँच सुरक्षित रूप से रुक रही है…','Stopping safely; waiting for native cleanup…'))}
-    },120000)
     try {
+      budget.enter('history')
       const archive = readFixtureHistory(localStorage)
       const last = archive.at(-1)
       const advancedVerifiedPriorRuns = await verifyHistory(archive)
       if (advancedVerifiedPriorRuns === null || running.current !== controller) return
       controller.signal.throwIfAborted()
+      budget.enter('fixtures')
       const seed = reserveFixtureSeed(localStorage, archive)
       const { records, ...result } = await runKhataFullSynthetic(controller.signal, (count, total) => {
         if (running.current === controller) setProgress(count + '/' + total)
       }, seed)
       if (running.current !== controller) return
       // Keep the v8/v9 fixture replay contract identical; new oracles have their own IDs.
+      controller.signal.throwIfAborted()
+      budget.enter('advanced')
       const advanced=await runAdvancedOracle(seed,controller.signal)
+      budget.enter('native')
       let nativeLedger = await checkNative(seed)
       if (running.current !== controller) return
-      const isolatedControls=import.meta.env.VITE_KHATA_QA_CENTRE==='true'
+      if(!controller.signal.aborted)budget.enter('controls')
+      const isolatedControls=!controller.signal.aborted&&import.meta.env.VITE_KHATA_QA_CENTRE==='true'
         ? await (await import('./control-runner')).runControlJourneys(controller.signal,seed) : undefined
       if(running.current!==controller)return
-      const linkedFixtures=import.meta.env.VITE_KHATA_QA_CENTRE==='true'
+      if(!controller.signal.aborted)budget.enter('links')
+      const linkedFixtures=!controller.signal.aborted&&import.meta.env.VITE_KHATA_QA_CENTRE==='true'
         ? await (await import('./link-followup')).runLinkFollowup(seed,controller.signal):undefined
       if(running.current!==controller)return
+      if(!controller.signal.aborted)budget.enter('report')
       const diagnostics=await diagnosticReport()
       if(running.current!==controller)return
       const nativeCase='KH-AND-OQE-NATIVE-01'
@@ -203,6 +215,13 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
       if(controller.signal.aborted){setReport(JSON.stringify({...evidence,result:{...result,fixtureStatus:'CANCELLED',status:'INCOMPLETE'},nativeLedger,isolatedControls,linkedFixtures,...diagnostics,history,advancedOracle:advanced,releaseGate:'FAIL'},null,2));setSummary('Run interrupted; partial evidence retained.');return}
       const combined=combinedCoverage(external,result.coverage?.cases??[],isolatedControls?.logical)
       const qualityGates=reportGates(result.coverage?.mappingGate,[...result.results,...advanced],result.coverage?.groups??[],result.coverage?.cases??[],nativeLedger,diagnostics.link)
+      const accountBaseline='accountBaseline' in diagnostics.link?diagnostics.link.accountBaseline:undefined
+      if(accountBaseline?.status==='FAIL'){
+        qualityGates.executionProblems.push('TEST_ACCOUNT_BASELINE_MISMATCH')
+        qualityGates.executionGate='FAIL'
+      }else if(accountBaseline?.status!=='PASS' && import.meta.env.VITE_KHATA_QA_CENTRE==='true' && qualityGates.executionGate==='PASS_SCOPED'){
+        qualityGates.executionGate='INCOMPLETE'
+      }
       if(isolatedControls && isolatedControls.status!=='PASS'){
         qualityGates.executionProblems.push('ISOLATED_CONTROLS_'+isolatedControls.status)
         qualityGates.executionGate='FAIL'
@@ -212,6 +231,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         qualityGates.executionGate='FAIL'
       }
       setReport(JSON.stringify({ ...evidence, isolatedControls, linkedFixtures, durationMs: Math.round(performance.now() - start), history, result, advancedOracle:advanced, nativeLedger, ...diagnostics, qualityGates, combinedCoverage:combined,followupAcceptance:followupAcceptance(combined,linkedFixtures,nativeLedger) }, null, 2))
+      if(accountBaseline?.status==='FAIL'){setSummary(l('পুরোনো পরীক্ষার হিসাব মেলেনি। রিপোর্ট দেখুন।','पुराने परीक्षण का हिसाब नहीं मिला। रिपोर्ट देखें।','Approved test-account baseline did not match. See the report.'));return}
       setSummary(result.fixtureStatus === 'PASS' && (!isolatedControls || isolatedControls.status==='PASS') && (!linkedFixtures || linkedFixtures.every(row=>row.status==='PASS'))
         ? l('নমুনা পরীক্ষা পাস। বাস্তব যাচাই বাকি।','नमूना जाँच पास। वास्तविक जाँच बाकी।','Fixture checks passed. Real acceptance is pending.')
         : l('নমুনা পরীক্ষা অসম্পূর্ণ বা ব্যর্থ। রিপোর্ট দেখুন।','नमूना जाँच अधूरी या असफल। रिपोर्ट देखें।','Fixture checks did not pass or were interrupted. See the report.'))
@@ -222,7 +242,7 @@ function QualityPanel({ build, language, onClose }: PanelProps) {
         ...await diagnosticReport(),releaseGate:'FAIL',
       }, null, 2))
     } finally {
-      clearTimeout(deadline);sampling.stop();releaseRun()
+      budget.stop();sampling.stop();releaseRun()
       finishRun(controller)
     }
   }
