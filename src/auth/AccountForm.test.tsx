@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountForm } from './AccountForm'
 
@@ -96,12 +96,25 @@ it('shows and hides a typed password without submitting it and masks it in a new
 
 it('uses the same recovery request from password settings and returns without switching accounts', async () => {
   const back = vi.fn()
-  auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+  let finish!: (result: { error: null }) => void
+  auth.resetPasswordForEmail.mockReturnValue(new Promise(resolve => { finish = resolve }))
   render(<AccountForm language="en" recoveryRequest onRecovered={back}/>)
   expect(screen.queryByRole('button',{name:/^Log in$/u})).toBeNull()
   fireEvent.change(screen.getByRole('textbox'), {target:{value:'fixture@example.test'}})
   fireEvent.submit(screen.getByRole('form',{name:'Send recovery link'}))
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledOnce()
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('fixture@example.test', { redirectTo: window.location.origin + '/' })
+  const backButton = screen.getByRole('button',{name:'Back to Password'})
+  expect(backButton).toBeDisabled()
+  expect(window.dispatchEvent(new Event('orbis-native-back',{cancelable:true}))).toBe(false)
+  expect(back).not.toHaveBeenCalled()
+  // Flush the entire request, including the finally cleanup and back-listener effect.
+  await act(async () => { finish({ error: null }) })
   expect(await screen.findByText(/If recovery is available/)).toBeVisible()
+  expect(backButton).toBeEnabled()
   expect(window.dispatchEvent(new Event('orbis-native-back',{cancelable:true}))).toBe(false)
   expect(back).toHaveBeenCalledOnce()
+  expect(auth.signInWithPassword).not.toHaveBeenCalled()
+  expect(auth.signUp).not.toHaveBeenCalled()
+  expect(auth.updateUser).not.toHaveBeenCalled()
 })

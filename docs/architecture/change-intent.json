@@ -1,65 +1,45 @@
 {
   "schema": 1,
-  "base": "f5e38aa69213be0864f5dbd58f4bae049487716d",
+  "base": "e1a77847a8c8f712f4e30631c1024e2a3962ff09",
   "reviewedObjects": {
-    "docs/PROJECT_STATUS.md": "100644:072a158cdaad3e31f0d5218584ac065d44294e31",
+    "docs/PROJECT_STATUS.md": "100644:f40f3b65ba5e353b6fe2d9bfd494b8a71d2aeec3",
     "docs/architecture/change-intent.json": "SELF-DECLARATION",
-    "scripts/oqe/upgrade-matrix.mjs": "100644:fe07bbb834afb8762af14c8beb968e7407eb9033",
-    "scripts/oqe/upgrade-matrix.test.mjs": "100644:57d78cc573af66267185e59fd13ba78c2c37f1bf",
-    "scripts/web-e2e/change-evidence.json": "100644:469a341497dc9a3ea27b63585825c201c08e134a",
-    "src/native-local/runtime.test.ts": "100644:46469b3688af9d3d1e06b93bff28b84c261a20e7",
-    "src/native-local/runtime.ts": "100644:6238d0c8cce6d52213f771876344ca743f509a5f"
+    "src/auth/AccountForm.test.tsx": "100644:100faaaee5641e817b06af17d5b6f51df2a546ea"
   },
   "groups": [
     {
       "paths": [
         "docs/PROJECT_STATUS.md",
         "docs/architecture/change-intent.json",
-        "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "scripts/web-e2e/change-evidence.json",
-        "src/native-local/runtime.test.ts",
-        "src/native-local/runtime.ts"
+        "src/auth/AccountForm.test.tsx"
       ],
       "features": [
-        "OFFLINE-ANDROID",
-        "BK-KHATA-LOT",
+        "AUTH-SESSION",
         "CI-REQUIRED-ENFORCEMENT"
       ],
       "controls": [],
       "views": [
-        "B05",
-        "B06",
+        "B02",
         "B08",
         "B10"
       ],
       "tests": [
-        "scripts/oqe/upgrade-matrix.test.mjs",
-        "src/native-local/runtime.test.ts",
-        "tests/lottery/native-recurring-sqlite.test.ts",
-        "tests/lottery/save-boundaries.test.ts",
-        "src/lottery/service.test.ts",
-        "src/sync/lottery-transfer.test.ts",
-        "tests/lottery/host-populated-upgrade.test.ts",
-        "central-lottery-transactions-01"
+        "src/auth/AccountForm.test.tsx"
       ],
       "evidence": [
-        "docs/PROJECT_STATUS.md",
-        "scripts/web-e2e/change-evidence.json",
-        "scripts/oqe/upgrade-matrix.mjs",
-        "scripts/oqe/upgrade-matrix.test.mjs"
+        "docs/PROJECT_STATUS.md"
       ],
-      "problem": "Q456 strict Sonar S3776 commit complexity 23/15; A335 native suite failed without named assertion in JSON-only logs though same exact local and Quality suite passed.",
-      "intent": "Extract existing commit recovery block verbatim semantics; show test failure names while retaining mandatory JSON receipt and exact historical staged pair.",
-      "behavior": "Preserve actor generation, pre-commit rollback, durable re-read/lock, staged publish, error and user accounting semantics. Diagnostics only print synthetic test details.",
-      "contract": "Same v2 encrypted chunks, journal, identity and Sync interfaces; no new writer or path exemption.",
-      "persistence": "No schema or migration change; old and new staged runtime exact hashes paired with exact store and all original historical receipts.",
-      "verification": "Local SonarJS equivalent 15 threshold, negative review unit tests, changed-area tests, typecheck/lint, full exact historical upgrade/rollback with Android-like environment, exact OLAB/TWC. Hosted CI authoritative.",
-      "reviewNotes": "Owner authorized both observed CI issues and one Main push 17:24. Original A335 failing assertion unavailable; no fabricated diagnosis.",
-      "scopeReason": "One ordinary runtime refactor, its two regression cases, mandatory exact evidence and diagnostic reporting in existing OQE runner.",
-      "testReason": "New original error/no write and sign-out-during-mutation tests plus existing failed write, replay, staged publish and populated rollback evidence retained.",
-      "syncV2": "COMPATIBLE",
-      "syncReason": "Unchanged v2 persisted format, mutation ordering and Sync contracts; Sync v2 remains OFF."
+      "problem": "Signed workflow #337 recovery Back callback expected once, observed zero while prior identical SHA passed.",
+      "intent": "Explicitly control pending recovery request and flush settlement/effects before native-back assertion.",
+      "behavior": "Verify one request, no premature back, Back enabled after request completion, exactly one callback, no account switch or password update.",
+      "contract": "Production authentication and native Back implementation byte-for-byte unchanged.",
+      "persistence": "No runtime or persisted data changes.",
+      "verification": "Exact Android-focused suite, targeted recovery test, typecheck/lint and existing OLAB/TWC/upgrade matrix.",
+      "reviewNotes": "Owner approved recovery test fix and CI/V39 only at 18:29. Prior failure did not reproduce in fresh local baseline.",
+      "scopeReason": "Only one existing test and reviewed documentation. No gate changes.",
+      "testReason": "Control asynchronous pending/complete boundaries instead of assuming UI message guarantees cleanup; retain all existing assertions.",
+      "syncV2": "NONE",
+      "syncReason": "Test-only and documentation change; Sync v2 remains off."
     }
   ]
 }
