@@ -245,6 +245,11 @@
       "date": "2027-01-01",
       "slot": "1pm",
       "officialUrl": "https://nagalandlotteries.com/old_results/MN010127.PDF"
+    },
+    {
+      "date": "2027-01-01",
+      "slot": "6pm",
+      "officialSource": "sikkim-6pm"
     }
   ]
 }
